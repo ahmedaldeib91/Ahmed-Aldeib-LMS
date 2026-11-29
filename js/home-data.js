@@ -8,7 +8,7 @@ window.SITE_CFG = {
   social: { linkedin: "", youtube: "", facebook: "", x: "", instagram: "" },
   trainer: {
     name: { ar: "م. أحمد الديب", en: "Eng. Ahmed Aldeib" },
-    photo: "assets/hero.jpg",              /* صورة المدرب (تُقصّ تلقائيًا) */
+    photo: "assets/hero-2.jpg",              /* صورة المدرب (تُقصّ تلقائيًا) */
     credentials: [],                        /* أضف المؤهلات الموثّقة فقط: [{ ar:"", en:"" }] */
     areas: [
       { ar: "الهندسة المدنية", en: "Civil Engineering", icon: "building" },
