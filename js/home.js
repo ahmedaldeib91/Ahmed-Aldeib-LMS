@@ -217,6 +217,11 @@
     if (img) { const fail = () => { img.hidden = true; $(".tph-ph", root).hidden = false; }; img.addEventListener("error", fail); if (img.complete && img.naturalWidth === 0) fail(); }
   }
 
+  function cloudForm(reg, title) {
+    const on = window.CLOUD && window.CLOUD.enabled;
+    return `<form id="authf" data-cloud="${on ? 1 : 0}" data-reg="${reg ? 1 : 0}">${reg || !on ? `<label for="an">${b("الاسم الكامل", "Full name")}</label><input id="an" type="text" maxlength="60" required autocomplete="name">` : ""}${on ? `<label for="ae">${b("البريد الإلكتروني", "Email")}</label><input id="ae" type="email" required autocomplete="email" dir="ltr"><label for="ap">${b("كلمة المرور", "Password")}</label><input id="ap" type="password" minlength="8" required autocomplete="${reg ? "new-password" : "current-password"}" dir="ltr">` : ""}<p class="muted" id="aerr" role="alert"></p><button class="btn btn-gold" type="submit">${title}</button></form>`;
+  }
+
   /* ---------- الصفحات ---------- */
   function page(name, arg, view) {
     const LMS = window.LMS, S = LMS.S;
@@ -283,7 +288,7 @@
         const reg = name === "register";
         title = reg ? b("إنشاء حساب", "Create Account") : b("تسجيل الدخول", "Login");
         html = `<section class="sec auth"><div class="wrap"><div class="authbox"><h1>${title}</h1>${S.name ? `<p>${b("أنت مسجّل باسم", "You are signed in as")} <b>${esc(S.name)}</b>.</p><div class="btn-row"><a class="btn btn-gold" href="#/dashboard">${b("لوحتي", "My dashboard")}</a></div>` : `<p class="muted">${b("أدخل اسمك للبدء. يُحفظ تقدمك على جهازك حاليًا، والتسجيل بالبريد الإلكتروني سيُضاف لاحقًا.", "Enter your name to begin. Your progress is stored on your device for now; email sign-up will be added later.")}</p>
-          <form id="authf"><label for="an">${b("الاسم الكامل", "Full name")}</label><input id="an" type="text" maxlength="60" required autocomplete="name"><button class="btn btn-gold" type="submit">${title}</button></form>`}</div></div></section>`;
+          ${cloudForm(reg, title)}`}</div></div></section>`;
         break;
       }
       default: return false;
@@ -293,7 +298,22 @@
     faqLd(name === "" || name === "home");
     bindPage(view);
     const f = $("#authf", view);
-    if (f) { $("#an").focus(); f.onsubmit = (e) => { e.preventDefault(); const v = $("#an").value.trim(); if (v) LMS.setName(v); }; }
+    if (f) {
+      ($("#an") || $("#ae")).focus();
+      f.onsubmit = async (e) => {
+        e.preventDefault();
+        const nm = $("#an") ? $("#an").value.trim() : "";
+        if (f.dataset.cloud !== "1") { if (nm) LMS.setName(nm); return; }
+        const err = $("#aerr"), btn = f.querySelector("button"); err.textContent = ""; btn.disabled = true;
+        try {
+          const em = $("#ae").value.trim(), pw = $("#ap").value;
+          const r = f.dataset.reg === "1" ? await window.CLOUD.signUp(em, pw, nm) : await window.CLOUD.signIn(em, pw);
+          if (r.error) throw r.error;
+          if (!r.data.session) { err.textContent = b("تحقق من بريدك لتأكيد الحساب ثم سجّل الدخول.", "Check your email to confirm your account, then log in."); btn.disabled = false; return; }
+          await LMS.afterAuth(r.data.session.user);
+        } catch (x) { err.textContent = x.message || String(x); btn.disabled = false; }
+      };
+    }
     return true;
   }
 

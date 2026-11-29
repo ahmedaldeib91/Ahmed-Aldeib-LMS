@@ -287,8 +287,8 @@ ul.ticks li::before{content:"✓";position:absolute;inset-inline-start:0;color:v
 
 /* forms */
 label{font-weight:700;display:block;margin-bottom:4px}
-input[type=text],input[type=number]{font:inherit;width:100%;padding:10px 14px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
-input[type=text]:focus,input[type=number]:focus{border-color:var(--teal);outline:none;box-shadow:0 0 0 3px rgba(15,118,110,.18)}
+input[type=text],input[type=number],input[type=email],input[type=password]{font:inherit;width:100%;padding:10px 14px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+input[type=text]:focus,input[type=number]:focus,input[type=email]:focus,input[type=password]:focus{border-color:var(--teal);outline:none;box-shadow:0 0 0 3px rgba(15,118,110,.18)}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:20px}
 .kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}

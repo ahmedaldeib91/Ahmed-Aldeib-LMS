@@ -1,0 +1,37 @@
+/* طبقة Supabase: تعمل فقط إذا وُجد url وanonKey. بدونها يبقى الموقع محليًا كما هو. */
+(function () {
+  "use strict";
+  const cfg = window.SUPABASE_CFG || {};
+  const C = { enabled: !!(cfg.url && cfg.anonKey), client: null, user: null, ready: Promise.resolve() };
+  if (C.enabled) {
+    C.ready = new Promise((res) => {
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
+      s.onerror = () => { C.enabled = false; res(); };
+      s.onload = () => {
+        C.client = window.supabase.createClient(cfg.url, cfg.anonKey);
+        C.client.auth.getSession().then(({ data }) => { C.user = (data.session && data.session.user) || null; res(); });
+        C.client.auth.onAuthStateChange((_e, sess) => { C.user = (sess && sess.user) || null; });
+      };
+      document.head.appendChild(s);
+    });
+  }
+  C.signUp = (email, password, name) => C.client.auth.signUp({ email, password, options: { data: { full_name: name } } });
+  C.signIn = (email, password) => C.client.auth.signInWithPassword({ email, password });
+  C.signOut = () => C.client.auth.signOut();
+  C.pull = async () => {
+    const [p, q] = await Promise.all([C.client.from("lesson_progress").select("course_id,lesson_idx"), C.client.from("quiz_results").select("course_id,best_score,passed")]);
+    const done = {}, quiz = {};
+    (p.data || []).forEach((r) => (done[r.course_id] = done[r.course_id] || []).push(r.lesson_idx));
+    (q.data || []).forEach((r) => (quiz[r.course_id] = { score: r.best_score, passed: r.passed }));
+    return { done, quiz };
+  };
+  C.pushLesson = (course, idx) => C.user && C.client.from("lesson_progress").upsert({ user_id: C.user.id, course_id: course, lesson_idx: idx });
+  C.pushQuiz = (course, q) => C.user && C.client.from("quiz_results").upsert({ user_id: C.user.id, course_id: course, best_score: q.score, passed: q.passed, updated_at: new Date().toISOString() });
+  C.loadArticles = async () => {
+    const { data, error } = await C.client.from("articles").select("*").eq("is_published", true).order("published_at", { ascending: false });
+    if (error || !data) return;
+    window.ARTICLES = data.map((a) => ({ slug: a.slug, category: a.category, title: { ar: a.title_ar, en: a.title_en || a.title_ar }, summary: { ar: a.summary_ar || "", en: a.summary_en || a.summary_ar || "" }, date: a.published_at, image: a.image_url }));
+  };
+  window.CLOUD = C;
+})();

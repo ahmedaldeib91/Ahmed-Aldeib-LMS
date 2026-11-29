@@ -89,7 +89,7 @@
         </div>
       </article></div>`;
     $("#mark").onclick = () => {
-      const s = doneSet(id); s.add(idx); S.done[id] = [...s]; save();
+      const s = doneSet(id); s.add(idx); S.done[id] = [...s]; save(); if (window.CLOUD && CLOUD.user) CLOUD.pushLesson(id, idx);
       location.hash = last ? `#/quiz/${id}` : `#/lesson/${id}/${idx + 1}`;
     };
     window.scrollTo(0, 0);
@@ -127,7 +127,7 @@
       });
       const score = Math.round((ok / c.quiz.length) * 100), pass = score >= need;
       const old = S.quiz[id] || {};
-      S.quiz[id] = { score: Math.max(score, old.score || 0), passed: pass || !!old.passed }; save();
+      S.quiz[id] = { score: Math.max(score, old.score || 0), passed: pass || !!old.passed }; save(); if (window.CLOUD && CLOUD.user) CLOUD.pushQuiz(id, S.quiz[id]);
       $("#sub").hidden = true;
       $("#res").innerHTML = `<div class="panel result"><div class="score ${pass ? "pass" : "fail"}">${N(score)}٪</div>
         <p>${pass ? "أحسنت! اجتزت الاختبار." : "لم تبلغ درجة النجاح بعد، راجع الدروس وأعد المحاولة."} (${N(ok)} من ${N(c.quiz.length)})</p>
@@ -153,7 +153,7 @@
           : `<p style="color:var(--muted)">أكمل دورة واجتز اختبارها لتظهر شهادتك هنا.</p>`}
         <p style="margin-top:36px"><button class="btn alt" id="reset">مسح بيانات تقدمي</button></p>
       </div></section>`;
-    $("#reset").onclick = () => { if (confirm("سيتم حذف الاسم والتقدم والنتائج من هذا الجهاز. هل أنت متأكد؟")) { Object.keys(S).forEach((k) => delete S[k]); Object.assign(S, { name: "", done: {}, quiz: {} }); save(); HOME.renderShell(); location.hash = "#/"; } };
+    $("#reset").onclick = () => { if (confirm("سيتم حذف الاسم والتقدم والنتائج من هذا الجهاز وتسجيل خروجك. هل أنت متأكد؟")) { if (window.CLOUD && CLOUD.user) CLOUD.signOut(); Object.keys(S).forEach((k) => delete S[k]); Object.assign(S, { name: "", done: {}, quiz: {} }); save(); HOME.renderShell(); location.hash = "#/"; } };
   }
 
   function welcome(back) {
@@ -255,7 +255,16 @@
     S, course, doneSet, pct, N, COURSES: window.COURSES, route,
     setName(v) { S.name = v; save(); HOME.renderShell(); location.hash = "#/dashboard"; }
   };
+  async function adopt(user) {
+    S.name = (user.user_metadata && user.user_metadata.full_name) || user.email;
+    const r = await CLOUD.pull();
+    Object.entries(r.done).forEach(([c, a]) => { S.done[c] = [...new Set([...(S.done[c] || []), ...a])]; });
+    Object.entries(r.quiz).forEach(([c, q]) => { const o = S.quiz[c]; S.quiz[c] = { score: Math.max(q.score, o ? o.score : 0), passed: q.passed || !!(o && o.passed) }; });
+    save(); HOME.renderShell();
+  }
+  window.LMS.afterAuth = async (user) => { await adopt(user); location.hash = "#/dashboard"; };
   HOME.renderShell();
   window.addEventListener("hashchange", route);
   route();
+  CLOUD.ready.then(async () => { if (!CLOUD.enabled) return; if (CLOUD.user) await adopt(CLOUD.user); await CLOUD.loadArticles(); route(); });
 })();
