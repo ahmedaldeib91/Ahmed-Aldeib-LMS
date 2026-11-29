@@ -40,5 +40,22 @@
     C.profile = data || null; return C.profile;
   };
   C.isAdmin = () => !!(C.profile && C.profile.role === "admin");
+  /* حالة الوصول للدورات: للقفل في الواجهة فقط؛ الفرض الفعلي في سياسات قاعدة البيانات */
+  C.access = null;
+  C.loadAccess = async () => {
+    if (!C.enabled || !C.client) return null;
+    const map = {};
+    if (C.user) {
+      const { data, error } = await C.client.rpc("course_access_status");
+      if (!error && data) data.forEach((r) => (map[r.course_id] = { required: r.requires_subscription, allowed: r.allowed, expires: r.expires_at }));
+      if (error) return null;
+    } else {
+      const { data, error } = await C.client.from("course_access").select("course_id,requires_subscription");
+      if (error) return null;
+      (data || []).forEach((r) => (map[r.course_id] = { required: r.requires_subscription, allowed: !r.requires_subscription, expires: null }));
+    }
+    C.access = map; return map;
+  };
+  C.hasAccess = (course) => { const a = C.access && C.access[course]; return !a || !a.required || a.allowed || C.isAdmin(); };
   window.CLOUD = C;
 })();

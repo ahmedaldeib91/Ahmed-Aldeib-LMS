@@ -3,7 +3,8 @@
 (function () {
   "use strict";
   let U = null, view = null, db = null, C = null, bound = false;
-  const S = { section: "users", q: "", role: "all", status: "all", sort: "new", page: 1, per: 10, sel: null, tab: "overview", users: [], lessons: [], quizzes: [], arts: [], d: null };
+  const S = { section: "users", q: "", role: "all", status: "all", sort: "new", page: 1, per: 10, sel: null, tab: "overview", users: [], lessons: [], quizzes: [], arts: [], d: null,
+    subs: [], events: [], access: [], sq: "", sst: "all", scr: "all", sfrom: "", sto: "", ssort: "new", spage: 1, ssel: null, stab: "overview" };
   const b = (...a) => U.b(...a), esc = (s) => U.esc(s), ic = (...a) => U.ic(...a);
   const isAr = () => U.lang() === "ar";
   const N = (n) => Number(n).toLocaleString(isAr() ? "ar-EG" : "en-US");
@@ -38,6 +39,12 @@
   const coursesCompleted = (uid) => courses().filter((c) => courseStat(uid, c).complete).length;
 
   async function load() {
+    const [sb, ev, ac] = await Promise.all([
+      db.from("subscriptions").select("*"),
+      db.from("subscription_events").select("*").order("created_at", { ascending: false }).limit(1000),
+      db.from("course_access").select("*")
+    ]);
+    S.subs = sb.data || []; S.events = ev.data || []; S.access = ac.data || [];
     const [pr, lp, qr, ar] = await Promise.all([
       db.from("profiles").select("id,full_name,email,role,status,created_at"),
       db.from("lesson_progress").select("user_id,course_id,lesson_idx,completed_at"),
@@ -72,12 +79,12 @@
 
   /* ---------- الهيكل العام ---------- */
   function sidebar() {
-    const items = [["users", "users", b("المستخدمون", "Users"), S.users.length], ["articles", "file", b("المقالات", "Articles"), S.arts.length]];
+    const items = [["users", "users", b("المستخدمون", "Users"), S.users.length], ["subs", "lock", b("الاشتراكات", "Subscriptions"), S.subs.length], ["articles", "file", b("المقالات", "Articles"), S.arts.length]];
     return `<aside class="adm-side"><p class="adm-brand">${b("لوحة الإدارة", "Admin")}</p><nav aria-label="${b("أقسام الإدارة", "Admin sections")}">${items.map(([k, i, l, n]) => `<button type="button" class="adm-nav ${S.section === k ? "on" : ""}" data-sec="${k}" ${S.section === k ? 'aria-current="page"' : ""}>${ic(i, 18)}<span>${l}</span><em>${N(n)}</em></button>`).join("")}</nav><a class="adm-back" href="#/dashboard">${ic("arrow", 16, "flip")} ${b("لوحتي", "My dashboard")}</a></aside>`;
   }
   function draw() {
-    view.innerHTML = `<section class="adm-wrap"><div class="wrap wide"><div class="adm">${sidebar()}<div class="adm-main">${S.section === "users" ? usersView() : articlesView()}</div></div></div></section><div id="adm-toast" class="adm-toast" role="status" aria-live="polite"></div>`;
-    refreshTable();
+    view.innerHTML = `<section class="adm-wrap"><div class="wrap wide"><div class="adm">${sidebar()}<div class="adm-main">${S.section === "users" ? usersView() : S.section === "subs" ? subsView() : articlesView()}</div></div></div></section><div id="adm-toast" class="adm-toast" role="status" aria-live="polite"></div>`;
+    if (S.section === "subs") refreshSubs(); else refreshTable();
   }
 
   /* ---------- المستخدمون ---------- */
@@ -215,6 +222,229 @@
         <td class="col-a"><div class="kebab"><button type="button" class="kb" data-menu="a-${esc(x.slug)}" aria-haspopup="menu" aria-expanded="false" aria-label="${b("إجراءات", "Actions")}">${ic("dots", 18)}</button><ul class="kmenu" role="menu" hidden><li><button type="button" role="menuitem" data-art="toggle" data-slug="${esc(x.slug)}" data-pub="${x.is_published ? 1 : 0}">${x.is_published ? b("إلغاء النشر", "Unpublish") : b("نشر", "Publish")}</button></li><li class="sep"></li><li><button type="button" role="menuitem" class="danger" data-art="del" data-slug="${esc(x.slug)}">${b("حذف", "Delete")}</button></li></ul></div></td></tr>`).join("")}</tbody></table></div>` : `<div class="adm-empty">${ic("file", 32)}<h3>${b("لا توجد مقالات بعد", "No articles yet")}</h3><p>${b("أضف أول مقال لمركز المعرفة.", "Add the first Knowledge Center article.")}</p></div>`}</div>`;
   }
 
+  /* ---------- الاشتراكات ---------- */
+  const PLANS = { monthly: ["شهري", "Monthly"], quarterly: ["ربع سنوي", "Quarterly"], semi: ["نصف سنوي", "6 months"], yearly: ["سنوي", "Yearly"], lifetime: ["بلا انتهاء", "No expiry"], custom: ["مخصص", "Custom"], manual: ["يدوي", "Manual"] };
+  const planLbl = (p) => (PLANS[p] ? b(PLANS[p][0], PLANS[p][1]) : esc(p));
+  const STL = { active: ["نشط", "Active"], pending: ["معلّق", "Pending"], expired: ["منتهٍ", "Expired"], cancelled: ["ملغى", "Cancelled"] };
+  const userOf = (id) => S.users.find((u) => u.id === id) || { id, full_name: null, email: null, role: "learner" };
+  const cTitle = (id) => { const c = courses().find((x) => x.id === id); return c ? c.title : id; };
+  const eff = (s) => {
+    if (s.status === "cancelled") return "cancelled";
+    const now = Date.now();
+    if (s.status === "pending" || new Date(s.starts_at).getTime() > now) return "pending";
+    if (s.expires_at && new Date(s.expires_at).getTime() <= now) return "expired";
+    return "active";
+  };
+  const subBadge = (e) => `<span class="abadge ss-${e}"><i></i>${b(STL[e][0], STL[e][1])}</span>`;
+  const remain = (s) => {
+    if (eff(s) === "cancelled") return "—";
+    if (!s.expires_at) return b("بلا انتهاء", "No expiry");
+    const d = Math.ceil((new Date(s.expires_at).getTime() - Date.now()) / 864e5);
+    return d >= 0 ? N(d) + " " + b("يوم", "days") : b("منذ ", "") + N(-d) + b(" يوم", " days ago");
+  };
+  const ymd = (d) => { d = new Date(d); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  const startISO = (v) => new Date(v + "T00:00:00").toISOString();
+  const endISO = (v) => new Date(v + "T23:59:59").toISOString();
+  const addMonths = (v, n) => { const d = new Date(v + "T00:00:00"), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return ymd(d); };
+  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return ymd(x); };
+  const serr = (e) => {
+    const m = String((e && e.message) || e).toLowerCase();
+    const k = [["duplicate subscription", b("لهذا المشترك اشتراك قائم في هذه الدورة. عدّله أو مدّده بدل إنشاء اشتراك جديد.", "This subscriber already has a subscription for this course. Edit or extend it instead.")],
+      ["expiry must be after start", b("تاريخ الانتهاء يجب أن يكون بعد تاريخ البدء.", "Expiry must be after the start date.")],
+      ["new expiry must be later", b("تاريخ الانتهاء الجديد يجب أن يكون لاحقًا.", "The new expiry must be later.")],
+      ["subscription is cancelled", b("الاشتراك ملغى. أعد تفعيله أولًا.", "The subscription is cancelled. Reactivate it first.")],
+      ["not authorized", b("غير مصرّح لك بهذا الإجراء.", "You are not authorized.")], ["user not found", b("المشترك غير موجود.", "Subscriber not found.")]].find(([x]) => m.includes(x));
+    return k ? k[1] : errMsg(e);
+  };
+
+  function subsVisible() {
+    const q = S.sq.trim().toLowerCase();
+    const r = S.subs.filter((s) => {
+      const u = userOf(s.user_id), e = eff(s);
+      if (S.sst !== "all" && e !== S.sst) return false;
+      if (S.scr !== "all" && s.course_id !== S.scr) return false;
+      if (S.sfrom && new Date(s.starts_at) < new Date(startISO(S.sfrom))) return false;
+      if (S.sto && (!s.expires_at || new Date(s.expires_at) > new Date(endISO(S.sto)))) return false;
+      return !q || ((u.full_name || "") + " " + (u.email || "") + " " + cTitle(s.course_id)).toLowerCase().includes(q);
+    });
+    const cmp = {
+      new: (a, c) => String(c.created_at).localeCompare(String(a.created_at)),
+      exp: (a, c) => (a.expires_at ? new Date(a.expires_at).getTime() : 9e15) - (c.expires_at ? new Date(c.expires_at).getTime() : 9e15),
+      name: (a, c) => uname(userOf(a.user_id)).localeCompare(uname(userOf(c.user_id))),
+      course: (a, c) => cTitle(a.course_id).localeCompare(cTitle(c.course_id))
+    }[S.ssort];
+    return r.sort(cmp);
+  }
+  function subsView() {
+    const cnt = { active: 0, pending: 0, expired: 0, cancelled: 0 }; S.subs.forEach((s) => cnt[eff(s)]++);
+    const st = (n, l, i) => `<div class="adm-stat"><span class="si">${ic(i, 18)}</span><div><b>${N(n)}</b><small>${l}</small></div></div>`;
+    const opt = (v, l, cur) => `<option value="${v}" ${cur === v ? "selected" : ""}>${l}</option>`;
+    return `<header class="adm-head"><div><h1>${b("الاشتراكات", "Subscriptions")}</h1><p>${b("أدر اشتراكات المتعلمين في الدورات: التسجيل اليدوي والتجديد والإلغاء، ويُفرض الوصول من قاعدة البيانات.", "Manage learner subscriptions: manual enrollment, renewal and cancellation. Access is enforced by the database.")}</p></div>
+      <div class="adm-hbtns"><button type="button" class="btn btn-line" data-sact="access">${ic("shield", 18)} ${b("إعدادات الوصول", "Course access")}</button><button type="button" class="btn btn-gold" data-sact="add">${ic("plus", 18)} ${b("إضافة اشتراك", "Add Subscription")}</button></div></header>
+      <div class="adm-stats">${st(S.subs.length, b("إجمالي الاشتراكات", "Total"), "users")}${st(cnt.active, b("نشطة", "Active"), "check")}${st(cnt.pending, b("معلّقة", "Pending"), "book")}${st(cnt.expired, b("منتهية", "Expired"), "lock")}${st(cnt.cancelled, b("ملغاة", "Cancelled"), "ban")}</div>
+      <div class="adm-split ${S.ssel ? "has-sel" : ""}"><div class="adm-list">
+        <div class="adm-tools"><label class="adm-search">${ic("search", 18)}<input id="sq" type="search" autocomplete="off" value="${esc(S.sq)}" placeholder="${b("ابحث بالاسم أو البريد أو الدورة", "Search name, email or course")}" aria-label="${b("بحث", "Search")}"></label>
+          <select id="sf-status" aria-label="${b("الحالة", "Status")}">${opt("all", b("كل الحالات", "All statuses"), S.sst)}${Object.keys(STL).map((k) => opt(k, b(STL[k][0], STL[k][1]), S.sst)).join("")}</select>
+          <select id="sf-course" aria-label="${b("الدورة", "Course")}">${opt("all", b("كل الدورات", "All courses"), S.scr)}${courses().map((c) => opt(c.id, esc(c.title), S.scr)).join("")}</select>
+          <label class="adm-date"><span>${b("يبدأ من", "Starts from")}</span><input id="sf-from" type="date" value="${esc(S.sfrom)}"></label>
+          <label class="adm-date"><span>${b("ينتهي قبل", "Expires by")}</span><input id="sf-to" type="date" value="${esc(S.sto)}"></label>
+          <select id="sf-sort" aria-label="${b("الترتيب", "Sort")}">${opt("new", b("الأحدث", "Newest"), S.ssort)}${opt("exp", b("الأقرب انتهاءً", "Expiring soonest"), S.ssort)}${opt("name", b("الاسم", "Name"), S.ssort)}${opt("course", b("الدورة", "Course"), S.ssort)}</select></div>
+        <div id="sub-table"></div></div>${S.ssel ? subPanel() : ""}</div>${S.ssel ? '<div class="adm-backdrop" data-sact="close"></div>' : ""}`;
+  }
+  function refreshSubs() {
+    const box = $("#sub-table"); if (!box) return;
+    const list = subsVisible(), pages = Math.max(1, Math.ceil(list.length / S.per)); if (S.spage > pages) S.spage = pages;
+    const slice = list.slice((S.spage - 1) * S.per, S.spage * S.per);
+    box.innerHTML = slice.length
+      ? `<div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("المشترك", "Subscriber")}</th><th class="hide-m">${b("البريد", "Email")}</th><th>${b("الدورة", "Course")}</th><th class="hide-m">${b("الخطة", "Plan")}</th><th>${b("الحالة", "Status")}</th><th class="hide-m col-joined">${b("البدء", "Start")}</th><th>${b("الانتهاء", "Expiry")}</th><th class="hide-m">${b("المتبقي", "Remaining")}</th><th class="col-a"><span class="sr">${b("إجراءات", "Actions")}</span></th></tr></thead><tbody>${slice.map(subRow).join("")}</tbody></table></div>
+        <div class="adm-pg"><span>${b("عرض", "Showing")} ${N((S.spage - 1) * S.per + 1)}–${N(Math.min(S.spage * S.per, list.length))} ${b("من", "of")} ${N(list.length)}</span><div><button type="button" class="btn btn-line sm" data-spage="${S.spage - 1}" ${S.spage <= 1 ? "disabled" : ""}>${b("السابق", "Prev")}</button><button type="button" class="btn btn-line sm" data-spage="${S.spage + 1}" ${S.spage >= pages ? "disabled" : ""}>${b("التالي", "Next")}</button></div></div>`
+      : `<div class="adm-empty">${ic("lock", 32)}<h3>${S.subs.length ? b("لا توجد اشتراكات مطابقة", "No matching subscriptions") : b("لا توجد اشتراكات بعد", "No subscriptions yet")}</h3><p>${S.subs.length ? b("جرّب تغيير البحث أو التصفية.", "Try changing the search or filters.") : b("أضف أول اشتراك يدويًا لتسجيل متعلم في دورة.", "Add the first subscription to enroll a learner in a course.")}</p></div>`;
+  }
+  function subRow(s) {
+    const u = userOf(s.user_id), e = eff(s), id = esc(s.id), can = e !== "cancelled";
+    return `<tr class="${S.ssel === s.id ? "sel" : ""}"><td><button type="button" class="adm-ucell" data-ss="${id}">${avatar(u)}<span><b>${esc(uname(u))}</b></span></button></td><td class="hide-m"><small dir="ltr">${esc(u.email || "")}</small></td>
+      <td lang="ar">${esc(cTitle(s.course_id))}</td><td class="hide-m">${planLbl(s.plan)}</td><td>${subBadge(e)}</td><td class="hide-m col-joined">${fmtD(s.starts_at)}</td><td>${s.expires_at ? fmtD(s.expires_at) : "—"}</td><td class="hide-m">${remain(s)}</td>
+      <td class="col-a"><div class="kebab"><button type="button" class="kb" data-menu="s-${id}" aria-haspopup="menu" aria-expanded="false" aria-label="${b("إجراءات", "Actions")}">${ic("dots", 18)}</button>
+        <ul class="kmenu" role="menu" hidden>
+          <li><button type="button" role="menuitem" data-sdo="view" data-sid="${id}">${ic("user", 16)} ${b("عرض التفاصيل", "View details")}</button></li>
+          ${can ? `<li><button type="button" role="menuitem" data-sdo="edit" data-sid="${id}">${ic("edit", 16)} ${b("تعديل", "Edit")}</button></li>
+          ${s.expires_at ? `<li><button type="button" role="menuitem" data-sdo="extend" data-sid="${id}">${ic("plus", 16)} ${e === "expired" ? b("تجديد", "Renew") : b("تمديد", "Extend")}</button></li>` : ""}
+          <li class="sep"></li><li><button type="button" role="menuitem" class="danger" data-sdo="cancel" data-sid="${id}">${ic("ban", 16)} ${b("إلغاء الاشتراك", "Cancel subscription")}</button></li>`
+        : `<li><button type="button" role="menuitem" data-sdo="reactivate" data-sid="${id}">${ic("check", 16)} ${b("إعادة التفعيل", "Reactivate")}</button></li>`}
+        </ul></div></td></tr>`;
+  }
+  function subPanel() {
+    const s = S.subs.find((x) => x.id === S.ssel); if (!s) return "";
+    const u = userOf(s.user_id);
+    const tabs = [["overview", b("نظرة عامة", "Overview")], ["subscriber", b("المشترك", "Subscriber")], ["course", b("الدورة", "Course")], ["progress", b("التقدم", "Progress")], ["history", b("السجل", "History")]];
+    return `<aside class="adm-panel" aria-label="${b("تفاصيل الاشتراك", "Subscription details")}"><header class="adm-ph">${avatar(u, true)}<div class="adm-pt"><h2>${esc(uname(u))}</h2><p lang="ar">${esc(cTitle(s.course_id))}</p><div class="badges">${subBadge(eff(s))}</div></div><button type="button" class="adm-x" data-sact="close" aria-label="${b("إغلاق", "Close")}">${ic("close", 20)}</button></header>
+      <div class="adm-tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" class="${S.stab === k ? "on" : ""}" aria-selected="${S.stab === k}" data-stab="${k}">${l}</button>`).join("")}</div>
+      <div class="adm-pbody">${subBody(s, u)}</div></aside>`;
+  }
+  function subBody(s, u) {
+    const e = eff(s), c = courses().find((x) => x.id === s.course_id);
+    if (S.stab === "overview") {
+      const by = s.created_by ? uname(userOf(s.created_by)) : "—";
+      return `<dl class="adm-dl"><div><dt>${b("الحالة", "Status")}</dt><dd>${subBadge(e)}</dd></div><div><dt>${b("الخطة", "Plan")}</dt><dd>${planLbl(s.plan)}</dd></div><div><dt>${b("تاريخ البدء", "Start")}</dt><dd>${fmtD(s.starts_at)}</dd></div><div><dt>${b("تاريخ الانتهاء", "Expiry")}</dt><dd>${s.expires_at ? fmtD(s.expires_at) : b("بلا انتهاء", "No expiry")}</dd></div><div><dt>${b("المتبقي", "Remaining")}</dt><dd>${remain(s)}</dd></div><div><dt>${b("أُنشئ بواسطة", "Created by")}</dt><dd>${esc(by)}</dd></div><div><dt>${b("تاريخ الإنشاء", "Created")}</dt><dd>${fmtD(s.created_at)}</dd></div></dl>
+        ${s.notes ? `<div class="adm-note"><h3>${b("ملاحظات", "Notes")}</h3><p>${esc(s.notes)}</p></div>` : ""}
+        <div class="adm-qa">${e !== "cancelled" ? `<button type="button" class="btn btn-line sm" data-sact="edit">${ic("edit", 16)} ${b("تعديل", "Edit")}</button>${s.expires_at ? `<button type="button" class="btn btn-gold sm" data-sact="extend">${e === "expired" ? b("تجديد", "Renew") : b("تمديد", "Extend")}</button>` : ""}<button type="button" class="btn btn-danger sm" data-sact="cancel">${b("إلغاء الاشتراك", "Cancel")}</button>` : `<button type="button" class="btn btn-gold sm" data-sact="reactivate">${b("إعادة التفعيل", "Reactivate")}</button>`}</div>`;
+    }
+    if (S.stab === "subscriber") {
+      return `<dl class="adm-dl"><div><dt>${b("الاسم", "Name")}</dt><dd>${esc(uname(u))}</dd></div><div><dt>${b("البريد", "Email")}</dt><dd dir="ltr">${esc(u.email || "—")}</dd></div><div><dt>${b("الدور", "Role")}</dt><dd>${roleBadge(u)}</dd></div><div><dt>${b("حالة الحساب", "Account")}</dt><dd>${statusBadge(u)}</dd></div><div><dt>${b("تاريخ التسجيل", "Joined")}</dt><dd>${fmtD(u.created_at)}</dd></div><div><dt>${b("اشتراكات المشترك", "Subscriptions")}</dt><dd>${N(S.subs.filter((x) => x.user_id === u.id).length)}</dd></div></dl>
+        <div class="adm-qa"><button type="button" class="btn btn-line sm" data-sact="openuser">${ic("users", 16)} ${b("فتح في المستخدمين", "Open in Users")}</button></div>`;
+    }
+    if (S.stab === "course") {
+      const acc = S.access.find((a) => a.course_id === s.course_id), n = S.subs.filter((x) => x.course_id === s.course_id && eff(x) === "active").length;
+      return `<dl class="adm-dl"><div><dt>${b("الدورة", "Course")}</dt><dd lang="ar">${esc(cTitle(s.course_id))}</dd></div><div><dt>${b("عدد الدروس", "Lessons")}</dt><dd>${c ? N(c.lessons.length) : "—"}</dd></div><div><dt>${b("الوصول", "Access")}</dt><dd>${acc && acc.requires_subscription ? b("يتطلب اشتراكًا", "Subscription required") : b("مفتوح للجميع", "Open to everyone")}</dd></div><div><dt>${b("مشتركون نشطون", "Active subscribers")}</dt><dd>${N(n)}</dd></div></dl>
+        ${acc && acc.requires_subscription ? "" : `<p class="hint">${b("هذه الدورة غير مقيّدة حاليًا، فالاشتراك لا يغيّر وصول أحد حتى تفعّل «يتطلب اشتراكًا» من إعدادات الوصول.", "This course is not gated yet, so subscriptions don't change anyone's access until you enable “Subscription required” in Course access.")}</p>`}`;
+    }
+    if (S.stab === "progress") {
+      if (!c) return `<div class="adm-empty sm"><p>${b("لا توجد بيانات.", "No data.")}</p></div>`;
+      const p = courseStat(u.id, c), pct = Math.round(((p.done + (p.quiz && p.quiz.passed ? 1 : 0)) / (p.total + 1)) * 100);
+      return `<div class="adm-course"><div class="ch"><b lang="ar">${esc(c.title)}</b>${p.complete ? `<span class="abadge is-ok">${ic("trophy", 13)} ${b("مكتملة", "Completed")}</span>` : ""}</div><div class="bar-p"><i style="width:${pct}%"></i></div><small>${N(p.done)}/${N(p.total)} ${b("دروس", "lessons")} · ${p.quiz ? b("الاختبار: ", "Quiz: ") + N(p.quiz.best_score) + "%" : b("لم يُجرَ اختبار", "No quiz yet")}</small></div>
+        <p class="hint">${b("التقدم والشهادات محفوظة دائمًا ولا تتأثر بالتمديد أو الإلغاء أو الانتهاء.", "Progress and certificates are always preserved through extension, cancellation or expiry.")}</p>`;
+    }
+    const evs = S.events.filter((x) => x.subscription_id === s.id), L = { created: b("أُنشئ الاشتراك", "Created"), updated: b("عُدّل", "Updated"), extended: b("مُدّد", "Extended"), renewed: b("جُدّد", "Renewed"), cancelled: b("أُلغي", "Cancelled"), reactivated: b("أُعيد تفعيله", "Reactivated") };
+    const det = (x) => { const d = x.details || {}; if (x.action === "extended" || x.action === "renewed") return fmtD(d.from) + " ← " + fmtD(d.to); if (x.action === "cancelled" && d.reason) return d.reason; if (x.action === "reactivated") return d.expires_at ? fmtD(d.expires_at) : ""; if (x.action === "created") return (courses().find((q) => q.id === d.course) || {}).title || ""; return ""; };
+    return evs.length ? `<ol class="adm-tl">${evs.map((x) => `<li><span class="dot">${ic("check", 14)}</span><div><b>${L[x.action] || esc(x.action)}</b><small>${esc(uname(userOf(x.actor)))}${det(x) ? " · " + esc(det(x)) : ""}</small></div><time>${fmtD(x.created_at)}</time></li>`).join("")}</ol>` : `<div class="adm-empty sm">${ic("book", 28)}<p>${b("لا يوجد سجل.", "No history.")}</p></div>`;
+  }
+
+  function subDlg(sub) {
+    const edit = !!sub, today = ymd(new Date()), sd = edit ? ymd(sub.starts_at) : today;
+    const d = dialog(`<form class="adm-dlgf" id="subf"><h3>${edit ? b("تعديل الاشتراك", "Edit subscription") : b("إضافة اشتراك", "Add Subscription")}</h3>
+      ${edit ? `<p><b>${esc(uname(userOf(sub.user_id)))}</b> · <span lang="ar">${esc(cTitle(sub.course_id))}</span></p>` : `<label for="s-uq">${b("المشترك", "Subscriber")}</label><input id="s-uq" type="search" autocomplete="off" placeholder="${b("ابحث بالاسم أو البريد", "Search name or email")}"><select id="s-user" size="5" required></select>
+      <label for="s-course">${b("الدورة", "Course")}</label><select id="s-course" required>${courses().map((c) => `<option value="${c.id}">${esc(c.title)}</option>`).join("")}</select>`}
+      <div class="adm-2c"><div><label for="s-start">${b("تاريخ البدء", "Start date")}</label><input id="s-start" type="date" required value="${sd}"></div>
+        <div><label for="s-dur">${b("المدة", "Duration")}</label><select id="s-dur"><option value="1">${b("شهر", "1 month")}</option><option value="3">${b("3 أشهر", "3 months")}</option><option value="6">${b("6 أشهر", "6 months")}</option><option value="12">${b("سنة", "1 year")}</option><option value="0">${b("بلا انتهاء", "No expiry")}</option><option value="c">${b("تاريخ مخصص", "Custom date")}</option></select></div></div>
+      <div class="adm-2c"><div><label for="s-exp">${b("تاريخ الانتهاء", "Expiry date")}</label><input id="s-exp" type="date"></div>
+        <div><label for="s-plan">${b("الخطة", "Plan")}</label><select id="s-plan">${["monthly", "quarterly", "semi", "yearly", "lifetime", "custom", "manual"].map((p) => `<option value="${p}">${b(PLANS[p][0], PLANS[p][1])}</option>`).join("")}</select></div></div>
+      <label for="s-status">${b("الحالة", "Status")}</label><select id="s-status"><option value="active">${b("نشط", "Active")}</option><option value="pending">${b("معلّق (لم يُفعَّل بعد)", "Pending (not activated yet)")}</option></select>
+      <label for="s-notes">${b("ملاحظات (اختياري)", "Notes (optional)")}</label><textarea id="s-notes" rows="2" maxlength="500"></textarea>
+      <p id="s-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${edit ? b("حفظ التغييرات", "Save changes") : b("إضافة الاشتراك", "Add subscription")}</button></div></form>`);
+    const PD = { 1: "monthly", 3: "quarterly", 6: "semi", 12: "yearly", 0: "lifetime" };
+    const syncExp = () => { const v = $("#s-dur", d).value, st = $("#s-start", d).value; if (v === "c") return; if (v === "0") { $("#s-exp", d).value = ""; } else if (st) $("#s-exp", d).value = addMonths(st, +v); $("#s-plan", d).value = PD[v]; };
+    $("#s-dur", d).onchange = syncExp; $("#s-start", d).onchange = syncExp;
+    $("#s-exp", d).onchange = () => { $("#s-dur", d).value = "c"; $("#s-plan", d).value = "custom"; };
+    if (edit) {
+      $("#s-plan", d).value = sub.plan; $("#s-status", d).value = sub.status; $("#s-notes", d).value = sub.notes || "";
+      $("#s-exp", d).value = sub.expires_at ? ymd(sub.expires_at) : ""; $("#s-dur", d).value = sub.expires_at ? "c" : "0";
+    } else {
+      const fill = () => { const q = $("#s-uq", d).value.trim().toLowerCase(), sel = $("#s-user", d), cur = sel.value;
+        sel.innerHTML = S.users.filter((u) => !q || ((u.full_name || "") + " " + (u.email || "")).toLowerCase().includes(q)).sort((a, c) => uname(a).localeCompare(uname(c))).map((u) => `<option value="${esc(u.id)}">${esc(uname(u))} — ${esc(u.email || "")}</option>`).join("");
+        if (cur && sel.querySelector(`option[value="${cur}"]`)) sel.value = cur; else if (sel.options.length === 1) sel.selectedIndex = 0; };
+      $("#s-uq", d).oninput = fill; fill(); syncExp();
+    }
+    $("[data-close]", d).onclick = () => d.close();
+    $("#subf", d).onsubmit = async (e) => {
+      e.preventDefault(); const err = $("#s-err", d), btn = $("[type=submit]", d); err.textContent = "";
+      const st = $("#s-start", d).value, ex = $("#s-exp", d).value;
+      if (!st) { err.textContent = b("حدّد تاريخ البدء.", "Pick a start date."); return; }
+      if (ex && ex < st) { err.textContent = b("تاريخ الانتهاء يجب أن يكون بعد تاريخ البدء.", "Expiry must be after the start date."); return; }
+      const uid = edit ? sub.user_id : $("#s-user", d).value, cid = edit ? sub.course_id : $("#s-course", d).value;
+      if (!uid) { err.textContent = b("اختر المشترك.", "Select a subscriber."); return; }
+      if (!edit && S.subs.some((x) => x.user_id === uid && x.course_id === cid && x.status !== "cancelled")) { err.textContent = serr("duplicate subscription"); return; }
+      btn.disabled = true;
+      try {
+        const base = { p_plan: $("#s-plan", d).value, p_expires: ex ? endISO(ex) : null, p_status: $("#s-status", d).value, p_notes: $("#s-notes", d).value };
+        const starts = edit && st === ymd(sub.starts_at) ? sub.starts_at : startISO(st);
+        if (edit) await rpc("admin_update_subscription", { p_id: sub.id, p_plan: base.p_plan, p_starts: starts, p_expires: base.p_expires, p_status: base.p_status, p_notes: base.p_notes });
+        else await rpc("admin_add_subscription", { p_user: uid, p_course: cid, p_plan: base.p_plan, p_starts: starts, p_expires: base.p_expires, p_status: base.p_status, p_notes: base.p_notes });
+        d.close(); await refresh(); toast(edit ? b("تم حفظ الاشتراك.", "Subscription saved.") : b("تمت إضافة الاشتراك.", "Subscription added."));
+      } catch (x) { err.textContent = serr(x); btn.disabled = false; }
+    };
+  }
+  function extendDlg(s, reactivate) {
+    const cur = s.expires_at ? new Date(s.expires_at) : null, base = cur && cur.getTime() > Date.now() ? cur : new Date(), expired = !(cur && cur.getTime() > Date.now());
+    const d = dialog(`<form class="adm-dlgf" id="extf"><h3>${reactivate ? b("إعادة التفعيل بتاريخ جديد", "Reactivate with new expiry") : expired ? b("تجديد الاشتراك", "Renew subscription") : b("تمديد الاشتراك", "Extend subscription")}</h3>
+      <p>${esc(uname(userOf(s.user_id)))} · <span lang="ar">${esc(cTitle(s.course_id))}</span></p>
+      <dl class="adm-dl"><div><dt>${b("الانتهاء الحالي", "Current expiry")}</dt><dd>${cur ? fmtD(cur) : "—"}</dd></div></dl>
+      <div class="adm-chips" role="group" aria-label="${b("تمديد سريع", "Quick extend")}">${[30, 90, 180, 365].map((n) => `<button type="button" class="btn btn-line sm" data-add="${n}">+${N(n)} ${b("يوم", "d")}</button>`).join("")}</div>
+      <label for="x-exp">${b("تاريخ الانتهاء الجديد", "New expiry date")}</label><input id="x-exp" type="date" required min="${addDays(new Date(), 1)}">
+      <p id="x-prev" class="adm-prev" aria-live="polite">${b("اختر تاريخًا لمعاينة النتيجة.", "Pick a date to preview.")}</p>
+      <p class="hint">${b("يُحدَّث السجل نفسه (بلا اشتراك مكرر) ويبقى تقدّم المتعلم كما هو.", "The same record is updated (no duplicate) and the learner's progress is kept.")}</p>
+      <p id="x-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("تأكيد", "Confirm")}</button></div></form>`);
+    const prev = () => { const v = $("#x-exp", d).value; $("#x-prev", d).textContent = v ? b("الانتهاء الجديد: ", "New expiry: ") + fmtD(endISO(v)) + " (" + (cur && !expired ? "+" + N(Math.round((new Date(endISO(v)) - cur) / 864e5)) + b(" يوم عن الحالي", " days vs current") : N(Math.ceil((new Date(endISO(v)) - Date.now()) / 864e5)) + b(" يوم من اليوم", " days from today")) + ")" : ""; };
+    $$("[data-add]", d).forEach((x) => (x.onclick = () => { $("#x-exp", d).value = addDays(base, +x.dataset.add); prev(); }));
+    $("#x-exp", d).onchange = prev; $("[data-close]", d).onclick = () => d.close();
+    $("#extf", d).onsubmit = async (e) => {
+      e.preventDefault(); const v = $("#x-exp", d).value, err = $("#x-err", d); err.textContent = "";
+      if (!v || new Date(endISO(v)) <= Date.now() || (!expired && !reactivate && new Date(endISO(v)) <= cur)) { err.textContent = serr("new expiry must be later"); return; }
+      const btn = $("[type=submit]", d); btn.disabled = true;
+      try {
+        if (reactivate) await rpc("admin_reactivate_subscription", { p_id: s.id, p_expires: endISO(v) }); else await rpc("admin_extend_subscription", { p_id: s.id, p_new_expires: endISO(v) });
+        d.close(); await refresh(); toast(reactivate ? b("تمت إعادة التفعيل.", "Subscription reactivated.") : expired ? b("تم تجديد الاشتراك.", "Subscription renewed.") : b("تم تمديد الاشتراك.", "Subscription extended."));
+      } catch (x) { err.textContent = serr(x); btn.disabled = false; }
+    };
+  }
+  function accessDlg() {
+    const d = dialog(`<form class="adm-dlgf" id="accf"><h3>${b("إعدادات وصول الدورات", "Course access settings")}</h3>
+      <p>${b("عند تفعيل «يتطلب اشتراكًا» لا يستطيع المتعلم حفظ تقدمه ونتائجه في الدورة إلا باشتراك نشط، ويُقفل الدخول لها في الواجهة. المديرون مستثنون. الدورات غير المقيّدة مفتوحة للجميع كما هي الآن.", "When “Subscription required” is on, learners can't save progress or results in the course without an active subscription, and the course is locked in the UI. Admins are exempt. Ungated courses stay open to everyone as today.")}</p>
+      <div class="adm-acc">${courses().map((c) => { const a = S.access.find((x) => x.course_id === c.id), n = S.subs.filter((x) => x.course_id === c.id && eff(x) === "active").length; return `<label class="chk"><input type="checkbox" data-cid="${c.id}" ${a && a.requires_subscription ? "checked" : ""}> <span lang="ar">${esc(c.title)}</span> <small>${N(n)} ${b("نشط", "active")}</small></label>`; }).join("")}</div>
+      <p id="c-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("حفظ", "Save")}</button></div></form>`);
+    $("[data-close]", d).onclick = () => d.close();
+    $("#accf", d).onsubmit = async (e) => {
+      e.preventDefault(); const btn = $("[type=submit]", d); btn.disabled = true;
+      try {
+        for (const cb of $$("[data-cid]", d)) { const a = S.access.find((x) => x.course_id === cb.dataset.cid); if (!a || a.requires_subscription !== cb.checked) await rpc("admin_set_course_access", { p_course: cb.dataset.cid, p_required: cb.checked }); }
+        d.close(); await refresh(); toast(b("تم حفظ إعدادات الوصول.", "Access settings saved."));
+      } catch (x) { $("#c-err", d).textContent = serr(x); btn.disabled = false; }
+    };
+  }
+  async function subAction(act, s) {
+    try {
+      if (act === "edit") return subDlg(s);
+      if (act === "extend") return extendDlg(s, false);
+      if (act === "cancel") {
+        if (!(await confirmDlg(b("إلغاء الاشتراك؟", "Cancel subscription?"), esc(uname(userOf(s.user_id))) + b(" سيفقد الوصول إلى ", " will lose access to ") + esc(cTitle(s.course_id)) + b(" فورًا (إن كانت مقيّدة). يبقى تقدّمه وشهاداته وحسابه كما هي، ويمكنك إعادة التفعيل لاحقًا.", " immediately if it is gated. Progress, certificates and the account are kept, and you can reactivate later."), b("إلغاء الاشتراك", "Cancel subscription"), true))) return;
+        await rpc("admin_cancel_subscription", { p_id: s.id, p_reason: null }); await refresh(); toast(b("تم إلغاء الاشتراك.", "Subscription cancelled."));
+      } else if (act === "reactivate") {
+        if (s.expires_at && new Date(s.expires_at).getTime() <= Date.now()) return extendDlg(s, true);
+        if (!(await confirmDlg(b("إعادة تفعيل الاشتراك؟", "Reactivate subscription?"), esc(uname(userOf(s.user_id))) + b(" سيستعيد الوصول إلى ", " will regain access to ") + esc(cTitle(s.course_id)) + ".", b("إعادة التفعيل", "Reactivate")))) return;
+        await rpc("admin_reactivate_subscription", { p_id: s.id, p_expires: null }); await refresh(); toast(b("تمت إعادة التفعيل.", "Subscription reactivated."));
+      }
+    } catch (x) { toast(serr(x), true); }
+  }
+
   /* ---------- الأحداث ---------- */
   const closeMenus = () => $$(".kmenu:not([hidden])").forEach((m) => { m.hidden = true; const k = m.previousElementSibling; if (k) k.setAttribute("aria-expanded", "false"); });
   const select = (id, tab) => { S.sel = id; S.tab = tab || "overview"; draw(); const p = $(".adm-panel"); if (p && window.innerWidth < 1100) { const t = $(".adm-tabs button.on", p); if (t) t.focus(); } };
@@ -237,15 +467,28 @@
   function bind() {
     if (bound) return; bound = true;
     document.addEventListener("click", (e) => { if (view && !e.target.closest(".kebab")) closeMenus(); });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && view && view.querySelector(".adm-panel") && !document.querySelector("dialog[open]")) { S.sel = null; draw(); } });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && view && view.querySelector(".adm-panel") && !document.querySelector("dialog[open]")) { S.sel = null; S.ssel = null; draw(); } });
   }
   function wire() {
     view.onclick = async (e) => {
-      const t = e.target.closest("[data-sec],[data-act],[data-id],[data-tab],[data-menu],[data-do],[data-page],[data-art]"); if (!t) return;
+      const t = e.target.closest("[data-sec],[data-act],[data-id],[data-tab],[data-menu],[data-do],[data-page],[data-art],[data-ss],[data-sdo],[data-spage],[data-stab],[data-sact]"); if (!t) return;
+      if (t.dataset.sdo || t.dataset.ss || t.dataset.spage || t.dataset.stab || t.dataset.sact) {
+        if (t.dataset.spage) { S.spage = +t.dataset.spage; return refreshSubs(); }
+        if (t.dataset.stab) { S.stab = t.dataset.stab; return draw(); }
+        if (t.dataset.ss) { S.stab = S.ssel === t.dataset.ss ? S.stab : "overview"; S.ssel = t.dataset.ss; return draw(); }
+        if (t.dataset.sdo) { closeMenus(); const s = S.subs.find((x) => x.id === t.dataset.sid); if (!s) return; if (t.dataset.sdo === "view") { S.ssel = s.id; S.stab = "overview"; return draw(); } return subAction(t.dataset.sdo, s); }
+        const a = t.dataset.sact, s = S.subs.find((x) => x.id === S.ssel);
+        if (a === "add") return subDlg(null);
+        if (a === "access") return accessDlg();
+        if (a === "close") { S.ssel = null; return draw(); }
+        if (a === "openuser" && s) { S.section = "users"; S.sel = s.user_id; S.tab = "overview"; S.ssel = null; return draw(); }
+        if (s) return subAction(a, s);
+        return;
+      }
       if (t.dataset.menu) { e.stopPropagation(); const m = t.nextElementSibling, open = m.hidden; closeMenus(); m.hidden = !open; t.setAttribute("aria-expanded", String(open)); return; }
       if (t.dataset.do) { closeMenus(); const u = S.users.find((x) => x.id === t.dataset.id); if (!u) return; if (t.dataset.do === "view") return select(u.id, "overview"); if (t.dataset.do === "edit") return select(u.id, "account"); return userAction(t.dataset.do, u); }
       if (t.dataset.art) { closeMenus(); const slug = t.dataset.slug; try { if (t.dataset.art === "del") { if (!(await confirmDlg(b("حذف المقال؟", "Delete article?"), b("سيُحذف المقال نهائيًا.", "The article will be deleted permanently."), b("حذف", "Delete"), true))) return; await db.from("articles").delete().eq("slug", slug); } else { const on = t.dataset.pub !== "1"; await db.from("articles").update({ is_published: on, published_at: on ? new Date().toISOString() : null }).eq("slug", slug); } if (window.CLOUD.loadArticles) await window.CLOUD.loadArticles(); await refresh(); } catch (x) { toast(errMsg(x), true); } return; }
-      if (t.dataset.sec) { S.section = t.dataset.sec; S.sel = null; return draw(); }
+      if (t.dataset.sec) { S.section = t.dataset.sec; S.sel = null; S.ssel = null; return draw(); }
       if (t.dataset.page) { S.page = +t.dataset.page; return refreshTable(); }
       if (t.dataset.tab) { S.tab = t.dataset.tab; return draw(); }
       if (t.dataset.id && t.classList.contains("adm-ucell")) return select(t.dataset.id, S.sel === t.dataset.id ? S.tab : "overview");
@@ -256,8 +499,9 @@
       if (act === "reset") return draw();
       if (u && ["status", "delete", "role"].includes(act)) return userAction(act, u);
     };
-    view.oninput = (e) => { if (e.target.id === "q") { S.q = e.target.value; S.page = 1; refreshTable(); } };
+    view.oninput = (e) => { if (e.target.id === "q") { S.q = e.target.value; S.page = 1; refreshTable(); } if (e.target.id === "sq") { S.sq = e.target.value; S.spage = 1; refreshSubs(); } };
     view.onchange = (e) => {
+      const sm = { "sf-status": "sst", "sf-course": "scr", "sf-from": "sfrom", "sf-to": "sto", "sf-sort": "ssort" }[e.target.id]; if (sm) { S[sm] = e.target.value; S.spage = 1; refreshSubs(); return; }
       const m = { "f-role": "role", "f-status": "status", "f-sort": "sort" }[e.target.id]; if (m) { S[m] = e.target.value; S.page = 1; refreshTable(); }
     };
     view.onsubmit = async (e) => {

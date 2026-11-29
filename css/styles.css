@@ -861,3 +861,24 @@ input[type=text]:focus,input[type=number]:focus,input[type=email]:focus,input[ty
   .adm-nav span{flex:0 1 auto}
   .adm-head .btn{width:100%}
 }
+
+/* ===== الاشتراكات ===== */
+.abadge.ss-active{background:#E6F6EC;color:#15803d}
+.abadge.ss-pending{background:#FFF4DB;color:#a16207}
+.abadge.ss-expired{background:#EEF1F6;color:#475569}
+.abadge.ss-cancelled{background:#FDECEC;color:#b91c1c}
+.adm-hbtns{display:flex;flex-wrap:wrap;gap:10px}
+.adm-date{display:flex;flex-direction:column;gap:2px;font-size:.72rem;font-weight:700;color:#5b6b82}
+.adm-date input{font:inherit;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);padding:0 10px;height:42px}
+.adm-dlgf input[type=date],.adm-dlgf input[type=search],.adm-dlgf textarea{font:inherit;width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--ink)}
+.adm-dlgf input[type=date]:focus,.adm-dlgf input[type=search]:focus,.adm-dlgf textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(31,123,255,.16)}
+.adm-dlgf select[size]{margin-top:6px;padding:4px}
+.adm-2c{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.adm-chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.adm-prev{margin:6px 0;font-weight:700;color:var(--blue)}
+.adm-acc{display:grid;gap:4px}
+.adm-acc .chk small{margin-inline-start:auto;color:#5b6b82}
+.adm-qa{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.adm-note{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#F7F9FC}
+.adm-note h3{margin:0 0 4px;font-size:.9rem}.adm-note p{margin:0;white-space:pre-wrap}
+@media(max-width:560px){.adm-2c{grid-template-columns:1fr}.adm-hbtns,.adm-hbtns .btn{width:100%}}

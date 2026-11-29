@@ -222,6 +222,14 @@
 
   function notFound() { view.dir = "rtl"; view.lang = "ar"; setTitle("غير موجود"); view.innerHTML = `<div class="welcome panel"><h2>الصفحة غير موجودة</h2><a class="btn" href="#/">الرئيسية</a></div>`; }
 
+  function lockedPage(id) {
+    const c = COURSES.find((x) => x.id === id);
+    view.dir = "rtl"; view.lang = "ar"; setTitle("الدورة تتطلب اشتراكًا");
+    view.innerHTML = `<div class="welcome panel"><h2>${c ? c.title : "هذه الدورة"} — تتطلب اشتراكًا فعّالًا</h2>
+      <p>${CLOUD.user ? "لا يوجد لديك اشتراك فعّال في هذه الدورة حاليًا. تقدّمك وشهاداتك محفوظة وستعود كما هي عند تفعيل الاشتراك." : "سجّل الدخول بحسابك للوصول إلى هذه الدورة."}</p>
+      <a class="btn" href="#/${CLOUD.user ? "contact" : "login"}">${CLOUD.user ? "تواصل لتفعيل الاشتراك" : "تسجيل الدخول"}</a> <a class="btn ghost" href="#/courses">كل الدورات</a></div>`;
+  }
+
   /* ---------- router ---------- */
   const LEGACY = ["courses", "course", "lesson", "quiz", "dashboard", "certificate", "tools"];
   function route() {
@@ -232,6 +240,7 @@
     view.dir = legacy ? "rtl" : HOME.dir(); view.lang = legacy ? "ar" : HOME.lang();
     HOME.setActive(["course", "lesson", "quiz", "courses"].includes(p[0]) ? "paths" : p[0] === "dashboard" ? "" : p[0]);
     if (["lesson", "quiz"].includes(p[0]) && !S.name) { welcome("#/" + h); finish(p); return; }
+    if (["course", "lesson", "quiz", "certificate"].includes(p[0]) && p[1] && CLOUD.enabled && !CLOUD.hasAccess(p[1])) { lockedPage(p[1]); finish(p); return; }
     if (!legacy && HOME.page(p[0], p[1], view)) { finish(p); return; }
     switch (p[0]) {
       case "courses": courses(query); break;
@@ -260,12 +269,12 @@
     const r = await CLOUD.pull();
     Object.entries(r.done).forEach(([c, a]) => { S.done[c] = [...new Set([...(S.done[c] || []), ...a])]; });
     Object.entries(r.quiz).forEach(([c, q]) => { const o = S.quiz[c]; S.quiz[c] = { score: Math.max(q.score, o ? o.score : 0), passed: q.passed || !!(o && o.passed) }; });
-    await CLOUD.loadProfile();
+    await CLOUD.loadProfile(); await CLOUD.loadAccess();
     save(); HOME.renderShell();
   }
   window.LMS.afterAuth = async (user) => { await adopt(user); location.hash = "#/dashboard"; };
   HOME.renderShell();
   window.addEventListener("hashchange", route);
   route();
-  CLOUD.ready.then(async () => { if (!CLOUD.enabled) return; if (CLOUD.user) await adopt(CLOUD.user); await CLOUD.loadArticles(); route(); });
+  CLOUD.ready.then(async () => { if (!CLOUD.enabled) return; if (CLOUD.user) await adopt(CLOUD.user); else await CLOUD.loadAccess(); await CLOUD.loadArticles(); route(); });
 })();
