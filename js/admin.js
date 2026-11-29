@@ -93,7 +93,7 @@
     const st = (n, l, i) => `<div class="adm-stat"><span class="si">${ic(i, 18)}</span><div><b>${N(n)}</b><small>${l}</small></div></div>`;
     const opt = (v, l, cur) => `<option value="${v}" ${cur === v ? "selected" : ""}>${l}</option>`;
     return `<header class="adm-head"><div><h1>${b("المستخدمون", "Users")}</h1><p>${b("أدر الحسابات وتابع نشاط التعلم والصلاحيات من مكان واحد.", "Manage accounts, learning activity and permissions in one place.")}</p></div>
-      <button type="button" class="btn btn-gold" data-act="add">${ic("userplus", 18)} ${b("إضافة مستخدم", "Add User")}</button></header>
+      <div class="adm-hbtns"><button type="button" class="btn btn-line" data-act="import">${ic("upload", 18)} ${b("استيراد", "Import")}</button><button type="button" class="btn btn-line" data-act="export">${ic("download", 18)} ${b("تصدير", "Export")}</button><button type="button" class="btn btn-line" data-act="print">${ic("printer", 18)} ${b("طباعة", "Print")}</button><button type="button" class="btn btn-gold" data-act="add">${ic("userplus", 18)} ${b("إضافة مستخدم", "Add User")}</button></div></header>
       <div class="adm-stats">${st(S.users.length, b("إجمالي المستخدمين", "Total users"), "users")}${st(active, b("حسابات نشطة", "Active accounts"), "check")}${st(learning, b("يتعلمون الآن", "Learning"), "book")}${st(admins, b("مديرون", "Admins"), "shield")}${st(susp, b("موقوفون", "Suspended"), "ban")}</div>
       <div class="adm-split ${S.sel ? "has-sel" : ""}"><div class="adm-list">
         <div class="adm-tools"><label class="adm-search">${ic("search", 18)}<input id="q" type="search" autocomplete="off" value="${esc(S.q)}" placeholder="${b("ابحث بالاسم أو البريد", "Search by name or email")}" aria-label="${b("بحث", "Search")}"></label>
@@ -211,6 +211,103 @@
       const { error } = await db.from("articles").insert({ slug: $("#a-s", d).value.trim(), category: $("#a-c", d).value, title_ar: $("#a-t", d).value.trim(), summary_ar: $("#a-m", d).value.trim() || null, image_url: $("#a-i", d).value.trim() || null, is_published: pub, published_at: pub ? new Date().toISOString() : null });
       if (error) { err.textContent = errMsg(error); return; }
       d.close(); if (window.CLOUD.loadArticles) await window.CLOUD.loadArticles(); await refresh(); toast(b("تمت إضافة المقال.", "Article added."));
+    };
+  }
+
+  /* ---------- استيراد / تصدير / طباعة المستخدمين ---------- */
+  const csvCell = (v) => { let s = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n\r;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const csvText = (rows) => "\ufeff" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n");
+  const downloadCsv = (name, rows) => {
+    const url = URL.createObjectURL(new Blob([csvText(rows)], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500);
+  };
+  const today = () => new Date().toISOString().slice(0, 10);
+  const userRows = () => visible().map((u) => [u.full_name || "", u.email || "", u.role, stOf(u), u.created_at ? String(u.created_at).slice(0, 10) : "", lessonsCount(u.id), coursesCompleted(u.id)]);
+  function exportUsers() {
+    const rows = userRows();
+    if (!rows.length) return toast(b("لا يوجد مستخدمون للتصدير.", "No users to export."), true);
+    downloadCsv("users-" + today() + ".csv", [["full_name", "email", "role", "status", "joined", "lessons_completed", "units_completed"], ...rows]);
+    toast(b("تم تصدير ", "Exported ") + N(rows.length) + b(" مستخدم (حسب التصفية الحالية).", " users (current filter)."));
+  }
+  function printUsers() {
+    const rows = userRows();
+    if (!rows.length) return toast(b("لا يوجد مستخدمون للطباعة.", "No users to print."), true);
+    const box = document.createElement("div"); box.id = "adm-print";
+    const roleL = (r) => (r === "admin" ? b("مدير", "Admin") : b("متعلم", "Learner")), stL = (s) => (s === "active" ? b("نشط", "Active") : b("موقوف", "Suspended"));
+    box.innerHTML = `<h1>${b("قائمة المستخدمين", "Users list")}</h1><p>${fmtD(new Date())} · ${N(rows.length)} ${b("مستخدم", "users")}</p>
+      <table><thead><tr><th>#</th><th>${b("الاسم", "Name")}</th><th>${b("البريد", "Email")}</th><th>${b("الدور", "Role")}</th><th>${b("الحالة", "Status")}</th><th>${b("التسجيل", "Joined")}</th><th>${b("دروس", "Lessons")}</th></tr></thead>
+      <tbody>${rows.map((r, i) => `<tr><td>${N(i + 1)}</td><td>${esc(r[0] || "—")}</td><td dir="ltr">${esc(r[1])}</td><td>${roleL(r[2])}</td><td>${stL(r[3])}</td><td>${esc(r[4])}</td><td>${N(r[5])}</td></tr>`).join("")}</tbody></table>`;
+    document.body.appendChild(box);
+    const done = () => { box.remove(); window.removeEventListener("afterprint", done); };
+    window.addEventListener("afterprint", done); window.print();
+  }
+  function parseCsv(t) {
+    t = t.replace(/^\ufeff/, ""); const first = t.split(/\r?\n/)[0] || "", d = first.includes(";") && !first.includes(",") ? ";" : ",";
+    const rows = []; let row = [], cur = "", q = false;
+    const push = () => { row.push(cur); cur = ""; if (row.some((x) => x.trim() !== "")) rows.push(row); row = []; };
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i];
+      if (q) { if (c === '"') { if (t[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+      else if (c === '"') q = true;
+      else if (c === d) { row.push(cur); cur = ""; }
+      else if (c === "\n" || c === "\r") { if (c === "\r" && t[i + 1] === "\n") i++; push(); }
+      else cur += c;
+    }
+    if (cur !== "" || row.length) push();
+    return rows;
+  }
+  const IMPORT_MAX = 200;
+  function importDlg() {
+    const d = dialog(`<form class="adm-dlgf" id="impf"><h3>${b("استيراد مستخدمين", "Import users")}</h3>
+      <p>${b("ارفع ملف CSV بالأعمدة: full_name, email, password. تُنشأ الحسابات بدور «متعلم»، وكلمة المرور 8 أحرف فأكثر. الحد الأقصى ", "Upload a CSV with columns: full_name, email, password. Accounts are created as learners; passwords need 8+ characters. Maximum ")}${N(IMPORT_MAX)}${b(" صفًا.", " rows.")}</p>
+      <div class="adm-chips"><button type="button" class="btn btn-line sm" data-tpl>${ic("download", 16)} ${b("تحميل قالب CSV", "Download CSV template")}</button></div>
+      <label for="i-file">${b("ملف CSV", "CSV file")}</label><input id="i-file" type="file" accept=".csv,text/csv">
+      <div id="i-prev" class="adm-iprev" aria-live="polite"></div>
+      <p id="i-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إغلاق", "Close")}</button><button type="submit" class="btn btn-gold sm" disabled>${b("بدء الاستيراد", "Start import")}</button></div></form>`);
+    let valid = [];
+    $("[data-close]", d).onclick = () => d.close();
+    $("[data-tpl]", d).onclick = () => downloadCsv("users-import-template.csv", [["full_name", "email", "password"], ["Example User", "example@domain.com", "ChangeMe123"]]);
+    $("#i-file", d).onchange = async (e) => {
+      const f = e.target.files[0], prev = $("#i-prev", d), err = $("#i-err", d), go = $("[type=submit]", d); err.textContent = ""; prev.innerHTML = ""; go.disabled = true; valid = [];
+      if (!f) return;
+      if (f.size > 1024 * 1024) { err.textContent = b("الملف كبير (الحد 1 ميغابايت).", "File too large (1 MB max)."); return; }
+      const rows = parseCsv(await f.text());
+      if (rows.length < 2) { err.textContent = b("الملف فارغ أو بلا صفوف بيانات.", "The file is empty or has no data rows."); return; }
+      const head = rows[0].map((h) => h.trim().toLowerCase()), col = (...n) => head.findIndex((h) => n.includes(h));
+      const iN = col("full_name", "name", "الاسم"), iE = col("email", "البريد"), iP = col("password", "كلمة المرور");
+      if (iE < 0 || iP < 0) { err.textContent = b("الأعمدة المطلوبة: email و password (و full_name اختياري).", "Required columns: email and password (full_name optional)."); return; }
+      const existing = new Set(S.users.map((u) => (u.email || "").toLowerCase())), seen = new Set(), report = [];
+      rows.slice(1, IMPORT_MAX + 1).forEach((r, i) => {
+        const email = (r[iE] || "").trim().toLowerCase(), pass = r[iP] || "", name = iN >= 0 ? (r[iN] || "").trim().slice(0, 80) : "";
+        let why = "";
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) why = b("بريد غير صالح", "Invalid email");
+        else if (existing.has(email)) why = b("مسجّل مسبقًا", "Already registered");
+        else if (seen.has(email)) why = b("مكرر في الملف", "Duplicate in file");
+        else if (pass.length < 8) why = b("كلمة المرور أقل من 8 أحرف", "Password under 8 characters");
+        if (why) report.push([i + 2, email || "—", why]); else { seen.add(email); valid.push({ name, email, pass, row: i + 2 }); }
+      });
+      const skipped = rows.length - 1 > IMPORT_MAX ? rows.length - 1 - IMPORT_MAX : 0;
+      prev.innerHTML = `<p><b>${N(valid.length)}</b> ${b("صالح للاستيراد", "ready to import")} · <b>${N(report.length)}</b> ${b("مرفوض", "rejected")}${skipped ? " · " + N(skipped) + b(" صفوف تتجاوز الحد", " rows over the limit") : ""}</p>
+        ${report.length ? `<ul class="adm-mini">${report.slice(0, 8).map((x) => `<li>${b("سطر", "Row")} ${N(x[0])}: <span dir="ltr">${esc(x[1])}</span> — ${x[2]}</li>`).join("")}${report.length > 8 ? `<li>…</li>` : ""}</ul>` : ""}`;
+      go.disabled = !valid.length;
+    };
+    $("#impf", d).onsubmit = async (e) => {
+      e.preventDefault(); const go = $("[type=submit]", d), prev = $("#i-prev", d), file = $("#i-file", d); go.disabled = true; file.disabled = true;
+      const cfg = window.SUPABASE_CFG; let ok = 0; const fail = [];
+      for (let i = 0; i < valid.length; i++) {
+        const v = valid[i]; prev.innerHTML = `<p aria-busy="true"><span class="spin"></span> ${b("جارٍ الاستيراد…", "Importing…")} ${N(i + 1)} / ${N(valid.length)}</p>`;
+        try {
+          const tmp = window.supabase.createClient(cfg.url, cfg.anonKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "adm-imp-" + Date.now() + "-" + i } });
+          const { data, error } = await tmp.auth.signUp({ email: v.email, password: v.pass, options: { data: { full_name: v.name } } });
+          if (error) throw error;
+          if (!data.user || (data.user.identities && !data.user.identities.length)) throw new Error("already registered");
+          ok++;
+        } catch (x) { fail.push([v.row, v.email, errMsg(x)]); }
+        await new Promise((r) => setTimeout(r, 350));
+      }
+      valid = []; await refresh();
+      prev.innerHTML = `<p><b>${N(ok)}</b> ${b("حساب أُنشئ", "accounts created")} · <b>${N(fail.length)}</b> ${b("فشل", "failed")}</p>${fail.length ? `<ul class="adm-mini">${fail.slice(0, 8).map((x) => `<li>${b("سطر", "Row")} ${N(x[0])}: <span dir="ltr">${esc(x[1])}</span> — ${esc(x[2])}</li>`).join("")}</ul>` : ""}`;
+      toast(b("اكتمل الاستيراد.", "Import finished."), fail.length > 0 && ok === 0);
     };
   }
 
@@ -497,6 +594,9 @@
       if (t.dataset.id && t.classList.contains("adm-ucell")) return select(t.dataset.id, S.sel === t.dataset.id ? S.tab : "overview");
       const act = t.dataset.act, u = S.users.find((x) => x.id === S.sel);
       if (act === "add") return addUserDlg();
+      if (act === "import") return importDlg();
+      if (act === "export") return exportUsers();
+      if (act === "print") return printUsers();
       if (act === "add-art") return articleDlg();
       if (act === "close") { S.sel = null; return draw(); }
       if (act === "reset") return draw();

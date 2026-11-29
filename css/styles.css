@@ -931,3 +931,19 @@ input[type=text]:focus,input[type=number]:focus,input[type=email]:focus,input[ty
 .mq-track span{color:#fff;font-weight:800;letter-spacing:.02em;text-shadow:0 1px 8px rgba(0,0,0,.3)}
 .mq-track i{background:var(--gold);box-shadow:0 0 10px rgba(213,166,74,.9)}
 .mq-track .mq-b{filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+
+/* ===== استيراد/طباعة المستخدمين ===== */
+.adm-iprev{margin-top:10px;font-size:.92rem}
+.adm-iprev p{margin:4px 0}
+.adm-dlgf input[type=file]{font:inherit;width:100%;padding:8px;border:1.5px dashed var(--line);border-radius:10px;background:#F7F9FC}
+#adm-print{display:none}
+@media print{
+  body>*:not(#adm-print){display:none!important}
+  #adm-print{display:block!important;color:#000;background:#fff;padding:0}
+  #adm-print h1{font-size:18pt;margin:0 0 4pt}
+  #adm-print p{margin:0 0 10pt;color:#333;font-size:10pt}
+  #adm-print table{width:100%;border-collapse:collapse}
+  #adm-print th,#adm-print td{border:1px solid #888;padding:4pt 6pt;font-size:9.5pt;text-align:start}
+  #adm-print th{background:#e8edf5}
+  #adm-print tr{break-inside:avoid}
+}
