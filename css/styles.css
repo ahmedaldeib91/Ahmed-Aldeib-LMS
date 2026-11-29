@@ -1,4 +1,4 @@
-/* Ahmed Aldeib LMS: نظام تصميم داكن عالمي. الهوية: كحلي عميق · أزرق كهربائي · ذهبي */
+/* Ahmed Aldeib: نظام تصميم داكن عالمي. الهوية: كحلي عميق · أزرق كهربائي · ذهبي */
 :root{
   --ink:#050B1A; --ink-2:#0A1530; --navy:#0B1B3A; --blue:#1F7BFF; --cyan:#38C8FF; --gold:#D5A64A; --gold-2:#F0CC7A;
   --bg:#F5F7FB; --white:#fff; --text:#1d2a3d; --muted:#667489; --line:#E1E7F0;
@@ -662,3 +662,10 @@ input[type=text]:focus,input[type=number]:focus,input[type=email]:focus,input[ty
 .pd-art.has-badge{background:radial-gradient(ellipse at 50% 55%,rgba(56,200,255,.3),transparent 62%),#0A1530}
 .pd-art.has-badge svg{opacity:.18}
 .sec:not(.dk) .pcard-art.has-badge{background:radial-gradient(ellipse at 50% 55%,rgba(56,200,255,.28),transparent 62%),#0A1530}
+
+/* ===== اسم المنصة: Ahmed Aldeib بخط Playfair Display ===== */
+.brand-name{font-family:"Playfair Display",Georgia,"Times New Roman",serif;font-weight:700;font-size:1.32rem;letter-spacing:.4px;line-height:1;display:inline-flex;gap:.28em;align-items:baseline}
+.brand-name b{font-weight:800;font-style:italic;background:linear-gradient(100deg,#F0CC7A,#D5A64A 55%,#b98a2e);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.2px}
+.brand.light .brand-name b{background:linear-gradient(100deg,#F0CC7A,#D5A64A);-webkit-background-clip:text;background-clip:text}
+.fabout .brand-name{font-size:1.5rem}
+@media(max-width:380px){.brand-name{font-size:1.1rem}}

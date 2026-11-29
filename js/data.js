@@ -1,5 +1,5 @@
 /* محتوى المنصة: عدّل الاسم والدورات من هنا فقط */
-window.SITE = { name: "Ahmed Aldeib LMS", passScore: 70 };
+window.SITE = { name: "Ahmed Aldeib", passScore: 70 };
 
 window.COURSES = [
   {

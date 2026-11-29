@@ -2,7 +2,7 @@
    programs ← جدول programs، articles ← جدول articles، faqs ← جدول faqs.
    كل حقل نصي بصيغة { ar, en }. لا تضف هنا إلا معلومات موثّقة. */
 window.SITE_CFG = {
-  brand: "Ahmed Aldeib LMS",
+  brand: "Ahmed Aldeib",
   /* بيانات التواصل والروابط الاجتماعية: اتركها فارغة حتى تُعتمد، وستظهر تلقائيًا عند تعبئتها */
   contact: { email: "", phone: "", whatsapp: "", address: "" },
   social: {
@@ -92,7 +92,7 @@ window.KCATS = [
 window.ARTICLES = [];
 
 window.FAQS = [
-  { q: { ar: "ما هي منصة Ahmed Aldeib LMS؟", en: "What is Ahmed Aldeib LMS?" }, a: { ar: "منصة تعليمية متخصصة في إعداد وتأهيل محترفي إدارة المشاريع من خلال دورات منظمة ودروس واختبارات تفاعلية.", en: "A learning platform specialized in preparing project management professionals through structured courses, lessons and interactive quizzes." } },
+  { q: { ar: "ما هي منصة Ahmed Aldeib؟", en: "What is Ahmed Aldeib?" }, a: { ar: "منصة تعليمية متخصصة في إعداد وتأهيل محترفي إدارة المشاريع من خلال دورات منظمة ودروس واختبارات تفاعلية.", en: "A learning platform specialized in preparing project management professionals through structured courses, lessons and interactive quizzes." } },
   { q: { ar: "ما البرامج التدريبية المتاحة؟", en: "Which training programs are available?" }, a: { ar: "نعرض ستة برامج: PMP وCAPM وPMI-RMP وPMI-ACP وPMI-CP وPMI-PMOCP. تتوفر حاليًا صفحات تعريفية لها، إضافةً إلى أربع دورات تأسيسية كاملة يمكن البدء بها الآن.", en: "Six programs are presented: PMP, CAPM, PMI-RMP, PMI-ACP, PMI-CP and PMI-PMOCP. Overview pages are available now, along with four foundation courses you can start today." } },
   { q: { ar: "كيف أنشئ حسابًا؟", en: "How can I create an account?" }, a: { ar: "اضغط «إنشاء حساب» وأدخل اسمك. يُحفظ تقدمك على جهازك حاليًا، وسيُضاف التسجيل بالبريد الإلكتروني لاحقًا.", en: "Select “Create Account” and enter your name. Your progress is stored on your device for now; email sign-up will be added later." } },
   { q: { ar: "كيف أسجّل في دورة؟", en: "How can I enroll in a course?" }, a: { ar: "افتح «مسارات التعلم» أو صفحة أي برنامج، اختر دورة وابدأ دروسها مباشرة. سيُعلن عن التسجيل في البرامج الكاملة عند فتحه.", en: "Open “Learning Paths” or any program page, pick a course and start its lessons right away. Enrollment in full programs will be announced when it opens." } },
