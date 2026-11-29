@@ -136,7 +136,7 @@
   ];
   const allPrograms = () => `<div class="dd allp"><button class="allp-btn btn btn-blue sm dd-t2" type="button" aria-expanded="false" aria-haspopup="true">${ic("layers", 18)}<span>${b("كل البرامج", "All Programs")}</span>${ic("chevron", 16)}</button>
     <div class="mega allpm"><div class="am"><ul class="am-tabs">${TRACKS().map((t, i) => `<li><button type="button" class="am-tab ${i ? "" : "on"}" data-track="${t.id}">${ic(t.icon, 18)}<span>${t.t}</span>${ic("chevron", 14, "flip")}</button></li>`).join("")}</ul>
-    <div class="am-panels">${TRACKS().map((t, i) => `<div class="am-p ${i ? "" : "on"}" data-p="${t.id}"><h4>${t.t}</h4><ul class="mega-grid">${progByTrack(t.id).map((p) => `<li><a href="#/program/${p.id}"><span class="mi">${ic("award", 20)}</span><span class="mt"><b>${p.code}</b><small>${L(p.name)}</small></span></a></li>`).join("")}</ul></div>`).join("")}</div></div>
+    <div class="am-panels">${TRACKS().map((t, i) => `<div class="am-p ${i ? "" : "on"}" data-p="${t.id}"><h4>${t.t}</h4><ul class="mega-grid">${progByTrack(t.id).map((p) => `<li><a href="#/program/${p.id}"><span class="mi mb">${p.badge ? `<img src="${esc(p.badge)}" width="40" height="40" alt="" loading="lazy">` : ic("award", 20)}</span><span class="mt"><b>${p.code}</b><small>${L(p.name)}</small></span></a></li>`).join("")}</ul></div>`).join("")}</div></div>
     <a class="mega-all" href="#/programs">${b("عرض جميع البرامج", "View all programs")} ${ic("arrow", 16, "flip")}</a></div></div>`;
   const brandHtml = (cls = "") => `<a class="brand ${cls}" href="#/" aria-label="Ahmed Aldeib LMS"><span class="bmark"><img src="assets/logo-256.jpg" width="46" height="46" alt="" decoding="async"></span><span class="brand-name" dir="ltr">Ahmed Aldeib <b>LMS</b></span></a>`;
 
@@ -234,6 +234,9 @@
   const pageHead = (title, lead) => `<section class="phead"><div class="wrap"><h1>${title}</h1>${lead ? `<p class="lead">${lead}</p>` : ""}</div></section>`;
   const trademark = () => `<p class="note">${b("PMP وCAPM وPMI-RMP وPMI-ACP وPMI-CP وPMI-PMOCP علامات تجارية مملوكة لأصحابها، وتُذكر هنا للتعريف بالبرامج فقط.", "PMP, CAPM, PMI-RMP, PMI-ACP, PMI-CP and PMI-PMOCP are trademarks of their respective owners and are mentioned here to describe the programs only.")}</p>`;
 
+  /* ---------- شارات الشهادات ---------- */
+  const badgeImg = (p, w, cls = "") => p.badge ? `<img class="pbd ${cls}" src="${esc(p.badge)}" width="${w}" height="${w}" alt="" loading="lazy" decoding="async">` : "";
+
   /* ---------- شارة الشراكة ---------- */
   const atpOn = () => !!(CFG.partner && CFG.partner.enabled);
   const atpImg = (w, cls = "") => `<img class="atp-badge ${cls}" src="${esc(CFG.partner.badge)}" width="${w}" height="${Math.round(w * 0.992)}" alt="${b("شارة شريك تدريب معتمد من PMI لعام ", "PMI Authorized Training Partner badge ")}${CFG.partner.year}" loading="lazy" decoding="async">`;
@@ -259,11 +262,11 @@
         ${atpChip()}
         <ul class="hero-stats">${stat(window.PROGRAMS.length, b("برامج تدريبية", "Training programs"))}${stat(C.length, b("دورات متاحة الآن", "Courses available now"))}${stat(lessons, b("درسًا", "Lessons"))}${stat(qn, b("سؤال تقييم", "Assessment questions"))}</ul>
       </div></div></section>
-      <div class="marquee" aria-hidden="true"><div class="mq-track">${[0, 1].map(() => window.PROGRAMS.map((p) => `<span>${p.code}<i></i>${L(p.name)}</span>`).join("")).join("")}</div></div>`;
+      <div class="marquee" aria-hidden="true"><div class="mq-track">${[0, 1].map(() => window.PROGRAMS.map((p) => `<span>${p.badge ? `<img class="mq-b" src="${esc(p.badge)}" width="34" height="34" alt="" loading="lazy">` : ""}${p.code}<i></i>${L(p.name)}</span>`).join("")).join("")}</div></div>`;
   };
   function programCard(p, i = 0) {
     const m = PMETA[p.id], n = p.courses.length;
-    return `<article class="pcard spot rv" data-track="${m.track}" style="--d:${(i % 3) * 0.08}s"><a class="pcard-art" href="#/program/${p.id}" tabindex="-1" aria-hidden="true">${progArt(p.art)}</a>
+    return `<article class="pcard spot rv" data-track="${m.track}" style="--d:${(i % 3) * 0.08}s"><a class="pcard-art ${p.badge ? "has-badge" : ""}" href="#/program/${p.id}" tabindex="-1" aria-hidden="true">${progArt(p.art)}${badgeImg(p, 150)}</a>
       <div class="pcard-b"><div class="tags"><span class="code">${p.code}</span><span class="lvl">${LEVEL(m.level)}</span></div><h3>${L(p.name)}</h3><p class="clamp">${L(p.desc)}</p>
       <ul class="pmeta"><li>${ic("book", 16)}${b(n + " دورات تمهيدية متاحة", n + " foundation course" + (n > 1 ? "s" : "") + " available")}</li><li>${ic("calendar", 16)}${b("التحضير الكامل قيد الإعداد", "Full preparation in development")}</li></ul>
       <a class="btn btn-line sm block" href="#/program/${p.id}" aria-label="${b("عرض البرنامج", "View program")} ${p.code}">${b("عرض البرنامج", "View Program")} ${arrow()}</a></div></article>`;
@@ -388,7 +391,7 @@
           <div class="pd"><div><div class="tags"><span class="code">${p.code}</span><span class="lvl">${LEVEL(m.level)}</span></div><h1>${L(p.name)}</h1><p class="lead">${L(p.desc)}</p>${atpChip()}
           <ul class="checks">${feats.map((f) => `<li>${ic("check", 18)}${f}</li>`).join("")}</ul>
           <div class="btn-row"><a class="btn btn-gold lg" href="#/course/${first.id}">${b("ابدأ بالدورات التأسيسية", "Start foundation courses")} ${arrow()}</a><a class="btn btn-ghost lg" href="#/register">${b("إنشاء حساب", "Create Account")}</a></div></div>
-          <div class="pd-art">${progArt(p.art)}</div></div></div></section>
+          <div class="pd-art ${p.badge ? "has-badge" : ""}" role="img" aria-label="${p.code} ${b("شارة الشهادة", "certification badge")}">${progArt(p.art)}${badgeImg(p, 260)}</div></div></div></section>
         <nav class="subnav" aria-label="${b("أقسام الصفحة", "Page sections")}"><div class="wrap">${[["ov", b("نظرة عامة", "Overview")], ["sk", b("المهارات", "Skills")], ["cu", b("المنهج", "Curriculum")], ["ex", b("الامتحان والشهادة", "Exam & Certification")], ["fq", b("الأسئلة", "FAQ")]].map(([id, l], i) => `<button type="button" class="${i ? "" : "on"}" data-go="pd-${id}">${l}</button>`).join("")}</div></nav>
         <section class="sec pdbody"><div class="wrap pdgrid"><div class="pdmain">
           <div id="pd-ov" class="pds"><h2>${b("نظرة عامة", "Overview")}</h2><p>${L(p.desc)}</p><h3>${b("لمن هذا البرنامج؟", "Who is it for?")}</h3><p>${L(p.audience)}</p></div>

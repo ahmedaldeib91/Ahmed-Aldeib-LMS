@@ -92,3 +92,9 @@ window.FAQS = [
   { q: { ar: "هل يمكنني التعلم من الجوال؟", en: "Can I access courses on mobile?" }, a: { ar: "نعم، الموقع متجاوب ويعمل على الهواتف والأجهزة اللوحية وأجهزة الحاسوب.", en: "Yes. The site is responsive and works on phones, tablets and computers." } },
   { q: { ar: "كيف أتواصل مع الدعم؟", en: "How can I contact support?" }, a: { ar: "من صفحة «تواصل معنا». ستظهر قنوات التواصل الرسمية فيها فور اعتمادها.", en: "Through the “Contact” page. Official contact channels will appear there as soon as they are confirmed." } }
 ];
+
+/* شارات الشهادات (من PMI) لكل برنامج */
+(function () {
+  const B = { pmp: "pmp.png", capm: "capm.webp", rmp: "rmp.webp", acp: "acp.png", pmicp: "cp.png", pmocp: "pmocp.png" };
+  window.PROGRAMS.forEach((p) => { if (B[p.id]) p.badge = "assets/badges/" + B[p.id]; });
+})();

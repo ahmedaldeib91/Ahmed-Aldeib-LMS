@@ -621,3 +621,16 @@ input[type=text]:focus,input[type=number]:focus,input[type=email]:focus,input[ty
 .atp-badge.ft{margin:6px 0 16px;filter:none}
 .pdhero .atp-chip{margin-top:20px}
 @media(prefers-reduced-motion:reduce){.hero2 .atp-chip{opacity:1!important;transform:none!important}}
+
+/* ===== شارات الشهادات ===== */
+.pcard-art,.pd-art{position:relative}
+.has-badge svg{opacity:.4}
+.pbd{position:absolute;inset:0;margin:auto;height:80%;width:auto;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 14px 26px rgba(0,0,0,.5));transition:transform .6s var(--ease),filter .6s}
+.pcard:hover .pbd{transform:translateY(-4px) scale(1.09);filter:drop-shadow(0 20px 34px rgba(0,0,0,.6))}
+.pd-art.has-badge .pbd{height:88%;animation:atpFloat 6s ease-in-out infinite}
+.mi.mb{background:none;padding:0;width:42px;height:42px;overflow:visible}
+.mi.mb img{width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,.4));transition:transform .3s var(--ease)}
+.mega-grid a:hover .mi.mb{background:none;transform:none}
+.mega-grid a:hover .mi.mb img{transform:scale(1.12)}
+.mq-track .mq-b{width:34px;height:34px;object-fit:contain}
+@media(prefers-reduced-motion:reduce){.pd-art.has-badge .pbd{animation:none}}
