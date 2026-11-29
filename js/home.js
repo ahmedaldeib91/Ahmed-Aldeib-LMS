@@ -283,16 +283,6 @@
     return `<section class="sec"><div class="wrap">${secHead(b("ابدأ الآن", "Start Now"), b("الدورات المتاحة اليوم", "Courses available today"), b("ابدأ الآن بدورتَي " + AP.map((p) => p.code.replace(/[®™]/g, "")).join(" و") + (soonN ? "، والبقية قريبًا." : "."), "Start now with " + AP.map((p) => p.code.replace(/[®™]/g, "")).join(" and ") + (soonN ? "; the rest are coming soon." : ".")))}
     <div class="grid3 two">${AP.map(programCard).join("")}</div></div></section>`;
   };
-  const ROLES = () => [
-    { i: "users", t: b("مبتدئ في إدارة المشاريع", "New to project management"), d: b("ابدأ بالأساسيات والمصطلحات والعمليات.", "Start with the basics, terminology and processes."), p: "capm" },
-    { i: "clipboard", t: b("مدير مشاريع", "Project manager"), d: b("طوّر قيادتك لمشاريع بمنهجيات متنوعة.", "Advance your leadership across varied delivery approaches."), p: "pmp" },
-    { i: "shield", t: b("مدير مخاطر", "Risk manager"), d: b("تحديد المخاطر وتحليلها وتخطيط الاستجابة.", "Identify, analyze and plan responses to risk."), p: "rmp" },
-    { i: "loop", t: b("ممارس رشيق", "Agile practitioner"), d: b("Scrum وKanban والتفكير الرشيق.", "Scrum, Kanban and agile thinking."), p: "acp" },
-    { i: "building", t: b("مدير مشاريع إنشائية", "Construction project manager"), d: b("تخطيط وتكلفة وجودة في بيئة المواقع.", "Planning, cost and quality in a site environment."), p: "pmicp" },
-    { i: "layers", t: b("مكتب إدارة المشاريع", "PMO professional"), d: b("الحوكمة ودعم التنفيذ ومواءمة الاستراتيجية.", "Governance, delivery support and strategic alignment."), p: "pmocp" }
-  ];
-  const sRoles = () => `<section class="sec tint"><div class="wrap">${secHead(b("مسارك المهني", "Your Career Path"), b("اختر المسار المناسب لدورك", "Choose the path that suits your role"), b("حدّد دورك الحالي أو الذي تطمح إليه لنقترح عليك البرنامج الأنسب.", "Pick your current or target role and we'll point you to the right program."))}
-    <div class="grid3">${ROLES().map((r, i) => { const p = window.PROGRAMS.find((x) => x.id === r.p); return `<a class="role spot rv" style="--d:${(i % 3) * 0.07}s" href="#/program/${p.id}"><span class="bico">${ic(r.i, 26)}</span><span class="rt"><b>${r.t}</b><small>${r.d}</small></span><span class="code">${p.code}</span><span class="go2">${arrow()}</span></a>`; }).join("")}</div></div></section>`;
   const sBenefits = () => `<section class="sec"><div class="wrap">${secHead(b("لماذا تختارنا", "Why Choose Us"), b("تعلّم منظّم يخدم هدفك المهني", "Structured learning that serves your career goal"))}
     <div class="bento">${window.BENEFITS.map((x, i) => `<article class="benefit spot rv" style="--d:${(i % 3) * 0.08}s"><span class="bn">0${i + 1}</span><span class="bico">${ic(x.icon, 28)}</span><h3>${L(x.t)}</h3><p>${L(x.d)}</p></article>`).join("")}</div></div></section>`;
   const sJourney = () => `<section class="sec dk journey"><div class="wrap">${secHead(b("رحلة التعلم", "Learning Journey"), b("أربع خطوات نحو التميّز", "Four steps to excellence"))}
@@ -338,6 +328,11 @@
     }), { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
     root.querySelectorAll(".rv, .cnt").forEach((el) => { if (calm) { el.classList.add("in"); if (el.matches(".cnt")) count(el); } else io.observe(el); });
     root.querySelectorAll(".spot").forEach((el) => el.addEventListener("pointermove", (e) => { const r = el.getBoundingClientRect(); el.style.setProperty("--mx", e.clientX - r.left + "px"); el.style.setProperty("--my", e.clientY - r.top + "px"); }));
+    if (!calm && matchMedia("(hover: hover)").matches) root.querySelectorAll(".pcard").forEach((el) => {
+      el.addEventListener("pointerenter", () => el.classList.add("live"));
+      el.addEventListener("pointermove", (e) => { const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; el.style.setProperty("--ry", (x * 10).toFixed(2) + "deg"); el.style.setProperty("--rx", (-y * 8).toFixed(2) + "deg"); });
+      el.addEventListener("pointerleave", () => { el.style.setProperty("--rx", "0deg"); el.style.setProperty("--ry", "0deg"); });
+    });
     const h = $(".hero2"); if (h) requestAnimationFrame(() => h.classList.add("go"));
   }
 
@@ -371,7 +366,7 @@
     let html = "", title = "", desc = "";
     switch (name) {
       case "": case "home":
-        html = sHero() + sPartner() + sPrograms() + sCourses() + sRoles() + sBenefits() + sJourney() + sTrainer() + sKnowledge() + sArticles() + sFaq() + sCta();
+        html = sHero() + sPartner() + sPrograms() + sCourses() + sBenefits() + sJourney() + sTrainer() + sKnowledge() + sArticles() + sFaq() + sCta();
         desc = b("منصة تعليمية متخصصة في إعداد وتأهيل محترفي إدارة المشاريع: برامج تدريبية، محتوى منظم، واختبارات محاكاة تفاعلية.", "A learning platform for project management professionals: training programs, structured content and interactive practice exams.");
         break;
       case "programs":

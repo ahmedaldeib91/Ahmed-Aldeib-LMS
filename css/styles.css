@@ -893,3 +893,31 @@ input[type=text]:focus,input[type=number]:focus,input[type=email]:focus,input[ty
 @media(min-width:1000px){.grid3.two{grid-template-columns:repeat(2,minmax(0,420px));justify-content:center}}
 .adm-mini{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:6px}
 .adm-mini li{padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#F7F9FC;font-size:.9rem}
+
+/* ===== بطاقات البرامج: زجاجية وتفاعلية ===== */
+.pcard{position:relative;isolation:isolate;
+  background:linear-gradient(150deg,rgba(255,255,255,.72),rgba(255,255,255,.38));
+  -webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);
+  border:1px solid rgba(255,255,255,.7);
+  box-shadow:0 10px 34px rgba(20,60,130,.14),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(31,123,255,.08)}
+.pcard::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;
+  background:linear-gradient(115deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,0) 38%),linear-gradient(0deg,rgba(255,255,255,0) 70%,rgba(56,200,255,.10) 100%);
+  opacity:.7;transition:opacity .4s}
+.pcard:hover::before{opacity:1}
+.pcard .pcard-b{position:relative;z-index:3}
+.pcard.live{transition:transform .18s ease-out,box-shadow .4s,border-color .3s;
+  transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(var(--lift,0px))}
+.pcard.live:hover{--lift:-8px;border-color:rgba(56,200,255,.7);box-shadow:0 28px 60px rgba(31,123,255,.28),inset 0 1px 0 rgba(255,255,255,.95)}
+.pcard .pcard-art{margin:8px 8px 0;border-radius:14px}
+.pcard .btn.block{transition:transform .25s var(--ease),background .25s,color .25s}
+.pcard:hover .btn.block{transform:translateY(-2px)}
+/* على الخلفية الداكنة */
+.sec.dk .pcard{background:linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.05));
+  border:1px solid rgba(255,255,255,.2);box-shadow:0 12px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.28)}
+.sec.dk .pcard::before{background:linear-gradient(115deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,0) 40%)}
+.sec.dk .pcard.live:hover{border-color:rgba(56,200,255,.65);box-shadow:0 28px 64px rgba(31,123,255,.35),inset 0 1px 0 rgba(255,255,255,.35)}
+/* لتظهر الزجاجية على الخلفية الفاتحة: ألوان ناعمة خلف البطاقات */
+.sec:not(.dk):has(.pcard){background:radial-gradient(520px 320px at 12% 18%,rgba(56,200,255,.22),transparent 70%),radial-gradient(560px 360px at 88% 70%,rgba(31,123,255,.18),transparent 70%),#F4F8FE}
+.pcard-b p{color:#3f5068}
+.sec.dk .pcard-b p{color:#c3d1e8}
+@media(prefers-reduced-motion:reduce){.pcard.live{transform:none!important}}
