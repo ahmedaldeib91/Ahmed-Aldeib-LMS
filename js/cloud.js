@@ -18,13 +18,29 @@
   }
   C.signUp = (email, password, name) => C.client.auth.signUp({ email, password, options: { data: { full_name: name } } });
   C.signIn = (email, password) => C.client.auth.signInWithPassword({ email, password });
+  /* منظّف HTML بقائمة سماح (tags/attributes/URL schemes)؛ ما عداها يُحذف أو يُفكّ غلافه */
+  const OK_TAGS = new Set("p br b strong i em u s del h1 h2 h3 h4 h5 h6 ul ol li blockquote a img table thead tbody tfoot tr th td div span code pre hr small sub sup figure figcaption".split(" "));
+  const DROP_TAGS = new Set("script style iframe object embed link meta form base svg math template noscript frame frameset applet".split(" "));
+  const OK_ATTR = new Set(["href", "src", "alt", "title", "class", "dir", "lang", "colspan", "rowspan", "target", "rel", "width", "height"]);
+  const safeUrl = (v, img) => { const u = String(v).replace(/[^\x21-\x7e]/g, ""); if (/^[a-z][a-z0-9+.-]*:/i.test(u)) return /^https?:/i.test(u) || (!img && /^mailto:/i.test(u)); return true; };
   C.cleanHtml = (html) => {
     const doc = new DOMParser().parseFromString("<body>" + String(html || "") + "</body>", "text/html");
-    doc.querySelectorAll("script,style,iframe,object,embed,link,meta,form,base").forEach((n) => n.remove());
-    doc.body.querySelectorAll("*").forEach((el) => [...el.attributes].forEach((a) => {
-      const n = a.name.toLowerCase(), v = a.value.trim().toLowerCase();
-      if (n.startsWith("on") || ((n === "href" || n === "src" || n === "xlink:href") && /^(javascript:|data:text\/html|vbscript:)/.test(v))) el.removeAttribute(a.name);
-    }));
+    const walk = (node) => {
+      [...node.childNodes].forEach((ch) => {
+        if (ch.nodeType === 8) { ch.remove(); return; }
+        if (ch.nodeType !== 1) return;
+        const t = ch.tagName.toLowerCase();
+        if (DROP_TAGS.has(t)) { ch.remove(); return; }
+        walk(ch);
+        if (!OK_TAGS.has(t)) { ch.replaceWith(...ch.childNodes); return; }
+        [...ch.attributes].forEach((a) => {
+          const n = a.name.toLowerCase();
+          if (!OK_ATTR.has(n) || ((n === "href" || n === "src") && !safeUrl(a.value, t === "img"))) ch.removeAttribute(a.name);
+        });
+        if (t === "a" && ch.getAttribute("target")) ch.setAttribute("rel", "noopener noreferrer");
+      });
+    };
+    walk(doc.body);
     return doc.body.innerHTML;
   };
   C.videoEmbed = (url) => {
