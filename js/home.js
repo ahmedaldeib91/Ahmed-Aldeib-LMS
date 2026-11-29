@@ -156,7 +156,6 @@
       <button class="burger" id="burger" type="button" aria-label="${b("القائمة", "Menu")}" aria-expanded="false" aria-controls="menu">${ic("menu", 24)}</button>
       <div class="menu" id="menu">
         ${allPrograms()}
-        <form class="search" id="search" role="search"><span class="sico2">${ic("search", 18)}</span><input type="search" id="q" autocomplete="off" placeholder="${b("ماذا تريد أن تتعلم؟", "What do you want to learn?")}" aria-label="${b("ابحث في المنصة", "Search the platform")}" aria-controls="sugg"><ul class="sugg" id="sugg" role="listbox" hidden></ul></form>
         <nav class="mainnav" aria-label="${b("التنقل الرئيسي", "Main navigation")}">
           ${nav.map((n) => n.dd ? `<div class="dd"><a href="${n.href}" data-r="${n.r}">${n.l}</a><button class="dd-t" type="button" aria-expanded="false" aria-label="${b("القائمة الفرعية: ", "Submenu: ")}${n.l}">${ic("chevron", 16)}</button>
             <div class="mega ${n.mega}"><ul class="mega-grid">${n.dd.map((d) => `<li><a href="${d.href}"><span class="mi">${ic(d.i, 20)}</span><span class="mt"><b>${d.l}</b>${d.s ? `<small>${d.s}</small>` : ""}</span></a></li>`).join("")}</ul>
@@ -164,7 +163,7 @@
         </nav>
         <div class="actions">
           <button class="lang" id="lang" type="button" lang="${lang === "ar" ? "en" : "ar"}" aria-label="${b("Switch to English", "التبديل إلى العربية")}">${ic("globe", 18)}${lang === "ar" ? "EN" : "ع"}</button>
-          ${S.name ? `<a class="btn btn-glass sm" href="#/dashboard">${ic("user", 18)} ${esc(S.name)}</a>` : `<a class="login" href="#/login">${b("تسجيل الدخول", "Login")}</a><a class="btn btn-gold sm" href="#/register">${b("إنشاء حساب", "Create Account")}</a>`}
+          ${S.name ? `<a class="btn btn-glass sm" href="#/dashboard">${ic("user", 18)} ${esc(S.name)}</a>` : `<a class="btn btn-gold sm auth-btn" href="#/login">${ic("user", 18)} ${b("دخول / إنشاء حساب", "Login / Sign up")}</a>`}
         </div>
       </div>
     </div><i class="prog" id="prog"></i>`;
@@ -194,19 +193,6 @@
       t.addEventListener("mouseenter", on); t.addEventListener("focus", on); t.addEventListener("click", on);
     });
     $("#lang").onclick = () => { lang = lang === "ar" ? "en" : "ar"; try { localStorage.setItem("pmlms.lang", lang); } catch (e) {} renderShell(); window.LMS.route(); };
-    /* البحث الحي */
-    const q = $("#q"), sg = $("#sugg");
-    const hideS = () => { sg.hidden = true; q.removeAttribute("aria-activedescendant"); };
-    q.addEventListener("input", () => {
-      const r = runSearch(q.value).slice(0, 7);
-      if (!q.value.trim()) return hideS();
-      sg.innerHTML = r.length ? r.map((it, i) => `<li role="option" id="sg${i}"><a href="${it.href}"><span class="mi">${ic(it.icon, 18)}</span><span class="mt"><b>${esc(it.title)}</b><small>${esc(it.sub)}</small></span></a></li>`).join("") + `<li class="sg-all"><a href="#/search?q=${encodeURIComponent(q.value.trim())}">${b("عرض كل النتائج", "See all results")}</a></li>` : `<li class="sg-none">${b("لا توجد نتائج", "No results")}</li>`;
-      sg.hidden = false;
-    });
-    q.addEventListener("keydown", (e) => { if (e.key === "Escape") hideS(); });
-    $("#search").onsubmit = (e) => { e.preventDefault(); const v = q.value.trim(); if (v) { hideS(); location.hash = "#/search?q=" + encodeURIComponent(v); } };
-    sg.addEventListener("click", hideS);
-    document.addEventListener("click", (e) => { if (!e.target.closest("#search")) hideS(); });
   }
   document.addEventListener("click", (e) => { if (!e.target.closest(".dd")) closeAll(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeAll(); const m = $("#menu"); if (m && m.classList.contains("open")) { $("#burger").click(); $("#burger").focus(); } } });
@@ -457,7 +443,7 @@
       case "login": case "register": {
         const reg = name === "register";
         title = reg ? b("إنشاء حساب", "Create Account") : b("تسجيل الدخول", "Login");
-        html = `<section class="sec auth"><div class="wrap"><div class="authbox"><h1>${title}</h1>${S.name ? `<p>${b("أنت مسجّل باسم", "You are signed in as")} <b>${esc(S.name)}</b>.</p><div class="btn-row"><a class="btn btn-gold" href="#/dashboard">${b("لوحتي", "My dashboard")}</a></div>` : `<p class="muted">${b("أدخل اسمك للبدء. يُحفظ تقدمك على جهازك حاليًا، والتسجيل بالبريد الإلكتروني سيُضاف لاحقًا.", "Enter your name to begin. Your progress is stored on your device for now; email sign-up will be added later.")}</p>
+        html = `<section class="sec auth"><div class="wrap"><div class="authbox"><div class="authtabs" role="tablist"><a role="tab" href="#/register" aria-selected="${reg}">${b("إنشاء حساب", "Create Account")}</a><a role="tab" href="#/login" aria-selected="${!reg}">${b("تسجيل الدخول", "Login")}</a></div><h1>${title}</h1>${S.name ? `<p>${b("أنت مسجّل باسم", "You are signed in as")} <b>${esc(S.name)}</b>.</p><div class="btn-row"><a class="btn btn-gold" href="#/dashboard">${b("لوحتي", "My dashboard")}</a></div>` : `<p class="muted">${window.CLOUD && window.CLOUD.enabled ? (reg ? b("أنشئ حسابك بالبريد الإلكتروني ليُحفظ تقدمك ونتائجك على حسابك.", "Create your account with email so your progress and results are saved to it.") : b("ادخل ببريدك الإلكتروني لمتابعة تقدمك من أي جهاز.", "Log in with your email to continue your progress on any device.")) : b("أدخل اسمك للبدء. يُحفظ تقدمك على جهازك حاليًا.", "Enter your name to begin. Your progress is stored on your device for now.")}</p>
           ${cloudForm(reg, title)}`}</div></div></section>`;
         break;
       }
