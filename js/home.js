@@ -142,10 +142,10 @@
   const LEVEL = (k) => ({ entry: b("تمهيدي", "Foundation"), pro: b("احترافي", "Professional"), spec: b("تخصصي", "Specialist") }[k]);
   const progByTrack = (t) => window.PROGRAMS.filter((p) => PMETA[p.id].track === t);
   const navModel = () => [
-    { r: "paths", href: "#/paths", l: b("مسارات التعلم", "Learning Paths") },
-    { r: "exams", href: "#/exams", l: b("الاختبارات التجريبية", "Practice Exams") },
-    { r: "knowledge", href: "#/knowledge", l: b("مركز المعرفة", "Knowledge Center"), mega: "knowledge", dd: window.KCATS.map((c) => ({ href: "#/knowledge/" + c.slug, l: L(c.t), i: c.icon })) },
-    { r: "more", href: "#/about", l: b("المزيد", "More"), mega: "more", dd: [{ href: "#/", l: b("الرئيسية", "Home"), i: "globe" }, { href: "#/blog", l: b("المدونة", "Blog"), i: "file" }, { href: "#/about", l: b("من نحن", "About"), i: "users" }, { href: "#/contact", l: b("تواصل معنا", "Contact"), i: "mail" }] }
+    { r: "home", href: "#/", l: b("الرئيسية", "Home"), pos: "before" },
+    { r: "about", href: "#/about", l: b("من نحن", "About") },
+    { r: "knowledge", href: "#/knowledge", l: b("مركز المعرفة", "Knowledge Center"), mega: "knowledge", dd: window.KCATS.map((c) => ({ href: "#/knowledge/" + c.slug, l: L(c.t), i: c.icon })).concat([{ href: "#/exams", l: b("الاختبارات التجريبية", "Practice Exams"), i: "check" }, { href: "#/blog", l: b("المدونة", "Blog"), i: "file" }]) },
+    { r: "contact", href: "#/contact", l: b("تواصل معنا", "Contact") }
   ];
   const allPrograms = () => `<div class="dd allp"><button class="allp-btn btn btn-blue sm dd-t2" type="button" aria-expanded="false" aria-haspopup="true">${ic("layers", 18)}<span>${b("كل البرامج", "All Programs")}</span>${ic("chevron", 16)}</button>
     <div class="mega allpm"><div class="am"><ul class="am-tabs">${TRACKS().map((t, i) => `<li><button type="button" class="am-tab ${i ? "" : "on"}" data-track="${t.id}">${ic(t.icon, 18)}<span>${t.t}</span>${ic("chevron", 14, "flip")}</button></li>`).join("")}</ul>
@@ -159,9 +159,9 @@
     $("#top").innerHTML = `<div class="wrap hdr">${brandHtml()}
       <button class="burger" id="burger" type="button" aria-label="${b("القائمة", "Menu")}" aria-expanded="false" aria-controls="menu">${ic("menu", 24)}</button>
       <div class="menu" id="menu">
-        ${allPrograms()}
+        ${nav.filter((n) => n.pos === "before").map((n) => `<nav class="mainnav homenav" aria-label="${n.l}"><a href="${n.href}" data-r="${n.r}">${n.l}</a></nav>`).join("")}${allPrograms()}
         <nav class="mainnav" aria-label="${b("التنقل الرئيسي", "Main navigation")}">
-          ${nav.map((n) => n.dd ? `<div class="dd"><a href="${n.href}" data-r="${n.r}">${n.l}</a><button class="dd-t" type="button" aria-expanded="false" aria-label="${b("القائمة الفرعية: ", "Submenu: ")}${n.l}">${ic("chevron", 16)}</button>
+          ${nav.filter((n) => n.pos !== "before").map((n) => n.dd ? `<div class="dd"><a href="${n.href}" data-r="${n.r}">${n.l}</a><button class="dd-t" type="button" aria-expanded="false" aria-label="${b("القائمة الفرعية: ", "Submenu: ")}${n.l}">${ic("chevron", 16)}</button>
             <div class="mega ${n.mega}"><ul class="mega-grid">${n.dd.map((d) => `<li><a href="${d.href}"><span class="mi">${ic(d.i, 20)}</span><span class="mt"><b>${d.l}</b>${d.s ? `<small>${d.s}</small>` : ""}</span></a></li>`).join("")}</ul>
             ${n.mega === "knowledge" ? `<a class="mega-all" href="${n.href}">${b("عرض الكل", "View all")} ${ic("arrow", 16, "flip")}</a>` : ""}</div></div>` : `<a href="${n.href}" data-r="${n.r}">${n.l}</a>`).join("")}
         </nav>
@@ -174,9 +174,9 @@
     const soc = socList().map(([k, v]) => `<a class="soc-a" href="${esc(v)}" rel="noopener noreferrer" target="_blank" aria-label="${SOC[k][1]}" title="${SOC[k][1]}">${ic(SOC[k][0], 20)}</a>`).join("");
     $("#foot").innerHTML = `<div class="wrap fgrid">
       <div class="fcol fabout">${brandHtml("light")}<p>${b("منصة تعليمية متخصصة في إعداد وتأهيل محترفي إدارة المشاريع.", "A learning platform specialized in preparing and qualifying project management professionals.")}</p>${atpOn() ? atpImg(104, "ft") : ""}${soc ? `<div class="soc">${soc}</div>` : ""}</div>
-      <nav class="fcol" aria-label="${b("روابط الموقع", "Site links")}"><h2>${b("التنقل", "Navigation")}</h2>${["#/|" + b("الرئيسية", "Home"), "#/paths|" + b("مسارات التعلم", "Learning Paths"), "#/exams|" + b("الاختبارات التجريبية", "Practice Exams"), "#/blog|" + b("المدونة", "Blog")].map((x) => `<a href="${x.split("|")[0]}">${x.split("|")[1]}</a>`).join("")}</nav>
+      <nav class="fcol" aria-label="${b("روابط الموقع", "Site links")}"><h2>${b("التنقل", "Navigation")}</h2>${["#/|" + b("الرئيسية", "Home"), "#/programs|" + b("البرامج", "Programs"), "#/about|" + b("من نحن", "About"), "#/contact|" + b("تواصل معنا", "Contact")].map((x) => `<a href="${x.split("|")[0]}">${x.split("|")[1]}</a>`).join("")}</nav>
       <nav class="fcol" aria-label="${b("البرامج التدريبية", "Training programs")}"><h2>${b("البرامج التدريبية", "Training Programs")}</h2>${window.PROGRAMS.map((p) => `<a href="#/program/${p.id}">${p.code}</a>`).join("")}</nav>
-      <nav class="fcol" aria-label="${b("مركز المعرفة", "Knowledge center")}"><h2>${b("مركز المعرفة", "Knowledge Center")}</h2>${window.KCATS.slice(0, 5).map((c) => `<a href="#/knowledge/${c.slug}">${L(c.t)}</a>`).join("")}</nav>
+      <nav class="fcol" aria-label="${b("مركز المعرفة", "Knowledge center")}"><h2>${b("مركز المعرفة", "Knowledge Center")}</h2>${window.KCATS.slice(0, 4).map((c) => `<a href="#/knowledge/${c.slug}">${L(c.t)}</a>`).join("")}<a href="#/exams">${b("الاختبارات التجريبية", "Practice Exams")}</a><a href="#/blog">${b("المدونة", "Blog")}</a></nav>
       <nav class="fcol" aria-label="${b("عن المنصة", "About")}"><h2>${b("عن المنصة", "About")}</h2><a href="#/about">${b("من نحن", "About")}</a><a href="#/contact">${b("تواصل معنا", "Contact")}</a><a href="#/privacy">${b("سياسة الخصوصية", "Privacy Policy")}</a><a href="#/terms">${b("شروط الاستخدام", "Terms of Use")}</a></nav>
     </div>
     <div class="wrap fcopy"><span>© ${new Date().getFullYear()} Ahmed Aldeib</span><span>${b("PMP وCAPM وPMI-RMP وPMI-ACP وPMI-CP وPMI-PMOCP علامات تجارية مملوكة لأصحابها.", "PMP, CAPM, PMI-RMP, PMI-ACP, PMI-CP and PMI-PMOCP are trademarks of their respective owners.")}</span></div>`;
@@ -214,7 +214,7 @@
   }, { passive: true });
 
   function setActive(route) {
-    const map = { program: "", programs: "", search: "", about: "more", blog: "more", contact: "more", "": "" };
+    const map = { program: "", programs: "", search: "", exams: "knowledge", blog: "knowledge", "": "home" };
     const r = route in map ? map[route] : route;
     document.querySelectorAll(".mainnav [data-r]").forEach((a) => { const on = a.dataset.r === r; a.classList.toggle("on", on); on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
     closeAll();
@@ -363,6 +363,7 @@
   /* ---------- الصفحات ---------- */
   function page(name, arg, view) {
     view.onclick = view.oninput = view.onchange = view.onsubmit = null;
+    if (name === "paths") { location.replace("#/programs"); return true; }
     if (name === "admin") { window.ADMIN.render(view, { b, esc, ic, setMeta, faqLd, pageHead, emptyState, lang: () => lang }); return true; }
     const LMS = window.LMS, S = LMS.S;
     let html = "", title = "", desc = "";
@@ -403,13 +404,8 @@
           <div id="pd-fq" class="pds"><h2>${b("الأسئلة الشائعة", "FAQ")}</h2><div class="faq">${[1, 3, 5].map((k, i) => { const f = window.FAQS[k]; return `<div class="faq-i open"><h3><button type="button" class="faq-q" id="pq${i}" aria-expanded="true" aria-controls="pa${i}"><span>${L(f.q)}</span>${ic("plus", 20)}</button></h3><div class="faq-a" id="pa${i}" role="region" aria-labelledby="pq${i}"><p>${L(f.a)}</p></div></div>`; }).join("")}</div></div>
         </div>
         <aside class="pdaside"><div class="sidecard"><h3>${b("ابدأ رحلتك", "Begin your journey")}</h3><ul class="facts"><li>${ic("award", 18)}<span>${LEVEL(m.level)}</span></li><li>${ic("book", 18)}<span>${b(cs.length + " دورات تمهيدية متاحة", cs.length + " foundation course(s) available")}</span></li><li>${ic("calendar", 18)}<span>${b("التحضير الكامل قيد الإعداد", "Full preparation in development")}</span></li></ul>
-          <a class="btn btn-gold block" href="#/course/${first.id}">${b("ابدأ الآن", "Start now")} ${arrow()}</a><a class="btn btn-line block" href="#/paths">${b("مسارات التعلم", "Learning paths")}</a></div>
+          <a class="btn btn-gold block" href="#/course/${first.id}">${b("ابدأ الآن", "Start now")} ${arrow()}</a></div>
           <div class="sidecard alt"><h3>${b("برامج أخرى", "Other programs")}</h3><ul class="olist">${window.PROGRAMS.filter((x) => x.id !== p.id).slice(0, 4).map((x) => `<li><a href="#/program/${x.id}"><b>${x.code}</b><small>${L(x.name)}</small></a></li>`).join("")}</ul></div></aside></div></section>`;
-        break;
-      }
-      case "paths": {
-        title = b("مسارات التعلم", "Learning Paths");
-        html = pageHead(title, b("مسار تأسيسي متدرج في إدارة المشاريع: أربع دورات متاحة الآن للبدء بها بالترتيب.", "A progressive foundation path in project management: four courses available now, to follow in order.")) + `<section class="sec"><div class="wrap narrow"><ol class="path">${LMS.COURSES.map((c, i) => `<li><span class="num">${i + 1}</span><div><h3>${c.title}</h3><p lang="ar" dir="rtl">${c.summary}</p><p class="meta" lang="ar" dir="rtl">${c.level} · ${c.lessons.length} دروس · ${LMS.N(c.hours)} ساعات${LMS.pct(c) ? " · " + LMS.N(LMS.pct(c)) + "٪" : ""}</p><a class="more" href="#/course/${c.id}">${b("ابدأ الدورة", "Open course")} ${arrow()}</a></div></li>`).join("")}</ol></div></section>`;
         break;
       }
       case "exams":
@@ -420,7 +416,7 @@
         const cat = window.KCATS.find((c) => c.slug === arg);
         title = cat ? L(cat.t) : b("مركز المعرفة", "Knowledge Center");
         const list = window.ARTICLES.filter((a) => !cat || a.category === cat.slug);
-        html = pageHead(title, b("مصادر ومقالات في إدارة المشاريع وما يتصل بها.", "Resources and articles on project management and related fields.")) + `<section class="sec"><div class="wrap"><div class="grid4 cats">${window.KCATS.map((c) => `<a class="kcat ${cat && cat.slug === c.slug ? "on" : ""}" href="#/knowledge/${c.slug}"><span class="bico">${ic(c.icon, 24)}</span><span>${L(c.t)}</span></a>`).join("")}</div>
+        html = pageHead(title, b("مصادر ومقالات في إدارة المشاريع وما يتصل بها.", "Resources and articles on project management and related fields.")) + `<section class="sec"><div class="wrap"><div class="grid4 cats">${window.KCATS.map((c) => `<a class="kcat ${cat && cat.slug === c.slug ? "on" : ""}" href="#/knowledge/${c.slug}"><span class="bico">${ic(c.icon, 24)}</span><span>${L(c.t)}</span></a>`).join("")}<a class="kcat" href="#/exams"><span class="bico">${ic("check", 24)}</span><span>${b("الاختبارات التجريبية", "Practice Exams")}</span></a><a class="kcat" href="#/blog"><span class="bico">${ic("file", 24)}</span><span>${b("المدونة", "Blog")}</span></a></div>
           <div class="gap">${list.length ? `<div class="grid3">${list.map(articleCard).join("")}</div>` : emptyState("file", b("لا توجد مقالات في هذا القسم بعد", "No articles in this category yet"), b("سيظهر المحتوى هنا فور نشره.", "Content will appear here once published."))}</div></div></section>`;
         break;
       }

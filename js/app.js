@@ -238,7 +238,7 @@
     const p = h.split("/");
     const legacy = LEGACY.includes(p[0]);
     view.dir = legacy ? "rtl" : HOME.dir(); view.lang = legacy ? "ar" : HOME.lang();
-    HOME.setActive(["course", "lesson", "quiz", "courses"].includes(p[0]) ? "paths" : p[0] === "dashboard" ? "" : p[0]);
+    HOME.setActive(["course", "lesson", "quiz", "courses", "dashboard", "certificate", "tools", "admin"].includes(p[0]) ? "none" : p[0]);
     if (["lesson", "quiz"].includes(p[0]) && !S.name) { welcome("#/" + h); finish(p); return; }
     if (["course", "lesson", "quiz", "certificate"].includes(p[0]) && p[1] && CLOUD.enabled && !CLOUD.hasAccess(p[1])) { lockedPage(p[1]); finish(p); return; }
     if (!legacy && HOME.page(p[0], p[1], view)) { finish(p); return; }
