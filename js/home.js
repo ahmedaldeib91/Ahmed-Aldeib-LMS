@@ -43,7 +43,12 @@
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
     camera: '<path d="M4 8h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/>',
     trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 21h8M10 18h4"/>',
-    calc2: '<path d="M4 20V4M4 20h16"/>'
+    wa: '<path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3z"/><path d="M8.8 8.6c.3 2.9 2.7 5.3 5.6 5.6l1.1-1.2-2-1-.8.8c-.8-.4-1.5-1.1-1.9-1.9l.8-.8-1-2z"/>',
+    in: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/>',
+    fb: '<path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z"/>',
+    ig: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6"/>',
+    tt: '<path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.3 2.6 2 4.2 5 4.5"/>',
+    yt: '<rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10 9.5v5l4.5-2.5z"/>'
   };
   const ic = (n, s = 22, cls = "") => `<svg class="ic ${cls}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[n] || ""}</svg>`;
   window.ic = ic;
@@ -117,6 +122,10 @@
     return searchIndex().filter((it) => terms.every((t) => it.hay.includes(t)));
   }
 
+  /* ---------- مواقع التواصل ---------- */
+  const SOC = { whatsapp: ["wa", "WhatsApp"], linkedin: ["in", "LinkedIn"], facebook: ["fb", "Facebook"], instagram: ["ig", "Instagram"], tiktok: ["tt", "TikTok"], youtube: ["yt", "YouTube"] };
+  const socList = () => Object.entries(CFG.social).filter(([k, v]) => v && SOC[k]);
+
   /* ---------- الترويسة والتذييل ---------- */
   const PMETA = { pmp: { track: "core", level: "pro" }, capm: { track: "core", level: "entry" }, rmp: { track: "risk", level: "spec" }, acp: { track: "agile", level: "spec" }, pmicp: { track: "construction", level: "spec" }, pmocp: { track: "pmo", level: "spec" } };
   const TRACKS = () => [
@@ -159,7 +168,7 @@
         </div>
       </div>
     </div><i class="prog" id="prog"></i>`;
-    const soc = Object.entries(CFG.social).filter(([, v]) => v).map(([k, v]) => `<a href="${esc(v)}" rel="noopener" target="_blank">${k[0].toUpperCase() + k.slice(1)}</a>`).join("");
+    const soc = socList().map(([k, v]) => `<a class="soc-a" href="${esc(v)}" rel="noopener noreferrer" target="_blank" aria-label="${SOC[k][1]}" title="${SOC[k][1]}">${ic(SOC[k][0], 20)}</a>`).join("");
     $("#foot").innerHTML = `<div class="wrap fgrid">
       <div class="fcol fabout">${brandHtml("light")}<p>${b("منصة تعليمية متخصصة في إعداد وتأهيل محترفي إدارة المشاريع.", "A learning platform specialized in preparing and qualifying project management professionals.")}</p>${atpOn() ? atpImg(104, "ft") : ""}${soc ? `<div class="soc">${soc}</div>` : ""}</div>
       <nav class="fcol" aria-label="${b("روابط الموقع", "Site links")}"><h2>${b("التنقل", "Navigation")}</h2>${["#/|" + b("الرئيسية", "Home"), "#/paths|" + b("مسارات التعلم", "Learning Paths"), "#/exams|" + b("الاختبارات التجريبية", "Practice Exams"), "#/blog|" + b("المدونة", "Blog")].map((x) => `<a href="${x.split("|")[0]}">${x.split("|")[1]}</a>`).join("")}</nav>
@@ -168,6 +177,7 @@
       <nav class="fcol" aria-label="${b("عن المنصة", "About")}"><h2>${b("عن المنصة", "About")}</h2><a href="#/about">${b("من نحن", "About")}</a><a href="#/contact">${b("تواصل معنا", "Contact")}</a><a href="#/privacy">${b("سياسة الخصوصية", "Privacy Policy")}</a><a href="#/terms">${b("شروط الاستخدام", "Terms of Use")}</a></nav>
     </div>
     <div class="wrap fcopy"><span>© ${new Date().getFullYear()} Ahmed Aldeib LMS</span><span>${b("PMP وCAPM وPMI-RMP وPMI-ACP وPMI-CP وPMI-PMOCP علامات تجارية مملوكة لأصحابها.", "PMP, CAPM, PMI-RMP, PMI-ACP, PMI-CP and PMI-PMOCP are trademarks of their respective owners.")}</span></div>`;
+    if (CFG.social.whatsapp) $("#foot").insertAdjacentHTML("beforeend", `<a class="wa-float" href="${esc(CFG.social.whatsapp)}" rel="noopener noreferrer" target="_blank" aria-label="${b("تواصل عبر واتساب", "Chat on WhatsApp")}">${ic("wa", 28)}</a>`);
     bindShell();
   }
 
@@ -432,7 +442,7 @@
         break;
       case "contact": {
         title = b("تواصل معنا", "Contact");
-        const c = CFG.contact, rows = [["mail", b("البريد الإلكتروني", "Email"), c.email, "mailto:" + c.email], ["phone", b("الهاتف", "Phone"), c.phone, "tel:" + c.phone], ["phone", "WhatsApp", c.whatsapp, "https://wa.me/" + String(c.whatsapp).replace(/\D/g, "")], ["globe", b("العنوان", "Address"), c.address, ""]].filter((r) => r[2]);
+        const c = CFG.contact, rows = [["mail", b("البريد الإلكتروني", "Email"), c.email, "mailto:" + c.email], ["phone", b("الهاتف", "Phone"), c.phone, "tel:" + c.phone], ["phone", "WhatsApp", c.whatsapp, "https://wa.me/" + String(c.whatsapp).replace(/\D/g, "")], ["globe", b("العنوان", "Address"), c.address, ""]].filter((r) => r[2]).concat(socList().map(([k, v]) => [SOC[k][0], SOC[k][1], v.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""), v]));
         html = pageHead(title, b("يسعدنا تواصلك.", "We would be glad to hear from you.")) + `<section class="sec"><div class="wrap narrow">${rows.length ? `<ul class="clist">${rows.map((r) => `<li>${r[3] ? `<a href="${esc(r[3])}">` : "<div>"}<span class="bico">${ic(r[0], 22)}</span><span><b>${r[1]}</b><small dir="ltr">${esc(r[2])}</small></span>${r[3] ? "</a>" : "</div>"}</li>`).join("")}</ul>` : emptyState("mail", b("قنوات التواصل قيد الاعتماد", "Contact channels are being confirmed"), b("ستظهر بيانات التواصل الرسمية هنا فور اعتمادها. يمكنك في الأثناء الاطلاع على الأسئلة الشائعة.", "Official contact details will appear here as soon as they are confirmed. Meanwhile, see the FAQ."), "#/", b("العودة للرئيسية", "Back to home"))}</div></section>`;
         break;
       }

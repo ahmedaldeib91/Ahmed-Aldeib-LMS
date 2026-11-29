@@ -5,7 +5,14 @@ window.SITE_CFG = {
   brand: "Ahmed Aldeib LMS",
   /* بيانات التواصل والروابط الاجتماعية: اتركها فارغة حتى تُعتمد، وستظهر تلقائيًا عند تعبئتها */
   contact: { email: "", phone: "", whatsapp: "", address: "" },
-  social: { linkedin: "", youtube: "", facebook: "", x: "", instagram: "" },
+  social: {
+    whatsapp: "https://wa.me/message/WFY6JB3E3WVLL1",
+    linkedin: "https://www.linkedin.com/in/ahmed-aldeib",
+    facebook: "https://www.facebook.com/share/1BmbRpiUu9/",
+    instagram: "https://www.instagram.com/ahmedaldeibpmp",
+    tiktok: "https://www.tiktok.com/@ahmed.aldeib",
+    youtube: "https://youtube.com/@ahmedaldeibpmp"
+  },
   /* شارة الشراكة: اضبط enabled على false لإخفائها من كل المواضع */
   partner: {
     enabled: true, year: 2026, badge: "assets/pmi-atp-2026.png",
@@ -90,7 +97,7 @@ window.FAQS = [
   { q: { ar: "كيف أنشئ حسابًا؟", en: "How can I create an account?" }, a: { ar: "اضغط «إنشاء حساب» وأدخل اسمك. يُحفظ تقدمك على جهازك حاليًا، وسيُضاف التسجيل بالبريد الإلكتروني لاحقًا.", en: "Select “Create Account” and enter your name. Your progress is stored on your device for now; email sign-up will be added later." } },
   { q: { ar: "كيف أسجّل في دورة؟", en: "How can I enroll in a course?" }, a: { ar: "افتح «مسارات التعلم» أو صفحة أي برنامج، اختر دورة وابدأ دروسها مباشرة. سيُعلن عن التسجيل في البرامج الكاملة عند فتحه.", en: "Open “Learning Paths” or any program page, pick a course and start its lessons right away. Enrollment in full programs will be announced when it opens." } },
   { q: { ar: "هل يمكنني التعلم من الجوال؟", en: "Can I access courses on mobile?" }, a: { ar: "نعم، الموقع متجاوب ويعمل على الهواتف والأجهزة اللوحية وأجهزة الحاسوب.", en: "Yes. The site is responsive and works on phones, tablets and computers." } },
-  { q: { ar: "كيف أتواصل مع الدعم؟", en: "How can I contact support?" }, a: { ar: "من صفحة «تواصل معنا». ستظهر قنوات التواصل الرسمية فيها فور اعتمادها.", en: "Through the “Contact” page. Official contact channels will appear there as soon as they are confirmed." } }
+  { q: { ar: "كيف أتواصل مع الدعم؟", en: "How can I contact support?" }, a: { ar: "من صفحة «تواصل معنا» أو مباشرة عبر واتساب أو حسابات المنصة على مواقع التواصل.", en: "Through the “Contact” page, directly on WhatsApp, or via the platform’s social accounts." } }
 ];
 
 /* شارات الشهادات (من PMI) لكل برنامج */
