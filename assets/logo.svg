@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Ahmed Aldeib LMS">
-  <rect width="64" height="64" rx="16" fill="#142B4A"/>
-  <path d="M16 47 32 15l16 32" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M23 37h18" stroke="#D5A64A" stroke-width="5.5" stroke-linecap="round"/>
-  <circle cx="32" cy="15" r="3.2" fill="#D5A64A"/>
-  <path d="M10 54h44" stroke="#176B87" stroke-width="3" stroke-linecap="round"/>
-</svg>

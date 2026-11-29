@@ -583,3 +583,16 @@ input[type=text]:focus,input[type=number]:focus,input[type=email]:focus,input[ty
 
 .actions,.actions .btn,.login,.lang{white-space:nowrap}
 .actions .btn.sm{padding-inline:14px}
+
+/* ===== الشعار: صورة دائرية بحركة عند المرور ===== */
+.lg{position:relative;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;flex:none;isolation:isolate}
+.lg img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;box-shadow:0 0 0 1px rgba(213,166,74,.5);transition:transform .55s var(--ease),box-shadow .55s}
+.lg::before{content:"";position:absolute;inset:-5px;border-radius:50%;z-index:-1;background:conic-gradient(from 0deg,#D5A64A,#fff3cc,#D5A64A,#8a6a1f,#D5A64A);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));opacity:0;transform:scale(.8);transition:opacity .35s,transform .5s var(--ease);animation:spin 2.6s linear infinite;animation-play-state:paused}
+.lg::after{content:"";position:absolute;inset:0;border-radius:50%;overflow:hidden;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);background-size:250% 100%;background-position:130% 0;pointer-events:none}
+.brand:hover .lg img,.brand:focus-visible .lg img{transform:scale(1.1);box-shadow:0 0 0 2px rgba(213,166,74,.9),0 10px 30px rgba(213,166,74,.5)}
+.brand:hover .lg::before,.brand:focus-visible .lg::before{opacity:1;transform:scale(1);animation-play-state:running}
+.brand:hover .lg::after,.brand:focus-visible .lg::after{animation:logoShine .9s var(--ease) 1}
+@keyframes logoShine{from{background-position:130% 0}to{background-position:-30% 0}}
+.brand-name{transition:letter-spacing .4s var(--ease)}
+.brand:hover .brand-name{letter-spacing:.3px}
+.fabout .lg{width:52px;height:52px}

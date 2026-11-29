@@ -138,7 +138,7 @@
     <div class="mega allpm"><div class="am"><ul class="am-tabs">${TRACKS().map((t, i) => `<li><button type="button" class="am-tab ${i ? "" : "on"}" data-track="${t.id}">${ic(t.icon, 18)}<span>${t.t}</span>${ic("chevron", 14, "flip")}</button></li>`).join("")}</ul>
     <div class="am-panels">${TRACKS().map((t, i) => `<div class="am-p ${i ? "" : "on"}" data-p="${t.id}"><h4>${t.t}</h4><ul class="mega-grid">${progByTrack(t.id).map((p) => `<li><a href="#/program/${p.id}"><span class="mi">${ic("award", 20)}</span><span class="mt"><b>${p.code}</b><small>${L(p.name)}</small></span></a></li>`).join("")}</ul></div>`).join("")}</div></div>
     <a class="mega-all" href="#/programs">${b("عرض جميع البرامج", "View all programs")} ${ic("arrow", 16, "flip")}</a></div></div>`;
-  const brandHtml = (cls = "") => `<a class="brand ${cls}" href="#/"><img src="assets/logo.svg" width="42" height="42" alt=""><span class="brand-name" dir="ltr">Ahmed Aldeib <b>LMS</b></span></a>`;
+  const brandHtml = (cls = "") => `<a class="brand ${cls}" href="#/" aria-label="Ahmed Aldeib LMS"><span class="lg"><img src="assets/logo-256.jpg" width="46" height="46" alt="" decoding="async"></span><span class="brand-name" dir="ltr">Ahmed Aldeib <b>LMS</b></span></a>`;
 
   function renderShell() {
     const S = window.LMS.S, nav = navModel();
