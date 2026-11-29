@@ -99,17 +99,45 @@
     s.textContent = JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", inLanguage: lang, mainEntity: window.FAQS.map((f) => ({ "@type": "Question", name: L(f.q), acceptedAnswer: { "@type": "Answer", text: L(f.a) } })) });
   }
 
+  /* ---------- بحث ---------- */
+  const norm = (s) => String(s || "").toLowerCase().replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
+  function searchIndex() {
+    const items = [];
+    window.PROGRAMS.forEach((p) => items.push({ type: "program", icon: "award", title: p.code + " · " + L(p.name), sub: b("برنامج تدريبي", "Training program"), href: "#/program/" + p.id, hay: norm([p.code, p.name.ar, p.name.en, p.desc.ar, p.desc.en].join(" ")) }));
+    window.COURSES.forEach((c) => {
+      items.push({ type: "course", icon: "book", title: c.title, sub: b("دورة", "Course"), href: "#/course/" + c.id, hay: norm(c.title + " " + c.summary) });
+      c.lessons.forEach((l, i) => items.push({ type: "lesson", icon: "play", title: l.title, sub: c.title, href: "#/lesson/" + c.id + "/" + i, hay: norm(l.title + " " + c.title) }));
+    });
+    window.KCATS.forEach((k) => items.push({ type: "cat", icon: k.icon, title: L(k.t), sub: b("مركز المعرفة", "Knowledge Center"), href: "#/knowledge/" + k.slug, hay: norm(k.t.ar + " " + k.t.en) }));
+    return items;
+  }
+  function runSearch(q) {
+    const terms = norm(q).split(/\s+/).filter(Boolean);
+    if (!terms.length) return [];
+    return searchIndex().filter((it) => terms.every((t) => it.hay.includes(t)));
+  }
+
   /* ---------- الترويسة والتذييل ---------- */
+  const PMETA = { pmp: { track: "core", level: "pro" }, capm: { track: "core", level: "entry" }, rmp: { track: "risk", level: "spec" }, acp: { track: "agile", level: "spec" }, pmicp: { track: "construction", level: "spec" }, pmocp: { track: "pmo", level: "spec" } };
+  const TRACKS = () => [
+    { id: "core", icon: "clipboard", t: b("إدارة المشاريع", "Project Management") },
+    { id: "risk", icon: "shield", t: b("إدارة المخاطر", "Risk Management") },
+    { id: "agile", icon: "loop", t: b("الإدارة الرشيقة", "Agile") },
+    { id: "construction", icon: "building", t: b("الإنشاءات", "Construction") },
+    { id: "pmo", icon: "layers", t: b("مكاتب المشاريع", "PMO") }
+  ];
+  const LEVEL = (k) => ({ entry: b("تمهيدي", "Foundation"), pro: b("احترافي", "Professional"), spec: b("تخصصي", "Specialist") }[k]);
+  const progByTrack = (t) => window.PROGRAMS.filter((p) => PMETA[p.id].track === t);
   const navModel = () => [
-    { r: "home", href: "#/", l: b("الرئيسية", "Home") },
-    { r: "programs", href: "#/programs", l: b("البرامج التدريبية", "Training Programs"), mega: "programs", dd: window.PROGRAMS.map((p) => ({ href: "#/program/" + p.id, l: p.code, s: L(p.name), i: "award" })) },
     { r: "paths", href: "#/paths", l: b("مسارات التعلم", "Learning Paths") },
     { r: "exams", href: "#/exams", l: b("الاختبارات التجريبية", "Practice Exams") },
     { r: "knowledge", href: "#/knowledge", l: b("مركز المعرفة", "Knowledge Center"), mega: "knowledge", dd: window.KCATS.map((c) => ({ href: "#/knowledge/" + c.slug, l: L(c.t), i: c.icon })) },
-    { r: "blog", href: "#/blog", l: b("المدونة", "Blog") },
-    { r: "about", href: "#/about", l: b("من نحن", "About") },
-    { r: "contact", href: "#/contact", l: b("تواصل معنا", "Contact") }
+    { r: "more", href: "#/about", l: b("المزيد", "More"), mega: "more", dd: [{ href: "#/", l: b("الرئيسية", "Home"), i: "globe" }, { href: "#/blog", l: b("المدونة", "Blog"), i: "file" }, { href: "#/about", l: b("من نحن", "About"), i: "users" }, { href: "#/contact", l: b("تواصل معنا", "Contact"), i: "mail" }] }
   ];
+  const allPrograms = () => `<div class="dd allp"><button class="allp-btn btn btn-blue sm dd-t2" type="button" aria-expanded="false" aria-haspopup="true">${ic("layers", 18)}<span>${b("كل البرامج", "All Programs")}</span>${ic("chevron", 16)}</button>
+    <div class="mega allpm"><div class="am"><ul class="am-tabs">${TRACKS().map((t, i) => `<li><button type="button" class="am-tab ${i ? "" : "on"}" data-track="${t.id}">${ic(t.icon, 18)}<span>${t.t}</span>${ic("chevron", 14, "flip")}</button></li>`).join("")}</ul>
+    <div class="am-panels">${TRACKS().map((t, i) => `<div class="am-p ${i ? "" : "on"}" data-p="${t.id}"><h4>${t.t}</h4><ul class="mega-grid">${progByTrack(t.id).map((p) => `<li><a href="#/program/${p.id}"><span class="mi">${ic("award", 20)}</span><span class="mt"><b>${p.code}</b><small>${L(p.name)}</small></span></a></li>`).join("")}</ul></div>`).join("")}</div></div>
+    <a class="mega-all" href="#/programs">${b("عرض جميع البرامج", "View all programs")} ${ic("arrow", 16, "flip")}</a></div></div>`;
   const brandHtml = (cls = "") => `<a class="brand ${cls}" href="#/"><img src="assets/logo.svg" width="42" height="42" alt=""><span class="brand-name" dir="ltr">Ahmed Aldeib <b>LMS</b></span></a>`;
 
   function renderShell() {
@@ -118,14 +146,16 @@
     $("#top").innerHTML = `<div class="wrap hdr">${brandHtml()}
       <button class="burger" id="burger" type="button" aria-label="${b("القائمة", "Menu")}" aria-expanded="false" aria-controls="menu">${ic("menu", 24)}</button>
       <div class="menu" id="menu">
+        ${allPrograms()}
+        <form class="search" id="search" role="search"><span class="sico2">${ic("search", 18)}</span><input type="search" id="q" autocomplete="off" placeholder="${b("ماذا تريد أن تتعلم؟", "What do you want to learn?")}" aria-label="${b("ابحث في المنصة", "Search the platform")}" aria-controls="sugg"><ul class="sugg" id="sugg" role="listbox" hidden></ul></form>
         <nav class="mainnav" aria-label="${b("التنقل الرئيسي", "Main navigation")}">
           ${nav.map((n) => n.dd ? `<div class="dd"><a href="${n.href}" data-r="${n.r}">${n.l}</a><button class="dd-t" type="button" aria-expanded="false" aria-label="${b("القائمة الفرعية: ", "Submenu: ")}${n.l}">${ic("chevron", 16)}</button>
             <div class="mega ${n.mega}"><ul class="mega-grid">${n.dd.map((d) => `<li><a href="${d.href}"><span class="mi">${ic(d.i, 20)}</span><span class="mt"><b>${d.l}</b>${d.s ? `<small>${d.s}</small>` : ""}</span></a></li>`).join("")}</ul>
-            <a class="mega-all" href="${n.href}">${b("عرض الكل", "View all")} ${ic("arrow", 16, "flip")}</a></div></div>` : `<a href="${n.href}" data-r="${n.r}">${n.l}</a>`).join("")}
+            ${n.mega === "knowledge" ? `<a class="mega-all" href="${n.href}">${b("عرض الكل", "View all")} ${ic("arrow", 16, "flip")}</a>` : ""}</div></div>` : `<a href="${n.href}" data-r="${n.r}">${n.l}</a>`).join("")}
         </nav>
         <div class="actions">
           <button class="lang" id="lang" type="button" lang="${lang === "ar" ? "en" : "ar"}" aria-label="${b("Switch to English", "التبديل إلى العربية")}">${ic("globe", 18)}${lang === "ar" ? "EN" : "ع"}</button>
-          ${S.name ? `<a class="btn btn-glass sm" href="#/dashboard">${ic("user", 18)} ${esc(S.name)}</a>` : `<a class="login" href="#/login">${b("تسجيل الدخول", "Login")}</a><a class="btn btn-blue sm" href="#/register">${b("إنشاء حساب", "Create Account")}</a>`}
+          ${S.name ? `<a class="btn btn-glass sm" href="#/dashboard">${ic("user", 18)} ${esc(S.name)}</a>` : `<a class="login" href="#/login">${b("تسجيل الدخول", "Login")}</a><a class="btn btn-gold sm" href="#/register">${b("إنشاء حساب", "Create Account")}</a>`}
         </div>
       </div>
     </div><i class="prog" id="prog"></i>`;
@@ -148,7 +178,25 @@
     const menu = $("#menu"), burger = $("#burger");
     burger.onclick = () => { const o = menu.classList.toggle("open"); burger.setAttribute("aria-expanded", o); burger.innerHTML = ic(o ? "close" : "menu", 24); document.body.classList.toggle("noscroll", o); };
     document.querySelectorAll(".dd-t").forEach((t) => t.onclick = (e) => { e.stopPropagation(); const d = t.parentElement, o = !d.classList.contains("open"); closeAll(); d.classList.toggle("open", o); t.setAttribute("aria-expanded", o); });
+    const ab = $(".allp-btn"); ab.onclick = (e) => { e.stopPropagation(); const d = ab.parentElement, o = !d.classList.contains("open"); closeAll(); d.classList.toggle("open", o); ab.setAttribute("aria-expanded", o); };
+    document.querySelectorAll(".am-tab").forEach((t) => {
+      const on = () => { document.querySelectorAll(".am-tab").forEach((x) => x.classList.toggle("on", x === t)); document.querySelectorAll(".am-p").forEach((p) => p.classList.toggle("on", p.dataset.p === t.dataset.track)); };
+      t.addEventListener("mouseenter", on); t.addEventListener("focus", on); t.addEventListener("click", on);
+    });
     $("#lang").onclick = () => { lang = lang === "ar" ? "en" : "ar"; try { localStorage.setItem("pmlms.lang", lang); } catch (e) {} renderShell(); window.LMS.route(); };
+    /* البحث الحي */
+    const q = $("#q"), sg = $("#sugg");
+    const hideS = () => { sg.hidden = true; q.removeAttribute("aria-activedescendant"); };
+    q.addEventListener("input", () => {
+      const r = runSearch(q.value).slice(0, 7);
+      if (!q.value.trim()) return hideS();
+      sg.innerHTML = r.length ? r.map((it, i) => `<li role="option" id="sg${i}"><a href="${it.href}"><span class="mi">${ic(it.icon, 18)}</span><span class="mt"><b>${esc(it.title)}</b><small>${esc(it.sub)}</small></span></a></li>`).join("") + `<li class="sg-all"><a href="#/search?q=${encodeURIComponent(q.value.trim())}">${b("عرض كل النتائج", "See all results")}</a></li>` : `<li class="sg-none">${b("لا توجد نتائج", "No results")}</li>`;
+      sg.hidden = false;
+    });
+    q.addEventListener("keydown", (e) => { if (e.key === "Escape") hideS(); });
+    $("#search").onsubmit = (e) => { e.preventDefault(); const v = q.value.trim(); if (v) { hideS(); location.hash = "#/search?q=" + encodeURIComponent(v); } };
+    sg.addEventListener("click", hideS);
+    document.addEventListener("click", (e) => { if (!e.target.closest("#search")) hideS(); });
   }
   document.addEventListener("click", (e) => { if (!e.target.closest(".dd")) closeAll(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeAll(); const m = $("#menu"); if (m && m.classList.contains("open")) { $("#burger").click(); $("#burger").focus(); } } });
@@ -166,8 +214,8 @@
   }, { passive: true });
 
   function setActive(route) {
-    const map = { program: "programs", "": "home" };
-    const r = map[route] || route || "home";
+    const map = { program: "", programs: "", search: "", about: "more", blog: "more", contact: "more", "": "" };
+    const r = route in map ? map[route] : route;
     document.querySelectorAll(".mainnav [data-r]").forEach((a) => { const on = a.dataset.r === r; a.classList.toggle("on", on); on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
     closeAll();
     const m = $("#menu"); if (m && m.classList.contains("open")) $("#burger").click();
@@ -176,10 +224,6 @@
   /* ---------- مكوّنات مشتركة ---------- */
   const arrow = () => ic("arrow", 18, "flip");
   const secHead = (eyebrow, title, lead) => `<header class="sec-h rv"><p class="eyebrow">${eyebrow}</p><h2>${title}</h2>${lead ? `<p class="lead">${lead}</p>` : ""}</header>`;
-  function programCard(p, i = 0) {
-    return `<article class="pcard spot rv" style="--d:${(i % 3) * 0.08}s"><a class="pcard-art" href="#/program/${p.id}" tabindex="-1" aria-hidden="true">${progArt(p.art)}</a>
-      <div class="pcard-b"><span class="code">${p.code}</span><h3>${L(p.name)}</h3><p>${L(p.desc)}</p><a class="more" href="#/program/${p.id}" aria-label="${b("تفاصيل", "Details")} ${p.code}">${b("التفاصيل", "Details")} <span class="go">${arrow()}</span></a></div></article>`;
-  }
   function articleCard(a) {
     const cat = window.KCATS.find((c) => c.slug === a.category);
     const date = a.date ? new Date(a.date).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { year: "numeric", month: "long", day: "numeric" }) : "";
@@ -201,13 +245,39 @@
         <p class="badge"><span class="dot"></span>${b("منصة تعلّم إدارة المشاريع", "Project Management Learning Platform")}</p>
         <h1 id="h-title"><span class="ln">${b("طوّر خبرتك المهنية.", "Develop your professional expertise.")}</span> <span class="ln grad">${b("وارتقِ بمسيرتك في إدارة المشاريع.", "Advance your project management career.")}</span></h1>
         <p class="lead">${b("منصة تعليمية متخصصة في إعداد وتأهيل محترفي إدارة المشاريع، من خلال برامج تدريبية احترافية، ومحتوى تعليمي منظم، واختبارات محاكاة تفاعلية.", "A specialized learning platform preparing and qualifying project management professionals through professional training programs, structured learning content, and interactive practice exams.")}</p>
+        <ul class="checks hero-checks">${[b("برامج تدريبية متخصصة في إدارة المشاريع", "Training programs specialized in project management"), b("دروس واختبارات تفاعلية بالعربية", "Interactive lessons and quizzes in Arabic"), b("شهادة إتمام لكل دورة", "A completion certificate for every course")].map((t) => `<li>${ic("check", 18)}${t}</li>`).join("")}</ul>
         <div class="btn-row"><a class="btn btn-gold lg" href="#/programs">${b("استكشف البرامج التدريبية", "Explore Training Programs")} ${arrow()}</a><a class="btn btn-ghost lg" href="#/register">${b("ابدأ رحلتك التعليمية", "Start Your Learning Journey")}</a></div>
         <ul class="hero-stats">${stat(window.PROGRAMS.length, b("برامج تدريبية", "Training programs"))}${stat(C.length, b("دورات متاحة الآن", "Courses available now"))}${stat(lessons, b("درسًا", "Lessons"))}${stat(qn, b("سؤال تقييم", "Assessment questions"))}</ul>
       </div></div></section>
       <div class="marquee" aria-hidden="true"><div class="mq-track">${[0, 1].map(() => window.PROGRAMS.map((p) => `<span>${p.code}<i></i>${L(p.name)}</span>`).join("")).join("")}</div></div>`;
   };
-  const sPrograms = () => `<section class="sec dk" id="programs"><div class="wrap">${secHead(b("البرامج التدريبية", "Training Programs"), b("برامج لكل مرحلة من مسيرتك المهنية", "Programs for every stage of your career"), b("اختر البرنامج الأقرب لهدفك المهني وتعرّف على تفاصيله.", "Choose the program closest to your career goal and explore its details."))}
-    <div class="grid3">${window.PROGRAMS.map(programCard).join("")}</div>${trademark()}</div></section>`;
+  function programCard(p, i = 0) {
+    const m = PMETA[p.id], n = p.courses.length;
+    return `<article class="pcard spot rv" data-track="${m.track}" style="--d:${(i % 3) * 0.08}s"><a class="pcard-art" href="#/program/${p.id}" tabindex="-1" aria-hidden="true">${progArt(p.art)}</a>
+      <div class="pcard-b"><div class="tags"><span class="code">${p.code}</span><span class="lvl">${LEVEL(m.level)}</span></div><h3>${L(p.name)}</h3><p class="clamp">${L(p.desc)}</p>
+      <ul class="pmeta"><li>${ic("book", 16)}${b(n + " دورات تمهيدية متاحة", n + " foundation course" + (n > 1 ? "s" : "") + " available")}</li><li>${ic("calendar", 16)}${b("التحضير الكامل قيد الإعداد", "Full preparation in development")}</li></ul>
+      <a class="btn btn-line sm block" href="#/program/${p.id}" aria-label="${b("عرض البرنامج", "View program")} ${p.code}">${b("عرض البرنامج", "View Program")} ${arrow()}</a></div></article>`;
+  }
+  const pills = () => `<div class="pills" role="group" aria-label="${b("تصفية البرامج", "Filter programs")}"><button type="button" class="pill on" data-f="all">${b("الكل", "All")}</button>${TRACKS().map((t) => `<button type="button" class="pill" data-f="${t.id}">${t.t}</button>`).join("")}</div>`;
+  const sPrograms = () => `<section class="sec dk" id="programs"><div class="wrap">${secHead(b("البرامج التدريبية", "Training Programs"), b("استكشف برامجنا الأبرز", "Explore our top programs"), b("اختر البرنامج الأقرب لهدفك المهني وتعرّف على تفاصيله.", "Choose the program closest to your career goal and explore its details."))}
+    ${pills()}<div class="grid3" id="pgrid">${window.PROGRAMS.map(programCard).join("")}</div>${trademark()}</div></section>`;
+  const sCourses = () => {
+    const C = window.COURSES;
+    return `<section class="sec"><div class="wrap">${secHead(b("ابدأ الآن", "Start Now"), b("دورات تأسيسية متاحة اليوم", "Foundation courses available today"), b("أربع دورات كاملة بدروس واختبارات وشهادة إتمام، بالعربية.", "Four complete courses with lessons, quizzes and a completion certificate, in Arabic."))}
+    <div class="grid4">${C.map((c, i) => { const p = window.LMS.pct(c); return `<a class="ccard spot rv" style="--d:${i * 0.07}s;--c:${c.color}" href="#/course/${c.id}"><span class="cic">${ic({ pm101: "clipboard", pm201: "calendar", pm301: "shield", pm401: "loop" }[c.id] || "book", 26)}</span><span class="tags"><span class="lvl" lang="ar">${c.level}</span></span><h3 lang="ar" dir="rtl">${c.title}</h3><p class="clamp" lang="ar" dir="rtl">${c.summary}</p>
+      <ul class="pmeta"><li>${ic("play", 16)}${b(c.lessons.length + " دروس", c.lessons.length + " lessons")}</li><li>${ic("check", 16)}${b(c.quiz.length + " أسئلة", c.quiz.length + " questions")}</li></ul>
+      ${p ? `<div class="bar-p"><i style="width:${p}%"></i></div>` : ""}<span class="more">${p ? b("تابع التعلم", "Continue") : b("ابدأ الدورة", "Start course")} <span class="go">${arrow()}</span></span></a>`; }).join("")}</div></div></section>`;
+  };
+  const ROLES = () => [
+    { i: "users", t: b("مبتدئ في إدارة المشاريع", "New to project management"), d: b("ابدأ بالأساسيات والمصطلحات والعمليات.", "Start with the basics, terminology and processes."), p: "capm" },
+    { i: "clipboard", t: b("مدير مشاريع", "Project manager"), d: b("طوّر قيادتك لمشاريع بمنهجيات متنوعة.", "Advance your leadership across varied delivery approaches."), p: "pmp" },
+    { i: "shield", t: b("مدير مخاطر", "Risk manager"), d: b("تحديد المخاطر وتحليلها وتخطيط الاستجابة.", "Identify, analyze and plan responses to risk."), p: "rmp" },
+    { i: "loop", t: b("ممارس رشيق", "Agile practitioner"), d: b("Scrum وKanban والتفكير الرشيق.", "Scrum, Kanban and agile thinking."), p: "acp" },
+    { i: "building", t: b("مدير مشاريع إنشائية", "Construction project manager"), d: b("تخطيط وتكلفة وجودة في بيئة المواقع.", "Planning, cost and quality in a site environment."), p: "pmicp" },
+    { i: "layers", t: b("مكتب إدارة المشاريع", "PMO professional"), d: b("الحوكمة ودعم التنفيذ ومواءمة الاستراتيجية.", "Governance, delivery support and strategic alignment."), p: "pmocp" }
+  ];
+  const sRoles = () => `<section class="sec tint"><div class="wrap">${secHead(b("مسارك المهني", "Your Career Path"), b("اختر المسار المناسب لدورك", "Choose the path that suits your role"), b("حدّد دورك الحالي أو الذي تطمح إليه لنقترح عليك البرنامج الأنسب.", "Pick your current or target role and we'll point you to the right program."))}
+    <div class="grid3">${ROLES().map((r, i) => { const p = window.PROGRAMS.find((x) => x.id === r.p); return `<a class="role spot rv" style="--d:${(i % 3) * 0.07}s" href="#/program/${p.id}"><span class="bico">${ic(r.i, 26)}</span><span class="rt"><b>${r.t}</b><small>${r.d}</small></span><span class="code">${p.code}</span><span class="go2">${arrow()}</span></a>`; }).join("")}</div></div></section>`;
   const sBenefits = () => `<section class="sec"><div class="wrap">${secHead(b("لماذا تختارنا", "Why Choose Us"), b("تعلّم منظّم يخدم هدفك المهني", "Structured learning that serves your career goal"))}
     <div class="bento">${window.BENEFITS.map((x, i) => `<article class="benefit spot rv" style="--d:${(i % 3) * 0.08}s"><span class="bn">0${i + 1}</span><span class="bico">${ic(x.icon, 28)}</span><h3>${L(x.t)}</h3><p>${L(x.d)}</p></article>`).join("")}</div></div></section>`;
   const sJourney = () => `<section class="sec dk journey"><div class="wrap">${secHead(b("رحلة التعلم", "Learning Journey"), b("أربع خطوات نحو التميّز", "Four steps to excellence"))}
@@ -260,6 +330,14 @@
     root.querySelectorAll(".faq-q").forEach((q) => q.onclick = () => { const o = q.getAttribute("aria-expanded") !== "true"; q.setAttribute("aria-expanded", o); q.closest(".faq-i").classList.toggle("open", o); $("#" + q.getAttribute("aria-controls")).hidden = !o; });
     const img = $("#tphoto img", root);
     if (img) { const fail = () => { img.hidden = true; $(".tph-ph", root).hidden = false; }; img.addEventListener("error", fail); if (img.complete && img.naturalWidth === 0) fail(); }
+    root.querySelectorAll(".pills .pill").forEach((p) => p.onclick = () => {
+      root.querySelectorAll(".pills .pill").forEach((x) => x.classList.toggle("on", x === p));
+      root.querySelectorAll("#pgrid .pcard").forEach((c) => { const show = p.dataset.f === "all" || c.dataset.track === p.dataset.f; c.hidden = !show; if (show) c.classList.add("in"); });
+    });
+    root.querySelectorAll(".subnav button").forEach((bt) => bt.onclick = () => {
+      root.querySelectorAll(".subnav button").forEach((x) => x.classList.toggle("on", x === bt));
+      const t = document.getElementById(bt.dataset.go); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
     fx(root);
   }
 
@@ -275,21 +353,43 @@
     let html = "", title = "", desc = "";
     switch (name) {
       case "": case "home":
-        html = sHero() + sPrograms() + sBenefits() + sJourney() + sTrainer() + sKnowledge() + sArticles() + sFaq() + sCta();
+        html = sHero() + sPrograms() + sCourses() + sRoles() + sBenefits() + sJourney() + sTrainer() + sKnowledge() + sArticles() + sFaq() + sCta();
         desc = b("منصة تعليمية متخصصة في إعداد وتأهيل محترفي إدارة المشاريع: برامج تدريبية، محتوى منظم، واختبارات محاكاة تفاعلية.", "A learning platform for project management professionals: training programs, structured content and interactive practice exams.");
         break;
       case "programs":
         title = b("البرامج التدريبية", "Training Programs");
-        html = pageHead(title, b("ستة برامج تغطي المسارات الرئيسية لمحترفي إدارة المشاريع.", "Six programs covering the main paths for project management professionals.")) + `<section class="sec"><div class="wrap"><div class="grid3">${window.PROGRAMS.map(programCard).join("")}</div>${trademark()}</div></section>`;
+        html = pageHead(title, b("ستة برامج تغطي المسارات الرئيسية لمحترفي إدارة المشاريع.", "Six programs covering the main paths for project management professionals.")) + `<section class="sec"><div class="wrap">${pills()}<div class="grid3" id="pgrid">${window.PROGRAMS.map(programCard).join("")}</div>${trademark()}</div></section>`;
         break;
+      case "search": {
+        const qv = decodeURIComponent((location.hash.split("?q=")[1] || "")).trim();
+        title = b("نتائج البحث", "Search results");
+        const res = runSearch(qv), groups = [["program", b("البرامج", "Programs")], ["course", b("الدورات", "Courses")], ["lesson", b("الدروس", "Lessons")], ["cat", b("مركز المعرفة", "Knowledge Center")]];
+        html = pageHead(title, qv ? b(`${res.length} نتيجة عن «${esc(qv)}»`, `${res.length} result(s) for “${esc(qv)}”`) : b("اكتب كلمة في شريط البحث.", "Type a term in the search bar.")) + `<section class="sec"><div class="wrap narrow">${res.length ? groups.map(([t, lab]) => { const g = res.filter((r) => r.type === t); return g.length ? `<h2 class="rh">${lab}</h2><ul class="clist">${g.map((r) => `<li><a href="${r.href}"><span class="bico">${ic(r.icon, 22)}</span><span><b>${esc(r.title)}</b><small>${esc(r.sub)}</small></span>${arrow()}</a></li>`).join("")}</ul>` : ""; }).join("") : emptyState("search", b("لا توجد نتائج مطابقة", "No matching results"), b("جرّب كلمة أخرى مثل: المخاطر، Agile، WBS.", "Try another term such as risk, Agile or WBS."), "#/programs", b("تصفّح البرامج", "Browse programs"))}</div></section>`;
+        break;
+      }
       case "program": {
         const p = window.PROGRAMS.find((x) => x.id === arg); if (!p) return false;
         title = p.code + " · " + L(p.name);
-        const cs = p.courses.map((id) => LMS.course(id)).filter(Boolean);
-        html = `<section class="phead dark"><div class="wrap pd"><div><p class="eyebrow">${p.code}</p><h1>${L(p.name)}</h1><p class="lead">${L(p.desc)}</p><div class="btn-row"><a class="btn btn-gold" href="#/register">${b("ابدأ رحلتك", "Start your journey")}</a><a class="btn btn-ghost" href="#/programs">${b("كل البرامج", "All programs")}</a></div></div><div class="pd-art">${progArt(p.art)}</div></div></section>
-        <section class="sec"><div class="wrap narrow"><h2>${b("لمن هذا البرنامج؟", "Who is it for?")}</h2><p>${L(p.audience)}</p>
-        <h2>${b("حالة المحتوى", "Content status")}</h2><p>${b("برنامج التحضير الكامل لهذه الشهادة قيد الإعداد، ولم تُحدَّد مواعيده ورسومه بعد. يمكنك الآن البدء بالدورات التأسيسية ذات الصلة:", "The full preparation program for this credential is in development; dates and fees have not been set. You can start now with related foundation courses:")}</p>
-        <ul class="clist">${cs.map((c) => `<li><a href="#/course/${c.id}"><span class="bico">${ic("book", 22)}</span><span><b>${c.title}</b><small lang="ar" dir="rtl">${c.level} · ${c.lessons.length} دروس</small></span>${arrow()}</a></li>`).join("")}</ul>${trademark()}</div></section>`;
+        const m = PMETA[p.id], cs = p.courses.map((id) => LMS.course(id)).filter(Boolean);
+        const skills = [...new Set(cs.flatMap((c) => c.outcomes))];
+        const feats = [b("دروس منظمة بالعربية بأمثلة وجداول ومعادلات", "Structured Arabic lessons with examples, tables and formulas"), b("اختبارات تفاعلية بنتيجة فورية وشرح لكل إجابة", "Interactive quizzes with instant results and explanations"), b("أدوات حساب: القيمة المكتسبة وPERT ودرجة الخطر", "Calculators: earned value, PERT and risk score"), b("تتبّع التقدم وشهادة إتمام لكل دورة", "Progress tracking and a completion certificate per course")];
+        const first = cs[0];
+        html = `<section class="phead dark pdhero"><div class="wrap"><nav class="crumbs" aria-label="breadcrumb"><a href="#/">${b("الرئيسية", "Home")}</a><span>/</span><a href="#/programs">${b("البرامج", "Programs")}</a><span>/</span><span>${p.code}</span></nav>
+          <div class="pd"><div><div class="tags"><span class="code">${p.code}</span><span class="lvl">${LEVEL(m.level)}</span></div><h1>${L(p.name)}</h1><p class="lead">${L(p.desc)}</p>
+          <ul class="checks">${feats.map((f) => `<li>${ic("check", 18)}${f}</li>`).join("")}</ul>
+          <div class="btn-row"><a class="btn btn-gold lg" href="#/course/${first.id}">${b("ابدأ بالدورات التأسيسية", "Start foundation courses")} ${arrow()}</a><a class="btn btn-ghost lg" href="#/register">${b("إنشاء حساب", "Create Account")}</a></div></div>
+          <div class="pd-art">${progArt(p.art)}</div></div></div></section>
+        <nav class="subnav" aria-label="${b("أقسام الصفحة", "Page sections")}"><div class="wrap">${[["ov", b("نظرة عامة", "Overview")], ["sk", b("المهارات", "Skills")], ["cu", b("المنهج", "Curriculum")], ["ex", b("الامتحان والشهادة", "Exam & Certification")], ["fq", b("الأسئلة", "FAQ")]].map(([id, l], i) => `<button type="button" class="${i ? "" : "on"}" data-go="pd-${id}">${l}</button>`).join("")}</div></nav>
+        <section class="sec pdbody"><div class="wrap pdgrid"><div class="pdmain">
+          <div id="pd-ov" class="pds"><h2>${b("نظرة عامة", "Overview")}</h2><p>${L(p.desc)}</p><h3>${b("لمن هذا البرنامج؟", "Who is it for?")}</h3><p>${L(p.audience)}</p></div>
+          <div id="pd-sk" class="pds"><h2>${b("المهارات التي ستكتسبها", "Skills you will gain")}</h2><p class="muted">${b("من الدورات التأسيسية المتاحة حاليًا.", "From the foundation courses available now.")}</p><ul class="chips2">${skills.map((s) => `<li lang="ar" dir="rtl">${ic("check", 16)}${s}</li>`).join("")}</ul></div>
+          <div id="pd-cu" class="pds"><h2>${b("المنهج المتاح الآن", "Curriculum available now")}</h2>${cs.map((c, ci) => `<details class="cur" ${ci === 0 ? "open" : ""}><summary><span class="cic sm" style="--c:${c.color}">${ic("book", 18)}</span><span lang="ar" dir="rtl"><b>${c.title}</b><small>${c.level} · ${c.lessons.length} دروس · ${LMS.N(c.hours)} ساعات</small></span>${ic("chevron", 18)}</summary><ol lang="ar" dir="rtl">${c.lessons.map((l, i) => `<li><a href="#/lesson/${c.id}/${i}">${l.title}<small>${LMS.N(l.mins)} دقيقة</small></a></li>`).join("")}<li><a href="#/quiz/${c.id}">الاختبار النهائي<small>${c.quiz.length} أسئلة</small></a></li></ol></details>`).join("")}</div>
+          <div id="pd-ex" class="pds"><h2>${b("الامتحان والشهادة", "Exam & Certification")}</h2><p>${b("شروط الأهلية وتفاصيل الامتحان تحددها الجهة المانحة للشهادة. سنضيف هنا ملخصًا موثّقًا فور اعتماده، وستحصل على شهادة إتمام عن كل دورة تُكملها على المنصة.", "Eligibility and exam details are set by the credential's issuing body. A verified summary will be added here once confirmed; you earn a completion certificate for every course you finish on the platform.")}</p>${trademark()}</div>
+          <div id="pd-fq" class="pds"><h2>${b("الأسئلة الشائعة", "FAQ")}</h2><div class="faq">${[1, 3, 5].map((k, i) => { const f = window.FAQS[k]; return `<div class="faq-i open"><h3><button type="button" class="faq-q" id="pq${i}" aria-expanded="true" aria-controls="pa${i}"><span>${L(f.q)}</span>${ic("plus", 20)}</button></h3><div class="faq-a" id="pa${i}" role="region" aria-labelledby="pq${i}"><p>${L(f.a)}</p></div></div>`; }).join("")}</div></div>
+        </div>
+        <aside class="pdaside"><div class="sidecard"><h3>${b("ابدأ رحلتك", "Begin your journey")}</h3><ul class="facts"><li>${ic("award", 18)}<span>${LEVEL(m.level)}</span></li><li>${ic("book", 18)}<span>${b(cs.length + " دورات تمهيدية متاحة", cs.length + " foundation course(s) available")}</span></li><li>${ic("calendar", 18)}<span>${b("التحضير الكامل قيد الإعداد", "Full preparation in development")}</span></li></ul>
+          <a class="btn btn-gold block" href="#/course/${first.id}">${b("ابدأ الآن", "Start now")} ${arrow()}</a><a class="btn btn-line block" href="#/paths">${b("مسارات التعلم", "Learning paths")}</a></div>
+          <div class="sidecard alt"><h3>${b("برامج أخرى", "Other programs")}</h3><ul class="olist">${window.PROGRAMS.filter((x) => x.id !== p.id).slice(0, 4).map((x) => `<li><a href="#/program/${x.id}"><b>${x.code}</b><small>${L(x.name)}</small></a></li>`).join("")}</ul></div></aside></div></section>`;
         break;
       }
       case "paths": {
