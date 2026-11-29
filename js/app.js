@@ -3,7 +3,7 @@
   const KEY = "pmlms.v1";
   const $ = (s) => document.querySelector(s);
   const view = $("#view");
-  const N = (n) => Number(n).toLocaleString("ar-EG");
+  const N = (n) => Number(n).toLocaleString("en-US");
 
   /* ---------- state ---------- */
   let S = { name: "", done: {}, quiz: {} };
@@ -169,7 +169,7 @@
     if (!complete(c)) { view.innerHTML = `<div class="welcome panel"><h2>الشهادة غير متاحة بعد</h2><p>أكمل جميع دروس الدورة واجتز الاختبار النهائي.</p><a class="btn" href="#/course/${id}">العودة للدورة</a></div>`; return; }
     if (!S.name) return welcome("#/certificate/" + id);
     setTitle("شهادة " + c.title);
-    const date = new Date().toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" });
+    const date = new Date().toLocaleDateString("ar-u-nu-latn", { year: "numeric", month: "long", day: "numeric" });
     view.innerHTML = `<div class="wrap cert-page">
       <div class="row no-print" style="justify-content:center;margin-bottom:20px"><button class="btn" onclick="window.print()">طباعة / حفظ PDF</button><a class="btn alt" href="#/dashboard">لوحتي</a></div>
       <div class="cert"><div class="logo" aria-hidden="true">AD</div><small>${esc(window.SITE.name)}</small>
@@ -198,8 +198,8 @@
         </div><div class="kpis" id="pert" aria-live="polite"></div></section>
       <section class="panel"><h2>درجة الخطر</h2>
         <div class="fgrid">
-          <div><label for="pr">الاحتمال (١–٥)</label><input type="number" id="pr" value="4" min="1" max="5"></div>
-          <div><label for="im">الأثر (١–٥)</label><input type="number" id="im" value="3" min="1" max="5"></div>
+          <div><label for="pr">الاحتمال (1–5)</label><input type="number" id="pr" value="4" min="1" max="5"></div>
+          <div><label for="im">الأثر (1–5)</label><input type="number" id="im" value="3" min="1" max="5"></div>
         </div><div class="kpis" id="risk" aria-live="polite"></div></section>
     </div>`;
     const v = (i) => parseFloat($("#" + i).value) || 0;

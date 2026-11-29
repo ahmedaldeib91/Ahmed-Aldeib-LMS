@@ -7,8 +7,8 @@
     subs: [], events: [], access: [], sq: "", sst: "all", scr: "all", sfrom: "", sto: "", ssort: "new", spage: 1, ssel: null, stab: "overview" };
   const b = (...a) => U.b(...a), esc = (s) => U.esc(s), ic = (...a) => U.ic(...a);
   const isAr = () => U.lang() === "ar";
-  const N = (n) => Number(n).toLocaleString(isAr() ? "ar-EG" : "en-US");
-  const fmtD = (d) => (d ? new Date(d).toLocaleDateString(isAr() ? "ar-EG" : "en-GB", { year: "numeric", month: "short", day: "numeric" }) : "—");
+  const N = (n) => Number(n).toLocaleString("en-US");
+  const fmtD = (d) => (d ? new Date(d).toLocaleDateString(isAr() ? "ar-u-nu-latn" : "en-GB", { year: "numeric", month: "short", day: "numeric" }) : "—");
   const $ = (s, r) => (r || view).querySelector(s);
   const $$ = (s, r) => [...(r || view).querySelectorAll(s)];
   const initials = (u) => ((u.full_name || u.email || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("") || "?").toUpperCase();

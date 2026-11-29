@@ -226,7 +226,7 @@
   const secHead = (eyebrow, title, lead) => `<header class="sec-h rv"><p class="eyebrow">${eyebrow}</p><h2>${title}</h2>${lead ? `<p class="lead">${lead}</p>` : ""}</header>`;
   function articleCard(a) {
     const cat = window.KCATS.find((c) => c.slug === a.category);
-    const date = a.date ? new Date(a.date).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { year: "numeric", month: "long", day: "numeric" }) : "";
+    const date = a.date ? new Date(a.date).toLocaleDateString(lang === "ar" ? "ar-u-nu-latn" : "en-GB", { year: "numeric", month: "long", day: "numeric" }) : "";
     return `<article class="acard rv">${a.image ? `<img src="${esc(a.image)}" alt="${esc(L(a.title))}" loading="lazy" width="400" height="220">` : `<div class="acard-ph">${ic("file", 32)}</div>`}
       <div class="acard-b">${cat ? `<span class="code">${L(cat.t)}</span>` : ""}<h3>${esc(L(a.title))}</h3><p>${esc(L(a.summary))}</p><div class="meta"><time datetime="${esc(a.date || "")}">${date}</time><a class="more" href="#/blog/${esc(a.slug)}">${b("اقرأ المقال", "Read article")} ${arrow()}</a></div></div></article>`;
   }
@@ -321,7 +321,7 @@
   function fx(root) {
     if (io) io.disconnect();
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const fmt = (n) => Number(n).toLocaleString(lang === "ar" ? "ar-EG" : "en-US");
+    const fmt = (n) => Number(n).toLocaleString("en-US");
     const count = (el) => {
       const to = +el.dataset.count; if (calm) { el.textContent = fmt(to); return; }
       const t0 = performance.now();
