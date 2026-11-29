@@ -652,3 +652,13 @@ input[type=text]:focus,input[type=number]:focus,input[type=email]:focus,input[ty
 .authtabs a:hover{text-decoration:none;color:var(--ink)}
 .authtabs a[aria-selected=true]{background:#fff;color:var(--blue);box-shadow:0 4px 14px rgba(5,11,26,.1)}
 .authbox h1{font-size:1.6rem}
+
+/* ===== شارات البرامج: أكبر وأوضح ===== */
+.pcard-art.has-badge{aspect-ratio:16/10;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 55%,rgba(56,200,255,.28),transparent 62%),#0A1530}
+.pcard-art.has-badge svg{position:absolute;inset:0;opacity:.18}
+.pcard-art.has-badge .pbd{height:88%;z-index:1}
+.pcard-art.has-badge::after{content:"";position:absolute;inset-inline:22%;bottom:8%;height:14px;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.5),transparent 70%);filter:blur(4px)}
+.pcard:hover .pcard-art.has-badge .pbd{transform:translateY(-6px) scale(1.1)}
+.pd-art.has-badge{background:radial-gradient(ellipse at 50% 55%,rgba(56,200,255,.3),transparent 62%),#0A1530}
+.pd-art.has-badge svg{opacity:.18}
+.sec:not(.dk) .pcard-art.has-badge{background:radial-gradient(ellipse at 50% 55%,rgba(56,200,255,.28),transparent 62%),#0A1530}
