@@ -200,7 +200,7 @@
     const d = dialog(`<form class="adm-dlgf" id="artf"><h3>${b("إضافة مقال", "Add article")}</h3>
       <label for="a-t">${b("العنوان (عربي)", "Title (Arabic)")}</label><input id="a-t" type="text" required maxlength="140">
       <label for="a-s">${b("المعرّف (slug)", "Slug")}</label><input id="a-s" type="text" required pattern="[a-z0-9\\-]+" dir="ltr" placeholder="my-first-article">
-      <label for="a-c">${b("القسم", "Category")}</label><select id="a-c">${window.KCATS.map((k) => `<option value="${k.slug}">${esc(k.t[isAr() ? "ar" : "en"])}</option>`).join("")}</select>
+      <label for="a-c">${b("القسم", "Category")}</label><select id="a-c">${window.KCATS.filter((k) => !k.noArticles).map((k) => `<option value="${k.slug}">${esc(k.t[isAr() ? "ar" : "en"])}</option>`).join("")}</select>
       <label for="a-m">${b("ملخص", "Summary")}</label><input id="a-m" type="text" maxlength="300">
       <label for="a-i">${b("رابط الصورة (اختياري)", "Image URL (optional)")}</label><input id="a-i" type="text" dir="ltr" placeholder="https://…">
       <label class="chk"><input id="a-p" type="checkbox"> ${b("نشر الآن", "Publish now")}</label>

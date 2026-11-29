@@ -117,7 +117,7 @@
       items.push({ type: "course", icon: "book", title: c.title, sub: b("دورة", "Course"), href: "#/course/" + c.id, hay: norm(c.title + " " + c.summary) });
       c.lessons.forEach((l, i) => items.push({ type: "lesson", icon: "play", title: l.title, sub: c.title, href: "#/lesson/" + c.id + "/" + i, hay: norm(l.title + " " + c.title) }));
     });
-    window.KCATS.forEach((k) => items.push({ type: "cat", icon: k.icon, title: L(k.t), sub: b("مركز المعرفة", "Knowledge Center"), href: "#/knowledge/" + k.slug, hay: norm(k.t.ar + " " + k.t.en) }));
+    window.KCATS.forEach((k) => items.push({ type: "cat", icon: k.icon, title: L(k.t), sub: b("مركز المعرفة", "Knowledge Center"), href: k.href || "#/knowledge/" + k.slug, hay: norm(k.t.ar + " " + k.t.en) }));
     return items;
   }
   function runSearch(q) {
@@ -144,7 +144,7 @@
   const navModel = () => [
     { r: "home", href: "#/", l: b("الرئيسية", "Home"), pos: "before" },
     { r: "about", href: "#/about", l: b("من نحن", "About") },
-    { r: "knowledge", href: "#/knowledge", l: b("مركز المعرفة", "Knowledge Center"), mega: "knowledge", dd: window.KCATS.map((c) => ({ href: "#/knowledge/" + c.slug, l: L(c.t), i: c.icon })).concat([{ href: "#/exams", l: b("الاختبارات التجريبية", "Practice Exams"), i: "check" }, { href: "#/blog", l: b("المدونة", "Blog"), i: "file" }]) },
+    { r: "knowledge", href: "#/knowledge", l: b("مركز المعرفة", "Knowledge Center"), mega: "knowledge", dd: window.KCATS.map((c) => ({ href: c.href || "#/knowledge/" + c.slug, l: L(c.t), i: c.icon })) },
     { r: "contact", href: "#/contact", l: b("تواصل معنا", "Contact") }
   ];
   const allPrograms = () => `<div class="dd allp"><button class="allp-btn btn btn-blue sm dd-t2" type="button" aria-expanded="false" aria-haspopup="true">${ic("layers", 18)}<span>${b("كل البرامج", "All Programs")}</span>${ic("chevron", 16)}</button>
@@ -176,7 +176,7 @@
       <div class="fcol fabout">${brandHtml("light")}<p>${b("منصة تعليمية متخصصة في إعداد وتأهيل محترفي إدارة المشاريع.", "A learning platform specialized in preparing and qualifying project management professionals.")}</p>${atpOn() ? atpImg(104, "ft") : ""}${soc ? `<div class="soc">${soc}</div>` : ""}</div>
       <nav class="fcol" aria-label="${b("روابط الموقع", "Site links")}"><h2>${b("التنقل", "Navigation")}</h2>${["#/|" + b("الرئيسية", "Home"), "#/programs|" + b("البرامج", "Programs"), "#/about|" + b("من نحن", "About"), "#/contact|" + b("تواصل معنا", "Contact")].map((x) => `<a href="${x.split("|")[0]}">${x.split("|")[1]}</a>`).join("")}</nav>
       <nav class="fcol" aria-label="${b("البرامج التدريبية", "Training programs")}"><h2>${b("البرامج التدريبية", "Training Programs")}</h2>${window.PROGRAMS.map((p) => `<a href="#/program/${p.id}">${p.code}</a>`).join("")}</nav>
-      <nav class="fcol" aria-label="${b("مركز المعرفة", "Knowledge center")}"><h2>${b("مركز المعرفة", "Knowledge Center")}</h2>${window.KCATS.slice(0, 4).map((c) => `<a href="#/knowledge/${c.slug}">${L(c.t)}</a>`).join("")}<a href="#/exams">${b("الاختبارات التجريبية", "Practice Exams")}</a><a href="#/blog">${b("المدونة", "Blog")}</a></nav>
+      <nav class="fcol" aria-label="${b("مركز المعرفة", "Knowledge center")}"><h2>${b("مركز المعرفة", "Knowledge Center")}</h2>${window.KCATS.map((c) => `<a href="${c.href || "#/knowledge/" + c.slug}">${L(c.t)}</a>`).join("")}</nav>
       <nav class="fcol" aria-label="${b("عن المنصة", "About")}"><h2>${b("عن المنصة", "About")}</h2><a href="#/about">${b("من نحن", "About")}</a><a href="#/contact">${b("تواصل معنا", "Contact")}</a><a href="#/privacy">${b("سياسة الخصوصية", "Privacy Policy")}</a><a href="#/terms">${b("شروط الاستخدام", "Terms of Use")}</a></nav>
     </div>
     <div class="wrap fcopy"><span>© ${new Date().getFullYear()} Ahmed Aldeib</span><span>${b("PMP وCAPM وPMI-RMP وPMI-ACP وPMI-CP وPMI-PMOCP علامات تجارية مملوكة لأصحابها.", "PMP, CAPM, PMI-RMP, PMI-ACP, PMI-CP and PMI-PMOCP are trademarks of their respective owners.")}</span></div>`;
@@ -305,7 +305,7 @@
   }
   const sTrainer = () => `<section class="sec dk trainer-sec"><div class="wrap">${secHead(b("عن المدرّب", "About the Trainer"), b("تعرّف على مدرّبك", "Meet your trainer"))}${trainerBlock()}</div></section>`;
   const sKnowledge = () => `<section class="sec"><div class="wrap">${secHead(b("مركز المعرفة", "Knowledge Center"), b("مصادر ومقالات في كل مجال", "Resources and articles across every field"))}
-    <div class="grid4">${window.KCATS.map((c, i) => `<a class="kcat spot rv" style="--d:${(i % 4) * 0.06}s" href="#/knowledge/${c.slug}"><span class="bico">${ic(c.icon, 24)}</span><span>${L(c.t)}</span>${arrow()}</a>`).join("")}</div></div></section>`;
+    <div class="grid4">${window.KCATS.map((c, i) => `<a class="kcat spot rv" style="--d:${(i % 4) * 0.06}s" href="${c.href || "#/knowledge/" + c.slug}"><span class="bico">${ic(c.icon, 24)}</span><span>${L(c.t)}</span>${arrow()}</a>`).join("")}</div></div></section>`;
   const sArticles = () => {
     const list = [...window.ARTICLES].sort((a, b2) => String(b2.date).localeCompare(String(a.date))).slice(0, 3);
     return `<section class="sec tint"><div class="wrap">${secHead(b("أحدث المقالات", "Latest Articles"), b("جديد المعرفة", "What's new"))}
@@ -416,13 +416,14 @@
         const cat = window.KCATS.find((c) => c.slug === arg);
         title = cat ? L(cat.t) : b("مركز المعرفة", "Knowledge Center");
         const list = window.ARTICLES.filter((a) => !cat || a.category === cat.slug);
-        html = pageHead(title, b("مصادر ومقالات في إدارة المشاريع وما يتصل بها.", "Resources and articles on project management and related fields.")) + `<section class="sec"><div class="wrap"><div class="grid4 cats">${window.KCATS.map((c) => `<a class="kcat ${cat && cat.slug === c.slug ? "on" : ""}" href="#/knowledge/${c.slug}"><span class="bico">${ic(c.icon, 24)}</span><span>${L(c.t)}</span></a>`).join("")}<a class="kcat" href="#/exams"><span class="bico">${ic("check", 24)}</span><span>${b("الاختبارات التجريبية", "Practice Exams")}</span></a><a class="kcat" href="#/blog"><span class="bico">${ic("file", 24)}</span><span>${b("المدونة", "Blog")}</span></a></div>
+        html = pageHead(title, b("مصادر ومقالات في إدارة المشاريع وما يتصل بها.", "Resources and articles on project management and related fields.")) + `<section class="sec"><div class="wrap"><div class="grid4 cats">${window.KCATS.map((c) => `<a class="kcat ${cat && cat.slug === c.slug ? "on" : ""}" href="${c.href || "#/knowledge/" + c.slug}"><span class="bico">${ic(c.icon, 24)}</span><span>${L(c.t)}</span></a>`).join("")}</div>
           <div class="gap">${list.length ? `<div class="grid3">${list.map(articleCard).join("")}</div>` : emptyState("file", b("لا توجد مقالات في هذا القسم بعد", "No articles in this category yet"), b("سيظهر المحتوى هنا فور نشره.", "Content will appear here once published."))}</div></div></section>`;
         break;
       }
       case "blog":
         title = b("المدونة", "Blog");
-        html = pageHead(title, b("آخر ما نُشر.", "Latest publications.")) + `<section class="sec"><div class="wrap">${window.ARTICLES.length ? `<div class="grid3">${window.ARTICLES.map(articleCard).join("")}</div>` : emptyState("file", b("لا توجد مقالات منشورة بعد", "No articles published yet"), b("سنعلن عن المقالات هنا فور نشرها.", "Articles will be announced here as soon as they are published."), "#/knowledge", b("تصفّح مركز المعرفة", "Browse the Knowledge Center"))}</div></section>`;
+        const posts = window.ARTICLES.filter((a) => a.category === "blog");
+        html = pageHead(title, b("آخر ما نُشر.", "Latest publications.")) + `<section class="sec"><div class="wrap">${posts.length ? `<div class="grid3">${posts.map(articleCard).join("")}</div>` : emptyState("file", b("لا توجد مقالات منشورة بعد", "No articles published yet"), b("سنعلن عن المقالات هنا فور نشرها.", "Articles will be announced here as soon as they are published."), "#/knowledge", b("تصفّح مركز المعرفة", "Browse the Knowledge Center"))}</div></section>`;
         break;
       case "about":
         title = b("من نحن", "About");

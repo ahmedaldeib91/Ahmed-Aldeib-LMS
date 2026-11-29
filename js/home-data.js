@@ -78,13 +78,11 @@ window.STEPS = [
 ];
 
 window.KCATS = [
-  { slug: "project-management", icon: "clipboard", t: { ar: "إدارة المشاريع", en: "Project Management" } },
-  { slug: "risk-management", icon: "shield", t: { ar: "إدارة المخاطر", en: "Risk Management" } },
-  { slug: "agile", icon: "loop", t: { ar: "الإدارة الرشيقة", en: "Agile Management" } },
-  { slug: "construction", icon: "building", t: { ar: "إدارة الإنشاءات", en: "Construction Management" } },
-  { slug: "pmo-governance", icon: "layers", t: { ar: "مكاتب المشاريع والحوكمة", en: "PMO & Governance" } },
-  { slug: "contracts", icon: "scale", t: { ar: "العقود والمشتريات", en: "Contracts & Procurement" } },
-  { slug: "leadership", icon: "compass", t: { ar: "القيادة والاستراتيجية", en: "Leadership & Strategy" } }
+  { slug: "blog", icon: "file", href: "#/blog", t: { ar: "المدونة", en: "Blog" } },
+  { slug: "exams", icon: "check", href: "#/exams", noArticles: true, t: { ar: "الاختبارات التجريبية", en: "Practice Exams" } },
+  { slug: "templates", icon: "clipboard", t: { ar: "النماذج والقوالب", en: "Templates & Forms" } },
+  { slug: "case-studies", icon: "chart", t: { ar: "دراسات الحالة", en: "Case Studies" } },
+  { slug: "glossary", icon: "book", t: { ar: "المصطلحات المهنية", en: "Professional Glossary" } }
 ];
 
 /* المقالات: فارغة عمدًا. الشكل المتوقع لكل مقال:
