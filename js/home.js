@@ -140,6 +140,10 @@
     { id: "pmo", icon: "layers", t: b("مكاتب المشاريع", "PMO") }
   ];
   const LEVEL = (k) => ({ entry: b("تمهيدي", "Foundation"), pro: b("احترافي", "Professional"), spec: b("تخصصي", "Specialist") }[k]);
+  const availProgs = () => window.PROGRAMS.filter((p) => !p.soon);
+  const progCourses = (p) => p.courses.map((id) => window.LMS.course(id)).filter(Boolean);
+  const progLessons = (p) => progCourses(p).reduce((a, c) => a + c.lessons.length, 0);
+  const progQuestions = (p) => progCourses(p).reduce((a, c) => a + c.quiz.length, 0);
   const progByTrack = (t) => window.PROGRAMS.filter((p) => PMETA[p.id].track === t);
   const navModel = () => [
     { r: "home", href: "#/", l: b("الرئيسية", "Home"), pos: "before" },
@@ -248,7 +252,7 @@
 
   /* ---------- أقسام الرئيسية ---------- */
   const sHero = () => {
-    const C = window.COURSES, lessons = C.reduce((a, c) => a + c.lessons.length, 0), qn = C.reduce((a, c) => a + c.quiz.length, 0);
+    const AP = availProgs(), seen = new Set(), CC = AP.flatMap((p) => progCourses(p)).filter((c) => !seen.has(c.id) && seen.add(c.id)), lessons = CC.reduce((a, c) => a + c.lessons.length, 0), qn = CC.reduce((a, c) => a + c.quiz.length, 0);
     const stat = (n, t) => `<li><b class="cnt" data-count="${n}">0</b><span>${t}</span></li>`;
     return `<section class="hero2" aria-labelledby="h-title">
       <img class="hero2-img" src="assets/hero-5.webp" alt="${esc(L(CFG.trainer.name))}" width="1706" height="922" fetchpriority="high" decoding="async">
@@ -260,26 +264,24 @@
         <ul class="checks hero-checks">${[b("برامج تدريبية متخصصة في إدارة المشاريع", "Training programs specialized in project management"), b("دروس واختبارات تفاعلية بالعربية", "Interactive lessons and quizzes in Arabic"), b("شهادة إتمام لكل دورة", "A completion certificate for every course")].map((t) => `<li>${ic("check", 18)}${t}</li>`).join("")}</ul>
         <div class="btn-row"><a class="btn btn-gold lg" href="#/programs">${b("استكشف البرامج التدريبية", "Explore Training Programs")} ${arrow()}</a><a class="btn btn-ghost lg" href="#/register">${b("ابدأ رحلتك التعليمية", "Start Your Learning Journey")}</a></div>
         ${atpChip()}
-        <ul class="hero-stats">${stat(window.PROGRAMS.length, b("برامج تدريبية", "Training programs"))}${stat(C.length, b("دورات متاحة الآن", "Courses available now"))}${stat(lessons, b("درسًا", "Lessons"))}${stat(qn, b("سؤال تقييم", "Assessment questions"))}</ul>
+        <ul class="hero-stats">${stat(window.PROGRAMS.length, b("برامج تدريبية", "Training programs"))}${stat(AP.length, b("دورات متاحة الآن", "Courses available now"))}${stat(lessons, b("درسًا", "Lessons"))}${stat(qn, b("سؤال تقييم", "Assessment questions"))}</ul>
       </div></div></section>
       <div class="marquee" aria-hidden="true"><div class="mq-track">${[0, 1].map(() => window.PROGRAMS.map((p) => `<span>${p.badge ? `<img class="mq-b" src="${esc(p.badge)}" width="34" height="34" alt="" loading="lazy">` : ""}${p.code}<i></i>${L(p.name)}</span>`).join("")).join("")}</div></div>`;
   };
   function programCard(p, i = 0) {
-    const m = PMETA[p.id], n = p.courses.length;
+    const m = PMETA[p.id], soon = !!p.soon;
     return `<article class="pcard spot rv" data-track="${m.track}" style="--d:${(i % 3) * 0.08}s"><a class="pcard-art ${p.badge ? "has-badge" : ""}" href="#/program/${p.id}" tabindex="-1" aria-hidden="true">${progArt(p.art)}${badgeImg(p, 150)}</a>
-      <div class="pcard-b"><div class="tags"><span class="code">${p.code}</span><span class="lvl">${LEVEL(m.level)}</span></div><h3>${L(p.name)}</h3><p class="clamp">${L(p.desc)}</p>
-      <ul class="pmeta"><li>${ic("book", 16)}${b(n + " دورات تمهيدية متاحة", n + " foundation course" + (n > 1 ? "s" : "") + " available")}</li><li>${ic("calendar", 16)}${b("التحضير الكامل قيد الإعداد", "Full preparation in development")}</li></ul>
-      <a class="btn btn-line sm block" href="#/program/${p.id}" aria-label="${b("عرض البرنامج", "View program")} ${p.code}">${b("عرض البرنامج", "View Program")} ${arrow()}</a></div></article>`;
+      <div class="pcard-b"><div class="tags"><span class="code">${p.code}</span><span class="lvl">${LEVEL(m.level)}</span>${soon ? `<span class="soon-tag">${b("قريبًا", "Coming soon")}</span>` : `<span class="avail-tag">${b("متاح الآن", "Available now")}</span>`}</div><h3>${L(p.name)}</h3><p class="clamp">${L(p.desc)}</p>
+      <ul class="pmeta">${soon ? `<li>${ic("calendar", 16)}${b("قريبًا", "Coming soon")}</li>` : `<li>${ic("play", 16)}${b(progLessons(p) + " درسًا", progLessons(p) + " lessons")}</li><li>${ic("check", 16)}${b(progQuestions(p) + " سؤال تقييم", progQuestions(p) + " assessment questions")}</li>`}</ul>
+      <a class="btn btn-line sm block" href="#/program/${p.id}" aria-label="${b("عرض البرنامج", "View program")} ${p.code}">${soon ? b("التفاصيل", "Details") : b("عرض البرنامج", "View Program")} ${arrow()}</a></div></article>`;
   }
   const pills = () => `<div class="pills" role="group" aria-label="${b("تصفية البرامج", "Filter programs")}"><button type="button" class="pill on" data-f="all">${b("الكل", "All")}</button>${TRACKS().map((t) => `<button type="button" class="pill" data-f="${t.id}">${t.t}</button>`).join("")}</div>`;
   const sPrograms = () => `<section class="sec dk" id="programs"><div class="wrap">${secHead(b("البرامج التدريبية", "Training Programs"), b("استكشف برامجنا الأبرز", "Explore our top programs"), b("اختر البرنامج الأقرب لهدفك المهني وتعرّف على تفاصيله.", "Choose the program closest to your career goal and explore its details."))}
     ${pills()}<div class="grid3" id="pgrid">${window.PROGRAMS.map(programCard).join("")}</div>${trademark()}</div></section>`;
   const sCourses = () => {
-    const C = window.COURSES;
-    return `<section class="sec"><div class="wrap">${secHead(b("ابدأ الآن", "Start Now"), b("دورات تأسيسية متاحة اليوم", "Foundation courses available today"), b("أربع دورات كاملة بدروس واختبارات وشهادة إتمام، بالعربية.", "Four complete courses with lessons, quizzes and a completion certificate, in Arabic."))}
-    <div class="grid4">${C.map((c, i) => { const p = window.LMS.pct(c); return `<a class="ccard spot rv" style="--d:${i * 0.07}s;--c:${c.color}" href="#/course/${c.id}"><span class="cic">${ic({ pm101: "clipboard", pm201: "calendar", pm301: "shield", pm401: "loop" }[c.id] || "book", 26)}</span><span class="tags"><span class="lvl" lang="ar">${c.level}</span></span><h3 lang="ar" dir="rtl">${c.title}</h3><p class="clamp" lang="ar" dir="rtl">${c.summary}</p>
-      <ul class="pmeta"><li>${ic("play", 16)}${b(c.lessons.length + " دروس", c.lessons.length + " lessons")}</li><li>${ic("check", 16)}${b(c.quiz.length + " أسئلة", c.quiz.length + " questions")}</li></ul>
-      ${p ? `<div class="bar-p"><i style="width:${p}%"></i></div>` : ""}<span class="more">${p ? b("تابع التعلم", "Continue") : b("ابدأ الدورة", "Start course")} <span class="go">${arrow()}</span></span></a>`; }).join("")}</div></div></section>`;
+    const AP = availProgs(), soonN = window.PROGRAMS.length - AP.length;
+    return `<section class="sec"><div class="wrap">${secHead(b("ابدأ الآن", "Start Now"), b("الدورات المتاحة اليوم", "Courses available today"), b("ابدأ الآن بدورتَي " + AP.map((p) => p.code.replace(/[®™]/g, "")).join(" و") + (soonN ? "، والبقية قريبًا." : "."), "Start now with " + AP.map((p) => p.code.replace(/[®™]/g, "")).join(" and ") + (soonN ? "; the rest are coming soon." : ".")))}
+    <div class="grid3 two">${AP.map(programCard).join("")}</div></div></section>`;
   };
   const ROLES = () => [
     { i: "users", t: b("مبتدئ في إدارة المشاريع", "New to project management"), d: b("ابدأ بالأساسيات والمصطلحات والعمليات.", "Start with the basics, terminology and processes."), p: "capm" },
@@ -389,22 +391,22 @@
         const m = PMETA[p.id], cs = p.courses.map((id) => LMS.course(id)).filter(Boolean);
         const skills = [...new Set(cs.flatMap((c) => c.outcomes))];
         const feats = [b("دروس منظمة بالعربية بأمثلة وجداول ومعادلات", "Structured Arabic lessons with examples, tables and formulas"), b("اختبارات تفاعلية بنتيجة فورية وشرح لكل إجابة", "Interactive quizzes with instant results and explanations"), b("أدوات حساب: القيمة المكتسبة وPERT ودرجة الخطر", "Calculators: earned value, PERT and risk score"), b("تتبّع التقدم وشهادة إتمام لكل دورة", "Progress tracking and a completion certificate per course")];
-        const first = cs[0];
+        const first = cs[0], soon = !!p.soon;
         html = `<section class="phead dark pdhero"><div class="wrap"><nav class="crumbs" aria-label="breadcrumb"><a href="#/">${b("الرئيسية", "Home")}</a><span>/</span><a href="#/programs">${b("البرامج", "Programs")}</a><span>/</span><span>${p.code}</span></nav>
           <div class="pd"><div><div class="tags"><span class="code">${p.code}</span><span class="lvl">${LEVEL(m.level)}</span></div><h1>${L(p.name)}</h1><p class="lead">${L(p.desc)}</p>${atpChip()}
           <ul class="checks">${feats.map((f) => `<li>${ic("check", 18)}${f}</li>`).join("")}</ul>
-          <div class="btn-row"><a class="btn btn-gold lg" href="#/course/${first.id}">${b("ابدأ بالدورات التأسيسية", "Start foundation courses")} ${arrow()}</a><a class="btn btn-ghost lg" href="#/register">${b("إنشاء حساب", "Create Account")}</a></div></div>
+          <div class="btn-row">${soon ? `<span class="btn btn-gold lg is-soon" aria-disabled="true">${b("قريبًا", "Coming soon")}</span>` : `<a class="btn btn-gold lg" href="#/course/${first.id}">${b("ابدأ الدورة", "Start the course")} ${arrow()}</a>`}<a class="btn btn-ghost lg" href="#/register">${b("إنشاء حساب", "Create Account")}</a></div></div>
           <div class="pd-art ${p.badge ? "has-badge" : ""}" role="img" aria-label="${p.code} ${b("شارة الشهادة", "certification badge")}">${progArt(p.art)}${badgeImg(p, 260)}</div></div></div></section>
         <nav class="subnav" aria-label="${b("أقسام الصفحة", "Page sections")}"><div class="wrap">${[["ov", b("نظرة عامة", "Overview")], ["sk", b("المهارات", "Skills")], ["cu", b("المنهج", "Curriculum")], ["ex", b("الامتحان والشهادة", "Exam & Certification")], ["fq", b("الأسئلة", "FAQ")]].map(([id, l], i) => `<button type="button" class="${i ? "" : "on"}" data-go="pd-${id}">${l}</button>`).join("")}</div></nav>
         <section class="sec pdbody"><div class="wrap pdgrid"><div class="pdmain">
           <div id="pd-ov" class="pds"><h2>${b("نظرة عامة", "Overview")}</h2><p>${L(p.desc)}</p><h3>${b("لمن هذا البرنامج؟", "Who is it for?")}</h3><p>${L(p.audience)}</p></div>
-          <div id="pd-sk" class="pds"><h2>${b("المهارات التي ستكتسبها", "Skills you will gain")}</h2><p class="muted">${b("من الدورات التأسيسية المتاحة حاليًا.", "From the foundation courses available now.")}</p><ul class="chips2">${skills.map((s) => `<li lang="ar" dir="rtl">${ic("check", 16)}${s}</li>`).join("")}</ul></div>
-          <div id="pd-cu" class="pds"><h2>${b("المنهج المتاح الآن", "Curriculum available now")}</h2>${cs.map((c, ci) => `<details class="cur" ${ci === 0 ? "open" : ""}><summary><span class="cic sm" style="--c:${c.color}">${ic("book", 18)}</span><span lang="ar" dir="rtl"><b>${c.title}</b><small>${c.level} · ${c.lessons.length} دروس · ${LMS.N(c.hours)} ساعات</small></span>${ic("chevron", 18)}</summary><ol lang="ar" dir="rtl">${c.lessons.map((l, i) => `<li><a href="#/lesson/${c.id}/${i}">${l.title}<small>${LMS.N(l.mins)} دقيقة</small></a></li>`).join("")}<li><a href="#/quiz/${c.id}">الاختبار النهائي<small>${c.quiz.length} أسئلة</small></a></li></ol></details>`).join("")}</div>
+          <div id="pd-sk" class="pds"><h2>${b("المهارات التي ستكتسبها", "Skills you will gain")}</h2>${soon ? `<p class="muted">${b("ستُعلن المهارات فور إتاحة هذه الدورة. قريبًا.", "Skills will be announced when this course opens. Coming soon.")}</p>` : `<ul class="chips2">${skills.map((s) => `<li lang="ar" dir="rtl">${ic("check", 16)}${s}</li>`).join("")}</ul>`}</div>
+          <div id="pd-cu" class="pds"><h2>${soon ? b("المنهج", "Curriculum") : b("المنهج المتاح الآن", "Curriculum available now")}</h2>${soon ? `<p class="muted">${b("المنهج قريبًا.", "The curriculum is coming soon.")}</p>` : cs.map((c, ci) => `<details class="cur" ${ci === 0 ? "open" : ""}><summary><span class="cic sm" style="--c:${c.color}">${ic("book", 18)}</span><span lang="ar" dir="rtl"><b>${c.title}</b><small>${c.level} · ${c.lessons.length} دروس · ${LMS.N(c.hours)} ساعات</small></span>${ic("chevron", 18)}</summary><ol lang="ar" dir="rtl">${c.lessons.map((l, i) => `<li><a href="#/lesson/${c.id}/${i}">${l.title}<small>${LMS.N(l.mins)} دقيقة</small></a></li>`).join("")}<li><a href="#/quiz/${c.id}">الاختبار النهائي<small>${c.quiz.length} أسئلة</small></a></li></ol></details>`).join("")}</div>
           <div id="pd-ex" class="pds"><h2>${b("الامتحان والشهادة", "Exam & Certification")}</h2><p>${b("شروط الأهلية وتفاصيل الامتحان تحددها الجهة المانحة للشهادة. سنضيف هنا ملخصًا موثّقًا فور اعتماده، وستحصل على شهادة إتمام عن كل دورة تُكملها على المنصة.", "Eligibility and exam details are set by the credential's issuing body. A verified summary will be added here once confirmed; you earn a completion certificate for every course you finish on the platform.")}</p>${trademark()}</div>
           <div id="pd-fq" class="pds"><h2>${b("الأسئلة الشائعة", "FAQ")}</h2><div class="faq">${[1, 3, 5].map((k, i) => { const f = window.FAQS[k]; return `<div class="faq-i open"><h3><button type="button" class="faq-q" id="pq${i}" aria-expanded="true" aria-controls="pa${i}"><span>${L(f.q)}</span>${ic("plus", 20)}</button></h3><div class="faq-a" id="pa${i}" role="region" aria-labelledby="pq${i}"><p>${L(f.a)}</p></div></div>`; }).join("")}</div></div>
         </div>
-        <aside class="pdaside"><div class="sidecard"><h3>${b("ابدأ رحلتك", "Begin your journey")}</h3><ul class="facts"><li>${ic("award", 18)}<span>${LEVEL(m.level)}</span></li><li>${ic("book", 18)}<span>${b(cs.length + " دورات تمهيدية متاحة", cs.length + " foundation course(s) available")}</span></li><li>${ic("calendar", 18)}<span>${b("التحضير الكامل قيد الإعداد", "Full preparation in development")}</span></li></ul>
-          <a class="btn btn-gold block" href="#/course/${first.id}">${b("ابدأ الآن", "Start now")} ${arrow()}</a></div>
+        <aside class="pdaside"><div class="sidecard"><h3>${b("ابدأ رحلتك", "Begin your journey")}</h3><ul class="facts"><li>${ic("award", 18)}<span>${LEVEL(m.level)}</span></li>${soon ? `<li>${ic("calendar", 18)}<span>${b("قريبًا", "Coming soon")}</span></li>` : `<li>${ic("book", 18)}<span>${b(progLessons(p) + " درسًا", progLessons(p) + " lessons")}</span></li><li>${ic("check", 18)}<span>${b(progQuestions(p) + " سؤال تقييم", progQuestions(p) + " assessment questions")}</span></li>`}</ul>
+          ${soon ? `<span class="btn btn-gold block is-soon" aria-disabled="true">${b("قريبًا", "Coming soon")}</span>` : `<a class="btn btn-gold block" href="#/course/${first.id}">${b("ابدأ الآن", "Start now")} ${arrow()}</a>`}</div>
           <div class="sidecard alt"><h3>${b("برامج أخرى", "Other programs")}</h3><ul class="olist">${window.PROGRAMS.filter((x) => x.id !== p.id).slice(0, 4).map((x) => `<li><a href="#/program/${x.id}"><b>${x.code}</b><small>${L(x.name)}</small></a></li>`).join("")}</ul></div></aside></div></section>`;
         break;
       }
