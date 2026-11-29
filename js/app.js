@@ -220,8 +220,15 @@
     const legacy = LEGACY.includes(p[0]);
     view.dir = legacy ? "rtl" : HOME.dir(); view.lang = legacy ? "ar" : HOME.lang();
     HOME.setActive(["course", "lesson", "quiz", "courses", "dashboard", "certificate", "tools", "admin"].includes(p[0]) ? "none" : p[0]);
-    if (["lesson", "quiz"].includes(p[0]) && !S.name) { welcome("#/" + h); finish(p); return; }
+    if (["lesson", "quiz"].includes(p[0]) && !S.name && (!CLOUD.enabled || CLOUD.hasAccess(p[1]))) { welcome("#/" + h); finish(p); return; }
     if (["course", "lesson", "quiz", "certificate"].includes(p[0]) && p[1] && CLOUD.enabled && !CLOUD.hasAccess(p[1])) { lockedPage(p[1]); finish(p); return; }
+    if (["course", "lesson", "quiz"].includes(p[0]) && p[1] && course(p[1]) && !CLOUD.hasContent(p[1])) {
+      view.dir = "rtl"; view.lang = "ar";
+      view.innerHTML = '<div class="welcome panel"><p aria-busy="true">جارٍ تحميل المحتوى…</p></div>';
+      const hh = location.hash;
+      CLOUD.loadContent(p[1]).then((ok) => { if (location.hash !== hh) return; if (ok) route(); else { lockedPage(p[1]); finish(p); } });
+      return;
+    }
     if (!legacy && HOME.page(p[0], p[1], view)) { finish(p); return; }
     switch (p[0]) {
       case "course": coursePage(p[1]); break;

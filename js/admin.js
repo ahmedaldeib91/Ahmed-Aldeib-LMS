@@ -149,7 +149,7 @@
     }
     if (S.tab === "activity") {
       const ev = [];
-      S.lessons.filter((r) => r.user_id === u.id).forEach((r) => { const c = courses().find((x) => x.id === r.course_id); ev.push({ t: r.completed_at, i: "book", txt: b("أكمل درس: ", "Completed lesson: ") + (c && c.lessons[r.lesson_idx] ? c.lessons[r.lesson_idx].title : "#" + (r.lesson_idx + 1)), sub: c ? c.title : r.course_id }); });
+      S.lessons.filter((r) => r.user_id === u.id).forEach((r) => { const c = courses().find((x) => x.id === r.course_id); ev.push({ t: r.completed_at, i: "book", txt: b("أكمل درس: ", "Completed lesson: ") + (c && c.lessons[r.lesson_idx] && c.lessons[r.lesson_idx].title ? c.lessons[r.lesson_idx].title : "#" + (r.lesson_idx + 1)), sub: c ? c.title : r.course_id }); });
       S.quizzes.filter((r) => r.user_id === u.id).forEach((r) => { const c = courses().find((x) => x.id === r.course_id); ev.push({ t: r.updated_at, i: r.passed ? "check" : "close", txt: (r.passed ? b("اجتاز الاختبار", "Passed the quiz") : b("حاول الاختبار", "Attempted the quiz")) + " · " + N(r.best_score) + "%", sub: c ? c.title : r.course_id }); });
       ev.sort((a, c) => String(c.t).localeCompare(String(a.t)));
       return ev.length ? `<ol class="adm-tl">${ev.slice(0, 40).map((e) => `<li><span class="dot">${ic(e.i, 14)}</span><div><b lang="ar">${esc(e.txt)}</b><small lang="ar">${esc(e.sub)}</small></div><time>${fmtD(e.t)}</time></li>`).join("")}</ol>` : `<div class="adm-empty sm">${ic("book", 28)}<p>${b("لا يوجد نشاط تعلم بعد.", "No learning activity yet.")}</p></div>`;
@@ -212,6 +212,18 @@
       if (error) { err.textContent = errMsg(error); return; }
       d.close(); if (window.CLOUD.loadArticles) await window.CLOUD.loadArticles(); await refresh(); toast(b("تمت إضافة المقال.", "Article added."));
     };
+  }
+
+  function printSubs() {
+    const list = subsVisible();
+    if (!list.length) return toast(b("لا يوجد مشتركون للطباعة.", "No subscribers to print."), true);
+    const box = document.createElement("div"); box.id = "adm-print";
+    box.innerHTML = `<h1>${b("قائمة المشتركين", "Subscribers list")}</h1><p>${fmtD(new Date())} · ${N(list.length)} ${b("اشتراك", "subscriptions")}</p>
+      <table><thead><tr><th>#</th><th>${b("المشترك", "Subscriber")}</th><th>${b("البريد", "Email")}</th><th>${b("البرنامج", "Program")}</th><th>${b("الخطة", "Plan")}</th><th>${b("الحالة", "Status")}</th><th>${b("البدء", "Start")}</th><th>${b("الانتهاء", "Expiry")}</th><th>${b("المتبقي", "Remaining")}</th></tr></thead>
+      <tbody>${list.map((s, i) => { const u = userOf(s.user_id); return `<tr><td>${N(i + 1)}</td><td>${esc(uname(u))}</td><td dir="ltr">${esc(u.email || "")}</td><td>${esc(cTitle(s.program_id))}</td><td>${planLbl(s.plan)}</td><td>${b(STL[eff(s)][0], STL[eff(s)][1])}</td><td>${fmtD(s.starts_at)}</td><td>${s.expires_at ? fmtD(s.expires_at) : "—"}</td><td>${remain(s)}</td></tr>`; }).join("")}</tbody></table>`;
+    document.body.appendChild(box);
+    const done = () => { box.remove(); window.removeEventListener("afterprint", done); };
+    window.addEventListener("afterprint", done); window.print();
   }
 
   /* ---------- استيراد / تصدير / طباعة المستخدمين ---------- */
@@ -379,7 +391,7 @@
     const st = (n, l, i) => `<div class="adm-stat"><span class="si">${ic(i, 18)}</span><div><b>${N(n)}</b><small>${l}</small></div></div>`;
     const opt = (v, l, cur) => `<option value="${v}" ${cur === v ? "selected" : ""}>${l}</option>`;
     return `<header class="adm-head"><div><h1>${b("الاشتراكات", "Subscriptions")}</h1><p>${b("أدر اشتراكات المتعلمين في البرامج: التسجيل اليدوي والتجديد والإلغاء، ويُفرض الوصول من قاعدة البيانات.", "Manage learner subscriptions to programs: manual enrollment, renewal and cancellation. Access is enforced by the database.")}</p></div>
-      <div class="adm-hbtns"><button type="button" class="btn btn-line" data-sact="access">${ic("shield", 18)} ${b("إعدادات الوصول", "Program access")}</button><button type="button" class="btn btn-gold" data-sact="add">${ic("plus", 18)} ${b("إضافة اشتراك", "Add Subscription")}</button></div></header>
+      <div class="adm-hbtns"><button type="button" class="btn btn-line" data-sact="print">${ic("printer", 18)} ${b("طباعة", "Print")}</button><button type="button" class="btn btn-line" data-sact="access">${ic("shield", 18)} ${b("إعدادات الوصول", "Program access")}</button><button type="button" class="btn btn-gold" data-sact="add">${ic("plus", 18)} ${b("إضافة اشتراك", "Add Subscription")}</button></div></header>
       <div class="adm-stats">${st(S.subs.length, b("إجمالي الاشتراكات", "Total"), "users")}${st(cnt.active, b("نشطة", "Active"), "check")}${st(cnt.pending, b("معلّقة", "Pending"), "book")}${st(cnt.expired, b("منتهية", "Expired"), "lock")}${st(cnt.cancelled, b("ملغاة", "Cancelled"), "ban")}</div>
       <div class="adm-split ${S.ssel ? "has-sel" : ""}"><div class="adm-list">
         <div class="adm-tools"><label class="adm-search">${ic("search", 18)}<input id="sq" type="search" autocomplete="off" value="${esc(S.sq)}" placeholder="${b("ابحث بالاسم أو البريد أو البرنامج", "Search name, email or program")}" aria-label="${b("بحث", "Search")}"></label>
@@ -579,6 +591,7 @@
         if (t.dataset.sdo) { closeMenus(); const s = S.subs.find((x) => x.id === t.dataset.sid); if (!s) return; if (t.dataset.sdo === "view") { S.ssel = s.id; S.stab = "overview"; return draw(); } return subAction(t.dataset.sdo, s); }
         const a = t.dataset.sact, s = S.subs.find((x) => x.id === S.ssel);
         if (a === "add") return subDlg(null);
+        if (a === "print") return printSubs();
         if (a === "access") return accessDlg();
         if (a === "close") { S.ssel = null; return draw(); }
         if (a === "openuser" && s) { S.section = "users"; S.sel = s.user_id; S.tab = "overview"; S.ssel = null; return draw(); }

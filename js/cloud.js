@@ -18,7 +18,23 @@
   }
   C.signUp = (email, password, name) => C.client.auth.signUp({ email, password, options: { data: { full_name: name } } });
   C.signIn = (email, password) => C.client.auth.signInWithPassword({ email, password });
-  C.signOut = () => C.client.auth.signOut();
+  C.clearContent = () => (window.COURSES || []).forEach((c) => { c.lessons = c.lessons.map((l) => ({ mins: l.mins })); c.quiz = c.quiz.map(() => ({})); });
+  C.signOut = () => { C.clearContent(); return C.client.auth.signOut(); };
+  /* نص الدروس والأسئلة يُجلب من Supabase ولا يصل إلا لمن تسمح له سياسة RLS (مشترك أو مدير) */
+  C.hasContent = (cid) => { const c = (window.COURSES || []).find((x) => x.id === cid); return !!c && c.lessons.every((l) => l.html) && c.quiz.every((q) => q.q); };
+  C.loadContent = async (cid) => {
+    const c = (window.COURSES || []).find((x) => x.id === cid); if (!c) return false;
+    if (C.hasContent(cid)) return true;
+    if (!C.enabled || !C.client || !C.user) return false;
+    const [l, q] = await Promise.all([
+      C.client.from("lesson_content").select("lesson_idx,title,mins,html").eq("course_id", cid).order("lesson_idx"),
+      C.client.from("quiz_content").select("q_idx,q,options,answer,why").eq("course_id", cid).order("q_idx")
+    ]);
+    if (l.error || q.error || !l.data || !q.data || l.data.length < c.lessons.length || q.data.length < c.quiz.length) return false;
+    c.lessons = l.data.map((r) => ({ title: r.title, mins: r.mins, html: r.html }));
+    c.quiz = q.data.map((r) => ({ q: r.q, options: r.options, answer: r.answer, why: r.why }));
+    return true;
+  };
   C.pull = async () => {
     const [p, q] = await Promise.all([C.client.from("lesson_progress").select("course_id,lesson_idx"), C.client.from("quiz_results").select("course_id,best_score,passed")]);
     const done = {}, quiz = {};
