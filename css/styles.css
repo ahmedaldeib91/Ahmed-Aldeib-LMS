@@ -921,3 +921,13 @@ input[type=text]:focus,input[type=number]:focus,input[type=email]:focus,input[ty
 .pcard-b p{color:#3f5068}
 .sec.dk .pcard-b p{color:#c3d1e8}
 @media(prefers-reduced-motion:reduce){.pcard.live{transform:none!important}}
+
+/* ===== الشريط المتحرك: أحمر متدرج ===== */
+.marquee{position:relative;background:linear-gradient(90deg,#5c0a1c 0%,#9b1230 28%,#c8203f 50%,#9b1230 72%,#5c0a1c 100%);
+  border-block:1px solid rgba(255,255,255,.14);box-shadow:0 10px 34px rgba(155,18,48,.35),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.25);padding:14px 0}
+.marquee::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:linear-gradient(180deg,rgba(255,255,255,.14),transparent 55%)}
+.marquee::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;background:linear-gradient(90deg,#5c0a1c 0%,transparent 9%,transparent 91%,#5c0a1c 100%)}
+.mq-track{position:relative;z-index:0}
+.mq-track span{color:#fff;font-weight:800;letter-spacing:.02em;text-shadow:0 1px 8px rgba(0,0,0,.3)}
+.mq-track i{background:var(--gold);box-shadow:0 0 10px rgba(213,166,74,.9)}
+.mq-track .mq-b{filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
