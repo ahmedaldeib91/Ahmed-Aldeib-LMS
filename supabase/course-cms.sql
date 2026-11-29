@@ -1,0 +1,10 @@
+-- نظام إدارة الدورات (المرحلة 3). نُفّذ في Supabase كـ migrations بهذه الأسماء (راجع list_migrations):
+--   course_content_server_side   : lesson_content / quiz_content (نص الدروس والأسئلة للمشتركين فقط عبر RLS)
+--   curriculum_admin_managed     : course_units / lesson_outline + دوال admin_save_unit/lessons/quiz (النسخة الأولى)
+--   course_cms_schema            : courses (بيانات الدورة)، أعمدة المنهج الجديدة (النوع/الحالة/الإخفاء/الإلزامي)، سياسات RLS العامة
+--   course_cms_rpc               : admin_create_course / admin_update_course / admin_set_course_status / admin_save_curriculum
+--                                  (حفظ ذرّي مع نقل تقدّم المتعلمين عند نقل الدروس) / admin_duplicate_course / admin_delete_course / course_publish_issues
+--   course_cms_publish_issues_fix, course_cms_curriculum_temp_fix : تصحيحات صغيرة
+-- الدورة = البرنامج: courses.id هو نفسه program_id في course_access والاشتراكات.
+-- الحالات المخزّنة: draft | published | archived. أما "قيد الإعداد" و"جاهزة للنشر" فتُحسب في الواجهة من اكتمال البيانات.
+-- النشر العام: الدورات المنشورة فقط (RLS)، وعناوين الدروس عامة، أما نصوصها وأسئلتها فللمشتركين والمدير فقط.

@@ -1,0 +1,575 @@
+/* إدارة الدورات التدريبية (لوحة المدير): قائمة الدورات، المنشئ، منشئ المنهج، المحرر، الاختبارات، المتدربون، التقارير، الإعدادات.
+   كل الكتابة عبر دوال admin_* في Supabase (تتحقق من is_admin() وتعمل بشكل ذرّي)، وهذه الواجهة تعرضها فقط. */
+(function () {
+  "use strict";
+  let X = null;
+  const K = { courses: [], units: [], outline: [], links: [], f: { q: "", st: "all", cat: "all", cfrom: "", ufrom: "", sort: "new" }, wc: null, wtab: "overview", ftab: "basic", B: null, issues: null, bound: false, drag: null };
+  const b = (...a) => X.b(...a), esc = (s) => X.esc(s), ic = (...a) => X.ic(...a), N = (n) => X.N(n), $ = (s, r) => X.$(s, r), $$ = (s, r) => X.$$(s, r);
+  const fmtD = (d) => X.fmtD(d);
+  const CATS = { core: ["إدارة المشاريع", "Project Management"], risk: ["إدارة المخاطر", "Risk"], agile: ["الإدارة الرشيقة", "Agile"], construction: ["الإنشاءات", "Construction"], pmo: ["مكاتب المشاريع", "PMO"] };
+  const LEVELS = { entry: ["تمهيدي", "Foundation"], pro: ["احترافي", "Professional"], spec: ["تخصصي", "Specialist"] };
+  const TYPES = { self_paced: ["مسجّلة (ذاتية)", "Self-paced"], live: ["مباشرة", "Live"], blended: ["مختلطة", "Blended"] };
+  const LTYPES = { text: ["نص", "Text", "file"], video: ["فيديو", "Video", "play"], file: ["ملف", "File", "download"], link: ["رابط", "Link", "globe"], mixed: ["مختلط", "Mixed", "layers"] };
+  const ISSUE = { title: ["عنوان الدورة مطلوب", "Course title is required"], short_description: ["الوصف المختصر مطلوب", "Short description is required"], no_lessons: ["لا توجد دروس منشورة", "No published lessons"], empty_lesson_content: ["دروس إلزامية بلا محتوى", "Required lessons have no content"], price_missing: ["حدّد السعر أو اجعل الدورة مجانية", "Set a price or make the course free"] };
+  const lang = (o) => (X.isAr() ? o[0] : o[1]);
+  const L = (m, k) => (m[k] ? lang(m[k]) : k);
+  const toISO = (d) => (d ? new Date(d + "T00:00:00").toISOString() : "");
+  const ymd = (d) => { if (!d) return ""; const x = new Date(d); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
+
+  /* ---------- البيانات ---------- */
+  async function load() {
+    const db = X.db;
+    const [c, u, o, p] = await Promise.all([db.from("courses").select("*"), db.from("course_units").select("*").order("sort"), db.from("lesson_outline").select("*").order("sort"), db.from("program_courses").select("program_id,course_id,sort").order("sort")]);
+    K.courses = c.data || []; K.units = u.data || []; K.outline = o.data || []; K.links = p.data || [];
+  }
+  const course = (id) => K.courses.find((c) => c.id === id);
+  const unitIds = (cid) => K.links.filter((l) => l.program_id === cid).sort((a, c) => a.sort - c.sort).map((l) => l.course_id);
+  const unitsOf = (cid) => unitIds(cid).map((id) => K.units.find((u) => u.course_id === id)).filter(Boolean);
+  const lessonsOf = (cid) => { const ids = new Set(unitIds(cid)); return K.outline.filter((o) => ids.has(o.course_id)); };
+  const subsOf = (cid) => X.S.subs.filter((s) => s.program_id === cid && s.status !== "cancelled");
+  const title = (c) => (X.isAr() ? c.title_ar : c.title_en || c.title_ar) || "—";
+  const eff = (c) => {
+    if (c.status === "archived") return "archived";
+    if (c.status === "published") return "published";
+    const n = lessonsOf(c.id).length;
+    if (n > 0 && c.title_ar && c.short_ar) return "ready";
+    return n > 0 || c.short_ar || c.long_ar ? "in_progress" : "draft";
+  };
+  const STL = { draft: ["مسودة", "Draft", "ss-expired"], in_progress: ["قيد الإعداد", "In progress", "ss-pending"], ready: ["جاهزة للنشر", "Ready to publish", "ss-pending"], published: ["منشورة", "Published", "ss-active"], archived: ["مؤرشفة", "Archived", "ss-cancelled"] };
+  const stBadge = (s) => `<span class="abadge ${STL[s][2]}"><i></i>${b(STL[s][0], STL[s][1])}</span>`;
+  const completeness = (c) => { const k = [c.title_ar, c.short_ar, c.long_ar, c.instructor, c.cover_url, lessonsOf(c.id).length]; return Math.round((k.filter(Boolean).length / k.length) * 100); };
+  const learnersOf = (cid) => new Set(subsOf(cid).map((s) => s.user_id)).size;
+  const adapter = () => K.courses.map((c) => ({ id: c.id, code: c.code || c.title_ar, name: { ar: c.title_ar, en: c.title_en || c.title_ar }, courses: unitIds(c.id), status: c.status }));
+  const errText = (e) => {
+    const m = String((e && e.message) || e);
+    if (m.includes("publish blocked")) return b("لا يمكن النشر: ", "Cannot publish: ") + m.split("publish blocked:")[1].split(",").map((x) => (ISSUE[x.trim()] ? lang(ISSUE[x.trim()]) : x)).join(b("، ", ", "));
+    if (m.includes("has subscriptions")) return b("للدورة اشتراكات؛ أرشفها بدل حذفها.", "This course has subscriptions; archive it instead of deleting.");
+    if (m.includes("has learner data")) return b("للدورة تقدّم متعلمين؛ أرشفها بدل حذفها.", "This course has learner data; archive it instead of deleting.");
+    return X.serr(e);
+  };
+
+  /* ---------- قائمة الدورات ---------- */
+  function visible() {
+    const f = K.f, q = f.q.trim().toLowerCase();
+    const r = K.courses.filter((c) => {
+      if (f.st !== "all" && eff(c) !== f.st) return false;
+      if (f.cat !== "all" && c.category !== f.cat) return false;
+      if (f.cfrom && new Date(c.created_at) < new Date(toISO(f.cfrom))) return false;
+      if (f.ufrom && new Date(c.updated_at) < new Date(toISO(f.ufrom))) return false;
+      return !q || (c.title_ar + " " + c.title_en + " " + c.instructor + " " + c.code).toLowerCase().includes(q);
+    });
+    const cmp = { new: (a, c) => String(c.created_at).localeCompare(String(a.created_at)), name: (a, c) => title(a).localeCompare(title(c)), learners: (a, c) => learnersOf(c.id) - learnersOf(a.id), upd: (a, c) => String(c.updated_at).localeCompare(String(a.updated_at)) }[f.sort];
+    return r.sort(cmp);
+  }
+  function listView() {
+    const all = K.courses, cnt = { draft: 0, in_progress: 0, ready: 0, published: 0, archived: 0 }; all.forEach((c) => cnt[eff(c)]++);
+    const learners = new Set(X.S.subs.filter((s) => s.status !== "cancelled").map((s) => s.user_id)).size;
+    const st = (n, l, i) => `<div class="adm-stat"><span class="si">${ic(i, 18)}</span><div><b>${N(n)}</b><small>${l}</small></div></div>`;
+    const opt = (v, l, cur) => `<option value="${v}" ${cur === v ? "selected" : ""}>${l}</option>`;
+    const f = K.f, list = visible();
+    return `<header class="adm-head"><div><h1>${b("إدارة الدورات التدريبية", "Course Management")}</h1><p>${b("مركز التحكم بكل دورة: بياناتها ومنهجها ودروسها واختباراتها ومتدربوها وتقاريرها. كل برنامج هو دورة واحدة.", "Control center for every course: details, curriculum, lessons, quizzes, learners and reports. Each program is one course.")}</p></div>
+      <div class="adm-hbtns"><button type="button" class="btn btn-gold" data-k="create">${ic("plus", 18)} ${b("إنشاء دورة جديدة", "Create course")}</button></div></header>
+      <div class="adm-stats kc-stats">${st(all.length, b("إجمالي الدورات", "Total courses"), "book")}${st(cnt.published, b("منشورة", "Published"), "check")}${st(cnt.draft + cnt.in_progress + cnt.ready, b("مسودات", "Drafts"), "edit")}${st(cnt.archived, b("مؤرشفة", "Archived"), "ban")}${st(cnt.draft + cnt.in_progress, b("تحتاج استكمالًا", "Need completion"), "clipboard")}${st(learners, b("متدربون مسجلون", "Enrolled learners"), "users")}</div>
+      <div class="adm-list"><div class="adm-tools"><label class="adm-search">${ic("search", 18)}<input id="k-q" type="search" autocomplete="off" value="${esc(f.q)}" placeholder="${b("ابحث باسم الدورة أو المدرب", "Search course or instructor")}"></label>
+        <select id="k-st" aria-label="${b("الحالة", "Status")}">${opt("all", b("كل الحالات", "All statuses"), f.st)}${Object.keys(STL).map((k) => opt(k, b(STL[k][0], STL[k][1]), f.st)).join("")}</select>
+        <select id="k-cat" aria-label="${b("التصنيف", "Category")}">${opt("all", b("كل التصنيفات", "All categories"), f.cat)}${Object.keys(CATS).map((k) => opt(k, L(CATS, k).toString().length ? lang(CATS[k]) : k, f.cat)).join("")}</select>
+        <label class="adm-date"><span>${b("أُنشئت منذ", "Created from")}</span><input id="k-cfrom" type="date" value="${esc(f.cfrom)}"></label>
+        <label class="adm-date"><span>${b("حُدّثت منذ", "Updated from")}</span><input id="k-ufrom" type="date" value="${esc(f.ufrom)}"></label>
+        <select id="k-sort" aria-label="${b("الترتيب", "Sort")}">${opt("new", b("الأحدث", "Newest"), f.sort)}${opt("upd", b("آخر تحديث", "Recently updated"), f.sort)}${opt("name", b("الاسم", "Name"), f.sort)}${opt("learners", b("عدد المتدربين", "Learners"), f.sort)}</select></div>
+        <div id="k-grid">${gridHtml(list)}</div></div>`;
+  }
+  const gridHtml = (list) => (list.length ? `<div class="kc-grid">${list.map(card).join("")}</div>` : `<div class="adm-empty">${ic("book", 32)}<h3>${K.courses.length ? b("لا توجد دورات مطابقة", "No matching courses") : b("لا توجد دورات بعد", "No courses yet")}</h3><p>${b("أنشئ دورة جديدة أو غيّر التصفية.", "Create a course or change the filters.")}</p></div>`);
+  function card(c) {
+    const s = eff(c), us = unitsOf(c.id), nl = lessonsOf(c.id).length, p = completeness(c), id = esc(c.id);
+    const cover = c.cover_url ? `style="background-image:url('${esc(c.cover_url)}')"` : "";
+    return `<article class="kc-card"><button type="button" class="kc-cover ${c.cover_url ? "" : "kc-nocover"}" ${cover} data-k="open" data-a="${id}" aria-label="${b("فتح", "Open")}">${c.cover_url ? "" : ic("book", 38)}<span class="kc-st">${stBadge(s)}</span></button>
+      <div class="kc-b"><h3>${esc(title(c))}</h3><p>${esc(c.short_ar || "—")}</p>
+        <ul class="kc-meta"><li>${ic("user", 15)} ${esc(c.instructor || "—")}</li><li>${ic("layers", 15)} ${esc(c.category in CATS ? lang(CATS[c.category]) : c.category)}</li><li>${ic("book", 15)} ${N(us.length)} ${b("وحدات", "modules")} · ${N(nl)} ${b("دروس", "lessons")}</li><li>${ic("users", 15)} ${N(learnersOf(c.id))} ${b("متدرب", "learners")}</li></ul>
+        <div class="kc-bar" title="${b("اكتمال الإعداد", "Setup completeness")}"><i style="width:${p}%"></i></div><small class="kc-dates">${b("أُنشئت", "Created")} ${fmtD(c.created_at)} · ${b("حُدّثت", "Updated")} ${fmtD(c.updated_at)}</small>
+        <div class="kc-act"><button type="button" class="btn btn-gold sm" data-k="open" data-a="${id}">${b("إدارة الدورة", "Manage")}</button>
+          <div class="kebab"><button type="button" class="kb" data-menu="kc-${id}" aria-haspopup="menu" aria-expanded="false" aria-label="${b("إجراءات", "Actions")}">${ic("dots", 18)}</button><ul class="kmenu" role="menu" hidden>
+            <li><button type="button" role="menuitem" data-k="settings" data-a="${id}">${ic("edit", 16)} ${b("تعديل البيانات", "Edit details")}</button></li>
+            <li><button type="button" role="menuitem" data-k="preview" data-a="${id}">${ic("search", 16)} ${b("معاينة", "Preview")}</button></li>
+            ${c.status === "published" ? `<li><button type="button" role="menuitem" data-k="unpublish" data-a="${id}">${ic("ban", 16)} ${b("إلغاء النشر", "Unpublish")}</button></li>` : c.status === "draft" ? `<li><button type="button" role="menuitem" data-k="publish" data-a="${id}">${ic("check", 16)} ${b("نشر", "Publish")}</button></li>` : ""}
+            <li><button type="button" role="menuitem" data-k="duplicate" data-a="${id}">${ic("file", 16)} ${b("نسخ الدورة", "Duplicate")}</button></li>
+            ${c.status === "archived" ? `<li><button type="button" role="menuitem" data-k="restore" data-a="${id}">${ic("check", 16)} ${b("استعادة", "Restore")}</button></li>` : `<li><button type="button" role="menuitem" data-k="archive" data-a="${id}">${ic("ban", 16)} ${b("أرشفة", "Archive")}</button></li>`}
+            <li class="sep"></li><li><button type="button" role="menuitem" class="danger" data-k="delete" data-a="${id}">${ic("trash", 16)} ${b("حذف", "Delete")}</button></li></ul></div></div></div></article>`;
+  }
+
+  /* ---------- نموذج بيانات الدورة (إنشاء + إعدادات) ---------- */
+  const fv = (c, k, d = "") => esc(c && c[k] != null ? c[k] : d);
+  const mv = (c, k, d = "") => esc(c && c.meta && c.meta[k] != null ? (Array.isArray(c.meta[k]) ? c.meta[k].join("\n") : c.meta[k]) : d);
+  const sel = (id, map, cur) => `<select id="${id}">${Object.keys(map).map((k) => `<option value="${k}" ${cur === k ? "selected" : ""}>${lang(map[k])}</option>`).join("")}</select>`;
+  const chk = (id, label, on) => `<label class="chk"><input id="${id}" type="checkbox" ${on ? "checked" : ""}> ${label}</label>`;
+  function formPane(c, tab) {
+    const aud = (c && c.meta && c.meta.audience) || {};
+    if (tab === "basic") return `<label for="f-t">${b("اسم الدورة (عربي) *", "Course name (Arabic) *")}</label><input id="f-t" type="text" maxlength="200" value="${fv(c, "title_ar")}">
+      <label for="f-te">${b("العنوان بالإنجليزية", "English title")}</label><input id="f-te" type="text" dir="ltr" maxlength="200" value="${fv(c, "title_en")}">
+      <div class="adm-2c"><div><label for="f-code">${b("الرمز (اختياري)", "Code (optional)")}</label><input id="f-code" type="text" dir="ltr" maxlength="40" value="${fv(c, "code")}"></div><div><label for="f-ins">${b("المدرب", "Instructor")}</label><input id="f-ins" type="text" maxlength="200" value="${fv(c, "instructor")}"></div></div>
+      <label for="f-s">${b("وصف مختصر *", "Short description *")}</label><textarea id="f-s" rows="2" maxlength="600">${fv(c, "short_ar")}</textarea>
+      <label for="f-se">${b("وصف مختصر بالإنجليزية", "Short description (English)")}</label><textarea id="f-se" rows="2" dir="ltr" maxlength="600">${fv(c, "short_en")}</textarea>
+      <label for="f-l">${b("وصف تفصيلي", "Detailed description")}</label><textarea id="f-l" rows="4" maxlength="20000">${fv(c, "long_ar")}</textarea>
+      <label for="f-cv">${b("صورة الغلاف (رابط https)", "Cover image (https link)")}</label><input id="f-cv" type="text" dir="ltr" placeholder="https://…" value="${fv(c, "cover_url")}">
+      <div class="adm-2c"><div><label for="f-cat">${b("التصنيف", "Category")}</label>${sel("f-cat", CATS, c ? c.category : "core")}</div><div><label for="f-lv">${b("المستوى", "Level")}</label>${sel("f-lv", LEVELS, c ? c.level : "entry")}</div></div>
+      <div class="adm-2c"><div><label for="f-lg">${b("اللغة", "Language")}</label><select id="f-lg">${[["ar", "العربية", "Arabic"], ["en", "English", "English"], ["both", "الاثنتان", "Both"]].map((x) => `<option value="${x[0]}" ${(c ? c.language : "ar") === x[0] ? "selected" : ""}>${b(x[1], x[2])}</option>`).join("")}</select></div><div><label for="f-ty">${b("نوع الدورة", "Course type")}</label>${sel("f-ty", TYPES, c ? c.course_type : "self_paced")}</div></div>
+      <div class="adm-2c"><div><label for="f-h">${b("الساعات التدريبية", "Training hours")}</label><input id="f-h" type="number" min="0" max="5000" step="0.5" value="${fv(c, "hours", 0)}"></div><div><label for="f-d">${b("المدة (نص حر)", "Duration (text)")}</label><input id="f-d" type="text" maxlength="100" value="${fv(c, "duration_text")}"></div></div>`;
+    if (tab === "details") return `<label for="f-kw">${b("الكلمات المفتاحية (مفصولة بفاصلة)", "Keywords (comma separated)")}</label><input id="f-kw" type="text" value="${mv(c, "keywords").replace(/\n/g, ", ")}">
+      <label for="f-ob">${b("أهداف الدورة (سطر لكل هدف)", "Objectives (one per line)")}</label><textarea id="f-ob" rows="3">${mv(c, "objectives")}</textarea>
+      <label for="f-aa">${b("الفئة المستهدفة (عربي)", "Audience (Arabic)")}</label><input id="f-aa" type="text" value="${esc(aud.ar || "")}">
+      <label for="f-ae">${b("الفئة المستهدفة (إنجليزي)", "Audience (English)")}</label><input id="f-ae" type="text" dir="ltr" value="${esc(aud.en || "")}">
+      <label for="f-pr">${b("المتطلبات السابقة", "Prerequisites")}</label><textarea id="f-pr" rows="2">${mv(c, "prerequisites")}</textarea>
+      <label for="f-sk">${b("المهارات (سطر لكل مهارة)", "Skills (one per line)")}</label><textarea id="f-sk" rows="3">${mv(c, "skills")}</textarea>
+      <label for="f-oc">${b("مخرجات التعلم (سطر لكل مخرج)", "Learning outcomes (one per line)")}</label><textarea id="f-oc" rows="3">${mv(c, "outcomes")}</textarea>`;
+    if (tab === "reg") return `${chk("f-soon", b("«قريبًا»: تظهر للزوار بزر «أبدِ اهتمامك» ولا يُتاح منهجها", "“Coming soon”: shown with a “Register interest” button; curriculum not opened"), c && c.coming_soon)}
+      ${chk("f-reg", b("التسجيل مفتوح", "Registration open"), !c || c.reg_open)}${chk("f-late", b("السماح بالتسجيل بعد بداية الدورة", "Allow enrollment after the start date"), !c || c.allow_late)}
+      <div class="adm-2c"><div><label for="f-st">${b("تاريخ البداية", "Start date")}</label><input id="f-st" type="date" value="${ymd(c && c.starts_at)}"></div><div><label for="f-en">${b("تاريخ النهاية", "End date")}</label><input id="f-en" type="date" value="${ymd(c && c.ends_at)}"></div></div>
+      <div class="adm-2c"><div><label for="f-ad">${b("مدة الوصول (أيام)", "Access period (days)")}</label><input id="f-ad" type="number" min="1" value="${fv(c, "access_days")}"></div><div><label for="f-mx">${b("الحد الأقصى للمتدربين", "Max learners")}</label><input id="f-mx" type="number" min="1" value="${fv(c, "max_students")}"></div></div>
+      <label for="f-rc">${b("شروط التسجيل (نص)", "Enrollment conditions (text)")}</label><textarea id="f-rc" rows="2">${mv(c, "reg_conditions")}</textarea>
+      <p class="hint">${b("يُطبَّق الحد الأقصى وإغلاق التسجيل على التسجيل اليدوي من لوحة الاشتراكات. الاشتراكات تُدار من قسم «الاشتراكات».", "The max-learners limit and closed registration apply to manual enrollment in Subscriptions.")}</p>`;
+    return `${chk("f-free", b("الدورة مجانية (لا تتطلب اشتراكًا)", "Free course (no subscription required)"), c && c.is_free)}
+      <div class="adm-2c"><div><label for="f-pc">${b("السعر", "Price")}</label><input id="f-pc" type="number" min="0" step="0.01" value="${fv(c, "price")}"></div><div><label for="f-cu">${b("العملة", "Currency")}</label><input id="f-cu" type="text" dir="ltr" maxlength="3" value="${fv(c, "currency", "USD")}"></div></div>
+      ${chk("f-cert", b("تمنح شهادة إتمام من المنصة (ليست شهادة PMI)", "Issues a platform completion certificate (not a PMI certificate)"), !c || c.certificate_enabled)}
+      <p class="hint">${b("لا توجد بوابة دفع: السعر معلومة تُعرض، وتفعيل الوصول يتم بإضافة اشتراك من قسم «الاشتراكات».", "There is no payment gateway: price is informational; access is granted by adding a subscription.")}</p>`;
+  }
+  const FORM_TABS = [["basic", "المعلومات الأساسية", "Basics"], ["details", "التفاصيل", "Details"], ["reg", "التسجيل", "Registration"], ["price", "السعر والشهادة", "Price & certificate"]];
+  function readForm(root, base) {
+    const v = (id) => { const e = $("#" + id, root); return e ? e.value : undefined; }, ck = (id) => { const e = $("#" + id, root); return e ? e.checked : undefined; };
+    const lines = (id) => (v(id) || "").split("\n").map((x) => x.trim()).filter(Boolean);
+    const o = {}; const set = (k, x) => { if (x !== undefined) o[k] = x; };
+    set("title_ar", v("f-t")); set("title_en", v("f-te")); set("code", v("f-code")); set("instructor", v("f-ins")); set("short_ar", v("f-s")); set("short_en", v("f-se")); set("long_ar", v("f-l"));
+    set("cover_url", v("f-cv")); set("category", v("f-cat")); set("level", v("f-lv")); set("language", v("f-lg")); set("course_type", v("f-ty")); set("hours", v("f-h") === undefined ? undefined : +v("f-h") || 0); set("duration_text", v("f-d"));
+    set("coming_soon", ck("f-soon")); set("reg_open", ck("f-reg")); set("allow_late", ck("f-late")); set("starts_at", v("f-st") === undefined ? undefined : toISO(v("f-st"))); set("ends_at", v("f-en") === undefined ? undefined : toISO(v("f-en")));
+    set("access_days", v("f-ad")); set("max_students", v("f-mx")); set("is_free", ck("f-free")); set("price", v("f-pc")); set("currency", v("f-cu")); set("certificate_enabled", ck("f-cert"));
+    const meta = {};
+    if (v("f-kw") !== undefined) { meta.keywords = (v("f-kw") || "").split(",").map((x) => x.trim()).filter(Boolean); meta.objectives = lines("f-ob"); meta.audience = { ar: v("f-aa") || "", en: v("f-ae") || "" }; meta.prerequisites = v("f-pr") || ""; meta.skills = lines("f-sk"); meta.outcomes = lines("f-oc"); }
+    if (v("f-rc") !== undefined) meta.reg_conditions = v("f-rc");
+    if (Object.keys(meta).length) o.meta = meta;
+    return o;
+  }
+  function createDlg() {
+    const d = X.dialog(`<form class="adm-dlgf wide" id="kcf"><h3>${b("إنشاء دورة جديدة", "Create a course")}</h3><div class="adm-tabs" role="tablist">${FORM_TABS.map((t, i) => `<button type="button" role="tab" class="${i ? "" : "on"}" data-ft="${t[0]}">${b(t[1], t[2])}</button>`).join("")}</div>
+      ${FORM_TABS.map((t, i) => `<div class="kc-pane" data-pane="${t[0]}" ${i ? "hidden" : ""}>${formPane(null, t[0])}</div>`).join("")}
+      <p id="kc-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("إنشاء الدورة", "Create course")}</button></div></form>`);
+    d.classList.add("wide"); $("[data-close]", d).onclick = () => d.close();
+    $$("[data-ft]", d).forEach((t) => (t.onclick = () => { $$("[data-ft]", d).forEach((x) => x.classList.toggle("on", x === t)); $$(".kc-pane", d).forEach((p) => (p.hidden = p.dataset.pane !== t.dataset.ft)); }));
+    $("#kcf", d).onsubmit = async (e) => {
+      e.preventDefault(); const err = $("#kc-err", d); err.textContent = ""; const f = readForm(d);
+      if (!(f.title_ar || "").trim() || !(f.short_ar || "").trim()) { err.textContent = b("اسم الدورة والوصف المختصر مطلوبان.", "Course name and short description are required."); return; }
+      const btn = $("[type=submit]", d); btn.disabled = true;
+      try { const id = await X.rpcv("admin_create_course", { p: f }); d.close(); await X.reload(); K.wc = id; K.wtab = "overview"; X.draw(); X.toast(b("تم إنشاء الدورة كمسودة.", "Course created as a draft.")); }
+      catch (x) { err.textContent = errText(x); btn.disabled = false; }
+    };
+  }
+
+  /* ---------- مساحة عمل الدورة ---------- */
+  const WTABS = [["overview", "نظرة عامة", "Overview", "layers"], ["curriculum", "المنهج والمحتوى", "Curriculum", "book"], ["quizzes", "الاختبارات", "Quizzes", "check"], ["students", "المتدربون", "Learners", "users"], ["reports", "التقارير", "Reports", "chart"], ["settings", "إعدادات الدورة", "Settings", "shield"]];
+  function workspaceView() {
+    const c = course(K.wc); if (!c) { K.wc = null; return listView(); }
+    const s = eff(c);
+    return `<header class="adm-head kc-wh"><div><button type="button" class="btn btn-line sm" data-k="back">${ic("arrow", 16, "flip")} ${b("كل الدورات", "All courses")}</button><h1>${esc(title(c))}</h1><p>${stBadge(s)} <span class="kc-sub">${esc(c.instructor || "")}</span></p></div>
+      <div class="adm-hbtns"><button type="button" class="btn btn-line" data-k="preview" data-a="${esc(c.id)}">${ic("search", 18)} ${b("معاينة", "Preview")}</button>
+        ${c.status === "published" ? `<button type="button" class="btn btn-line" data-k="unpublish" data-a="${esc(c.id)}">${b("إلغاء النشر", "Unpublish")}</button>` : c.status === "archived" ? `<button type="button" class="btn btn-gold" data-k="restore" data-a="${esc(c.id)}">${b("استعادة", "Restore")}</button>` : `<button type="button" class="btn btn-gold" data-k="publish" data-a="${esc(c.id)}">${ic("check", 18)} ${b("نشر الدورة", "Publish")}</button>`}</div></header>
+      <div class="adm-tabs kc-tabs" role="tablist">${WTABS.map((t) => `<button type="button" role="tab" class="${K.wtab === t[0] ? "on" : ""}" aria-selected="${K.wtab === t[0]}" data-k="wtab" data-a="${t[0]}">${ic(t[3], 15)} ${b(t[1], t[2])}</button>`).join("")}</div>
+      <div class="kc-body" id="k-body">${tabBody(c)}</div>`;
+  }
+  const tabBody = (c) => ({ overview: overviewTab, curriculum: curriculumTab, quizzes: quizzesTab, students: studentsTab, reports: reportsTab, settings: settingsTab }[K.wtab](c));
+
+  function overviewTab(c) {
+    const us = unitsOf(c.id), ls = lessonsOf(c.id), pub = ls.filter((l) => l.status === "published" && !l.hidden), subs = subsOf(c.id);
+    const k = (n, l, i) => `<div class="adm-k"><span>${ic(i, 18)}</span><b>${N(n)}</b><small>${l}</small></div>`;
+    const qn = us.reduce((a, u) => a + (K.qcount ? K.qcount[u.course_id] || 0 : 0), 0);
+    setTimeout(loadIssues, 0);
+    return `<div class="adm-ks kc-ks">${k(us.length, b("وحدات", "Modules"), "layers")}${k(ls.length, b("دروس", "Lessons"), "book")}${k(pub.length, b("دروس منشورة", "Published lessons"), "check")}${k(learnersOf(c.id), b("متدربون", "Learners"), "users")}${k(subs.filter((s) => s.status === "active").length, b("اشتراكات فعّالة", "Active subs"), "shield")}</div>
+      <div class="kc-two"><section class="adm-note"><h3>${b("جاهزية النشر", "Publish readiness")}</h3><div id="k-issues" aria-live="polite">${b("جارٍ الفحص…", "Checking…")}</div>
+        <p class="hint">${b("الحفظ لا ينشر الدورة تلقائيًا؛ النشر قرار منفصل.", "Saving never publishes automatically; publishing is a separate action.")}</p></section>
+      <section class="adm-note"><h3>${b("ملخص", "Summary")}</h3><dl class="adm-dl"><div><dt>${b("الحالة", "Status")}</dt><dd>${stBadge(eff(c))}</dd></div><div><dt>${b("التصنيف", "Category")}</dt><dd>${c.category in CATS ? lang(CATS[c.category]) : esc(c.category)}</dd></div><div><dt>${b("المستوى", "Level")}</dt><dd>${c.level in LEVELS ? lang(LEVELS[c.level]) : esc(c.level)}</dd></div><div><dt>${b("النوع", "Type")}</dt><dd>${lang(TYPES[c.course_type] || ["", ""])}</dd></div><div><dt>${b("السعر", "Price")}</dt><dd>${c.is_free ? b("مجانية", "Free") : c.price ? esc(c.price + " " + c.currency) : "—"}</dd></div><div><dt>${b("أُنشئت", "Created")}</dt><dd>${fmtD(c.created_at)}</dd></div><div><dt>${b("آخر تحديث", "Updated")}</dt><dd>${fmtD(c.updated_at)}</dd></div></dl></section></div>`;
+  }
+  async function loadIssues() {
+    const box = $("#k-issues"); if (!box || !K.wc) return;
+    try {
+      const { data, error } = await X.db.rpc("course_publish_issues", { p_id: K.wc }); if (error) throw error;
+      box.innerHTML = data.length ? `<ul class="kc-issues">${data.map((x) => `<li class="bad">${ic("close", 14)} ${ISSUE[x] ? lang(ISSUE[x]) : esc(x)}</li>`).join("")}</ul>` : `<p class="kc-ok">${ic("check", 16)} ${b("لا نواقص: الدورة جاهزة للنشر.", "No issues: the course is ready to publish.")}</p>`;
+    } catch (x) { box.textContent = errText(x); }
+  }
+
+  /* ---------- الاختبارات ---------- */
+  function quizzesTab(c) {
+    const us = unitsOf(c.id);
+    if (!K.qcount) { loadQcount(); }
+    return `<section class="adm-list"><div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("الوحدة", "Module")}</th><th>${b("الأسئلة", "Questions")}</th><th class="hide-m">${b("درجة النجاح", "Pass mark")}</th><th class="hide-m">${b("ترتيب عشوائي", "Shuffle")}</th><th class="col-a"><span class="sr">${b("إجراءات", "Actions")}</span></th></tr></thead><tbody>
+      ${us.map((u) => `<tr><td><b>${esc(u.title)}</b></td><td>${K.qcount ? N(K.qcount[u.course_id] || 0) : "…"}</td><td class="hide-m">${u.pass_score ? N(u.pass_score) + "%" : b("الافتراضي", "Default")}</td><td class="hide-m">${u.shuffle ? b("نعم", "Yes") : b("لا", "No")}</td>
+        <td class="col-a"><button type="button" class="btn btn-gold sm" data-k="quiz" data-a="${esc(u.course_id)}">${b("إدارة الأسئلة", "Manage questions")}</button></td></tr>`).join("") || `<tr><td colspan="5">${b("أضف وحدات من تبويب المنهج أولًا.", "Add modules from the Curriculum tab first.")}</td></tr>`}</tbody></table></div></section>
+      <p class="hint">${b("الاختبار النهائي لكل وحدة. درجة النجاح والترتيب العشوائي من إعدادات الوحدة في المنهج. الاستيراد يدعم Aiken وCSV. بنك أسئلة مستقل وعدد المحاولات والمؤقّت غير مفعّلة بعد.", "One final quiz per module. Pass mark and shuffle are in the module settings. Import supports Aiken and CSV. A shared question bank, attempt limits and timers are not available yet.")}</p>`;
+  }
+  async function loadQcount() {
+    const { data } = await X.db.from("quiz_content").select("course_id"); K.qcount = {}; (data || []).forEach((r) => (K.qcount[r.course_id] = (K.qcount[r.course_id] || 0) + 1));
+    if (K.wtab === "quizzes") { const body = $("#k-body"); if (body) body.innerHTML = tabBody(course(K.wc)); }
+  }
+  function parseAiken(text) {
+    const out = []; let cur = null;
+    text.replace(/\r/g, "").split("\n").forEach((raw) => {
+      const line = raw.trim(); if (!line) return;
+      const opt = line.match(/^([A-Fa-f])[\.\)]\s*(.+)$/), ans = line.match(/^ANSWER\s*:\s*([A-Fa-f])/i);
+      if (ans && cur) { cur.answer = ans[1].toUpperCase().charCodeAt(0) - 65; if (cur.options.length >= 2 && cur.answer < cur.options.length) out.push(cur); cur = null; }
+      else if (opt && cur) cur.options.push(opt[2].trim());
+      else if (!opt) cur = { q: line, options: [], answer: 0, why: "" };
+    });
+    return out;
+  }
+  function parseCsvRows(text) {
+    const rows = []; let row = [], cur = "", q = false; const d = (text.split(/\r?\n/)[0] || "").includes(";") && !(text.split(/\r?\n/)[0] || "").includes(",") ? ";" : ",";
+    const push = () => { row.push(cur); cur = ""; if (row.some((x) => x.trim())) rows.push(row); row = []; };
+    for (let i = 0; i < text.length; i++) { const ch = text[i]; if (q) { if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; } else if (ch === '"') q = true; else if (ch === d) { row.push(cur); cur = ""; } else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; push(); } else cur += ch; }
+    if (cur || row.length) push(); return rows;
+  }
+  function parseQuizCsv(text) {
+    const rows = parseCsvRows(text.replace(/^﻿/, "")), out = [];
+    if (rows.length < 2) return out;
+    const head = rows[0].map((h) => h.trim().toLowerCase()), iq = head.findIndex((h) => ["question", "q", "السؤال"].includes(h)), ia = head.findIndex((h) => ["answer", "correct", "الإجابة"].includes(h)), iw = head.findIndex((h) => ["explanation", "why", "الشرح"].includes(h));
+    const io = head.map((h, i) => (/^(option|choice|opt|الخيار)\s*\d*$/.test(h) || /^[a-f]$/.test(h) ? i : -1)).filter((i) => i >= 0);
+    if (iq < 0 || ia < 0 || io.length < 2) return out;
+    rows.slice(1).forEach((r) => {
+      const options = io.map((i) => (r[i] || "").trim()).filter(Boolean); let a = (r[ia] || "").trim();
+      const ai = /^[A-Fa-f]$/.test(a) ? a.toUpperCase().charCodeAt(0) - 65 : (+a || 0) - 1;
+      if ((r[iq] || "").trim() && options.length >= 2 && ai >= 0 && ai < options.length) out.push({ q: r[iq].trim(), options, answer: ai, why: iw >= 0 ? (r[iw] || "").trim() : "" });
+    });
+    return out;
+  }
+  async function quizDlg(uid) {
+    const u = K.units.find((x) => x.course_id === uid); if (!u) return;
+    const { data, error } = await X.db.from("quiz_content").select("q_idx,q,options,answer,why").eq("course_id", uid).order("q_idx");
+    if (error) return X.toast(errText(error), true);
+    let Q = (data || []).map((r) => ({ q: r.q, options: [...r.options], answer: r.answer, why: r.why || "" }));
+    const d = X.dialog('<form class="adm-dlgf wide" id="quizf"></form>'); d.classList.add("wide"); const form = $("#quizf", d);
+    const sync = () => $$(".q-row", d).forEach((r) => { const i = +r.dataset.i; Q[i] = { q: $(".q-q", r).value, options: $$(".q-o", r).map((x) => x.value), answer: +(($("input[type=radio]:checked", r) || {}).value || 0), why: $(".q-w", r).value }; });
+    const paint = () => {
+      form.innerHTML = `<h3>${b("أسئلة الاختبار: ", "Quiz: ")}${esc(u.title)}</h3><p>${b("الأسئلة للمشتركين فقط. حدّد الإجابة الصحيحة بالدائرة.", "Questions are subscriber-only. Mark the correct answer with the radio button.")}</p>
+        <div class="l-list">${Q.map((x, i) => `<div class="q-row" data-i="${i}"><div class="l-top"><b>${N(i + 1)}</b><input class="q-q" type="text" maxlength="400" placeholder="${b("نص السؤال", "Question")}" value="${esc(x.q)}"><button type="button" class="btn btn-line sm" data-qm="up" data-i="${i}" ${i ? "" : "disabled"}>↑</button><button type="button" class="btn btn-line sm" data-qm="down" data-i="${i}" ${i < Q.length - 1 ? "" : "disabled"}>↓</button><button type="button" class="btn btn-line sm" data-qm="del" data-i="${i}" aria-label="${b("حذف", "Delete")}">${ic("trash", 16)}</button></div>
+          ${x.options.map((o, k) => `<label class="q-opt"><input type="radio" name="ans${i}" value="${k}" ${x.answer === k ? "checked" : ""}><input class="q-o" type="text" maxlength="300" value="${esc(o)}" placeholder="${b("خيار", "Option")} ${N(k + 1)}"></label>`).join("")}
+          <input class="q-w" type="text" maxlength="500" placeholder="${b("شرح الإجابة (اختياري)", "Explanation (optional)")}" value="${esc(x.why)}"></div>`).join("")}</div>
+        <div class="adm-chips"><button type="button" class="btn btn-line sm" data-qm="add">${ic("plus", 16)} ${b("إضافة سؤال", "Add question")}</button><label class="btn btn-line sm kc-file">${ic("upload", 16)} ${b("استيراد Aiken / CSV", "Import Aiken / CSV")}<input id="q-file" type="file" accept=".txt,.csv,text/plain,text/csv" hidden></label><button type="button" class="btn btn-line sm" data-qm="prev">${ic("search", 16)} ${b("معاينة", "Preview")}</button></div>
+        <p id="q-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("حفظ الأسئلة", "Save quiz")}</button></div>`;
+      $("[data-close]", d).onclick = () => d.close();
+      $("#q-file", d).onchange = async (e) => { const f = e.target.files[0]; if (!f) return; sync(); const t = await f.text(); const got = /\.csv$/i.test(f.name) ? parseQuizCsv(t) : parseAiken(t); if (!got.length) { $("#q-err", d).textContent = b("لم أتعرف على أي سؤال في الملف. تأكد من صيغة Aiken أو أعمدة CSV (question, option1..., answer).", "No questions recognised. Check the Aiken format or CSV columns (question, option1..., answer)."); return; } Q.push(...got); paint(); X.toast(N(got.length) + b(" سؤال مستورد (لم يُحفظ بعد).", " questions imported (not saved yet).")); };
+    };
+    paint();
+    form.onclick = (e) => {
+      const t = e.target.closest("[data-qm]"); if (!t) return; sync(); const i = +t.dataset.i, k = t.dataset.qm;
+      if (k === "add") Q.push({ q: "", options: ["", "", "", ""], answer: 0, why: "" }); else if (k === "del") Q.splice(i, 1);
+      else if (k === "up" && i > 0) [Q[i - 1], Q[i]] = [Q[i], Q[i - 1]]; else if (k === "down" && i < Q.length - 1) [Q[i + 1], Q[i]] = [Q[i], Q[i + 1]];
+      else if (k === "prev") { quizPreview(u.title, Q); return; }
+      paint();
+    };
+    form.onsubmit = async (e) => {
+      e.preventDefault(); sync(); const err = $("#q-err", d); err.textContent = "";
+      if (Q.some((x) => !x.q.trim() || x.options.some((o) => !o.trim()))) { err.textContent = b("أكمل نص كل سؤال وخياراته.", "Complete every question and its options."); return; }
+      const btn = $("[type=submit]", d); btn.disabled = true;
+      try { await X.rpc("admin_save_quiz", { p_course: uid, p_quiz: Q.map((x) => ({ q: x.q.trim(), options: x.options.map((o) => o.trim()), answer: x.answer, why: x.why.trim() })) }); d.close(); K.qcount = null; X.toast(b("تم حفظ الأسئلة.", "Quiz saved.")); if (K.wtab === "quizzes") X.draw(); }
+      catch (x) { err.textContent = errText(x); btn.disabled = false; }
+    };
+  }
+  function quizPreview(name, Q) {
+    X.dialog(`<div class="adm-dlgf wide"><h3>${b("معاينة الاختبار: ", "Quiz preview: ")}${esc(name)}</h3><p>${N(Q.length)} ${b("سؤال", "questions")}</p>${Q.map((q, i) => `<fieldset class="q" style="border:1px solid var(--line);margin:10px 0;padding:12px;border-radius:12px"><h4>${N(i + 1)}. ${esc(q.q)}</h4>${q.options.map((o, k) => `<div class="${k === q.answer ? "kc-ok" : ""}">${k === q.answer ? "✓" : "○"} ${esc(o)}</div>`).join("")}${q.why ? `<small>${esc(q.why)}</small>` : ""}</fieldset>`).join("") || "<p>—</p>"}<div class="adm-fa"><form method="dialog"><button class="btn btn-gold sm">${b("إغلاق", "Close")}</button></form></div></div>`).classList.add("wide");
+  }
+
+  /* ---------- المتدربون ---------- */
+  function progressOf(uid, cid) {
+    const us = unitsOf(cid), ids = new Set(us.map((u) => u.course_id)), ls = lessonsOf(cid).filter((l) => l.status === "published" && !l.hidden);
+    const done = X.S.lessons.filter((r) => r.user_id === uid && ids.has(r.course_id)), key = new Set(done.map((r) => r.course_id + ":" + r.lesson_idx));
+    const nDone = ls.filter((l) => key.has(l.course_id + ":" + l.lesson_idx)).length, reqLeft = ls.filter((l) => l.required && !key.has(l.course_id + ":" + l.lesson_idx)).length;
+    const qs = X.S.quizzes.filter((r) => r.user_id === uid && ids.has(r.course_id)), qNeeded = us.filter((u) => (K.qcount || {})[u.course_id] > 0 || true).length;
+    const last = [...done.map((r) => r.completed_at), ...qs.map((r) => r.updated_at)].filter(Boolean).sort().pop();
+    const total = ls.length + us.length, got = nDone + qs.filter((r) => r.passed).length;
+    return { pct: total ? Math.round((got / total) * 100) : 0, lessons: nDone, totalLessons: ls.length, complete: ls.length > 0 && reqLeft === 0 && qs.filter((r) => r.passed).length >= us.length, last, qs, qNeeded };
+  }
+  function studentsTab(c) {
+    const subs = X.S.subs.filter((s) => s.program_id === c.id).sort((a, d) => String(d.created_at).localeCompare(String(a.created_at)));
+    const rows = subs.map((s) => { const u = X.userOf(s.user_id), p = progressOf(s.user_id, c.id); return { s, u, p, e: X.eff(s) }; });
+    return `<div class="adm-hbtns kc-tb"><button type="button" class="btn btn-gold sm" data-k="addsub">${ic("userplus", 16)} ${b("إضافة متدرب", "Add learner")}</button><button type="button" class="btn btn-line sm" data-k="exportsub">${ic("download", 16)} ${b("تصدير", "Export")}</button><button type="button" class="btn btn-line sm" data-k="printsub">${ic("printer", 16)} ${b("طباعة", "Print")}</button></div>
+      <section class="adm-list">${rows.length ? `<div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("المتدرب", "Learner")}</th><th class="hide-m">${b("البريد", "Email")}</th><th>${b("الاشتراك", "Subscription")}</th><th class="hide-m">${b("الانتهاء", "Expiry")}</th><th>${b("التقدم", "Progress")}</th><th class="hide-m">${b("آخر نشاط", "Last activity")}</th><th>${b("الإكمال", "Completion")}</th></tr></thead><tbody>
+        ${rows.map((r) => `<tr><td><button type="button" class="adm-ucell" data-k="opensub" data-a="${esc(r.s.id)}"><span class="av" aria-hidden="true">${esc(X.initials(r.u))}</span><span><b>${esc(X.uname(r.u))}</b></span></button></td><td class="hide-m"><small dir="ltr">${esc(r.u.email || "")}</small></td><td>${X.subBadge(r.e)}</td><td class="hide-m">${r.s.expires_at ? fmtD(r.s.expires_at) : "—"}</td>
+          <td><div class="bar-p"><i style="width:${r.p.pct}%"></i></div><small>${N(r.p.pct)}% · ${N(r.p.lessons)}/${N(r.p.totalLessons)}</small></td><td class="hide-m">${fmtD(r.p.last)}</td><td>${r.p.complete ? `<span class="abadge ss-active"><i></i>${b("مكتمل", "Completed")}</span>` : r.p.pct ? `<span class="abadge ss-pending"><i></i>${b("قيد التقدم", "In progress")}</span>` : `<span class="abadge ss-expired"><i></i>${b("لم يبدأ", "Not started")}</span>`}</td></tr>`).join("")}</tbody></table></div>`
+      : `<div class="adm-empty">${ic("users", 32)}<h3>${b("لا يوجد متدربون في هذه الدورة", "No learners in this course")}</h3><p>${b("أضف متدربًا ليظهر هنا، ويُنشأ الاشتراك في قسم الاشتراكات.", "Add a learner; the subscription is created in Subscriptions.")}</p></div>`}</section>
+      <p class="hint">${b("الواجبات والمجموعات والمناقشات والجلسات المباشرة والحضور غير متوفرة في المنصة حاليًا.", "Assignments, groups, discussions, live sessions and attendance are not available on the platform yet.")}</p>`;
+  }
+  function studentRows(c) {
+    return X.S.subs.filter((s) => s.program_id === c.id).map((s) => { const u = X.userOf(s.user_id), p = progressOf(s.user_id, c.id); return [X.uname(u), u.email || "", X.eff(s), s.starts_at ? String(s.starts_at).slice(0, 10) : "", s.expires_at ? String(s.expires_at).slice(0, 10) : "", p.pct, p.lessons, p.totalLessons, p.last ? String(p.last).slice(0, 10) : "", p.complete ? "yes" : "no"]; });
+  }
+
+  /* ---------- التقارير ---------- */
+  function reportsTab(c) {
+    const subs = X.S.subs.filter((s) => s.program_id === c.id), active = subs.filter((s) => X.eff(s) === "active"), enrolled = subs.filter((s) => s.status !== "cancelled");
+    const uids = [...new Set(enrolled.map((s) => s.user_id))], prog = uids.map((u) => progressOf(u, c.id));
+    const done = prog.filter((p) => p.complete).length, avg = prog.length ? Math.round(prog.reduce((a, p) => a + p.pct, 0) / prog.length) : 0;
+    const us = unitsOf(c.id), ids = new Set(us.map((u) => u.course_id)), uset = new Set(uids);
+    const qrs = X.S.quizzes.filter((r) => ids.has(r.course_id) && uset.has(r.user_id)), passN = qrs.filter((r) => r.passed).length, avgQ = qrs.length ? Math.round(qrs.reduce((a, r) => a + r.best_score, 0) / qrs.length) : 0;
+    const lc = lessonsOf(c.id).map((l) => ({ l, n: new Set(X.S.lessons.filter((r) => r.course_id === l.course_id && r.lesson_idx === l.lesson_idx && uset.has(r.user_id)).map((r) => r.user_id)).size })).sort((a, d) => d.n - a.n);
+    const bar = (n, t) => `<div class="bar-p"><i style="width:${t ? Math.round((n / t) * 100) : 0}%"></i></div>`;
+    const k = (n, l, i) => `<div class="adm-k"><span>${ic(i, 18)}</span><b>${n}</b><small>${l}</small></div>`;
+    return `<div class="adm-ks kc-ks">${k(N(enrolled.length), b("مسجّلون", "Enrolled"), "users")}${k(N(active.length), b("نشطون", "Active"), "check")}${k(N(subs.length - active.length - subs.filter((s) => s.status === "cancelled").length + subs.filter((s) => s.status === "cancelled").length), b("غير نشطين / ملغاة", "Inactive / cancelled"), "ban")}${k(uids.length ? N(Math.round((done / uids.length) * 100)) + "%" : "—", b("معدل الإكمال", "Completion rate"), "trophy")}${k(N(avg) + "%", b("متوسط التقدم", "Avg progress"), "chart")}</div>
+      <div class="kc-two"><section class="adm-note"><h3>${b("الوحدات", "Modules")}</h3>${us.map((u) => { const lsU = lessonsOf(c.id).filter((l) => l.course_id === u.course_id && l.status === "published" && !l.hidden); const fin = uids.filter((uid) => lsU.length && lsU.every((l) => X.S.lessons.some((r) => r.user_id === uid && r.course_id === l.course_id && r.lesson_idx === l.lesson_idx))).length; return `<div class="kc-row"><b>${esc(u.title)}</b>${bar(fin, uids.length)}<small>${N(fin)}/${N(uids.length)} ${b("أكملوا الدروس", "completed lessons")}</small></div>`; }).join("") || "—"}</section>
+      <section class="adm-note"><h3>${b("الاختبارات", "Quizzes")}</h3><dl class="adm-dl"><div><dt>${b("محاولات مسجّلة", "Recorded results")}</dt><dd>${N(qrs.length)}</dd></div><div><dt>${b("معدل النجاح", "Pass rate")}</dt><dd>${qrs.length ? N(Math.round((passN / qrs.length) * 100)) + "%" : "—"}</dd></div><div><dt>${b("معدل الرسوب", "Fail rate")}</dt><dd>${qrs.length ? N(100 - Math.round((passN / qrs.length) * 100)) + "%" : "—"}</dd></div><div><dt>${b("متوسط أفضل درجة", "Avg best score")}</dt><dd>${qrs.length ? N(avgQ) + "%" : "—"}</dd></div></dl></section></div>
+      <section class="adm-note"><h3>${b("الدروس: الأكثر والأقل إكمالًا", "Lessons: most and least completed")}</h3><div class="kc-two"><div>${lc.slice(0, 5).map((x) => `<div class="kc-row"><b>${esc(x.l.title)}</b>${bar(x.n, uids.length)}<small>${N(x.n)}</small></div>`).join("") || "—"}</div><div>${[...lc].reverse().slice(0, 5).map((x) => `<div class="kc-row"><b>${esc(x.l.title)}</b>${bar(x.n, uids.length)}<small>${N(x.n)}</small></div>`).join("") || "—"}</div></div></section>
+      <div class="adm-hbtns kc-tb"><button type="button" class="btn btn-line sm" data-k="exportsub">${ic("download", 16)} ${b("تصدير CSV", "Export CSV")}</button><button type="button" class="btn btn-line sm" data-k="printsub">${ic("printer", 16)} ${b("طباعة", "Print")}</button></div>
+      <p class="hint">${b("الأرقام من بيانات حقيقية للمشتركين في هذه الدورة. لا تتوفر بعد مشاهدات الفيديو أو الحضور.", "Figures come from real learner data. Video views and attendance are not tracked yet.")}</p>`;
+  }
+
+  /* ---------- الإعدادات ---------- */
+  function settingsTab(c) {
+    return `<form id="kset" class="adm-dlgf kc-set"><div class="adm-tabs" role="tablist">${FORM_TABS.map((t) => `<button type="button" role="tab" class="${K.ftab === t[0] ? "on" : ""}" data-ft="${t[0]}">${b(t[1], t[2])}</button>`).join("")}</div>
+      ${FORM_TABS.map((t) => `<div class="kc-pane" data-pane="${t[0]}" ${K.ftab === t[0] ? "" : "hidden"}>${formPane(c, t[0])}</div>`).join("")}
+      <p id="ks-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="submit" class="btn btn-gold sm">${b("حفظ الإعدادات", "Save settings")}</button></div></form>
+      <section class="adm-ctl"><section class="danger"><h3>${b("منطقة الخطر", "Danger zone")}</h3><p>${b("الأرشفة تحفظ المتدربين والاشتراكات والنتائج وتمنع التسجيل الجديد. الحذف مسموح فقط لدورة بلا اشتراكات ولا تقدّم متعلمين.", "Archiving keeps learners, subscriptions and results and stops new enrollment. Deleting is allowed only for a course with no subscriptions or learner data.")}</p>
+        <button type="button" class="btn btn-line sm" data-k="${c.status === "archived" ? "restore" : "archive"}" data-a="${esc(c.id)}">${c.status === "archived" ? b("استعادة الدورة", "Restore course") : b("أرشفة الدورة", "Archive course")}</button> <button type="button" class="btn btn-danger sm" data-k="delete" data-a="${esc(c.id)}">${ic("trash", 16)} ${b("حذف الدورة", "Delete course")}</button></section></section>`;
+  }
+
+  /* ---------- إجراءات الدورة ---------- */
+  async function act(kind, id) {
+    const c = course(id); if (!c && kind !== "create") return;
+    try {
+      if (kind === "publish") { await X.rpc("admin_set_course_status", { p_id: id, p_status: "published" }); await X.reload(); X.draw(); return X.toast(b("تم نشر الدورة.", "Course published.")); }
+      if (kind === "unpublish") { if (!(await X.confirmDlg(b("إلغاء النشر؟", "Unpublish?"), b("ستختفي الدورة من الموقع العام، ويبقى المتدربون والاشتراكات كما هي.", "The course disappears from the public site; learners and subscriptions are kept."), b("إلغاء النشر", "Unpublish"), true))) return; await X.rpc("admin_set_course_status", { p_id: id, p_status: "draft" }); await X.reload(); X.draw(); return X.toast(b("أُلغي النشر.", "Unpublished.")); }
+      if (kind === "archive") { if (!(await X.confirmDlg(b("أرشفة الدورة؟", "Archive course?"), b("تُحفظ كل سجلات المتدربين والنتائج والاشتراكات، ويُمنع التسجيل الجديد، ويمكن استعادتها.", "All learner records, results and subscriptions are preserved; new enrollment stops; it can be restored."), b("أرشفة", "Archive"), true))) return; await X.rpc("admin_set_course_status", { p_id: id, p_status: "archived" }); await X.reload(); X.draw(); return X.toast(b("تمت الأرشفة.", "Archived.")); }
+      if (kind === "restore") { await X.rpc("admin_set_course_status", { p_id: id, p_status: "draft" }); await X.reload(); X.draw(); return X.toast(b("تمت الاستعادة كمسودة.", "Restored as a draft.")); }
+      if (kind === "duplicate") { if (!(await X.confirmDlg(b("نسخ الدورة؟", "Duplicate course?"), b("تُنشأ دورة جديدة مسودة بنفس المنهج والاختبارات، دون المتدربين أو النتائج أو الاشتراكات.", "A new draft course is created with the same curriculum and quizzes, without learners, results or subscriptions."), b("نسخ", "Duplicate")))) return; const nid = await X.rpcv("admin_duplicate_course", { p_id: id }); await X.reload(); K.wc = nid; K.wtab = "overview"; X.draw(); return X.toast(b("تم النسخ كمسودة.", "Duplicated as a draft.")); }
+      if (kind === "delete") { if (!(await X.confirmDlg(b("حذف الدورة نهائيًا؟", "Delete course permanently?"), esc(title(c)) + b(" — لا يمكن التراجع. إن كان لها اشتراكات أو تقدّم متعلمين فلن يُسمح بالحذف.", " — cannot be undone. Not allowed if it has subscriptions or learner data."), b("حذف نهائي", "Delete permanently"), true))) return; await X.rpc("admin_delete_course", { p_id: id }); K.wc = null; await X.reload(); X.draw(); return X.toast(b("تم حذف الدورة.", "Course deleted.")); }
+    } catch (x) { X.toast(errText(x), true); }
+  }
+
+  /* ---------- منشئ المنهج ---------- */
+  const uidk = () => "k" + Math.random().toString(36).slice(2, 9);
+  const snap = () => JSON.stringify(K.B.modules.map((m) => ({ ...m, open: undefined })));
+  async function openBuilder(cid) {
+    const ids = unitIds(cid);
+    const [lc, qc] = ids.length ? await Promise.all([X.db.from("lesson_content").select("course_id,lesson_idx,html,video_url,link_url,notes").in("course_id", ids), X.db.from("quiz_content").select("course_id").in("course_id", ids)]) : [{ data: [] }, { data: [] }];
+    K.qcount = K.qcount || {}; ids.forEach((id) => (K.qcount[id] = 0)); (qc.data || []).forEach((r) => (K.qcount[r.course_id] = (K.qcount[r.course_id] || 0) + 1));
+    K.B = { cid, undo: [], redo: [], dirty: false, saving: false, state: "saved", savedAt: null, log: [], timer: null, again: false,
+      modules: unitsOf(cid).map((u) => ({ key: uidk(), id: u.course_id, title: u.title, description: u.summary || "", hidden: !!u.hidden, available_from: u.available_from ? ymd(u.available_from) : "", pass_score: u.pass_score || "", shuffle: !!u.shuffle, open: true,
+        lessons: K.outline.filter((o) => o.course_id === u.course_id).sort((a, d) => a.sort - d.sort).map((o) => { const r = (lc.data || []).find((x) => x.course_id === o.course_id && x.lesson_idx === o.lesson_idx) || {}; return { key: uidk(), ref: { u: o.course_id, i: o.lesson_idx }, title: o.title, mins: o.mins, type: o.lesson_type, status: o.status, hidden: o.hidden, required: o.required, description: o.description || "", objectives: o.objectives || "", available_from: o.available_from ? ymd(o.available_from) : "", html: r.html || "", video_url: r.video_url || "", link_url: r.link_url || "", notes: r.notes || "", htmlDirty: false }; }) })) };
+  }
+  const B = () => K.B;
+  function mut(label, fn) {
+    const bb = B(); bb.undo.push(snap()); if (bb.undo.length > 50) bb.undo.shift(); bb.redo = [];
+    fn(); bb.dirty = true; bb.log.unshift({ t: new Date(), label }); bb.log.length = Math.min(bb.log.length, 100); paintB(); schedule();
+  }
+  function restore(json) { const open = new Map(B().modules.map((m) => [m.key, m.open])); B().modules = JSON.parse(json).map((m) => ({ ...m, open: open.has(m.key) ? open.get(m.key) : true })); }
+  function undo() { const bb = B(); if (!bb || !bb.undo.length) return; bb.redo.push(snap()); restore(bb.undo.pop()); bb.dirty = true; bb.log.unshift({ t: new Date(), label: b("تراجع", "Undo") }); paintB(); schedule(); }
+  function redo() { const bb = B(); if (!bb || !bb.redo.length) return; bb.undo.push(snap()); restore(bb.redo.pop()); bb.dirty = true; bb.log.unshift({ t: new Date(), label: b("إعادة", "Redo") }); paintB(); schedule(); }
+  function schedule() { const bb = B(); setState("dirty"); clearTimeout(bb.timer); bb.timer = setTimeout(saveNow, 2500); }
+  function setState(s) { const bb = B(); if (!bb) return; bb.state = s; const el = $("#k-save"); if (el) el.innerHTML = saveLabel(); }
+  const saveLabel = () => { const bb = B(), m = { saved: [b("تم الحفظ", "Saved"), "kc-ok"], saving: [b("جارٍ الحفظ…", "Saving…"), ""], dirty: [b("توجد تعديلات غير محفوظة", "Unsaved changes"), "kc-warn"], error: [b("فشل الحفظ", "Save failed"), "kc-bad"] }[bb.state]; return `<span class="${m[1]}">${m[0]}</span>${bb.savedAt && bb.state === "saved" ? ` <small>${b("آخر حفظ", "last saved")} ${bb.savedAt.toLocaleTimeString()}</small>` : ""}`; };
+  function payload() {
+    return B().modules.map((m) => ({ id: m.id || null, title: m.title, description: m.description, hidden: m.hidden, available_from: m.available_from ? toISO(m.available_from) : "", pass_score: m.pass_score || "", shuffle: m.shuffle,
+      lessons: m.lessons.map((l) => ({ ref: l.ref || null, title: l.title, mins: +l.mins || 10, type: l.type, status: l.status, hidden: l.hidden, required: l.required, description: l.description, objectives: l.objectives, available_from: l.available_from ? toISO(l.available_from) : "", video_url: l.video_url, link_url: l.link_url, notes: l.notes, ...(l.htmlDirty || !l.ref ? { html: l.html } : {}) })) }));
+  }
+  async function saveNow() {
+    const bb = B(); if (!bb || !bb.dirty) return;
+    if (bb.saving) { bb.again = true; return; }
+    if (!navigator.onLine) { setState("error"); return; }
+    if (bb.modules.some((m) => !m.title.trim() || m.lessons.some((l) => !l.title.trim()))) { setState("dirty"); return; }
+    bb.saving = true; setState("saving"); const sent = snap();
+    try {
+      const res = await X.rpcv("admin_save_curriculum", { p_course: bb.cid, p_modules: payload() });
+      if (snap() === sent) { bb.modules.forEach((m, i) => { m.id = res[i].id; m.lessons.forEach((l, j) => { l.ref = res[i].lessons[j]; l.htmlDirty = false; }); }); bb.dirty = false; }
+      else bb.again = true;
+      bb.savedAt = new Date(); setState(bb.dirty ? "dirty" : "saved");
+      await X.reloadQuiet();
+    } catch (x) { setState("error"); X.toast(errText(x), true); }
+    bb.saving = false; if (bb.again) { bb.again = false; clearTimeout(bb.timer); bb.timer = setTimeout(saveNow, 600); }
+  }
+  const lessonRow = (l, mi, li, nM) => {
+    const t = LTYPES[l.type] || LTYPES.text, flags = [l.status === "draft" ? `<span class="abadge ss-expired">${b("مسودة", "Draft")}</span>` : "", l.hidden ? `<span class="abadge ss-cancelled">${b("مخفي", "Hidden")}</span>` : "", !l.required ? `<span class="abadge ss-pending">${b("اختياري", "Optional")}</span>` : ""].join("");
+    return `<li class="b-lesson" data-kdrop="l:${mi}:${li}"><span class="b-grip" draggable="true" data-kdrag="l:${mi}:${li}" title="${b("اسحب لإعادة الترتيب", "Drag to reorder")}">⠿</span><span class="b-ic" title="${lang(t)}">${ic(t[2], 16)}</span>
+      <button type="button" class="b-title" data-k="ledit" data-a="${mi}:${li}">${esc(l.title || b("(بدون عنوان)", "(untitled)"))}</button>${flags}<small>${N(l.mins)} ${b("د", "min")}${l.html || l.video_url || l.link_url ? "" : " · " + b("بلا محتوى", "no content")}</small>
+      <div class="kebab"><button type="button" class="kb" data-menu="bl-${mi}-${li}" aria-haspopup="menu" aria-expanded="false" aria-label="${b("إجراءات", "Actions")}">${ic("dots", 16)}</button><ul class="kmenu" role="menu" hidden>
+        <li><button type="button" role="menuitem" data-k="ledit" data-a="${mi}:${li}">${ic("edit", 16)} ${b("تعديل الدرس", "Edit lesson")}</button></li><li><button type="button" role="menuitem" data-k="lprev" data-a="${mi}:${li}">${ic("search", 16)} ${b("معاينة", "Preview")}</button></li>
+        <li><button type="button" role="menuitem" data-k="ldup" data-a="${mi}:${li}">${ic("file", 16)} ${b("نسخ", "Duplicate")}</button></li><li><button type="button" role="menuitem" data-k="lpub" data-a="${mi}:${li}">${l.status === "published" ? b("تحويل لمسودة", "Set as draft") : b("نشر الدرس", "Publish lesson")}</button></li>
+        <li><button type="button" role="menuitem" data-k="lhide" data-a="${mi}:${li}">${l.hidden ? b("إظهار", "Show") : b("إخفاء", "Hide")}</button></li>
+        <li><button type="button" role="menuitem" data-k="lup" data-a="${mi}:${li}" ${li || mi ? "" : "disabled"}>↑ ${b("أعلى", "Move up")}</button></li><li><button type="button" role="menuitem" data-k="ldown" data-a="${mi}:${li}">↓ ${b("أسفل", "Move down")}</button></li>
+        <li class="sep"></li><li><button type="button" role="menuitem" class="danger" data-k="ldel" data-a="${mi}:${li}">${ic("trash", 16)} ${b("حذف", "Delete")}</button></li></ul></div></li>`;
+  };
+  function builderHtml() {
+    const bb = B(); if (!bb) return `<div class="adm-load"><span class="spin"></span> ${b("جارٍ التحميل…", "Loading…")}</div>`;
+    return `<div class="b-tools"><button type="button" class="btn btn-gold sm" data-k="madd">${ic("plus", 16)} ${b("إضافة وحدة", "Add module")}</button><button type="button" class="btn btn-line sm" data-k="undo" ${bb.undo.length ? "" : "disabled"} title="Ctrl+Z">↶ ${b("تراجع", "Undo")}</button><button type="button" class="btn btn-line sm" data-k="redo" ${bb.redo.length ? "" : "disabled"} title="Ctrl+Shift+Z">↷ ${b("إعادة", "Redo")}</button>
+      <button type="button" class="btn btn-line sm" data-k="expand">${b("توسيع/طي الكل", "Expand/collapse all")}</button><button type="button" class="btn btn-line sm" data-k="log">${b("سجل التعديلات", "History")}</button><button type="button" class="btn btn-line sm" data-k="savenow">${b("حفظ الآن", "Save now")}</button><span id="k-save" class="b-state" aria-live="polite">${saveLabel()}</span></div>
+      <p class="hint">${b("يُحفظ تلقائيًا بعد كل تعديل. تغيير ترتيب الدروس أو نقلها بين الوحدات يحافظ على تقدّم المتعلمين. حذف درس يحذف نصه، فتأكد قبل الحذف.", "Changes autosave. Reordering or moving lessons keeps learner progress. Deleting a lesson deletes its content, so confirm first.")}</p>
+      <div class="b-mods" data-kdrop="root">${bb.modules.map((m, mi) => `<details class="b-mod ${m.hidden ? "is-hidden" : ""}" ${m.open ? "open" : ""} data-kdrop="m:${mi}" data-mk="${m.key}"><summary><span class="b-grip" draggable="true" data-kdrag="m:${mi}" title="${b("اسحب لإعادة ترتيب الوحدة", "Drag to reorder module")}">⠿</span><b>${N(mi + 1)}. ${esc(m.title || b("(بدون عنوان)", "(untitled)"))}</b>${m.hidden ? `<span class="abadge ss-cancelled">${b("مخفية", "Hidden")}</span>` : ""}<small>${N(m.lessons.length)} ${b("دروس", "lessons")}${K.qcount && m.id ? " · " + N(K.qcount[m.id] || 0) + " " + b("أسئلة", "questions") : ""}</small>
+          <span class="b-macts"><button type="button" class="btn btn-line sm" data-k="medit" data-a="${mi}">${ic("edit", 14)} ${b("تعديل", "Edit")}</button><button type="button" class="btn btn-line sm" data-k="mup" data-a="${mi}" ${mi ? "" : "disabled"}>↑</button><button type="button" class="btn btn-line sm" data-k="mdown" data-a="${mi}" ${mi < bb.modules.length - 1 ? "" : "disabled"}>↓</button><button type="button" class="btn btn-line sm" data-k="mdup" data-a="${mi}">${ic("file", 14)}</button><button type="button" class="btn btn-line sm" data-k="mdel" data-a="${mi}">${ic("trash", 14)}</button></span></summary>
+          <ul class="b-lessons">${m.lessons.map((l, li) => lessonRow(l, mi, li, bb.modules.length)).join("") || `<li class="b-empty">${b("لا دروس بعد — أضف أول درس أو اسحب درسًا إلى هنا.", "No lessons yet — add one or drop a lesson here.")}</li>`}</ul>
+          <button type="button" class="btn btn-line sm b-add" data-k="ladd" data-a="${mi}">${ic("plus", 14)} ${b("إضافة درس", "Add lesson")}</button></details>`).join("") || `<div class="adm-empty">${ic("book", 32)}<h3>${b("المنهج فارغ", "Empty curriculum")}</h3><p>${b("ابدأ بإضافة وحدة.", "Start by adding a module.")}</p></div>`}</div>`;
+  }
+  const paintB = () => { const el = $("#k-b"); if (el) { const y = window.scrollY; el.innerHTML = builderHtml(); window.scrollTo(0, y); } };
+  function curriculumTab(c) {
+    if (!K.B || K.B.cid !== c.id) { K.B = null; openBuilder(c.id).then(() => paintB()); }
+    return `<div id="k-b">${builderHtml()}</div>`;
+  }
+  const pos = (a) => a.split(":").map(Number);
+  function moveLesson(from, to) { /* to: [mi, li] insert index */
+    const bb = B(), l = bb.modules[from[0]].lessons.splice(from[1], 1)[0]; let ti = to[1]; if (from[0] === to[0] && from[1] < ti) ti--;
+    bb.modules[to[0]].lessons.splice(Math.max(0, ti), 0, l);
+  }
+  function lessonDlg(mi, li) {
+    const m = B().modules[mi], l = m.lessons[li]; const isNew = !!l._new;
+    const d = X.dialog(`<form class="adm-dlgf wide" id="lf"><h3>${b("تعديل الدرس", "Edit lesson")}</h3><div class="adm-tabs" role="tablist"><button type="button" class="on" data-lt="main">${b("المحتوى", "Content")}</button><button type="button" data-lt="settings">${b("الإعدادات", "Settings")}</button><button type="button" data-lt="media">${b("فيديو ورابط", "Video & link")}</button></div>
+      <div class="kc-pane" data-lp="main"><label for="l-t">${b("عنوان الدرس *", "Lesson title *")}</label><input id="l-t" type="text" maxlength="200" value="${esc(l.title)}"><div class="rte-bar" role="toolbar">${[["bold", "B"], ["italic", "I"], ["underline", "U"], ["h2", "H2"], ["h3", "H3"], ["insertUnorderedList", "•"], ["insertOrderedList", "1."], ["blockquote", "❝"], ["createLink", "🔗"], ["image", "🖼"], ["table", "▦"], ["removeFormat", "Tx"], ["dir", "⇄"], ["source", "&lt;/&gt;"]].map((x) => `<button type="button" class="btn btn-line sm" data-rc="${x[0]}">${x[1]}</button>`).join("")}</div>
+        <div id="l-rte" class="rte" contenteditable="true" dir="auto" role="textbox" aria-multiline="true">${C().cleanHtml(l.html)}</div><textarea id="l-src" class="rte-src" rows="10" dir="ltr" hidden></textarea></div>
+      <div class="kc-pane" data-lp="settings" hidden><div class="adm-2c"><div><label for="l-ty">${b("نوع الدرس", "Lesson type")}</label><select id="l-ty">${Object.keys(LTYPES).map((k) => `<option value="${k}" ${l.type === k ? "selected" : ""}>${lang(LTYPES[k])}</option>`).join("")}</select></div><div><label for="l-m">${b("المدة (دقائق)", "Duration (min)")}</label><input id="l-m" type="number" min="1" max="600" value="${l.mins}"></div></div>
+        ${chk("l-pub", b("منشور", "Published"), l.status === "published")}${chk("l-hid", b("مخفي عن المتدربين", "Hidden from learners"), l.hidden)}${chk("l-req", b("درس إلزامي لإكمال الدورة", "Required to complete the course"), l.required)}
+        <label for="l-av">${b("تاريخ الإتاحة (اختياري)", "Available from (optional)")}</label><input id="l-av" type="date" value="${esc(l.available_from)}"><p class="hint">${b("تاريخ الإتاحة محفوظ للمرجع ولا يُطبَّق على المتدربين بعد.", "The availability date is stored for reference; it is not enforced for learners yet.")}</p>
+        <label for="l-ds">${b("وصف مختصر", "Short description")}</label><input id="l-ds" type="text" maxlength="1000" value="${esc(l.description)}"><label for="l-ob">${b("أهداف الدرس", "Lesson objectives")}</label><textarea id="l-ob" rows="2" maxlength="2000">${esc(l.objectives)}</textarea><label for="l-nt">${b("ملاحظات المدرب (لا تظهر للمتدربين)", "Instructor notes (not shown to learners)")}</label><textarea id="l-nt" rows="2" maxlength="5000">${esc(l.notes)}</textarea></div>
+      <div class="kc-pane" data-lp="media" hidden><label for="l-v">${b("رابط الفيديو (YouTube أو Vimeo أو رابط مباشر)", "Video link (YouTube, Vimeo or direct link)")}</label><input id="l-v" type="text" dir="ltr" placeholder="https://…" value="${esc(l.video_url)}"><label for="l-u">${b("رابط خارجي أو ملف (PDF/Word/…)", "External link or file (PDF/Word/…)")}</label><input id="l-u" type="text" dir="ltr" placeholder="https://…" value="${esc(l.link_url)}">
+        <p class="hint">${b("رفع الفيديوهات والملفات إلى مكتبة المنصة غير متوفر بعد؛ استخدم روابط الاستضافة (يوتيوب، فيميو، درايف…).", "Uploading videos and files to the platform is not available yet; use hosting links (YouTube, Vimeo, Drive…).")}</p></div>
+      <p id="l-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="button" class="btn btn-line sm" data-lt-prev>${b("معاينة", "Preview")}</button><button type="submit" class="btn btn-gold sm">${b("حفظ الدرس", "Save lesson")}</button></div></form>`);
+    d.classList.add("wide"); const rte = $("#l-rte", d), src = $("#l-src", d); let srcMode = false;
+    $("[data-close]", d).onclick = () => { if (isNew && !l.title) { B().modules[mi].lessons.splice(li, 1); } d.close(); paintB(); };
+    $$("[data-lt]", d).forEach((t) => (t.onclick = () => { $$("[data-lt]", d).forEach((x) => x.classList.toggle("on", x === t)); $$("[data-lp]", d).forEach((p) => (p.hidden = p.dataset.lp !== t.dataset.lt)); }));
+    const html = () => C().cleanHtml(srcMode ? src.value : rte.innerHTML);
+    $(".rte-bar", d).onclick = (e) => {
+      const t = e.target.closest("[data-rc]"); if (!t) return; const k = t.dataset.rc; if (k === "source") { srcMode = !srcMode; if (srcMode) { src.value = rte.innerHTML; src.hidden = false; rte.hidden = true; } else { rte.innerHTML = C().cleanHtml(src.value); src.hidden = true; rte.hidden = false; } return; }
+      if (srcMode) return; rte.focus();
+      if (k === "h2" || k === "h3") document.execCommand("formatBlock", false, k); else if (k === "blockquote") document.execCommand("formatBlock", false, "blockquote");
+      else if (k === "createLink") { const u = prompt("https://"); if (u && /^https?:\/\//i.test(u)) document.execCommand("createLink", false, u); }
+      else if (k === "image") { const u = prompt("https://… (image URL)"); if (u && /^https?:\/\//i.test(u)) document.execCommand("insertImage", false, u); }
+      else if (k === "table") document.execCommand("insertHTML", false, "<table><thead><tr><th>&nbsp;</th><th>&nbsp;</th></tr></thead><tbody><tr><td>&nbsp;</td><td>&nbsp;</td></tr></tbody></table><p></p>");
+      else if (k === "dir") { rte.dir = rte.dir === "rtl" ? "ltr" : "rtl"; }
+      else document.execCommand(k, false, null);
+    };
+    const read = () => ({ title: $("#l-t", d).value.trim(), mins: Math.min(600, Math.max(1, +$("#l-m", d).value || 10)), type: $("#l-ty", d).value, status: $("#l-pub", d).checked ? "published" : "draft", hidden: $("#l-hid", d).checked, required: $("#l-req", d).checked, available_from: $("#l-av", d).value, description: $("#l-ds", d).value, objectives: $("#l-ob", d).value, notes: $("#l-nt", d).value, video_url: $("#l-v", d).value.trim(), link_url: $("#l-u", d).value.trim(), html: html() });
+    $("[data-lt-prev]", d).onclick = () => lessonPreview(read());
+    $("#lf", d).onsubmit = (e) => {
+      e.preventDefault(); const v = read(), err = $("#l-err", d); err.textContent = "";
+      if (!v.title) { err.textContent = b("عنوان الدرس مطلوب.", "A lesson title is required."); return; }
+      if ((v.video_url && !/^https?:\/\//i.test(v.video_url)) || (v.link_url && !/^https?:\/\//i.test(v.link_url))) { err.textContent = b("الروابط يجب أن تبدأ بـ http أو https.", "Links must start with http or https."); return; }
+      delete l._new; mut(isNew ? b("إضافة درس: ", "Add lesson: ") + v.title : b("تعديل درس: ", "Edit lesson: ") + v.title, () => { const was = l.html; Object.assign(l, v); l.htmlDirty = l.htmlDirty || v.html !== was; }); d.close();
+    };
+  }
+  const C = () => X.C;
+  function lessonPreview(v) {
+    const d = X.dialog(`<div class="adm-dlgf wide"><h3>${esc(v.title || "")}</h3><div class="article">${v.video_url ? C().videoEmbed(v.video_url) : ""}${C().cleanHtml(v.html || "")}${v.link_url ? `<p><a class="btn alt" href="${esc(v.link_url)}" target="_blank" rel="noopener noreferrer">${b("رابط مرتبط ↗", "Linked resource ↗")}</a></p>` : ""}</div><div class="adm-fa"><form method="dialog"><button class="btn btn-gold sm">${b("إغلاق", "Close")}</button></form></div></div>`); d.classList.add("wide");
+  }
+  function moduleDlg(mi) {
+    const m = B().modules[mi]; const isNew = !!m._new;
+    const d = X.dialog(`<form class="adm-dlgf" id="mf"><h3>${b("الوحدة", "Module")}</h3><label for="m-t">${b("العنوان *", "Title *")}</label><input id="m-t" type="text" maxlength="200" value="${esc(m.title)}"><label for="m-d">${b("الوصف", "Description")}</label><textarea id="m-d" rows="3" maxlength="600">${esc(m.description)}</textarea>
+      ${chk("m-h", b("مخفية عن المتدربين", "Hidden from learners"), m.hidden)}<label for="m-av">${b("تاريخ الإتاحة (اختياري، للمرجع)", "Available from (optional, reference)")}</label><input id="m-av" type="date" value="${esc(m.available_from)}">
+      <div class="adm-2c"><div><label for="m-ps">${b("درجة نجاح الاختبار %", "Quiz pass mark %")}</label><input id="m-ps" type="number" min="1" max="100" placeholder="70" value="${esc(m.pass_score)}"></div><div><label>&nbsp;</label>${chk("m-sh", b("ترتيب أسئلة عشوائي", "Shuffle questions"), m.shuffle)}</div></div>
+      <p id="m-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("حفظ", "Save")}</button></div></form>`);
+    $("[data-close]", d).onclick = () => { if (isNew && !m.title) B().modules.splice(mi, 1); d.close(); paintB(); };
+    $("#mf", d).onsubmit = (e) => { e.preventDefault(); const t = $("#m-t", d).value.trim(); if (!t) { $("#m-err", d).textContent = b("العنوان مطلوب.", "Title is required."); return; }
+      delete m._new; mut(b("تعديل وحدة: ", "Edit module: ") + t, () => { Object.assign(m, { title: t, description: $("#m-d", d).value, hidden: $("#m-h", d).checked, available_from: $("#m-av", d).value, pass_score: $("#m-ps", d).value ? Math.min(100, Math.max(1, +$("#m-ps", d).value)) : "", shuffle: $("#m-sh", d).checked }); }); d.close(); };
+  }
+  function previewDlg(cid) {
+    const c = course(cid), build = async () => {
+      const ids = unitIds(cid), { data } = ids.length ? await X.db.from("lesson_content").select("course_id,lesson_idx,html,video_url,link_url").in("course_id", ids) : { data: [] };
+      const mods = unitsOf(cid).map((u) => ({ u, ls: K.outline.filter((o) => o.course_id === u.course_id).sort((a, d) => a.sort - d.sort).map((o) => ({ ...o, ...((data || []).find((r) => r.course_id === o.course_id && r.lesson_idx === o.lesson_idx) || {}) })) }));
+      const d = X.dialog('<div class="adm-dlgf wide kc-prev"></div>'); d.classList.add("wide"); const root = $(".kc-prev", d); let cur = null;
+      const paint = () => { root.innerHTML = `<h3>${b("معاينة الدورة كما تظهر للمتدرب: ", "Learner preview: ")}${esc(title(c))}</h3><div class="kc-pv"><aside>${mods.map((m, mi) => `<h4>${esc(m.u.title)}${m.u.hidden ? " 🚫" : ""}</h4><ul class="syl">${m.ls.map((l, li) => `<li><a href="#" data-pv="${mi}:${li}" ${cur === mi + ":" + li ? 'aria-current="page"' : ""}><span class="t">${esc(l.title)}${l.status === "draft" || l.hidden ? ` <small>(${b("لا يظهر للمتدرب", "not visible")})</small>` : ""}</span><small>${N(l.mins)}</small></a></li>`).join("")}</ul>`).join("") || "—"}</aside>
+        <article class="article">${cur ? (() => { const [mi, li] = pos(cur), l = mods[mi].ls[li]; return `<h2>${esc(l.title)}</h2>${l.video_url ? C().videoEmbed(l.video_url) : ""}${C().cleanHtml(l.html || "")}${l.link_url ? `<p><a class="btn alt" href="${esc(l.link_url)}" target="_blank" rel="noopener noreferrer">↗</a></p>` : ""}`; })() : `<p>${esc(c.short_ar)}</p><p class="hint">${b("اختر درسًا من القائمة.", "Pick a lesson from the list.")}</p>`}</article></div><div class="adm-fa"><form method="dialog"><button class="btn btn-gold sm">${b("إغلاق", "Close")}</button></form></div>`; };
+      root.onclick = (e) => { const a = e.target.closest("[data-pv]"); if (!a) return; e.preventDefault(); cur = a.dataset.pv; paint(); }; paint();
+    }; build();
+  }
+
+  /* ---------- الأحداث ---------- */
+  function click(e) {
+    const t = e.target.closest("[data-k]"); if (!t) return false;
+    const k = t.dataset.k, a = t.dataset.a; X.closeMenus();
+    if (k === "create") createDlg();
+    else if (k === "open") { K.wc = a; K.wtab = "overview"; K.B = null; X.draw(); }
+    else if (k === "settings") { K.wc = a; K.wtab = "settings"; K.ftab = "basic"; X.draw(); }
+    else if (k === "back") { if (K.B && K.B.dirty) { saveNow(); } K.wc = null; K.B = null; X.draw(); }
+    else if (k === "wtab") { if (K.B && K.B.dirty) saveNow(); K.wtab = a; X.draw(); }
+    else if (k === "preview") previewDlg(a);
+    else if (["publish", "unpublish", "archive", "restore", "duplicate", "delete"].includes(k)) act(k, a);
+    else if (k === "quiz") quizDlg(a);
+    else if (k === "addsub") { X.S.presetProgram = K.wc; X.subDlg(null); }
+    else if (k === "opensub") { X.S.section = "subs"; X.S.ssel = a; X.S.stab = "overview"; X.draw(); }
+    else if (k === "exportsub") { const c = course(K.wc); X.downloadCsv("learners-" + c.id + ".csv", [["name", "email", "subscription", "start", "expiry", "progress_pct", "lessons_done", "lessons_total", "last_activity", "completed"], ...studentRows(c)]); }
+    else if (k === "printsub") printStudents(course(K.wc));
+    else if (k === "madd") mut(b("إضافة وحدة", "Add module"), () => { B().modules.push({ key: uidk(), id: null, title: "", description: "", hidden: false, available_from: "", pass_score: "", shuffle: false, open: true, lessons: [], _new: true }); }), moduleDlg(B().modules.length - 1);
+    else if (k === "medit") moduleDlg(+a);
+    else if (k === "mup" || k === "mdown") { const i = +a, j = k === "mup" ? i - 1 : i + 1; if (j >= 0 && j < B().modules.length) mut(b("نقل وحدة", "Move module"), () => { const mm = B().modules; [mm[i], mm[j]] = [mm[j], mm[i]]; }); }
+    else if (k === "mdup") mut(b("نسخ وحدة", "Duplicate module"), () => { const m = B().modules[+a], cp = JSON.parse(JSON.stringify(m)); cp.key = uidk(); cp.id = null; cp.title += b(" (نسخة)", " (copy)"); cp.lessons.forEach((l) => { l.key = uidk(); l.ref = null; l.htmlDirty = true; }); B().modules.splice(+a + 1, 0, cp); });
+    else if (k === "mdel") { const m = B().modules[+a]; X.confirmDlg(b("حذف الوحدة؟", "Delete module?"), esc(m.title) + b(` — تُحذف دروسها (${m.lessons.length}) من هذه الدورة. بيانات تقدّم المتعلمين محفوظة.`, ` — its ${m.lessons.length} lessons are removed from this course. Learner progress data is kept.`), b("حذف", "Delete"), true).then((ok) => ok && mut(b("حذف وحدة", "Delete module"), () => B().modules.splice(+a, 1))); }
+    else if (k === "ladd") { const mi = +a; mut(b("إضافة درس", "Add lesson"), () => { B().modules[mi].lessons.push({ key: uidk(), ref: null, title: "", mins: 10, type: "text", status: "draft", hidden: false, required: true, description: "", objectives: "", available_from: "", html: "", video_url: "", link_url: "", notes: "", htmlDirty: true, _new: true }); }); lessonDlg(mi, B().modules[mi].lessons.length - 1); }
+    else if (k === "ledit") { const [mi, li] = pos(a); lessonDlg(mi, li); }
+    else if (k === "lprev") { const [mi, li] = pos(a), l = B().modules[mi].lessons[li]; lessonPreview(l); }
+    else if (k === "ldup") { const [mi, li] = pos(a); mut(b("نسخ درس", "Duplicate lesson"), () => { const cp = JSON.parse(JSON.stringify(B().modules[mi].lessons[li])); cp.key = uidk(); cp.ref = null; cp.htmlDirty = true; cp.title += b(" (نسخة)", " (copy)"); B().modules[mi].lessons.splice(li + 1, 0, cp); }); }
+    else if (k === "lpub") { const [mi, li] = pos(a); mut(b("نشر/مسودة درس", "Toggle lesson publish"), () => { const l = B().modules[mi].lessons[li]; l.status = l.status === "published" ? "draft" : "published"; }); }
+    else if (k === "lhide") { const [mi, li] = pos(a); mut(b("إخفاء/إظهار درس", "Toggle lesson visibility"), () => { const l = B().modules[mi].lessons[li]; l.hidden = !l.hidden; }); }
+    else if (k === "lup" || k === "ldown") { const [mi, li] = pos(a), ms = B().modules; let to; if (k === "lup") to = li > 0 ? [mi, li - 1] : mi > 0 ? [mi - 1, ms[mi - 1].lessons.length] : null; else to = li < ms[mi].lessons.length - 1 ? [mi, li + 2] : mi < ms.length - 1 ? [mi + 1, 0] : null; if (to) mut(b("نقل درس", "Move lesson"), () => moveLesson([mi, li], to)); }
+    else if (k === "ldel") { const [mi, li] = pos(a), l = B().modules[mi].lessons[li]; X.confirmDlg(b("حذف الدرس؟", "Delete lesson?"), esc(l.title) + b(" — يُحذف نصه من المنصة. يمكنك التراجع (Ctrl+Z) قبل إغلاق الصفحة.", " — its text is removed. You can undo (Ctrl+Z) before leaving the page."), b("حذف", "Delete"), true).then((ok) => ok && mut(b("حذف درس: ", "Delete lesson: ") + l.title, () => { l.htmlDirty = true; B().modules[mi].lessons.splice(li, 1); })); }
+    else if (k === "undo") undo(); else if (k === "redo") redo();
+    else if (k === "expand") { const open = B().modules.some((m) => !m.open); B().modules.forEach((m) => (m.open = open)); paintB(); }
+    else if (k === "log") { const bb = B(); X.dialog(`<div class="adm-dlgf"><h3>${b("سجل التعديلات (هذه الجلسة)", "Edit history (this session)")}</h3><ul class="adm-tl">${bb.log.map((x) => `<li><span class="dot">${ic("edit", 14)}</span><div><b>${esc(x.label)}</b></div><time>${x.t.toLocaleTimeString()}</time></li>`).join("") || `<li>${b("لا تعديلات بعد.", "No edits yet.")}</li>`}</ul><div class="adm-fa"><form method="dialog"><button class="btn btn-gold sm">${b("إغلاق", "Close")}</button></form></div></div>`); }
+    else if (k === "savenow") { clearTimeout(B().timer); saveNow(); }
+    else return false;
+    return true;
+  }
+  function printStudents(c) {
+    const rows = studentRows(c); if (!rows.length) return X.toast(b("لا يوجد متدربون للطباعة.", "No learners to print."), true);
+    const box = document.createElement("div"); box.id = "adm-print";
+    box.innerHTML = `<h1>${esc(title(c))} — ${b("قائمة المتدربين", "Learners")}</h1><p>${fmtD(new Date())} · ${N(rows.length)}</p><table><thead><tr><th>#</th><th>${b("الاسم", "Name")}</th><th>${b("البريد", "Email")}</th><th>${b("الاشتراك", "Subscription")}</th><th>${b("الانتهاء", "Expiry")}</th><th>${b("التقدم", "Progress")}</th><th>${b("آخر نشاط", "Last activity")}</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td>${N(i + 1)}</td><td>${esc(r[0])}</td><td dir="ltr">${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[4])}</td><td>${N(r[5])}%</td><td>${esc(r[8])}</td></tr>`).join("")}</tbody></table>`;
+    document.body.appendChild(box); const done = () => { box.remove(); window.removeEventListener("afterprint", done); }; window.addEventListener("afterprint", done); window.print();
+  }
+  function input(e) {
+    if (e.target.id === "k-q") { K.f.q = e.target.value; const g = $("#k-grid"); if (g) g.innerHTML = gridHtml(visible()); return true; }
+    return false;
+  }
+  function change(e) {
+    const m = { "k-st": "st", "k-cat": "cat", "k-cfrom": "cfrom", "k-ufrom": "ufrom", "k-sort": "sort" }[e.target.id];
+    if (m) { K.f[m] = e.target.value; const g = $("#k-grid"); if (g) g.innerHTML = gridHtml(visible()); return true; }
+    return false;
+  }
+  function submit(e) {
+    if (e.target.id !== "kset") return false; e.preventDefault();
+    const c = course(K.wc), err = $("#ks-err"); err.textContent = ""; const f = readForm(e.target);
+    if (!(f.title_ar || "").trim()) { err.textContent = b("اسم الدورة مطلوب.", "Course name is required."); return true; }
+    X.rpc("admin_update_course", { p_id: c.id, p: f }).then(async () => { await X.reload(); X.draw(); X.toast(b("تم حفظ الإعدادات.", "Settings saved.")); }).catch((x) => (err.textContent = errText(x)));
+    return true;
+  }
+  function tabClick(e) { const t = e.target.closest("[data-ft]"); if (!t || !t.closest("#kset")) return false; K.ftab = t.dataset.ft; $$("#kset [data-ft]").forEach((x) => x.classList.toggle("on", x === t)); $$("#kset .kc-pane").forEach((p) => (p.hidden = p.dataset.pane !== t.dataset.ft)); return true; }
+
+  /* السحب والإفلات: يُحفظ الترتيب الجديد في قاعدة البيانات عبر الحفظ التلقائي */
+  function bind(view) {
+    if (K.bound) return; K.bound = true;
+    view.addEventListener("dragstart", (e) => { const g = e.target.closest("[data-kdrag]"); if (!g || !K.B) return; K.drag = g.dataset.kdrag; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", K.drag); } catch (x) {} g.closest(".b-lesson,.b-mod")?.classList.add("dragging"); });
+    view.addEventListener("dragend", () => { K.drag = null; $$(".dragging,.drop-before,.drop-after,.drop-in").forEach((x) => x.classList.remove("dragging", "drop-before", "drop-after", "drop-in")); });
+    view.addEventListener("dragover", (e) => {
+      if (!K.drag) return; const t = e.target.closest("[data-kdrop]"); if (!t) return; const [kind] = K.drag.split(":"), tk = t.dataset.kdrop.split(":")[0];
+      if (!((kind === "l" && (tk === "l" || tk === "m")) || (kind === "m" && tk === "m"))) return;
+      e.preventDefault(); $$(".drop-before,.drop-after,.drop-in").forEach((x) => x.classList.remove("drop-before", "drop-after", "drop-in"));
+      if (tk === "m" && kind === "l") t.classList.add("drop-in"); else { const r = t.getBoundingClientRect(); t.classList.add(e.clientY < r.top + r.height / 2 ? "drop-before" : "drop-after"); }
+    });
+    view.addEventListener("drop", (e) => {
+      if (!K.drag) return; const t = e.target.closest("[data-kdrop]"); if (!t) return; e.preventDefault();
+      const f = K.drag.split(":"), tg = t.dataset.kdrop.split(":"), r = t.getBoundingClientRect(), after = e.clientY >= r.top + r.height / 2; K.drag = null;
+      if (f[0] === "m" && tg[0] === "m") { const from = +f[1]; let to = +tg[1] + (after ? 1 : 0); if (from === to || from + 1 === to) return; mut(b("إعادة ترتيب الوحدات", "Reorder modules"), () => { const mm = B().modules, x = mm.splice(from, 1)[0]; if (from < to) to--; mm.splice(to, 0, x); }); }
+      else if (f[0] === "l" && tg[0] === "l") mut(b("نقل/ترتيب درس", "Move/reorder lesson"), () => moveLesson([+f[1], +f[2]], [+tg[1], +tg[2] + (after ? 1 : 0)]));
+      else if (f[0] === "l" && tg[0] === "m") mut(b("نقل درس إلى وحدة", "Move lesson to module"), () => moveLesson([+f[1], +f[2]], [+tg[1], B().modules[+tg[1]].lessons.length]));
+    });
+    view.addEventListener("toggle", (e) => { const d = e.target; if (d.matches && d.matches(".b-mod") && K.B) { const m = K.B.modules.find((x) => x.key === d.dataset.mk); if (m) m.open = d.open; } }, true);
+    document.addEventListener("keydown", (e) => {
+      if (!K.wc || K.wtab !== "curriculum" || !K.B || document.querySelector("dialog[open]")) return;
+      const el = document.activeElement; if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      const mod = e.ctrlKey || e.metaKey, key = e.key.toLowerCase();
+      if (mod && key === "z" && !e.shiftKey) { e.preventDefault(); undo(); } else if (mod && ((key === "z" && e.shiftKey) || key === "y")) { e.preventDefault(); redo(); }
+    });
+    window.addEventListener("beforeunload", (e) => { if (K.B && K.B.dirty) { e.preventDefault(); e.returnValue = ""; } });
+    window.addEventListener("online", () => { if (K.B && K.B.dirty) saveNow(); });
+  }
+
+  function checkEnroll(pid) {
+    const c = course(pid); if (!c) return "";
+    if (c.status === "archived") return b("الدورة مؤرشفة ولا تقبل تسجيلًا جديدًا.", "This course is archived and does not accept new enrollment.");
+    if (!c.reg_open) return b("التسجيل مغلق لهذه الدورة (غيّره من إعدادات الدورة).", "Registration is closed for this course (change it in course settings).");
+    if (c.max_students && new Set(subsOf(pid).map((s) => s.user_id)).size >= c.max_students) return b("بلغت الدورة الحد الأقصى للمتدربين.", "The course reached its maximum number of learners.");
+    if (!c.allow_late && c.starts_at && new Date(c.starts_at) < new Date()) return b("التسجيل بعد بداية الدورة غير مسموح.", "Enrollment after the start date is not allowed.");
+    return "";
+  }
+
+  window.KADM = {
+    init(ctx, view) { X = ctx; bind(view); },
+    load, list: adapter, titleOf: (id) => { const c = course(id); return c ? title(c) : id; }, courseOf: course, checkEnroll,
+    view: () => (K.wc ? workspaceView() : listView()), count: () => K.courses.length,
+    click, input, change, submit, tabClick, active: () => K.wc, resetWorkspace: () => { K.wc = null; K.B = null; }
+  };
+})();

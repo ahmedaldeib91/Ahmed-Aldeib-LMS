@@ -18,21 +18,70 @@
   }
   C.signUp = (email, password, name) => C.client.auth.signUp({ email, password, options: { data: { full_name: name } } });
   C.signIn = (email, password) => C.client.auth.signInWithPassword({ email, password });
-  C.clearContent = () => (window.COURSES || []).forEach((c) => { c.lessons = c.lessons.map((l) => ({ mins: l.mins })); c.quiz = c.quiz.map(() => ({})); });
+  C.cleanHtml = (html) => {
+    const doc = new DOMParser().parseFromString("<body>" + String(html || "") + "</body>", "text/html");
+    doc.querySelectorAll("script,style,iframe,object,embed,link,meta,form,base").forEach((n) => n.remove());
+    doc.body.querySelectorAll("*").forEach((el) => [...el.attributes].forEach((a) => {
+      const n = a.name.toLowerCase(), v = a.value.trim().toLowerCase();
+      if (n.startsWith("on") || ((n === "href" || n === "src" || n === "xlink:href") && /^(javascript:|data:text\/html|vbscript:)/.test(v))) el.removeAttribute(a.name);
+    }));
+    return doc.body.innerHTML;
+  };
+  C.videoEmbed = (url) => {
+    const u = String(url || ""), esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    let m = u.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/);
+    if (m) return '<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/' + m[1] + '" title="video" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
+    m = u.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+    if (m) return '<div class="vid"><iframe src="https://player.vimeo.com/video/' + m[1] + '" title="video" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
+    return /^https?:\/\//.test(u) ? '<p><a class="btn" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">▶ فتح الفيديو</a></p>' : "";
+  };
+  C.clearContent = () => (window.COURSES || []).forEach((c) => { c.lessons.forEach((l) => { delete l.html; delete l.video_url; delete l.link_url; }); c.quiz = c.quiz.map(() => ({})); c._loaded = false; });
   C.signOut = () => { C.clearContent(); return C.client.auth.signOut(); };
   /* نص الدروس والأسئلة يُجلب من Supabase ولا يصل إلا لمن تسمح له سياسة RLS (مشترك أو مدير) */
-  C.hasContent = (cid) => { const c = (window.COURSES || []).find((x) => x.id === cid); return !!c && c.lessons.every((l) => l.html) && c.quiz.every((q) => q.q); };
+  C.hasContent = (cid) => { const c = (window.COURSES || []).find((x) => x.id === cid); return !!(c && c._loaded); };
   C.loadContent = async (cid) => {
     const c = (window.COURSES || []).find((x) => x.id === cid); if (!c) return false;
-    if (C.hasContent(cid)) return true;
+    if (c._loaded) return true;
     if (!C.enabled || !C.client || !C.user) return false;
     const [l, q] = await Promise.all([
-      C.client.from("lesson_content").select("lesson_idx,title,mins,html").eq("course_id", cid).order("lesson_idx"),
+      C.client.from("lesson_content").select("lesson_idx,html,video_url,link_url").eq("course_id", cid),
       C.client.from("quiz_content").select("q_idx,q,options,answer,why").eq("course_id", cid).order("q_idx")
     ]);
-    if (l.error || q.error || !l.data || !q.data || l.data.length < c.lessons.length || q.data.length < c.quiz.length) return false;
-    c.lessons = l.data.map((r) => ({ title: r.title, mins: r.mins, html: r.html }));
+    if (l.error || q.error || !l.data || !q.data) return false;
+    if (c.lessons.length && !l.data.length) return false; /* لا صلاحية */
+    c.lessons.forEach((x) => { const r = l.data.find((y) => y.lesson_idx === x.idx); x.html = r ? C.cleanHtml(r.html) : ""; x.video_url = r ? r.video_url : ""; x.link_url = r ? r.link_url : ""; });
     c.quiz = q.data.map((r) => ({ q: r.q, options: r.options, answer: r.answer, why: r.why }));
+    c._loaded = true; return true;
+  };
+  /* الدورات (البرامج) والمنهج تُدار من لوحة الإدارة وتُقرأ هنا؛ المنشور فقط يظهر للزوار */
+  C.loadCatalog = async () => {
+    if (!C.enabled || !C.client) return false;
+    const db = C.client;
+    const [cs, u, o, pc, qc] = await Promise.all([
+      db.from("courses").select("*"), db.from("course_units").select("*").order("sort"), db.from("lesson_outline").select("*").order("sort"),
+      db.from("program_courses").select("program_id,course_id,sort").order("sort"), db.rpc("quiz_counts")
+    ]);
+    if (cs.error || u.error || o.error || pc.error || !cs.data || !cs.data.length) return false;
+    const pub = cs.data.filter((c) => c.status === "published"), pubIds = new Set(pub.map((c) => c.id));
+    const linked = pc.data.filter((x) => pubIds.has(x.program_id)), unitIds = new Set(linked.map((x) => x.course_id));
+    const qn = {}; (qc.data || []).forEach((r) => (qn[r.course_id] = Number(r.n)));
+    const units = u.data.filter((r) => unitIds.has(r.course_id) && !r.hidden).map((r) => ({
+      id: r.course_id, title: r.title, level: r.level, hours: Number(r.hours), color: r.color, summary: r.summary, outcomes: r.outcomes || [],
+      passScore: r.pass_score || null, shuffle: !!r.shuffle, _loaded: false,
+      lessons: o.data.filter((x) => x.course_id === r.course_id && x.status === "published" && !x.hidden).map((x) => ({ idx: x.lesson_idx, title: x.title, mins: x.mins, type: x.lesson_type, required: x.required })),
+      quiz: Array.from({ length: qn[r.course_id] || 0 }, () => ({}))
+    }));
+    const have = new Set(units.map((x) => x.id));
+    const old = window.COURSES || []; old.splice(0, old.length, ...units);
+    const prog = window.PROGRAMS || [], order = prog.map((p) => p.id);
+    const progs = pub.map((c) => ({
+      id: c.id, code: c.code || c.title_ar, art: c.art || "roadmap", badge: c.badge || "", cover: c.cover_url || "", soon: !!c.coming_soon, track: c.category, level: c.level,
+      hours: Number(c.hours), instructor: c.instructor, regOpen: c.reg_open, meta: c.meta || {},
+      name: { ar: c.title_ar, en: c.title_en || c.title_ar }, desc: { ar: c.short_ar, en: c.short_en || c.short_ar }, long: { ar: c.long_ar, en: c.long_en || c.long_ar },
+      audience: (c.meta && c.meta.audience) || { ar: "", en: "" },
+      courses: linked.filter((x) => x.program_id === c.id).map((x) => x.course_id).filter((id) => have.has(id)), _t: new Date(c.created_at).getTime()
+    })).sort((a, b) => { const ia = order.indexOf(a.id), ib = order.indexOf(b.id); return (ia < 0 ? 1e6 + a._t : ia) - (ib < 0 ? 1e6 + b._t : ib); });
+    prog.splice(0, prog.length, ...progs);
     return true;
   };
   C.pull = async () => {

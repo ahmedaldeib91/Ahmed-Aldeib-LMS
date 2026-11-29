@@ -45,6 +45,7 @@
       db.from("course_access").select("*")
     ]);
     S.subs = sb.data || []; S.events = ev.data || []; S.access = ac.data || [];
+    if (window.KADM) await KADM.load();
     const [pr, lp, qr, ar] = await Promise.all([
       db.from("profiles").select("id,full_name,email,role,status,created_at"),
       db.from("lesson_progress").select("user_id,course_id,lesson_idx,completed_at"),
@@ -79,11 +80,11 @@
 
   /* ---------- الهيكل العام ---------- */
   function sidebar() {
-    const items = [["users", "users", b("المستخدمون", "Users"), S.users.length], ["subs", "lock", b("الاشتراكات", "Subscriptions"), S.subs.length], ["articles", "file", b("المقالات", "Articles"), S.arts.length]];
+    const items = [["users", "users", b("المستخدمون", "Users"), S.users.length], ["courses", "book", b("إدارة الدورات", "Courses"), window.KADM ? KADM.count() : 0], ["subs", "lock", b("الاشتراكات", "Subscriptions"), S.subs.length], ["articles", "file", b("المقالات", "Articles"), S.arts.length]];
     return `<aside class="adm-side"><p class="adm-brand">${b("لوحة الإدارة", "Admin")}</p><nav aria-label="${b("أقسام الإدارة", "Admin sections")}">${items.map(([k, i, l, n]) => `<button type="button" class="adm-nav ${S.section === k ? "on" : ""}" data-sec="${k}" ${S.section === k ? 'aria-current="page"' : ""}>${ic(i, 18)}<span>${l}</span><em>${N(n)}</em></button>`).join("")}</nav><a class="adm-back" href="#/dashboard">${ic("arrow", 16, "flip")} ${b("لوحتي", "My dashboard")}</a></aside>`;
   }
   function draw() {
-    view.innerHTML = `<section class="adm-wrap"><div class="wrap wide"><div class="adm">${sidebar()}<div class="adm-main">${S.section === "users" ? usersView() : S.section === "subs" ? subsView() : articlesView()}</div></div></div></section><div id="adm-toast" class="adm-toast" role="status" aria-live="polite"></div>`;
+    view.innerHTML = `<section class="adm-wrap"><div class="wrap wide"><div class="adm">${sidebar()}<div class="adm-main">${S.section === "users" ? usersView() : S.section === "subs" ? subsView() : S.section === "courses" ? window.KADM.view() : articlesView()}</div></div></div></section><div id="adm-toast" class="adm-toast" role="status" aria-live="polite"></div>`;
     if (S.section === "subs") refreshSubs(); else refreshTable();
   }
 
@@ -336,7 +337,8 @@
   const planLbl = (p) => (PLANS[p] ? b(PLANS[p][0], PLANS[p][1]) : esc(p));
   const STL = { active: ["نشط", "Active"], pending: ["معلّق", "Pending"], expired: ["منتهٍ", "Expired"], cancelled: ["ملغى", "Cancelled"] };
   const userOf = (id) => S.users.find((u) => u.id === id) || { id, full_name: null, email: null, role: "learner" };
-  const progOf = (id) => window.PROGRAMS.find((x) => x.id === id);
+  const allProgs = () => (window.KADM && KADM.list().length ? KADM.list().filter((p) => p.status !== "archived") : window.PROGRAMS);
+  const progOf = (id) => (window.KADM && KADM.list().find((x) => x.id === id)) || window.PROGRAMS.find((x) => x.id === id);
   const cTitle = (id) => { const p = progOf(id); return p ? p.code.replace(/[®™]/g, "") + " — " + (isAr() ? p.name.ar : p.name.en) : id; };
   const progCourseList = (id) => { const p = progOf(id); return p ? p.courses.map((c) => courses().find((x) => x.id === c)).filter(Boolean) : []; };
   const eff = (s) => {
@@ -396,7 +398,7 @@
       <div class="adm-split ${S.ssel ? "has-sel" : ""}"><div class="adm-list">
         <div class="adm-tools"><label class="adm-search">${ic("search", 18)}<input id="sq" type="search" autocomplete="off" value="${esc(S.sq)}" placeholder="${b("ابحث بالاسم أو البريد أو البرنامج", "Search name, email or program")}" aria-label="${b("بحث", "Search")}"></label>
           <select id="sf-status" aria-label="${b("الحالة", "Status")}">${opt("all", b("كل الحالات", "All statuses"), S.sst)}${Object.keys(STL).map((k) => opt(k, b(STL[k][0], STL[k][1]), S.sst)).join("")}</select>
-          <select id="sf-course" aria-label="${b("البرنامج", "Program")}">${opt("all", b("كل البرامج", "All programs"), S.scr)}${window.PROGRAMS.map((p) => opt(p.id, esc(cTitle(p.id)), S.scr)).join("")}</select>
+          <select id="sf-course" aria-label="${b("البرنامج", "Program")}">${opt("all", b("كل البرامج", "All programs"), S.scr)}${allProgs().map((p) => opt(p.id, esc(cTitle(p.id)), S.scr)).join("")}</select>
           <label class="adm-date"><span>${b("يبدأ من", "Starts from")}</span><input id="sf-from" type="date" value="${esc(S.sfrom)}"></label>
           <label class="adm-date"><span>${b("ينتهي قبل", "Expires by")}</span><input id="sf-to" type="date" value="${esc(S.sto)}"></label>
           <select id="sf-sort" aria-label="${b("الترتيب", "Sort")}">${opt("new", b("الأحدث", "Newest"), S.ssort)}${opt("exp", b("الأقرب انتهاءً", "Expiring soonest"), S.ssort)}${opt("name", b("الاسم", "Name"), S.ssort)}${opt("course", b("الدورة", "Course"), S.ssort)}</select></div>
@@ -465,7 +467,7 @@
     const edit = !!sub, today = ymd(new Date()), sd = edit ? ymd(sub.starts_at) : today;
     const d = dialog(`<form class="adm-dlgf" id="subf"><h3>${edit ? b("تعديل الاشتراك", "Edit subscription") : b("إضافة اشتراك", "Add Subscription")}</h3>
       ${edit ? `<p><b>${esc(uname(userOf(sub.user_id)))}</b> · <span lang="ar">${esc(cTitle(sub.program_id))}</span></p>` : `<label for="s-uq">${b("المشترك", "Subscriber")}</label><input id="s-uq" type="search" autocomplete="off" placeholder="${b("ابحث بالاسم أو البريد", "Search name or email")}"><select id="s-user" size="5" required></select>
-      <label for="s-program">${b("البرنامج", "Program")}</label><select id="s-program" required>${window.PROGRAMS.map((p) => `<option value="${p.id}">${esc(cTitle(p.id))}</option>`).join("")}</select>`}
+      <label for="s-program">${b("البرنامج", "Program")}</label><select id="s-program" required>${allProgs().map((p) => `<option value="${p.id}">${esc(cTitle(p.id))}</option>`).join("")}</select>`}
       <div class="adm-2c"><div><label for="s-start">${b("تاريخ البدء", "Start date")}</label><input id="s-start" type="date" required value="${sd}"></div>
         <div><label for="s-dur">${b("المدة", "Duration")}</label><select id="s-dur"><option value="1">${b("شهر", "1 month")}</option><option value="3">${b("3 أشهر", "3 months")}</option><option value="6">${b("6 أشهر", "6 months")}</option><option value="12">${b("سنة", "1 year")}</option><option value="0">${b("بلا انتهاء", "No expiry")}</option><option value="c">${b("تاريخ مخصص", "Custom date")}</option></select></div></div>
       <div class="adm-2c"><div><label for="s-exp">${b("تاريخ الانتهاء", "Expiry date")}</label><input id="s-exp" type="date"></div>
@@ -473,6 +475,7 @@
       <label for="s-status">${b("الحالة", "Status")}</label><select id="s-status"><option value="active">${b("نشط", "Active")}</option><option value="pending">${b("معلّق (لم يُفعَّل بعد)", "Pending (not activated yet)")}</option></select>
       <label for="s-notes">${b("ملاحظات (اختياري)", "Notes (optional)")}</label><textarea id="s-notes" rows="2" maxlength="500"></textarea>
       <p id="s-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${edit ? b("حفظ التغييرات", "Save changes") : b("إضافة الاشتراك", "Add subscription")}</button></div></form>`);
+    if (!edit && S.presetProgram) { $("#s-program", d).value = S.presetProgram; S.presetProgram = null; }
     const PD = { 1: "monthly", 3: "quarterly", 6: "semi", 12: "yearly", 0: "lifetime" };
     const syncExp = () => { const v = $("#s-dur", d).value, st = $("#s-start", d).value; if (v === "c") return; if (v === "0") { $("#s-exp", d).value = ""; } else if (st) $("#s-exp", d).value = addMonths(st, +v); $("#s-plan", d).value = PD[v]; };
     $("#s-dur", d).onchange = syncExp; $("#s-start", d).onchange = syncExp;
@@ -494,6 +497,7 @@
       if (ex && ex < st) { err.textContent = b("تاريخ الانتهاء يجب أن يكون بعد تاريخ البدء.", "Expiry must be after the start date."); return; }
       const uid = edit ? sub.user_id : $("#s-user", d).value, cid = edit ? sub.program_id : $("#s-program", d).value;
       if (!uid) { err.textContent = b("اختر المشترك.", "Select a subscriber."); return; }
+      const ce = !edit && window.KADM ? KADM.checkEnroll(cid) : ""; if (ce) { err.textContent = ce; return; }
       if (!edit && S.subs.some((x) => x.user_id === uid && x.program_id === cid && x.status !== "cancelled")) { err.textContent = serr("duplicate subscription"); return; }
       btn.disabled = true;
       try {
@@ -531,7 +535,7 @@
   function accessDlg() {
     const d = dialog(`<form class="adm-dlgf" id="accf"><h3>${b("إعدادات وصول البرامج", "Program access settings")}</h3>
       <p>${b("عند تفعيل «يتطلب اشتراكًا» لا يستطيع المتعلم حفظ تقدمه ونتائجه في البرنامج إلا باشتراك نشط، ويُقفل الدخول لها في الواجهة. المديرون مستثنون. البرامج غير المقيّدة مفتوحة للجميع كما هي الآن.", "When “Subscription required” is on, learners can't save progress or results in the course without an active subscription, and the course is locked in the UI. Admins are exempt. Ungated courses stay open to everyone as today.")}</p>
-      <div class="adm-acc">${window.PROGRAMS.map((c) => { const a = S.access.find((x) => x.program_id === c.id), n = S.subs.filter((x) => x.program_id === c.id && eff(x) === "active").length; return `<label class="chk"><input type="checkbox" data-cid="${c.id}" ${a && a.requires_subscription ? "checked" : ""}> <span>${esc(cTitle(c.id))}</span> <small>${N(n)} ${b("نشط", "active")}</small></label>`; }).join("")}</div>
+      <div class="adm-acc">${allProgs().map((c) => { const a = S.access.find((x) => x.program_id === c.id), n = S.subs.filter((x) => x.program_id === c.id && eff(x) === "active").length; return `<label class="chk"><input type="checkbox" data-cid="${c.id}" ${a && a.requires_subscription ? "checked" : ""}> <span>${esc(cTitle(c.id))}</span> <small>${N(n)} ${b("نشط", "active")}</small></label>`; }).join("")}</div>
       <p id="c-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("حفظ", "Save")}</button></div></form>`);
     $("[data-close]", d).onclick = () => d.close();
     $("#accf", d).onsubmit = async (e) => {
@@ -583,6 +587,7 @@
   }
   function wire() {
     view.onclick = async (e) => {
+      if (window.KADM && (KADM.click(e) || KADM.tabClick(e))) return;
       const t = e.target.closest("[data-sec],[data-act],[data-id],[data-tab],[data-menu],[data-do],[data-page],[data-art],[data-ss],[data-sdo],[data-spage],[data-stab],[data-sact]"); if (!t) return;
       if (t.dataset.sdo || t.dataset.ss || t.dataset.spage || t.dataset.stab || t.dataset.sact) {
         if (t.dataset.spage) { S.spage = +t.dataset.spage; return refreshSubs(); }
@@ -615,12 +620,14 @@
       if (act === "reset") return draw();
       if (u && ["status", "delete", "role"].includes(act)) return userAction(act, u);
     };
-    view.oninput = (e) => { if (e.target.id === "q") { S.q = e.target.value; S.page = 1; refreshTable(); } if (e.target.id === "sq") { S.sq = e.target.value; S.spage = 1; refreshSubs(); } };
+    view.oninput = (e) => { if (window.KADM && KADM.input(e)) return; if (e.target.id === "q") { S.q = e.target.value; S.page = 1; refreshTable(); } if (e.target.id === "sq") { S.sq = e.target.value; S.spage = 1; refreshSubs(); } };
     view.onchange = (e) => {
+      if (window.KADM && KADM.change(e)) return;
       const sm = { "sf-status": "sst", "sf-course": "scr", "sf-from": "sfrom", "sf-to": "sto", "sf-sort": "ssort" }[e.target.id]; if (sm) { S[sm] = e.target.value; S.spage = 1; refreshSubs(); return; }
       const m = { "f-role": "role", "f-status": "status", "f-sort": "sort" }[e.target.id]; if (m) { S[m] = e.target.value; S.page = 1; refreshTable(); }
     };
     view.onsubmit = async (e) => {
+      if (window.KADM && KADM.submit(e)) return;
       if (e.target.id !== "acct") return; e.preventDefault();
       const u = S.users.find((x) => x.id === S.sel), err = $("#ac-err"); err.textContent = "";
       try { await rpc("admin_update_profile", { target: u.id, new_name: $("#ac-n").value }); await refresh(); toast(b("تم حفظ التغييرات.", "Changes saved.")); } catch (x) { err.textContent = errMsg(x); }
@@ -638,6 +645,9 @@
     await C.loadProfile();
     if (!C.isAdmin()) return gate("lock", b("صلاحية غير كافية", "Not authorized"), b("هذا الحساب ليس مديرًا.", "This account is not an administrator."), "#/", b("الرئيسية", "Home"));
     db = C.client; bind(); wire();
+    if (window.KADM) KADM.init({ S, b, esc, ic, N, fmtD, $, $$, isAr, dialog, confirmDlg, toast, rpc, db, C, draw, serr, subDlg, closeMenus, initials, uname, userOf, eff, subBadge, downloadCsv,
+      rpcv: async (fn, args) => { const { data, error } = await db.rpc(fn, args); if (error) throw error; return data; },
+      reload: async () => { C.clearContent(); await C.loadCatalog(); await refresh(); }, reloadQuiet: async () => { await KADM.load(); } }, view);
     await load(); draw();
   }
   window.ADMIN = { render };

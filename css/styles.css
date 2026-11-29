@@ -953,3 +953,72 @@ input[type=text]:focus,input[type=number]:focus,input[type=email]:focus,input[ty
 .cur-b p{margin:0 0 8px;color:#4c5c70}
 .lock-note{display:flex;align-items:center;gap:8px;font-weight:700;color:#9a6b12!important}
 .pdhero .btn-gold .ic,.pcard .btn-gold .ic{flex:none}
+.outline{list-style:none;margin:6px 0 10px;padding:0;display:grid;gap:6px;counter-reset:ol}
+.outline li{counter-increment:ol}
+.outline li>a,.outline li>span{display:flex;justify-content:space-between;gap:12px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.6);color:inherit}
+.outline li>span::before,.outline li>a::before{content:counter(ol) ".";margin-inline-end:8px;opacity:.6}
+.outline li>*{align-items:center}
+.outline small{margin-inline-start:auto;opacity:.65}
+.outline li>a:hover{border-color:var(--blue);text-decoration:none}
+
+/* ===== محتوى الدروس: فيديو وغلاف الدورة ===== */
+.vid{position:relative;aspect-ratio:16/9;margin:0 0 18px;border-radius:14px;overflow:hidden;background:#000}
+.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.pcover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* ===== إدارة الدورات (Course Management) ===== */
+.adm-dlg.wide{width:min(980px,96vw);max-width:96vw}
+.adm-dlgf.wide{max-height:86vh;overflow:auto}
+.kc-stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.kc-grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));padding:16px}
+.kc-card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#fff;transition:transform .35s var(--ease),box-shadow .35s}
+.kc-card:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(5,11,26,.12)}
+.kc-cover{position:relative;display:grid;place-items:center;aspect-ratio:16/8;border:0;cursor:pointer;color:#fff;background:linear-gradient(135deg,#0A1530,#1d4ed8) center/cover}
+.kc-st{position:absolute;top:10px;inset-inline-start:10px}
+.kc-b{display:flex;flex-direction:column;gap:8px;padding:16px;flex:1}
+.kc-b h3{margin:0;font-size:1.05rem}.kc-b p{margin:0;color:#5b6b82;font-size:.9rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
+.kc-meta{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:.85rem;color:#44566d}
+.kc-meta li{display:flex;gap:6px;align-items:center}
+.kc-bar{height:6px;border-radius:999px;background:#E6ECF5;overflow:hidden}.kc-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--cyan));border-radius:inherit}
+.kc-dates{color:#7b8aa0}
+.kc-act{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto}
+.kc-wh h1{margin:10px 0 4px}.kc-sub{color:#5b6b82}
+.kc-tabs{overflow-x:auto;white-space:nowrap}.kc-tabs button{display:inline-flex;align-items:center;gap:6px}
+.kc-body{margin-top:16px}
+.kc-two{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-block:14px}
+.kc-issues{list-style:none;margin:0;padding:0;display:grid;gap:6px}.kc-issues .bad{color:#b91c1c;display:flex;gap:6px;align-items:center}
+.kc-ok{color:#15803d;font-weight:700}.kc-warn{color:#a16207;font-weight:700}.kc-bad{color:#b91c1c;font-weight:700}
+.kc-row{display:grid;gap:4px;margin-bottom:12px}
+.kc-pane[hidden]{display:none}
+.kc-tb{margin-bottom:12px}
+.kc-file{cursor:pointer}
+.b-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.b-state{margin-inline-start:auto;font-size:.88rem}
+.b-mods{display:grid;gap:12px}
+.b-mod{border:1px solid var(--line);border-radius:14px;background:#fff;transition:box-shadow .3s,border-color .3s}
+.b-mod[open]{box-shadow:0 8px 24px rgba(5,11,26,.06)}
+.b-mod.is-hidden{opacity:.7}
+.b-mod>summary{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;list-style:none}
+.b-mod>summary::-webkit-details-marker{display:none}
+.b-macts{margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap}
+.b-grip{cursor:grab;color:#8a99b0;font-size:1.2rem;line-height:1;user-select:none;padding:2px 4px}
+.b-lessons{list-style:none;margin:0;padding:0 12px 6px;display:grid;gap:6px}
+.b-lesson{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid #EEF1F6;border-radius:10px;background:#F9FBFE;transition:border-color .2s,background .2s}
+.b-lesson:hover{border-color:var(--blue);background:#fff}
+.b-title{flex:1;text-align:start;background:none;border:0;font:inherit;font-weight:700;color:var(--ink);cursor:pointer;padding:0}
+.b-ic{color:var(--blue);display:inline-flex}
+.b-empty{padding:12px;color:#7b8aa0;text-align:center;border:1px dashed var(--line);border-radius:10px}
+.b-add{margin:6px 12px 12px}
+.dragging{opacity:.45}
+.drop-before{box-shadow:0 -3px 0 var(--blue)}.drop-after{box-shadow:0 3px 0 var(--blue)}.drop-in{outline:2px dashed var(--blue);outline-offset:-2px}
+.rte-bar{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}
+.rte{min-height:220px;max-height:46vh;overflow:auto;border:1.5px solid var(--line);border-radius:12px;padding:14px;background:#fff;line-height:1.9}
+.rte:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(31,123,255,.16)}
+.rte table,.article table{border-collapse:collapse;width:100%}.rte th,.rte td{border:1px solid var(--line);padding:6px 8px}
+.rte-src{width:100%;font-family:ui-monospace,Consolas,monospace;font-size:.85rem}
+.l-list{display:grid;gap:12px;margin:10px 0}
+.l-top{display:flex;gap:8px;align-items:center}.l-top input[type=text]{flex:1}.l-top input[type=number]{width:80px}
+.q-row{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px}
+.q-opt{display:flex;gap:8px;align-items:center}.q-opt .q-o{flex:1}
+.kc-pv{display:grid;gap:16px;grid-template-columns:260px 1fr}
+@media(max-width:760px){.kc-pv{grid-template-columns:1fr}.b-macts{margin-inline-start:0}.kc-grid{grid-template-columns:1fr}}
