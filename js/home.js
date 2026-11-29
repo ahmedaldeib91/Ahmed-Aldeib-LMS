@@ -170,7 +170,7 @@
   function renderShell() {
     const S = window.LMS.S, nav = navModel();
     document.documentElement.lang = lang; document.documentElement.dir = dir();
-    $("#top").innerHTML = `<div class="wrap hdr">${brandHtml()}
+    $("#top").innerHTML = `${CFG.maintenance && CFG.maintenance.enabled ? `<div class="mtn-bar" role="status">${ic("shield", 16)}<span>${b("الموقع تحت الصيانة", "The site is under maintenance")}</span></div>` : ""}<div class="wrap hdr">${brandHtml()}
       <button class="burger" id="burger" type="button" aria-label="${b("القائمة", "Menu")}" aria-expanded="false" aria-controls="menu">${ic("menu", 24)}</button>
       <div class="menu" id="menu">
         ${nav.filter((n) => n.pos === "before").map((n) => `<nav class="mainnav homenav" aria-label="${n.l}"><a href="${n.href}" data-r="${n.r}">${n.l}</a></nav>`).join("")}${allPrograms()}

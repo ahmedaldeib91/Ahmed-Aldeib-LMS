@@ -3,6 +3,8 @@
    كل حقل نصي بصيغة { ar, en }. لا تضف هنا إلا معلومات موثّقة. */
 window.SITE_CFG = {
   brand: "Ahmed Aldeib",
+  /* شريط أعلى الهيدر: اضبط enabled على false لإخفائه */
+  maintenance: { enabled: true },
   /* بيانات التواصل والروابط الاجتماعية: اتركها فارغة حتى تُعتمد، وستظهر تلقائيًا عند تعبئتها */
   contact: { email: "", phone: "", whatsapp: "", address: "" },
   social: {
