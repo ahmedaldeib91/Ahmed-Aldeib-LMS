@@ -48,7 +48,11 @@
     fb: '<path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z"/>',
     ig: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6"/>',
     tt: '<path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.3 2.6 2 4.2 5 4.5"/>',
-    yt: '<rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10 9.5v5l4.5-2.5z"/>'
+    yt: '<rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10 9.5v5l4.5-2.5z"/>',
+    dots: '<circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/>',
+    trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+    userplus: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M19 8v6M16 11h6"/>',
+    ban: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>'
   };
   const ic = (n, s = 22, cls = "") => `<svg class="ic ${cls}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[n] || ""}</svg>`;
   window.ic = ic;
@@ -358,7 +362,8 @@
 
   /* ---------- الصفحات ---------- */
   function page(name, arg, view) {
-    if (name === "admin") { adminPage(view); return true; }
+    view.onclick = view.oninput = view.onchange = view.onsubmit = null;
+    if (name === "admin") { window.ADMIN.render(view, { b, esc, ic, setMeta, faqLd, pageHead, emptyState, lang: () => lang }); return true; }
     const LMS = window.LMS, S = LMS.S;
     let html = "", title = "", desc = "";
     switch (name) {
@@ -482,56 +487,6 @@
     return true;
   }
 
-
-  /* ---------- لوحة الإدارة (للمدير فقط، والأمان الفعلي في سياسات RLS) ---------- */
-  async function adminPage(view) {
-    const C = window.CLOUD, title = b("لوحة الإدارة", "Admin Dashboard");
-    setMeta(title); faqLd(false);
-    const wrapSec = (inner) => pageHead(title, b("إدارة المتعلمين والمقالات.", "Manage learners and articles.")) + '<section class="sec"><div class="wrap">' + inner + "</div></section>";
-    if (!(C && C.enabled && C.user)) { view.innerHTML = wrapSec(emptyState("lock", b("سجّل الدخول أولًا", "Please log in first"), b("هذه الصفحة للمدير فقط.", "This page is for the administrator only."), "#/login", b("تسجيل الدخول", "Login"))); return; }
-    view.innerHTML = wrapSec('<p class="muted">' + b("جارٍ التحميل…", "Loading…") + "</p>");
-    await C.loadProfile();
-    if (!C.isAdmin()) { view.innerHTML = wrapSec(emptyState("lock", b("صلاحية غير كافية", "Not authorized"), b("هذا الحساب ليس مديرًا.", "This account is not an administrator."), "#/", b("الرئيسية", "Home"))); return; }
-    const db = C.client;
-    const [pr, lp, qr, ar] = await Promise.all([
-      db.from("profiles").select("id,full_name,email,role,created_at").order("created_at", { ascending: false }),
-      db.from("lesson_progress").select("user_id"),
-      db.from("quiz_results").select("user_id,passed"),
-      db.from("articles").select("slug,category,title_ar,is_published,published_at").order("published_at", { ascending: false, nullsFirst: true })
-    ]);
-    const users = pr.data || [], lessons = {}, passed = {};
-    (lp.data || []).forEach((r) => { lessons[r.user_id] = (lessons[r.user_id] || 0) + 1; });
-    (qr.data || []).forEach((r) => { if (r.passed) passed[r.user_id] = (passed[r.user_id] || 0) + 1; });
-    const arts = ar.data || [], fmt = (d) => d ? new Date(d).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB") : "—";
-    const stat = (n, t) => '<div class="astat"><b>' + n + "</b><span>" + t + "</span></div>";
-    const html = '<div class="astats">' + stat(users.length, b("متعلمون مسجَّلون", "Registered learners")) + stat((lp.data || []).length, b("دروس مكتملة", "Lessons completed")) + stat((qr.data || []).filter((r) => r.passed).length, b("اختبارات ناجحة", "Quizzes passed")) + stat(arts.length, b("مقالات", "Articles")) + "</div>" +
-      "<h2>" + b("المتعلمون", "Learners") + '</h2><div class="tblw"><table class="tbl"><thead><tr><th>' + b("الاسم", "Name") + "</th><th>" + b("البريد", "Email") + "</th><th>" + b("الدور", "Role") + "</th><th>" + b("الدروس", "Lessons") + "</th><th>" + b("الاختبارات", "Quizzes") + "</th><th>" + b("التسجيل", "Joined") + "</th></tr></thead><tbody>" +
-      (users.length ? users.map((u) => "<tr><td>" + esc(u.full_name || "—") + '</td><td dir="ltr">' + esc(u.email || "—") + "</td><td>" + (u.role === "admin" ? '<span class="code">admin</span>' : esc(u.role)) + "</td><td>" + (lessons[u.id] || 0) + "</td><td>" + (passed[u.id] || 0) + "</td><td>" + fmt(u.created_at) + "</td></tr>").join("") : '<tr><td colspan="6">' + b("لا يوجد متعلمون بعد.", "No learners yet.") + "</td></tr>") + "</tbody></table></div>" +
-      '<h2 style="margin-top:44px">' + b("المقالات", "Articles") + '</h2><form id="artf" class="artf"><div class="fgrid3">' +
-      '<div><label for="a-t">' + b("العنوان (عربي)", "Title (Arabic)") + '</label><input id="a-t" type="text" required maxlength="140"></div>' +
-      '<div><label for="a-s">' + b("المعرّف (slug)", "Slug") + '</label><input id="a-s" type="text" required pattern="[a-z0-9-]+" dir="ltr" placeholder="my-first-article"></div>' +
-      '<div><label for="a-c">' + b("القسم", "Category") + '</label><select id="a-c">' + window.KCATS.map((k) => '<option value="' + k.slug + '">' + esc(L(k.t)) + "</option>").join("") + "</select></div></div>" +
-      '<label for="a-m" style="margin-top:12px">' + b("ملخص", "Summary") + '</label><input id="a-m" type="text" maxlength="300">' +
-      '<label for="a-i" style="margin-top:12px">' + b("رابط الصورة (اختياري)", "Image URL (optional)") + '</label><input id="a-i" type="text" dir="ltr" placeholder="https://…">' +
-      '<label class="chk"><input id="a-p" type="checkbox"> ' + b("نشر الآن", "Publish now") + '</label><p id="a-e" class="muted" role="alert"></p><button class="btn btn-gold" type="submit">' + b("إضافة المقال", "Add article") + "</button></form>" +
-      '<div class="tblw"><table class="tbl"><thead><tr><th>' + b("العنوان", "Title") + "</th><th>" + b("القسم", "Category") + "</th><th>" + b("الحالة", "Status") + "</th><th></th></tr></thead><tbody>" +
-      (arts.length ? arts.map((x) => "<tr><td>" + esc(x.title_ar) + "</td><td>" + esc(x.category) + "</td><td>" + (x.is_published ? b("منشور", "Published") : b("مسودة", "Draft")) + '</td><td class="acts"><button class="btn btn-line sm" data-act="toggle" data-slug="' + esc(x.slug) + '" data-pub="' + (x.is_published ? 1 : 0) + '">' + (x.is_published ? b("إلغاء النشر", "Unpublish") : b("نشر", "Publish")) + '</button> <button class="btn btn-line sm" data-act="del" data-slug="' + esc(x.slug) + '">' + b("حذف", "Delete") + "</button></td></tr>").join("") : '<tr><td colspan="4">' + b("لا توجد مقالات.", "No articles.") + "</td></tr>") + "</tbody></table></div>";
-    view.innerHTML = wrapSec(html);
-    const reload = () => adminPage(view);
-    $("#artf", view).onsubmit = async (e) => {
-      e.preventDefault(); const err = $("#a-e", view); err.textContent = "";
-      const pub = $("#a-p", view).checked;
-      const { error } = await db.from("articles").insert({ slug: $("#a-s", view).value.trim(), category: $("#a-c", view).value, title_ar: $("#a-t", view).value.trim(), summary_ar: $("#a-m", view).value.trim() || null, image_url: $("#a-i", view).value.trim() || null, is_published: pub, published_at: pub ? new Date().toISOString() : null });
-      if (error) { err.textContent = error.message; return; }
-      await C.loadArticles(); reload();
-    };
-    view.querySelectorAll("[data-act]").forEach((bt) => bt.onclick = async () => {
-      const slug = bt.dataset.slug;
-      if (bt.dataset.act === "del") { if (!confirm(b("حذف هذا المقال نهائيًا؟", "Delete this article permanently?"))) return; await db.from("articles").delete().eq("slug", slug); }
-      else { const on = bt.dataset.pub !== "1"; await db.from("articles").update({ is_published: on, published_at: on ? new Date().toISOString() : null }).eq("slug", slug); }
-      await C.loadArticles(); reload();
-    });
-  }
 
   window.HOME = { renderShell, setActive, page, lang: () => lang, dir };
 })();
