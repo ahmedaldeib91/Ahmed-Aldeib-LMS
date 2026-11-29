@@ -6,6 +6,11 @@ window.SITE_CFG = {
   /* بيانات التواصل والروابط الاجتماعية: اتركها فارغة حتى تُعتمد، وستظهر تلقائيًا عند تعبئتها */
   contact: { email: "", phone: "", whatsapp: "", address: "" },
   social: { linkedin: "", youtube: "", facebook: "", x: "", instagram: "" },
+  /* شارة الشراكة: اضبط enabled على false لإخفائها من كل المواضع */
+  partner: {
+    enabled: true, year: 2026, badge: "assets/pmi-atp-2026.png",
+    name: { ar: "شريك تدريب معتمد من معهد إدارة المشاريع (PMI®)", en: "Authorized Training Partner of the Project Management Institute (PMI®)" }
+  },
   trainer: {
     name: { ar: "م. أحمد الديب", en: "Eng. Ahmed Aldeib" },
     photo: "assets/hero-2.jpg",              /* صورة المدرب (تُقصّ تلقائيًا) */

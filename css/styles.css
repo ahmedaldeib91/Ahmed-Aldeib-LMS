@@ -585,14 +585,39 @@ input[type=text]:focus,input[type=number]:focus,input[type=email]:focus,input[ty
 .actions .btn.sm{padding-inline:14px}
 
 /* ===== الشعار: صورة دائرية بحركة عند المرور ===== */
-.lg{position:relative;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;flex:none;isolation:isolate}
-.lg img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;box-shadow:0 0 0 1px rgba(213,166,74,.5);transition:transform .55s var(--ease),box-shadow .55s}
-.lg::before{content:"";position:absolute;inset:-5px;border-radius:50%;z-index:-1;background:conic-gradient(from 0deg,#D5A64A,#fff3cc,#D5A64A,#8a6a1f,#D5A64A);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));opacity:0;transform:scale(.8);transition:opacity .35s,transform .5s var(--ease);animation:spin 2.6s linear infinite;animation-play-state:paused}
-.lg::after{content:"";position:absolute;inset:0;border-radius:50%;overflow:hidden;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);background-size:250% 100%;background-position:130% 0;pointer-events:none}
-.brand:hover .lg img,.brand:focus-visible .lg img{transform:scale(1.1);box-shadow:0 0 0 2px rgba(213,166,74,.9),0 10px 30px rgba(213,166,74,.5)}
-.brand:hover .lg::before,.brand:focus-visible .lg::before{opacity:1;transform:scale(1);animation-play-state:running}
-.brand:hover .lg::after,.brand:focus-visible .lg::after{animation:logoShine .9s var(--ease) 1}
+.bmark{position:relative;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;flex:none;isolation:isolate}
+.bmark img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;box-shadow:0 0 0 1px rgba(213,166,74,.5);transition:transform .55s var(--ease),box-shadow .55s}
+.bmark::before{content:"";position:absolute;inset:-5px;border-radius:50%;z-index:-1;background:conic-gradient(from 0deg,#D5A64A,#fff3cc,#D5A64A,#8a6a1f,#D5A64A);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));opacity:0;transform:scale(.8);transition:opacity .35s,transform .5s var(--ease);animation:spin 2.6s linear infinite;animation-play-state:paused}
+.bmark::after{content:"";position:absolute;inset:0;border-radius:50%;overflow:hidden;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);background-size:250% 100%;background-position:130% 0;pointer-events:none}
+.brand:hover .bmark img,.brand:focus-visible .bmark img{transform:scale(1.1);box-shadow:0 0 0 2px rgba(213,166,74,.9),0 10px 30px rgba(213,166,74,.5)}
+.brand:hover .bmark::before,.brand:focus-visible .bmark::before{opacity:1;transform:scale(1);animation-play-state:running}
+.brand:hover .bmark::after,.brand:focus-visible .bmark::after{animation:logoShine .9s var(--ease) 1}
 @keyframes logoShine{from{background-position:130% 0}to{background-position:-30% 0}}
 .brand-name{transition:letter-spacing .4s var(--ease)}
 .brand:hover .brand-name{letter-spacing:.3px}
-.fabout .lg{width:52px;height:52px}
+.fabout .bmark{width:52px;height:52px}
+
+/* ===== شارة PMI Authorized Training Partner ===== */
+.atp-badge{display:block;height:auto;filter:drop-shadow(0 10px 24px rgba(90,50,160,.35))}
+.atp-chip{display:inline-flex;align-items:center;gap:14px;margin-top:26px;padding:10px 20px 10px 12px;border-radius:18px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(8px);color:#fff;position:relative;overflow:hidden}
+.atp-chip::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.22) 50%,transparent 65%);background-size:250% 100%;background-position:130% 0;animation:atpShine 5s ease-in-out 1.5s infinite}
+@keyframes atpShine{0%,70%{background-position:130% 0}100%{background-position:-30% 0}}
+.atp-chip img{flex:none;animation:atpFloat 5s ease-in-out infinite}
+.atp-chip b{display:block;font-family:Manrope,"IBM Plex Sans Arabic",sans-serif;font-size:1rem;line-height:1.3}
+.atp-chip small{display:block;color:#c3d1e8;font-size:.8rem;line-height:1.4;unicode-bidi:plaintext}
+.hero2 .atp-chip{opacity:0;transform:translateY(24px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+.hero2.go .atp-chip{opacity:1;transform:none;transition-delay:.6s}
+@keyframes atpFloat{0%,100%{translate:0 0}50%{translate:0 -4px}}
+.partner{background:#fff;border-bottom:1px solid var(--line);padding:56px 0;position:relative;overflow:hidden}
+.partner::before{content:"";position:absolute;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(110,64,190,.14),transparent 65%);inset-inline-start:-120px;top:-180px;pointer-events:none}
+.partner-in{display:grid;gap:32px;align-items:center;justify-items:center;text-align:center;position:relative}
+.pbadge img{animation:atpFloat 6s ease-in-out infinite;transition:transform .5s var(--ease);width:min(210px,56vw)}
+.pbadge:hover img{transform:scale(1.06) rotate(-2deg)}
+.ptext .eyebrow{justify-content:center}
+.ptext h2{font-size:clamp(1.4rem,3vw,2.1rem);margin-bottom:.4em}
+.ptext .lead{margin-inline:auto}
+.ptext .btn-row{justify-content:center}
+@media(min-width:860px){.partner-in{grid-template-columns:230px 1fr;gap:56px;text-align:start;justify-items:start}.ptext .eyebrow,.ptext .btn-row{justify-content:flex-start}.ptext .lead{margin-inline:0}}
+.atp-badge.ft{margin:6px 0 16px;filter:none}
+.pdhero .atp-chip{margin-top:20px}
+@media(prefers-reduced-motion:reduce){.hero2 .atp-chip{opacity:1!important;transform:none!important}}

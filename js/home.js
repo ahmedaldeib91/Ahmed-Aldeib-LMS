@@ -138,7 +138,7 @@
     <div class="mega allpm"><div class="am"><ul class="am-tabs">${TRACKS().map((t, i) => `<li><button type="button" class="am-tab ${i ? "" : "on"}" data-track="${t.id}">${ic(t.icon, 18)}<span>${t.t}</span>${ic("chevron", 14, "flip")}</button></li>`).join("")}</ul>
     <div class="am-panels">${TRACKS().map((t, i) => `<div class="am-p ${i ? "" : "on"}" data-p="${t.id}"><h4>${t.t}</h4><ul class="mega-grid">${progByTrack(t.id).map((p) => `<li><a href="#/program/${p.id}"><span class="mi">${ic("award", 20)}</span><span class="mt"><b>${p.code}</b><small>${L(p.name)}</small></span></a></li>`).join("")}</ul></div>`).join("")}</div></div>
     <a class="mega-all" href="#/programs">${b("عرض جميع البرامج", "View all programs")} ${ic("arrow", 16, "flip")}</a></div></div>`;
-  const brandHtml = (cls = "") => `<a class="brand ${cls}" href="#/" aria-label="Ahmed Aldeib LMS"><span class="lg"><img src="assets/logo-256.jpg" width="46" height="46" alt="" decoding="async"></span><span class="brand-name" dir="ltr">Ahmed Aldeib <b>LMS</b></span></a>`;
+  const brandHtml = (cls = "") => `<a class="brand ${cls}" href="#/" aria-label="Ahmed Aldeib LMS"><span class="bmark"><img src="assets/logo-256.jpg" width="46" height="46" alt="" decoding="async"></span><span class="brand-name" dir="ltr">Ahmed Aldeib <b>LMS</b></span></a>`;
 
   function renderShell() {
     const S = window.LMS.S, nav = navModel();
@@ -161,7 +161,7 @@
     </div><i class="prog" id="prog"></i>`;
     const soc = Object.entries(CFG.social).filter(([, v]) => v).map(([k, v]) => `<a href="${esc(v)}" rel="noopener" target="_blank">${k[0].toUpperCase() + k.slice(1)}</a>`).join("");
     $("#foot").innerHTML = `<div class="wrap fgrid">
-      <div class="fcol fabout">${brandHtml("light")}<p>${b("منصة تعليمية متخصصة في إعداد وتأهيل محترفي إدارة المشاريع.", "A learning platform specialized in preparing and qualifying project management professionals.")}</p>${soc ? `<div class="soc">${soc}</div>` : ""}</div>
+      <div class="fcol fabout">${brandHtml("light")}<p>${b("منصة تعليمية متخصصة في إعداد وتأهيل محترفي إدارة المشاريع.", "A learning platform specialized in preparing and qualifying project management professionals.")}</p>${atpOn() ? atpImg(104, "ft") : ""}${soc ? `<div class="soc">${soc}</div>` : ""}</div>
       <nav class="fcol" aria-label="${b("روابط الموقع", "Site links")}"><h2>${b("التنقل", "Navigation")}</h2>${["#/|" + b("الرئيسية", "Home"), "#/paths|" + b("مسارات التعلم", "Learning Paths"), "#/exams|" + b("الاختبارات التجريبية", "Practice Exams"), "#/blog|" + b("المدونة", "Blog")].map((x) => `<a href="${x.split("|")[0]}">${x.split("|")[1]}</a>`).join("")}</nav>
       <nav class="fcol" aria-label="${b("البرامج التدريبية", "Training programs")}"><h2>${b("البرامج التدريبية", "Training Programs")}</h2>${window.PROGRAMS.map((p) => `<a href="#/program/${p.id}">${p.code}</a>`).join("")}</nav>
       <nav class="fcol" aria-label="${b("مركز المعرفة", "Knowledge center")}"><h2>${b("مركز المعرفة", "Knowledge Center")}</h2>${window.KCATS.slice(0, 5).map((c) => `<a href="#/knowledge/${c.slug}">${L(c.t)}</a>`).join("")}</nav>
@@ -234,6 +234,15 @@
   const pageHead = (title, lead) => `<section class="phead"><div class="wrap"><h1>${title}</h1>${lead ? `<p class="lead">${lead}</p>` : ""}</div></section>`;
   const trademark = () => `<p class="note">${b("PMP وCAPM وPMI-RMP وPMI-ACP وPMI-CP وPMI-PMOCP علامات تجارية مملوكة لأصحابها، وتُذكر هنا للتعريف بالبرامج فقط.", "PMP, CAPM, PMI-RMP, PMI-ACP, PMI-CP and PMI-PMOCP are trademarks of their respective owners and are mentioned here to describe the programs only.")}</p>`;
 
+  /* ---------- شارة الشراكة ---------- */
+  const atpOn = () => !!(CFG.partner && CFG.partner.enabled);
+  const atpImg = (w, cls = "") => `<img class="atp-badge ${cls}" src="${esc(CFG.partner.badge)}" width="${w}" height="${Math.round(w * 0.992)}" alt="${b("شارة شريك تدريب معتمد من PMI لعام ", "PMI Authorized Training Partner badge ")}${CFG.partner.year}" loading="lazy" decoding="async">`;
+  const atpChip = () => atpOn() ? `<div class="atp-chip">${atpImg(68)}<span><b>${b("شريك تدريب معتمد", "Authorized Training Partner")}</b><small>${b("معهد إدارة المشاريع ", "Project Management Institute ")}<bdi dir="ltr">PMI® · ${CFG.partner.year}</bdi></small></span></div>` : "";
+  const sPartner = () => atpOn() ? `<section class="partner" aria-labelledby="atp-t"><div class="wrap partner-in"><div class="pbadge rv">${atpImg(210)}</div>
+    <div class="ptext rv" style="--d:.1s"><p class="eyebrow">${b("الاعتماد", "Accreditation")}</p><h2 id="atp-t">${L(CFG.partner.name).replace("PMI®", '<bdi dir="ltr">PMI®</bdi>')}</h2>
+    <p class="lead">${b("نقدّم برامجنا التدريبية بصفتنا شريك تدريب معتمدًا من معهد إدارة المشاريع لعام " + CFG.partner.year + ".", "We deliver our training programs as an authorized training partner of the Project Management Institute for " + CFG.partner.year + ".")}</p>
+    <div class="btn-row"><a class="btn btn-blue" href="#/programs">${b("استكشف البرامج", "Explore programs")} ${arrow()}</a></div></div></div></section>` : "";
+
   /* ---------- أقسام الرئيسية ---------- */
   const sHero = () => {
     const C = window.COURSES, lessons = C.reduce((a, c) => a + c.lessons.length, 0), qn = C.reduce((a, c) => a + c.quiz.length, 0);
@@ -247,6 +256,7 @@
         <p class="lead">${b("منصة تعليمية متخصصة في إعداد وتأهيل محترفي إدارة المشاريع، من خلال برامج تدريبية احترافية، ومحتوى تعليمي منظم، واختبارات محاكاة تفاعلية.", "A specialized learning platform preparing and qualifying project management professionals through professional training programs, structured learning content, and interactive practice exams.")}</p>
         <ul class="checks hero-checks">${[b("برامج تدريبية متخصصة في إدارة المشاريع", "Training programs specialized in project management"), b("دروس واختبارات تفاعلية بالعربية", "Interactive lessons and quizzes in Arabic"), b("شهادة إتمام لكل دورة", "A completion certificate for every course")].map((t) => `<li>${ic("check", 18)}${t}</li>`).join("")}</ul>
         <div class="btn-row"><a class="btn btn-gold lg" href="#/programs">${b("استكشف البرامج التدريبية", "Explore Training Programs")} ${arrow()}</a><a class="btn btn-ghost lg" href="#/register">${b("ابدأ رحلتك التعليمية", "Start Your Learning Journey")}</a></div>
+        ${atpChip()}
         <ul class="hero-stats">${stat(window.PROGRAMS.length, b("برامج تدريبية", "Training programs"))}${stat(C.length, b("دورات متاحة الآن", "Courses available now"))}${stat(lessons, b("درسًا", "Lessons"))}${stat(qn, b("سؤال تقييم", "Assessment questions"))}</ul>
       </div></div></section>
       <div class="marquee" aria-hidden="true"><div class="mq-track">${[0, 1].map(() => window.PROGRAMS.map((p) => `<span>${p.code}<i></i>${L(p.name)}</span>`).join("")).join("")}</div></div>`;
@@ -353,7 +363,7 @@
     let html = "", title = "", desc = "";
     switch (name) {
       case "": case "home":
-        html = sHero() + sPrograms() + sCourses() + sRoles() + sBenefits() + sJourney() + sTrainer() + sKnowledge() + sArticles() + sFaq() + sCta();
+        html = sHero() + sPartner() + sPrograms() + sCourses() + sRoles() + sBenefits() + sJourney() + sTrainer() + sKnowledge() + sArticles() + sFaq() + sCta();
         desc = b("منصة تعليمية متخصصة في إعداد وتأهيل محترفي إدارة المشاريع: برامج تدريبية، محتوى منظم، واختبارات محاكاة تفاعلية.", "A learning platform for project management professionals: training programs, structured content and interactive practice exams.");
         break;
       case "programs":
@@ -375,7 +385,7 @@
         const feats = [b("دروس منظمة بالعربية بأمثلة وجداول ومعادلات", "Structured Arabic lessons with examples, tables and formulas"), b("اختبارات تفاعلية بنتيجة فورية وشرح لكل إجابة", "Interactive quizzes with instant results and explanations"), b("أدوات حساب: القيمة المكتسبة وPERT ودرجة الخطر", "Calculators: earned value, PERT and risk score"), b("تتبّع التقدم وشهادة إتمام لكل دورة", "Progress tracking and a completion certificate per course")];
         const first = cs[0];
         html = `<section class="phead dark pdhero"><div class="wrap"><nav class="crumbs" aria-label="breadcrumb"><a href="#/">${b("الرئيسية", "Home")}</a><span>/</span><a href="#/programs">${b("البرامج", "Programs")}</a><span>/</span><span>${p.code}</span></nav>
-          <div class="pd"><div><div class="tags"><span class="code">${p.code}</span><span class="lvl">${LEVEL(m.level)}</span></div><h1>${L(p.name)}</h1><p class="lead">${L(p.desc)}</p>
+          <div class="pd"><div><div class="tags"><span class="code">${p.code}</span><span class="lvl">${LEVEL(m.level)}</span></div><h1>${L(p.name)}</h1><p class="lead">${L(p.desc)}</p>${atpChip()}
           <ul class="checks">${feats.map((f) => `<li>${ic("check", 18)}${f}</li>`).join("")}</ul>
           <div class="btn-row"><a class="btn btn-gold lg" href="#/course/${first.id}">${b("ابدأ بالدورات التأسيسية", "Start foundation courses")} ${arrow()}</a><a class="btn btn-ghost lg" href="#/register">${b("إنشاء حساب", "Create Account")}</a></div></div>
           <div class="pd-art">${progArt(p.art)}</div></div></div></section>
@@ -428,7 +438,7 @@
         title = pv ? b("سياسة الخصوصية", "Privacy Policy") : b("شروط الاستخدام", "Terms of Use");
         html = pageHead(title, b("نسخة مبدئية تصف الوضع الحالي للمنصة.", "An interim version describing the platform's current state.")) + `<section class="sec"><div class="wrap narrow prose">${pv
           ? `<p>${b("يحفظ الموقع اسمك وتقدمك ونتائج اختباراتك داخل متصفحك على جهازك فقط، ولا يرسلها إلى خادم. يمكنك حذفها من لوحتك في أي وقت.", "The site stores your name, progress and quiz results in your own browser on your device only, and does not send them to a server. You can delete them from your dashboard at any time.")}</p><p>${b("يُحمَّل الخطان من خدمة Google Fonts، وقد تتلقى تلك الخدمة عنوان IP الخاص بك عند التحميل.", "The fonts are loaded from Google Fonts, which may receive your IP address when loading.")}</p><p class="muted">${b("ستُحدَّث هذه السياسة عند إضافة الحسابات والتخزين السحابي.", "This policy will be updated when accounts and cloud storage are added.")}</p>`
-          : `<p>${b("المحتوى التعليمي مقدَّم لأغراض التعلم العام، ولا يضمن اجتياز أي اختبار شهادة.", "Learning content is provided for general education and does not guarantee passing any certification exam.")}</p><p>${b("العلامات التجارية المذكورة مملوكة لأصحابها، والمنصة لا تدّعي تمثيلهم ما لم يُذكر خلاف ذلك صراحة.", "Trademarks mentioned belong to their owners; the platform does not claim to represent them unless explicitly stated.")}</p><p class="muted">${b("ستُنشر الشروط الكاملة قبل إطلاق الحسابات والتسجيل في البرامج.", "Full terms will be published before accounts and program enrollment launch.")}</p>`}</div></section>`;
+          : `<p>${b("المحتوى التعليمي مقدَّم لأغراض التعلم العام، ولا يضمن اجتياز أي اختبار شهادة.", "Learning content is provided for general education and does not guarantee passing any certification exam.")}</p><p>${b("العلامات التجارية المذكورة مملوكة لأصحابها. تُعرض شارة شريك التدريب المعتمد لـPMI بصفة الاعتماد المذكورة فقط، ولا تعني أي تمثيل رسمي آخر.", "Trademarks mentioned belong to their owners. The PMI Authorized Training Partner badge is shown for the stated accreditation only and implies no other official representation.")}</p><p class="muted">${b("ستُنشر الشروط الكاملة قبل إطلاق الحسابات والتسجيل في البرامج.", "Full terms will be published before accounts and program enrollment launch.")}</p>`}</div></section>`;
         break;
       }
       case "login": case "register": {
