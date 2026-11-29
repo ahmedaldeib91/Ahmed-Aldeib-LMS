@@ -33,5 +33,12 @@
     if (error || !data) return;
     window.ARTICLES = data.map((a) => ({ slug: a.slug, category: a.category, title: { ar: a.title_ar, en: a.title_en || a.title_ar }, summary: { ar: a.summary_ar || "", en: a.summary_en || a.summary_ar || "" }, date: a.published_at, image: a.image_url }));
   };
+  C.profile = null;
+  C.loadProfile = async () => {
+    if (!C.user) { C.profile = null; return null; }
+    const { data } = await C.client.from("profiles").select("role,full_name,email").eq("id", C.user.id).maybeSingle();
+    C.profile = data || null; return C.profile;
+  };
+  C.isAdmin = () => !!(C.profile && C.profile.role === "admin");
   window.CLOUD = C;
 })();

@@ -260,6 +260,7 @@
     const r = await CLOUD.pull();
     Object.entries(r.done).forEach(([c, a]) => { S.done[c] = [...new Set([...(S.done[c] || []), ...a])]; });
     Object.entries(r.quiz).forEach(([c, q]) => { const o = S.quiz[c]; S.quiz[c] = { score: Math.max(q.score, o ? o.score : 0), passed: q.passed || !!(o && o.passed) }; });
+    await CLOUD.loadProfile();
     save(); HOME.renderShell();
   }
   window.LMS.afterAuth = async (user) => { await adopt(user); location.hash = "#/dashboard"; };

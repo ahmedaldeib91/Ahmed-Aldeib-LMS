@@ -669,3 +669,22 @@ input[type=text]:focus,input[type=number]:focus,input[type=email]:focus,input[ty
 .brand.light .brand-name b{background:linear-gradient(100deg,#F0CC7A,#D5A64A);-webkit-background-clip:text;background-clip:text}
 .fabout .brand-name{font-size:1.5rem}
 @media(max-width:380px){.brand-name{font-size:1.1rem}}
+
+/* ===== لوحة الإدارة ===== */
+.astats{display:grid;gap:16px;grid-template-columns:repeat(2,1fr);margin-bottom:36px}
+@media(min-width:900px){.astats{grid-template-columns:repeat(4,1fr)}}
+.astat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow)}
+.astat b{display:block;font-family:Manrope,sans-serif;font-size:2rem;color:var(--blue);line-height:1.1}
+.astat span{color:var(--muted);font-size:.9rem}
+.tblw{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:16px;margin:14px 0}
+.tbl{width:100%;border-collapse:collapse;font-size:.92rem;min-width:560px}
+.tbl th,.tbl td{padding:12px 14px;text-align:start;border-bottom:1px solid #EEF1F6;vertical-align:middle}
+.tbl th{background:#F3F6FB;color:#46566a;font-weight:700;white-space:nowrap}
+.tbl tr:last-child td{border-bottom:0}
+.acts{white-space:nowrap}
+.artf{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;margin:14px 0}
+.fgrid3{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:800px){.fgrid3{grid-template-columns:2fr 1.4fr 1.4fr}}
+.artf select{font:inherit;width:100%;padding:10px 14px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.chk{display:flex;gap:8px;align-items:center;margin:14px 0 6px;font-weight:600}
+.chk input{width:18px;height:18px;accent-color:var(--blue)}
