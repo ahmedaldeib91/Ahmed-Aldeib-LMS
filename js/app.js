@@ -39,7 +39,7 @@
       <div class="row">${cta}</div>
     </div></div>
     <div class="wrap two">
-      <div><h2>محتوى الدورة</h2><ul class="syl">
+      <div><h2>محتوى الوحدة</h2><ul class="syl">
         ${c.lessons.map((l, i) => `<li><a href="#/lesson/${id}/${i}"><span class="dot ${d.has(i) ? "done" : ""}">${d.has(i) ? "✓" : N(i + 1)}</span><span class="t">${l.title}</span><small>${N(l.mins)} دقيقة</small></a></li>`).join("")}
         <li><a href="#/quiz/${id}"><span class="dot ${passed(id) ? "done" : ""}">${passed(id) ? "✓" : "؟"}</span><span class="t">الاختبار النهائي</span><small>${N(c.quiz.length)} أسئلة</small></a></li>
       </ul></div>
@@ -130,7 +130,7 @@
       <section class="block" style="padding-top:32px"><div class="wrap">
         <div class="sec-head"><h2>شهاداتي</h2></div>
         ${done.length ? `<div class="grid">${done.map((c) => `<div class="panel"><h3>${c.title}</h3><p>النتيجة: ${N(S.quiz[c.id].score)}٪</p><a class="btn amber" href="#/certificate/${c.id}">عرض الشهادة</a></div>`).join("")}</div>`
-          : `<p style="color:var(--muted)">أكمل دورة واجتز اختبارها لتظهر شهادتك هنا.</p>`}
+          : `<p style="color:var(--muted)">أكمل وحدة واجتز اختبارها لتظهر شهادتك هنا.</p>`}
         <p style="margin-top:36px"><button class="btn alt" id="reset">مسح بيانات تقدمي</button></p>
       </div></section>`;
     $("#reset").onclick = () => { if (confirm("سيتم حذف الاسم والتقدم والنتائج من هذا الجهاز وتسجيل خروجك. هل أنت متأكد؟")) { if (window.CLOUD && CLOUD.user) CLOUD.signOut(); Object.keys(S).forEach((k) => delete S[k]); Object.assign(S, { name: "", done: {}, quiz: {} }); save(); HOME.renderShell(); location.hash = "#/"; } };
@@ -146,7 +146,7 @@
 
   function certificate(id) {
     const c = course(id); if (!c) return notFound();
-    if (!complete(c)) { view.innerHTML = `<div class="welcome panel"><h2>الشهادة غير متاحة بعد</h2><p>أكمل جميع دروس الدورة واجتز الاختبار النهائي.</p><a class="btn" href="#/course/${id}">العودة للدورة</a></div>`; return; }
+    if (!complete(c)) { view.innerHTML = `<div class="welcome panel"><h2>الشهادة غير متاحة بعد</h2><p>أكمل جميع دروس الوحدة واجتز الاختبار النهائي.</p><a class="btn" href="#/course/${id}">العودة للوحدة</a></div>`; return; }
     if (!S.name) return welcome("#/certificate/" + id);
     setTitle("شهادة " + c.title);
     const date = new Date().toLocaleDateString("ar-u-nu-latn", { year: "numeric", month: "long", day: "numeric" });

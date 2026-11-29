@@ -138,7 +138,7 @@
     const self = u.id === C.user.id;
     if (S.tab === "overview") {
       const k = (n, l, i) => `<div class="adm-k"><span>${ic(i, 18)}</span><b>${N(n)}</b><small>${l}</small></div>`;
-      return `<div class="adm-ks">${k(lessonsCount(u.id), b("دروس مكتملة", "Lessons done"), "book")}${k(quizzesPassed(u.id), b("اختبارات ناجحة", "Quizzes passed"), "check")}${k(coursesCompleted(u.id), b("دورات مكتملة", "Courses completed"), "trophy")}</div>
+      return `<div class="adm-ks">${k(lessonsCount(u.id), b("دروس مكتملة", "Lessons done"), "book")}${k(quizzesPassed(u.id), b("اختبارات ناجحة", "Quizzes passed"), "check")}${k(coursesCompleted(u.id), b("وحدات مكتملة", "Units completed"), "trophy")}</div>
         <dl class="adm-dl"><div><dt>${b("تاريخ التسجيل", "Joined")}</dt><dd>${fmtD(u.created_at)}</dd></div><div><dt>${b("آخر نشاط", "Last activity")}</dt><dd>${fmtD(S.d.last[u.id])}</dd></div><div><dt>${b("الدور", "Role")}</dt><dd>${roleBadge(u)}</dd></div><div><dt>${b("الحالة", "Status")}</dt><dd>${statusBadge(u)}</dd></div></dl>`;
     }
     if (S.tab === "account") {
@@ -337,7 +337,7 @@
     }
     if (S.stab === "course") {
       const acc = S.access.find((a) => a.program_id === s.program_id), n = S.subs.filter((x) => x.program_id === s.program_id && eff(x) === "active").length, cl = progCourseList(s.program_id);
-      return `<dl class="adm-dl"><div><dt>${b("البرنامج", "Program")}</dt><dd>${esc(cTitle(s.program_id))}</dd></div><div><dt>${b("الدورات المتضمنة", "Included courses")}</dt><dd>${N(cl.length)}</dd></div><div><dt>${b("عدد الدروس", "Lessons")}</dt><dd>${N(cl.reduce((t, x) => t + x.lessons.length, 0))}</dd></div><div><dt>${b("الوصول", "Access")}</dt><dd>${acc && acc.requires_subscription ? b("يتطلب اشتراكًا", "Subscription required") : b("مفتوح للجميع", "Open to everyone")}</dd></div><div><dt>${b("مشتركون نشطون", "Active subscribers")}</dt><dd>${N(n)}</dd></div></dl>
+      return `<dl class="adm-dl"><div><dt>${b("البرنامج", "Program")}</dt><dd>${esc(cTitle(s.program_id))}</dd></div><div><dt>${b("الوحدات المتضمنة", "Included units")}</dt><dd>${N(cl.length)}</dd></div><div><dt>${b("عدد الدروس", "Lessons")}</dt><dd>${N(cl.reduce((t, x) => t + x.lessons.length, 0))}</dd></div><div><dt>${b("الوصول", "Access")}</dt><dd>${acc && acc.requires_subscription ? b("يتطلب اشتراكًا", "Subscription required") : b("مفتوح للجميع", "Open to everyone")}</dd></div><div><dt>${b("مشتركون نشطون", "Active subscribers")}</dt><dd>${N(n)}</dd></div></dl>
         ${cl.length ? `<ul class="adm-mini">${cl.map((x) => `<li lang="ar">${esc(x.title)}</li>`).join("")}</ul>` : `<p class="hint">${b("هذا البرنامج قريبًا ولا يتضمن محتوى بعد.", "This program is coming soon and has no content yet.")}</p>`}
         ${acc && acc.requires_subscription ? "" : `<p class="hint">${b("هذا البرنامج غير مقيّد حاليًا، فالاشتراك لا يغيّر وصول أحد حتى تفعّل «يتطلب اشتراكًا» من إعدادات الوصول.", "This program is not gated yet, so subscriptions don't change anyone's access until you enable “Subscription required” in Program access.")}</p>`}`;
     }
@@ -421,7 +421,7 @@
   }
   function accessDlg() {
     const d = dialog(`<form class="adm-dlgf" id="accf"><h3>${b("إعدادات وصول البرامج", "Program access settings")}</h3>
-      <p>${b("عند تفعيل «يتطلب اشتراكًا» لا يستطيع المتعلم حفظ تقدمه ونتائجه في الدورة إلا باشتراك نشط، ويُقفل الدخول لها في الواجهة. المديرون مستثنون. الدورات غير المقيّدة مفتوحة للجميع كما هي الآن.", "When “Subscription required” is on, learners can't save progress or results in the course without an active subscription, and the course is locked in the UI. Admins are exempt. Ungated courses stay open to everyone as today.")}</p>
+      <p>${b("عند تفعيل «يتطلب اشتراكًا» لا يستطيع المتعلم حفظ تقدمه ونتائجه في البرنامج إلا باشتراك نشط، ويُقفل الدخول لها في الواجهة. المديرون مستثنون. البرامج غير المقيّدة مفتوحة للجميع كما هي الآن.", "When “Subscription required” is on, learners can't save progress or results in the course without an active subscription, and the course is locked in the UI. Admins are exempt. Ungated courses stay open to everyone as today.")}</p>
       <div class="adm-acc">${window.PROGRAMS.map((c) => { const a = S.access.find((x) => x.program_id === c.id), n = S.subs.filter((x) => x.program_id === c.id && eff(x) === "active").length; return `<label class="chk"><input type="checkbox" data-cid="${c.id}" ${a && a.requires_subscription ? "checked" : ""}> <span>${esc(cTitle(c.id))}</span> <small>${N(n)} ${b("نشط", "active")}</small></label>`; }).join("")}</div>
       <p id="c-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("حفظ", "Save")}</button></div></form>`);
     $("[data-close]", d).onclick = () => d.close();
