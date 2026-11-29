@@ -50,9 +50,12 @@
       if (!error && data) data.forEach((r) => (map[r.course_id] = { required: r.requires_subscription, allowed: r.allowed, expires: r.expires_at }));
       if (error) return null;
     } else {
-      const { data, error } = await C.client.from("course_access").select("course_id,requires_subscription");
-      if (error) return null;
-      (data || []).forEach((r) => (map[r.course_id] = { required: r.requires_subscription, allowed: !r.requires_subscription, expires: null }));
+      const [ca, pc] = await Promise.all([C.client.from("course_access").select("program_id,requires_subscription"), C.client.from("program_courses").select("program_id,course_id")]);
+      if (ca.error || pc.error) return null;
+      const req = {}; (ca.data || []).forEach((r) => (req[r.program_id] = r.requires_subscription));
+      const by = {}; (pc.data || []).forEach((r) => (by[r.course_id] = by[r.course_id] || []).push(r.program_id));
+      /* الدورة مقيّدة فقط إذا كانت كل البرامج التي تتضمنها تتطلب اشتراكًا */
+      Object.entries(by).forEach(([cid, ps]) => { const gated = ps.every((p) => req[p]); map[cid] = { required: gated, allowed: !gated, expires: null }; });
     }
     C.access = map; return map;
   };
