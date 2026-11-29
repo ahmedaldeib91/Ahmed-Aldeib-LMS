@@ -129,6 +129,7 @@
 
   /* ---------- مواقع التواصل ---------- */
   const SOC = { whatsapp: ["wa", "WhatsApp"], linkedin: ["in", "LinkedIn"], facebook: ["fb", "Facebook"], instagram: ["ig", "Instagram"], tiktok: ["tt", "TikTok"], youtube: ["yt", "YouTube"] };
+  const socIcons = (cls) => socList().map(([k, v]) => `<a class="soc-a ${cls}" data-n="${k}" href="${esc(v)}" rel="noopener noreferrer" target="_blank" aria-label="${SOC[k][1]}" title="${SOC[k][1]}">${ic(SOC[k][0], 18)}</a>`).join("");
   const socList = () => Object.entries(CFG.social).filter(([k, v]) => v && SOC[k]);
 
   /* ---------- الترويسة والتذييل ---------- */
@@ -170,7 +171,7 @@
   function renderShell() {
     const S = window.LMS.S, nav = navModel();
     document.documentElement.lang = lang; document.documentElement.dir = dir();
-    $("#top").innerHTML = `${CFG.maintenance && CFG.maintenance.enabled ? `<div class="mtn-bar" role="status">${ic("shield", 16)}<span>${b("الموقع تحت الصيانة", "The site is under maintenance")}</span></div>` : ""}<div class="wrap hdr">${brandHtml()}
+    $("#top").innerHTML = `<div class="topbar ${CFG.maintenance && CFG.maintenance.enabled ? "mtn" : ""}"><div class="topsoc" dir="ltr" aria-label="${b("حسابات التواصل", "Social accounts")}">${socIcons("sm")}</div>${CFG.maintenance && CFG.maintenance.enabled ? `<div class="mtn-bar" role="status">${ic("shield", 16)}<span>${b("الموقع تحت الصيانة", "The site is under maintenance")}</span></div>` : ""}</div><div class="wrap hdr">${brandHtml()}
       <button class="burger" id="burger" type="button" aria-label="${b("القائمة", "Menu")}" aria-expanded="false" aria-controls="menu">${ic("menu", 24)}</button>
       <div class="menu" id="menu">
         ${nav.filter((n) => n.pos === "before").map((n) => `<nav class="mainnav homenav" aria-label="${n.l}"><a href="${n.href}" data-r="${n.r}">${n.l}</a></nav>`).join("")}${allPrograms()}
@@ -185,7 +186,7 @@
         </div>
       </div>
     </div><i class="prog" id="prog"></i>`;
-    const soc = socList().map(([k, v]) => `<a class="soc-a" href="${esc(v)}" rel="noopener noreferrer" target="_blank" aria-label="${SOC[k][1]}" title="${SOC[k][1]}">${ic(SOC[k][0], 20)}</a>`).join("");
+    const soc = socIcons("");
     $("#foot").innerHTML = `<div class="wrap fgrid">
       <div class="fcol fabout">${brandHtml("light")}<p>${b("منصة تعليمية متخصصة في إعداد وتأهيل محترفي إدارة المشاريع.", "A learning platform specialized in preparing and qualifying project management professionals.")}</p>${atpOn() ? atpImg(104, "ft") : ""}${soc ? `<div class="soc">${soc}</div>` : ""}</div>
       <nav class="fcol" aria-label="${b("روابط الموقع", "Site links")}"><h2>${b("التنقل", "Navigation")}</h2>${["#/|" + b("الرئيسية", "Home"), "#/programs|" + b("البرامج", "Programs"), "#/about|" + b("من نحن", "About"), "#/contact|" + b("تواصل معنا", "Contact")].map((x) => `<a href="${x.split("|")[0]}">${x.split("|")[1]}</a>`).join("")}</nav>
