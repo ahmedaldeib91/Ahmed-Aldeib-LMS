@@ -2,5 +2,5 @@
    لا تضع هنا مفتاح service_role أبدًا. */
 window.SUPABASE_CFG = {
   url: "https://nniixkrejckzifrxyupm.supabase.co",
-  anonKey: "" /* الصق مفتاح anon public من Project Settings ← API */
+  anonKey: "sb_publishable_vokKFlKx3mXEhbQyGfEAaw_EddtcGDy" /* مفتاح publishable العام (آمن للمتصفح بفضل RLS) */
 };

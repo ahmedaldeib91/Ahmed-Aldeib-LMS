@@ -67,3 +67,9 @@ revoke execute on function public.handle_new_user() from public, anon, authentic
 
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users for each row execute function public.handle_new_user();
+
+-- صلاحيات واجهة API (RLS يبقى هو المُقيِّد الفعلي)
+grant usage on schema public to anon, authenticated;
+grant select on public.articles to anon, authenticated;
+grant select, update on public.profiles to authenticated;
+grant select, insert, update, delete on public.lesson_progress, public.quiz_results to authenticated;
