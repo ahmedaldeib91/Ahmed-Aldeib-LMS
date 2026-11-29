@@ -52,7 +52,7 @@ window.PROGRAMS = [
     desc: { ar: "تغطي الأساليب الرشيقة مثل Scrum وKanban والتفكير الرشيق عبر دورة حياة المنتج.", en: "Covers agile approaches such as Scrum, Kanban and agile thinking across the product life cycle." },
     audience: { ar: "أعضاء الفرق الرشيقة ومديرو المشاريع المنتقلون إلى Agile.", en: "Agile team members and project managers moving to Agile." } },
   { id: "pmicp", code: "PMI-CP™", art: "crane", soon: true, courses: [],
-    name: { ar: "محترف الإنشاءات", en: "Construction Professional" },
+    name: { ar: "محترف مشاريع البناء", en: "Construction Professional" },
     desc: { ar: "برنامج موجّه لمحترفي مشاريع الإنشاء والبناء: التخطيط والتكلفة والجودة والمخاطر في بيئة المواقع.", en: "A program for construction project professionals: planning, cost, quality and risk in a site environment." },
     audience: { ar: "مهندسو المواقع ومديرو مشاريع الإنشاءات.", en: "Site engineers and construction project managers." } },
   { id: "pmocp", code: "PMI-PMOCP™", art: "hub", soon: true, courses: [],
