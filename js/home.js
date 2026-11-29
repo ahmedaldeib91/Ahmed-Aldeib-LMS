@@ -114,7 +114,6 @@
     const items = [];
     window.PROGRAMS.forEach((p) => items.push({ type: "program", icon: "award", title: p.code + " · " + L(p.name), sub: b("برنامج تدريبي", "Training program"), href: "#/program/" + p.id, hay: norm([p.code, p.name.ar, p.name.en, p.desc.ar, p.desc.en].join(" ")) }));
     window.COURSES.forEach((c) => {
-      items.push({ type: "course", icon: "book", title: c.title, sub: b("دورة", "Course"), href: "#/course/" + c.id, hay: norm(c.title + " " + c.summary) });
       c.lessons.forEach((l, i) => items.push({ type: "lesson", icon: "play", title: l.title, sub: c.title, href: "#/lesson/" + c.id + "/" + i, hay: norm(l.title + " " + c.title) }));
     });
     window.KCATS.forEach((k) => items.push({ type: "cat", icon: k.icon, title: L(k.t), sub: b("مركز المعرفة", "Knowledge Center"), href: k.href || "#/knowledge/" + k.slug, hay: norm(k.t.ar + " " + k.t.en) }));

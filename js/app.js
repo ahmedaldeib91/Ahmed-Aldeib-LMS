@@ -18,30 +18,11 @@
   const nextLesson = (c) => { const d = doneSet(c.id); for (let i = 0; i < c.lessons.length; i++) if (!d.has(i)) return i; return -1; };
 
   /* ---------- shared pieces ---------- */
-  function courseCard(c) {
-    const p = pct(c), started = p > 0;
-    return `<article class="card"><div class="band" style="background:${c.color}"></div><div class="body">
-      <div class="cico" style="--c:${c.color}">${ic(CICON[c.id] || "book", 26)}</div><span class="tag" style="align-self:flex-start">${c.level}</span>
-      <h3>${c.title}</h3><p>${c.summary}</p>
-      <div class="meta"><span>${N(c.lessons.length)} دروس</span><span>${N(c.hours)} ساعات</span><span>اختبار نهائي</span></div>
-      ${started ? `<div class="bar-p" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%"></i></div><small>${N(p)}٪ مكتمل</small>` : ""}
-      <a class="btn" href="#/course/${c.id}">${p === 100 ? "مراجعة الدورة" : started ? "تابع التعلم" : "ابدأ الدورة"}</a>
-    </div></article>`;
-  }
-
   function setTitle(t) { document.title = (t ? t + " | " : "") + window.SITE.name; }
 
   /* ---------- views ---------- */
   const ic = window.ic;
   const CICON = { pm101: "clipboard", pm201: "calendar", pm301: "shield", pm401: "loop" };
-
-  function courses(q) {
-    setTitle("الدورات");
-    q = (q || "").trim();
-    const list = q ? window.COURSES.filter((c) => (c.title + c.summary + c.lessons.map((l) => l.title).join(" ")).includes(q)) : window.COURSES;
-    view.innerHTML = `<div class="page-head"><div class="wrap"><h1 style="font-size:2rem;margin:0">${q ? "نتائج البحث: " + esc(q) : "كل الدورات"}</h1><p style="margin:0;color:var(--muted)">${q ? N(list.length) + " نتيجة" : "اختر الدورة المناسبة لمستواك."}</p></div></div>
-    <section class="block" style="padding-top:32px"><div class="wrap">${list.length ? `<div class="grid">${list.map(courseCard).join("")}</div>` : "<p>لا توجد نتائج مطابقة.</p>"}</div></section>`;
-  }
 
   function coursePage(id) {
     const c = course(id); if (!c) return notFound();
@@ -51,7 +32,7 @@
       : passed(id) ? `<a class="btn amber" href="#/certificate/${id}">عرض الشهادة</a>` : `<a class="btn" href="#/quiz/${id}">ابدأ الاختبار النهائي</a>`;
     view.innerHTML = `
     <div class="page-head" style="border-top:6px solid ${c.color}"><div class="wrap">
-      <div class="crumbs"><a href="#/courses">الدورات</a> / ${c.title}</div>
+      <div class="crumbs"><a href="#/programs">البرامج</a> / ${c.title}</div>
       <h1 style="font-size:2.2rem">${c.title}</h1>
       <p style="max-width:720px;color:var(--ink2)">${c.summary}</p>
       <div class="meta"><span class="tag">${c.level}</span><span>${N(c.lessons.length)} دروس</span><span>${N(c.hours)} ساعات</span></div>
@@ -145,10 +126,9 @@
     if (!S.name) return welcome("#/dashboard");
     const done = window.COURSES.filter(complete);
     view.innerHTML = `<div class="page-head"><div class="wrap"><h1 style="font-size:2rem;margin:0">مرحبًا، ${esc(S.name)}</h1>
-      <p style="margin:0;color:var(--muted)">أكملت ${N(done.length)} من ${N(window.COURSES.length)} دورات.</p></div></div>
+      <p style="margin:0;color:var(--muted)">تابع رحلتك التعليمية من البرامج التدريبية.</p></div></div>
       <section class="block" style="padding-top:32px"><div class="wrap">
-        <div class="grid">${window.COURSES.map(courseCard).join("")}</div>
-        <div class="sec-head" style="margin-top:44px"><h2>شهاداتي</h2></div>
+        <div class="sec-head"><h2>شهاداتي</h2></div>
         ${done.length ? `<div class="grid">${done.map((c) => `<div class="panel"><h3>${c.title}</h3><p>النتيجة: ${N(S.quiz[c.id].score)}٪</p><a class="btn amber" href="#/certificate/${c.id}">عرض الشهادة</a></div>`).join("")}</div>`
           : `<p style="color:var(--muted)">أكمل دورة واجتز اختبارها لتظهر شهادتك هنا.</p>`}
         <p style="margin-top:36px"><button class="btn alt" id="reset">مسح بيانات تقدمي</button></p>
@@ -227,7 +207,7 @@
     view.dir = "rtl"; view.lang = "ar"; setTitle("الدورة تتطلب اشتراكًا");
     view.innerHTML = `<div class="welcome panel"><h2>${c ? c.title : "هذه الدورة"} — تتطلب اشتراكًا فعّالًا</h2>
       <p>${CLOUD.user ? "لا يوجد لديك اشتراك فعّال في هذه الدورة حاليًا. تقدّمك وشهاداتك محفوظة وستعود كما هي عند تفعيل الاشتراك." : "سجّل الدخول بحسابك للوصول إلى هذه الدورة."}</p>
-      <a class="btn" href="#/${CLOUD.user ? "contact" : "login"}">${CLOUD.user ? "تواصل لتفعيل الاشتراك" : "تسجيل الدخول"}</a> <a class="btn ghost" href="#/courses">كل الدورات</a></div>`;
+      <a class="btn" href="#/${CLOUD.user ? "contact" : "login"}">${CLOUD.user ? "تواصل لتفعيل الاشتراك" : "تسجيل الدخول"}</a> <a class="btn ghost" href="#/programs">كل البرامج</a></div>`;
   }
 
   /* ---------- router ---------- */
@@ -236,6 +216,7 @@
     const full = location.hash.replace(/^#\/?/, ""), qi = full.indexOf("?"), h = qi < 0 ? full : full.slice(0, qi);
     const query = qi < 0 ? "" : decodeURIComponent(full.slice(qi + 1).replace(/^q=/, ""));
     const p = h.split("/");
+    if (p[0] === "courses") { location.replace("#/programs"); return; }
     const legacy = LEGACY.includes(p[0]);
     view.dir = legacy ? "rtl" : HOME.dir(); view.lang = legacy ? "ar" : HOME.lang();
     HOME.setActive(["course", "lesson", "quiz", "courses", "dashboard", "certificate", "tools", "admin"].includes(p[0]) ? "none" : p[0]);
@@ -243,7 +224,6 @@
     if (["course", "lesson", "quiz", "certificate"].includes(p[0]) && p[1] && CLOUD.enabled && !CLOUD.hasAccess(p[1])) { lockedPage(p[1]); finish(p); return; }
     if (!legacy && HOME.page(p[0], p[1], view)) { finish(p); return; }
     switch (p[0]) {
-      case "courses": courses(query); break;
       case "course": coursePage(p[1]); break;
       case "lesson": lessonPage(p[1], p[2]); break;
       case "quiz": quizPage(p[1]); break;
