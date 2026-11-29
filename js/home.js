@@ -251,7 +251,7 @@
     const C = window.COURSES, lessons = C.reduce((a, c) => a + c.lessons.length, 0), qn = C.reduce((a, c) => a + c.quiz.length, 0);
     const stat = (n, t) => `<li><b class="cnt" data-count="${n}">0</b><span>${t}</span></li>`;
     return `<section class="hero2" aria-labelledby="h-title">
-      <img class="hero2-img" src="assets/hero-4.webp" alt="${esc(L(CFG.trainer.name))}" width="1707" height="921" fetchpriority="high" decoding="async">
+      <img class="hero2-img" src="assets/hero-5.webp" alt="${esc(L(CFG.trainer.name))}" width="1706" height="922" fetchpriority="high" decoding="async">
       <div class="hero2-glow" aria-hidden="true"></div><div class="hero2-grid" aria-hidden="true"></div>
       <div class="wrap hero2-in"><div class="hero2-copy">
         <p class="badge"><span class="dot"></span>${b("منصة تعلّم إدارة المشاريع", "Project Management Learning Platform")}</p>
