@@ -467,7 +467,15 @@
           if (r.error) throw r.error;
           if (!r.data.session) { err.textContent = b("تحقق من بريدك لتأكيد الحساب ثم سجّل الدخول.", "Check your email to confirm your account, then log in."); btn.disabled = false; return; }
           await LMS.afterAuth(r.data.session.user);
-        } catch (x) { err.textContent = x.message || String(x); btn.disabled = false; }
+        } catch (x) {
+          const m = String((x && x.message) || x), low = m.toLowerCase();
+          err.textContent = low.includes("rate limit") ? b("تم تجاوز الحد المؤقت لرسائل التأكيد. انتظر قليلًا ثم أعد المحاولة، أو تواصل معنا عبر واتساب.", "The temporary limit for confirmation emails was reached. Please wait a bit and try again, or contact us on WhatsApp.")
+            : low.includes("already registered") ? b("هذا البريد مسجَّل مسبقًا. جرّب تبويب تسجيل الدخول.", "This email is already registered. Try the Login tab.")
+            : low.includes("invalid login") ? b("البريد أو كلمة المرور غير صحيحة.", "Incorrect email or password.")
+            : low.includes("email not confirmed") ? b("لم يتم تأكيد بريدك بعد. افتح رسالة التأكيد في بريدك.", "Your email is not confirmed yet. Open the confirmation message in your inbox.")
+            : m;
+          btn.disabled = false;
+        }
       };
     }
     return true;
