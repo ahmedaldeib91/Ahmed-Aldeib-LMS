@@ -17,21 +17,25 @@ $fn$;
 revoke execute on function public.is_admin() from public, anon;
 grant execute on function public.is_admin() to authenticated;
 
--- الملف الشخصي عند التسجيل: يحفظ البريد ويرقّي بريد المدير تلقائيًا
+-- الملف الشخصي عند التسجيل: كل مستخدم جديد 'learner' دائمًا (لا ترقية تلقائية بالبريد،
+-- لأن تأكيد البريد معطّل وأي شخص قد يسجّل ببريد المدير لو حُذف حسابه).
+-- ترقية المدير تتم يدويًا فقط: update public.profiles set role = 'admin' where id = '<uuid>';
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $fn$
 begin
   insert into public.profiles (id, full_name, email, role)
-  values (new.id, new.raw_user_meta_data ->> 'full_name', new.email,
-          case when lower(new.email) = 'ahmedaldeib2024@gmail.com' then 'admin' else 'learner' end);
+  values (new.id, new.raw_user_meta_data ->> 'full_name', new.email, 'learner');
   return new;
 end
 $fn$;
 revoke execute on function public.handle_new_user() from public, anon, authenticated;
 
--- ترقية الحسابات الموجودة وتعبئة البريد
+-- تعبئة البريد للحسابات الموجودة
 update public.profiles p set email = u.email from auth.users u where u.id = p.id and p.email is null;
-update public.profiles set role = 'admin' where lower(email) = 'ahmedaldeib2024@gmail.com';
+
+-- ترقية المدير: تتم يدويًا بالمعرّف (UUID) وليس بالبريد، لأن تأكيد البريد معطّل حاليًا.
+-- (نُفّذت مرة واحدة على حساب المالك؛ لا تُعِد تشغيلها ببريد مفتوح للتسجيل.)
+-- update public.profiles set role = 'admin' where id = '<uuid-من-Authentication-Users>';
 
 -- صلاحيات المدير (قراءة المتعلمين وتقدمهم وإدارة المقالات)
 drop policy if exists "admin_read_profiles" on public.profiles;
