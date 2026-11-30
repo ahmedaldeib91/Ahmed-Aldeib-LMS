@@ -4,6 +4,16 @@
   "use strict";
   const kw = (str) => str.split("|").map((x) => { const m = /^(.*?)(?:\^(\d+(?:\.\d+)?))?$/.exec(x.trim()); return [m[1].trim(), m[2] ? +m[2] : 1]; }).filter((x) => x[0]);
   const SETS = {
+    pmicp: {
+      source: "PMI-CP Examination Content Outline (February 2024)",
+      cat: [[/contra|conract|contrat|عقود|عفود|العقود|^co$|interface|hnterface|تداخل/i, 0], [/اتصال|communic|معني|stakeholder/i, 1], [/scope|سكوب|نطاق|استراتيج/i, 2], [/حوكم|governance/i, 3]],
+      domains: [
+        { key: "d1", name: "إدارة العقود", en: "Contract Management", short: "المجال 1", pct: 50, kw: kw("contract^5|contracts^5|عقد^4|العقود^5|عقود^5|ipra^5|ifoa^5|claim^4|claims^4|مطالبة^4|مطالبات^5|dispute^4|منازعات^5|نزاع^3|drb^5|مجلس حل النزاعات^5|fep^4|change order^3|امر تغيير^3|risk^2|مخاطر^2|monte carlo^3|مونت كارلو^3|delivery method^4|اسلوب التسليم^4|design-bid-build^5|design build^5|epc^4|cm at risk^5|lump sum^4|مبلغ مقطوع^4|cost-plus^4|التكلفة زائد^4|unit price^4|سعر الوحدة^4|fidic^5|nec^4|aia^4|ccdc^4|interface^5|الاعمال المتداخلة^5|interface point^5|نقاط التداخل^5|contract lifecycle^5|دورة حياة العقد^5|procurement^3|مشتريات^3|tender^3|عطاء^3|bid^2|integrated project delivery^5|التسليم المتكامل^5|lessons learned^3|الدروس المستفادة^3|contractual^4|تعاقد^4|contractor^3|مقاول^3|owner^2|المالك^2") },
+        { key: "d2", name: "مشاركة المعنيين", en: "Stakeholder Engagement", short: "المجال 2", pct: 30, kw: kw("communication^5|communications^5|التواصل^5|اتصال^4|اتصالات^5|pmis^5|stakeholder^5|stakeholders^5|المعنيين^5|اصحاب المصلحة^5|big room^5|الغرفة الكبيرة^5|obeya^5|cbm^4|commitment-based^5|culture^4|ثقافة^4|feedback loop^4|حلقات الملاحظات^5|resistance^3|مقاومة^3|communication plan^5|خطة التواصل^5|communication gaps^5|فجوات التواصل^5|engagement^4|مشاركة^3|partnering^4|transparency^3|الشفافية^3|dashboard^2|messages^3|رسائل^3|alignment^3|تاييد^3|expectations^3|توقعات^3") },
+        { key: "d3", name: "إدارة الإستراتيجية والنطاق", en: "Strategy and Scope Management", short: "المجال 3", pct: 15, kw: kw("scope^5|نطاق^5|change request^5|طلب تغيير^5|طلبات التغيير^5|change control^5|change process^5|عملية التغيير^5|value engineering^5|هندسة القيمة^5|cost-benefit^4|تحليل التكلفة والمنفعة^5|baseline^3|scope gap^5|فجوات النطاق^5|scope creep^5|wbs^4|deliverables^3|strategy^3|استراتيجية^3|outcomes^3|نتائج المشروع^3|requirements^2|scope management^5|ادارة النطاق^5|agile change^3|التغيير بسرعة^3") },
+        { key: "d4", name: "حوكمة المشروع", en: "Project Governance", short: "المجال 4", pct: 5, kw: kw("governance^5|حوكمة^5|الحوكمة^5|governance model^5|نماذج الحوكمة^5|steering committee^4|لجنة التوجيه^4|scope governance^5|حوكمة النطاق^5|oversight^3|decision rights^4|accountability^3|المساءلة^3|authority^3|الصلاحيات^3|escalation^3|تصعيد^3|sponsor^2|راعي المشروع^2|framework^2|هياكل^3") }
+      ]
+    },
     rmp: {
       source: "PMI-RMP Examination Content Outline (November 2022)",
       cat: [[/استج|اسنج|response/i, 3], [/تحد[يب]د|identif/i, 1], [/تحليل|analy/i, 2], [/تخط[يب]ط|مقدمة|plan|strateg/i, 0], [/مراقب|متابع|monitor|clos/i, 4]],
