@@ -1471,3 +1471,5 @@ input[type=tel]:focus,.db-box select:focus,#authf select:focus{border-color:var(
 .dl-rh{display:flex;gap:10px;align-items:center;color:#64748b;font-size:.85rem}
 .dl-c{background:#eef3fb;padding:2px 8px;border-radius:6px;direction:ltr}
 .dl-f{margin:8px 0 0;font-size:.85rem;color:#475569}.dl-f code{background:#f1f5f9;padding:1px 7px;border-radius:6px;direction:ltr;display:inline-block;margin:2px}
+
+.ex-mt{color:#64748b;font-size:.78rem;margin-inline-start:8px}

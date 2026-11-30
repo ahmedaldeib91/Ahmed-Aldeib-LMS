@@ -53,6 +53,34 @@
 
   /* ---------- عرض السؤال (مشترك بين المتدرب والمعاينة) ---------- */
   const hasEn = (q) => !!((q.stem_en && String(q.stem_en).trim()) || (Array.isArray(q.options_en) && q.options_en.some((x) => x && String(x).trim())) || (q.options_en && !Array.isArray(q.options_en) && [...(q.options_en.left || []), ...(q.options_en.right || [])].some((x) => x && String(x).trim())));
+  /* ترجمة آلية عند الضغط للأسئلة التي لا نص إنجليزي محفوظ لها: تُحمى مصطلحات PMI بالرموز ثم تُستبدل بمقابلها الإنجليزي المعتمد، وتُخزَّن الترجمة محليًا. */
+  const MT = (() => {
+    const cache = {}, key = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return "pmlms.mt." + h; };
+    const terms = () => (window.PMI_TERMS || []).slice().sort((a, b) => b[0].length - a[0].length);
+    async function one(text) {
+      text = String(text == null ? "" : text); if (!text.trim() || !/[\u0600-\u06FF]/.test(text)) return text;
+      const k = key(text); if (cache[k]) return cache[k]; try { const c = localStorage.getItem(k); if (c) return (cache[k] = c); } catch (x) {}
+      const T = terms(), used = []; let src = text;
+      T.forEach(([ar, en]) => { if (ar.length >= 4 && src.includes(ar)) { used.push(en.replace(/\s*\(.*\)$/, "")); src = src.split(ar).join(" XQ" + (used.length - 1) + "X "); } });
+      const parts = src.match(/[^\n]{1,1500}(\s|$)|\n/g) || [src]; let out = "";
+      for (const p of parts) { if (p === "\n") { out += "\n"; continue; } const r = await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=ar&tl=en&dt=t&q=" + encodeURIComponent(p)); if (!r.ok) throw new Error("mt " + r.status); const j = await r.json(); out += (j[0] || []).map((x) => x[0]).join(""); }
+      used.forEach((en, n) => { out = out.replace(new RegExp("\\s*XQ\\s*" + n + "\\s*X\\s*", "gi"), " " + en + " "); });
+      out = out.replace(/\s{2,}/g, " ").trim(); cache[k] = out; try { localStorage.setItem(k, out); } catch (x) {} return out;
+    }
+    const arr = (a) => Promise.all((a || []).map((x) => one(optT(x))));
+    const optT = (o) => (o && typeof o === "object" ? o.text || o.label || "" : o == null ? "" : o);
+    /* يملأ stem_en / options_en / explanation_en على نسخة السؤال في الذاكرة؛ يعيد true عند النجاح */
+    return async function ensure(q) {
+      try {
+        const jobs = [];
+        if (!(q.stem_en && String(q.stem_en).trim())) jobs.push(one(q.stem).then((v) => (q.stem_en = v)));
+        if (q.explanation && !(q.explanation_en && String(q.explanation_en).trim())) jobs.push(one(q.explanation).then((v) => (q.explanation_en = v)));
+        if (q.options && !Array.isArray(q.options) && (q.options.left || q.options.right)) { if (!q.options_en) jobs.push(Promise.all([arr(q.options.left), arr(q.options.right)]).then(([l, r]) => (q.options_en = { left: l, right: r }))); }
+        else if (Array.isArray(q.options) && !(Array.isArray(q.options_en) && q.options_en.some((x) => x && String(x).trim()))) jobs.push(arr(q.options).then((v) => (q.options_en = v)));
+        await Promise.all(jobs); q._mt = true; return true;
+      } catch (x) { return false; }
+    };
+  })();
   function qHtml(q, ans, i, reveal, en) {
     const E = !!en && hasEn(q), oAt = (k) => (E && Array.isArray(q.options_en) && q.options_en[k] && String(q.options_en[k]).trim()) || q.options[k];
     const mAt = (side, k) => (E && q.options_en && !Array.isArray(q.options_en) && (q.options_en[side] || [])[k] && String(q.options_en[side][k]).trim()) || q.options[side][k];
@@ -129,8 +157,8 @@
     if (pr.watermark) { const who = esc(((window.LMS && window.LMS.S && window.LMS.S.name) || "") + " · " + ((C().user && C().user.email) || "") + " · " + P.attempt_id.slice(0, 8)); const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='360' height='200'><text x='20' y='120' transform='rotate(-24 180 100)' font-size='15' fill='rgba(20,40,80,.13)' font-family='sans-serif'>${who}</text></svg>`; $(".ex-wm").style.backgroundImage = `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`; }
     const keep = () => { const q = qs[ST.i]; if (!q) return; const root = $("#ex-qs"); if (q.qtype !== "hotspot") { const a = readAnswer(q, root); if (a.length) ST.answers[q.id] = a; else delete ST.answers[q.id]; ST.dirty = true; } };
     const paintPal = () => { $("#ex-pal").innerHTML = qs.map((q, k) => `<button type="button" class="${k === ST.i ? "on" : ""} ${ST.answers[q.id] && (ST.answers[q.id].length || ST.answers[q.id].x != null) ? "done" : ""}" data-go="${k}">${N(k + 1)}</button>`).join(""); };
-    const paintQ = () => { const q = qs[ST.i], tr = TL.translate ? `<div class="ex-trrow"><button type="button" class="ex-tr ${ST.en[q.id] ? "on" : ""}" id="ex-tr" ${hasEn(q) ? "" : "disabled"} title="${hasEn(q) ? "" : "لا توجد ترجمة لهذا السؤال"}">🌐 ${ST.en[q.id] ? "عرض بالعربية" : hasEn(q) ? "Translate to English" : "لا توجد ترجمة إنجليزية لهذا السؤال"}</button></div>` : ""; $("#ex-qs").innerHTML = tr + qHtml(q, ST.answers[q.id], ST.i, false, ST.en[q.id]); paintPal(); $("#ex-prev").disabled = ST.i === 0; $("#ex-next").disabled = ST.i === qs.length - 1; wireQ(); };
-    const wireQ = () => { const q = qs[ST.i], root = $("#ex-qs"); root.onchange = () => { keep(); paintPal(); }; let chip = null; const trb = $("#ex-tr", root); if (trb) trb.onclick = () => { keep(); ST.en[q.id] = !ST.en[q.id]; ST.events.push({ t: "translate", q: q.id, at: Date.now() }); ST.dirty = true; paintQ(); };
+    const paintQ = () => { const q = qs[ST.i], tr = TL.translate ? `<div class="ex-trrow"><button type="button" class="ex-tr ${ST.en[q.id] ? "on" : ""}" id="ex-tr">🌐 ${ST.en[q.id] ? "عرض بالعربية" : "Translate to English"}</button>${q._mt && ST.en[q.id] ? `<small class="ex-mt"> ترجمة آلية تقريبية · machine translation</small>` : ""}</div>` : ""; $("#ex-qs").innerHTML = tr + qHtml(q, ST.answers[q.id], ST.i, false, ST.en[q.id]); paintPal(); $("#ex-prev").disabled = ST.i === 0; $("#ex-next").disabled = ST.i === qs.length - 1; wireQ(); };
+    const wireQ = () => { const q = qs[ST.i], root = $("#ex-qs"); root.onchange = () => { keep(); paintPal(); }; let chip = null; const trb = $("#ex-tr", root); if (trb) trb.onclick = async () => { keep(); if (!ST.en[q.id] && !hasEn(q)) { trb.disabled = true; trb.textContent = "⏳ Translating…"; if (!(await MT(q))) { trb.disabled = false; trb.textContent = "تعذّرت الترجمة، أعد المحاولة"; return; } } ST.en[q.id] = !ST.en[q.id]; ST.events.push({ t: "translate", q: q.id, at: Date.now() }); ST.dirty = true; paintQ(); };
       $$(".ex-chip", root).forEach((c) => {
         c.addEventListener("dragstart", (e) => { chip = c.dataset.chip; try { e.dataTransfer.setData("text/plain", chip); } catch (x) {} });
         c.addEventListener("click", () => { chip = c.dataset.chip; $$(".ex-chip", root).forEach((x) => x.classList.toggle("on", x === c)); });
@@ -169,9 +197,9 @@
     const rb = $("#ex-rev"); if (rb) rb.onclick = async () => { const { data, error } = await C().client.rpc("exam_review", { p_attempt: R.attempt_id }); if (error) return toast(errMsg(error)); reviewView(view, data, ex); };
   }
   function reviewView(view, items, ex) {
-    view.innerHTML = `<div class="ex-stamp" aria-hidden="true"></div><div class="wrap" style="max-width:820px;padding-block:32px"><div class="crumbs"><a href="#/exams">الاختبارات</a> / مراجعة</div><h1>${esc(ex.title)} — مراجعة</h1>${items.map((it, i) => `<div class="panel" style="margin-block:14px" data-rv="${i}">${hasEn(it) ? `<div class="ex-trrow"><button type="button" class="ex-tr" data-rtr="${i}">🌐 Translate to English</button></div>` : ""}${qHtml({ ...it, correct: it.correct || [], explanation: it.explanation || "", _review: true, _got: it.got }, it.user_answer, i, !!it.correct, it._en)}<p>${it.got != null ? "درجتك: " + N(it.got) + " من " + N(it.points) : ""}</p></div>`).join("")}<a class="btn" href="#/exams">رجوع</a></div>`;
+    view.innerHTML = `<div class="ex-stamp" aria-hidden="true"></div><div class="wrap" style="max-width:820px;padding-block:32px"><div class="crumbs"><a href="#/exams">الاختبارات</a> / مراجعة</div><h1>${esc(ex.title)} — مراجعة</h1>${items.map((it, i) => `<div class="panel" style="margin-block:14px" data-rv="${i}"><div class="ex-trrow"><button type="button" class="ex-tr" data-rtr="${i}">🌐 Translate to English</button></div>${qHtml({ ...it, correct: it.correct || [], explanation: it.explanation || "", _review: true, _got: it.got }, it.user_answer, i, !!it.correct, it._en)}<p>${it.got != null ? "درجتك: " + N(it.got) + " من " + N(it.points) : ""}</p></div>`).join("")}<a class="btn" href="#/exams">رجوع</a></div>`;
     $$("input,select", view).forEach((x) => (x.disabled = true));
-    view.onclick = (e) => { const b = e.target.closest("[data-rtr]"); if (!b) return; const i = +b.dataset.rtr, it = items[i], box = b.closest("[data-rv]"); it._en = !it._en; const trow = `<div class="ex-trrow"><button type="button" class="ex-tr ${it._en ? "on" : ""}" data-rtr="${i}">🌐 ${it._en ? "عرض بالعربية" : "Translate to English"}</button></div>`; box.innerHTML = trow + qHtml({ ...it, correct: it.correct || [], explanation: it.explanation || "", _review: true, _got: it.got }, it.user_answer, i, !!it.correct, it._en) + `<p>${it.got != null ? "درجتك: " + N(it.got) + " من " + N(it.points) : ""}</p>`; $$("input,select", box).forEach((x) => (x.disabled = true)); };
+    view.onclick = async (e) => { const b = e.target.closest("[data-rtr]"); if (!b) return; const i = +b.dataset.rtr, it = items[i], box = b.closest("[data-rv]"); if (!it._en && !hasEn(it)) { b.disabled = true; b.textContent = "⏳ Translating…"; if (!(await MT(it))) { b.disabled = false; b.textContent = "تعذّرت الترجمة، أعد المحاولة"; return; } } it._en = !it._en; const trow = `<div class="ex-trrow"><button type="button" class="ex-tr ${it._en ? "on" : ""}" data-rtr="${i}">🌐 ${it._en ? "عرض بالعربية" : "Translate to English"}</button></div>`; box.innerHTML = trow + qHtml({ ...it, correct: it.correct || [], explanation: it.explanation || "", _review: true, _got: it.got }, it.user_answer, i, !!it.correct, it._en) + `<p>${it.got != null ? "درجتك: " + N(it.got) + " من " + N(it.points) : ""}</p>`; $$("input,select", box).forEach((x) => (x.disabled = true)); };
   }
   /* معاينة المدير: عرض الأسئلة مع الإجابات الصحيحة بلا تسجيل أي محاولة */
   function preview(exam, qs, X) {
