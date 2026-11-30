@@ -80,15 +80,15 @@
 
   /* ---------- الهيكل العام ---------- */
   /* ترتيب أقسام اللوحة: قابل للسحب والإفلات (Alt+↑/↓ بلوحة المفاتيح) ويُحفظ على هذا الجهاز */
-  const NAVKEY = "adm.nav.v1", NAVDEF = ["users", "subs", "courses", "articles"];
+  const NAVKEY = "adm.nav.v1", NAVDEF = ["users", "subs", "courses", "articles", "devlog"];
   const navOrder = () => { let sv = []; try { sv = JSON.parse(localStorage.getItem(NAVKEY) || "[]"); } catch (z) {} sv = Array.isArray(sv) ? sv.filter((k) => NAVDEF.includes(k)) : []; return [...new Set([...sv, ...NAVDEF])]; };
   const saveNav = (o) => { try { localStorage.setItem(NAVKEY, JSON.stringify(o)); } catch (z) {} };
   function sidebar() {
-    const all = { users: ["users", b("المستخدمون", "Users"), S.users.length], subs: ["lock", b("الاشتراكات", "Subscriptions"), S.subs.length], courses: ["book", b("إدارة الدورات", "Courses"), window.KADM ? KADM.count() : 0], articles: ["globe", b("مركز المعرفة", "Knowledge Center"), S.arts.length] };
+    const all = { users: ["users", b("المستخدمون", "Users"), S.users.length], subs: ["lock", b("الاشتراكات", "Subscriptions"), S.subs.length], courses: ["book", b("إدارة الدورات", "Courses"), window.KADM ? KADM.count() : 0], articles: ["globe", b("مركز المعرفة", "Knowledge Center"), S.arts.length], devlog: ["file", b("تقرير التطوير", "Dev report"), window.DEVLOG ? window.DEVLOG.releases.length : 0] };
     return `<aside class="adm-side"><h2 class="adm-brand"><span>${ic("shield", 22)}</span>${b("لوحة الإدارة", "Admin Panel")}</h2><div class="adm-sidecard"><nav aria-label="${b("أقسام الإدارة", "Admin sections")}">${navOrder().map((k) => { const [i, l, n] = all[k]; return `<button type="button" class="adm-nav ${S.section === k ? "on" : ""}" data-sec="${k}" draggable="true" ${S.section === k ? 'aria-current="page"' : ""} title="${b("اسحب لإعادة الترتيب", "Drag to reorder")}">${ic(i, 18)}<span>${l}</span><em>${N(n)}</em><i class="adm-grip" aria-hidden="true">⋮⋮</i></button>`; }).join("")}</nav><p class="adm-hintnav">${b("اسحب أي قسم لإعادة ترتيب اللوحة", "Drag a section to reorder")}</p><a class="adm-back" href="#/dashboard">${ic("arrow", 16, "flip")} ${b("لوحتي", "My dashboard")}</a></div></aside>`;
   }
   function draw() {
-    view.innerHTML = `<section class="adm-wrap"><div class="wrap wide"><div class="adm">${sidebar()}<div class="adm-main">${S.section === "users" ? usersView() : S.section === "subs" ? subsView() : S.section === "courses" ? window.KADM.view() : articlesView()}</div></div></div></section><div id="adm-toast" class="adm-toast" role="status" aria-live="polite"></div>`;
+    view.innerHTML = `<section class="adm-wrap"><div class="wrap wide"><div class="adm">${sidebar()}<div class="adm-main">${S.section === "users" ? usersView() : S.section === "subs" ? subsView() : S.section === "courses" ? window.KADM.view() : S.section === "devlog" ? devlogView() : articlesView()}</div></div></div></section><div id="adm-toast" class="adm-toast" role="status" aria-live="polite"></div>`;
     if (S.section === "subs") refreshSubs(); else refreshTable();
   }
 
@@ -436,6 +436,17 @@
 
   /* ---------- المقالات ---------- */
   const kLabel = (slug) => { const k = window.KCATS.find((x) => x.slug === slug); return k ? k.t[isAr() ? "ar" : "en"] : slug; };
+  /* تقرير التطوير: يعرض ما تغيّر وأين وصل العمل والخطوة القادمة (مصدره js/devlog.js) */
+  function devlogView() {
+    const L = window.DEVLOG; if (!L) return `<div class="adm-empty"><h3>${b("لا يوجد تقرير.", "No report.")}</h3></div>`;
+    const ul = (a, cls) => `<ul class="dl-list ${cls || ""}">${a.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
+    const rel = L.releases.map((r) => `<article class="dl-rel"><div class="dl-rh"><span class="dl-date">${esc(r.date)}</span><code class="dl-c">${esc(r.commit)}</code></div><h4>${esc(r.title)}</h4>${ul(r.changes)}<p class="dl-f"><b>${b("أين:", "Where:")}</b> ${r.files.map((f) => `<code>${esc(f)}</code>`).join(" ")}</p></article>`).join("");
+    return `<div class="adm-head"><h1>${b("تقرير التطوير", "Development report")}</h1><p class="adm-sub">${b("آخر تحديث", "Last updated")}: ${esc(L.updated)} · ${b("آخر إصدار", "Latest commit")}: <code>${esc(L.lastCommit)}</code></p></div>
+      <div class="dl-grid"><section class="dl-card"><h3>${b("ما هذا المشروع؟", "About the project")}</h3><p>${esc(L.summary)}</p><h3>${b("البنية التقنية", "Tech stack")}</h3>${ul(L.stack)}</section>
+      <section class="dl-card dl-next"><h3>${b("🚩 الخطوات القادمة", "🚩 Next steps")}</h3>${ul(L.next, "ol")}</section>
+      <section class="dl-card"><h3>${b("أين أجد الأشياء في الموقع؟", "Where things are")}</h3>${ul(L.where)}<h3>${b("قواعد العمل (للمتابعة من أي حساب Claude)", "Working rules (to continue from any Claude account)")}</h3>${ul(L.rules)}</section></div>
+      <h2 class="dl-h2">${b("سجل الإصدارات (الأحدث أولًا)", "Release log (newest first)")}</h2><div class="dl-rels">${rel}</div>`;
+  }
   function articlesView() {
     const cats = window.KCATS.filter((k) => !k.noArticles), f = S.kf || "all", cnt = { all: S.arts.length }; S.arts.forEach((x) => (cnt[x.category] = (cnt[x.category] || 0) + 1));
     const arts = S.arts.filter((x) => f === "all" || x.category === f).sort((p, q) => String(q.published_at || "9").localeCompare(String(p.published_at || "9")));
