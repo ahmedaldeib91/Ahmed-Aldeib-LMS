@@ -21,6 +21,7 @@
     const db = X.db;
     const [q, s, ex, eq] = await Promise.all([db.from("qb_questions").select("*").eq("course_id", cid).order("created_at", { ascending: false }), db.from("qb_scenarios").select("*").eq("course_id", cid), db.from("exams").select("*").eq("course_id", cid).neq("kind", "mistakes").order("created_at", { ascending: false }), db.from("exam_questions").select("*")]);
     E.bank = q.data || []; E.scen = s.data || []; E.exams = ex.data || [];
+    try { const mq = await db.from("exams").select("*").eq("course_id", cid).eq("kind", "mistakes").maybeSingle(); E.mist = mq.data || null; } catch (z) { E.mist = null; }
     const ids = new Set(E.exams.map((e) => e.id)); E.eq = (eq.data || []).filter((r) => ids.has(r.exam_id));
     E.ready = true;
   }
@@ -35,6 +36,7 @@
   function render() {
     if (!E.ready) { ensure(E.course).then(repaint); return `<div class="adm-load"><span class="spin"></span> ${b("جارٍ التحميل…", "Loading…")}</div>`; }
     if (E.sub === "bank") return bankView();
+    if (E.sub === "mist") return mistView();
     if (E.sub === "domain" || E.sub === "full") return E.exam ? examEditor() : examsList(E.sub);
     return home();
   }
@@ -42,7 +44,8 @@
     const card = (k, i, t, d, n) => `<button type="button" class="kc-card x-home" data-k="x_open" data-a="${k}"><span class="x-hi">${ic(i, 28)}</span><h3>${t}</h3><p>${d}</p><b>${N(n)}</b></button>`;
     return `<div class="x-homegrid">${card("bank", "layers", b("بنك أسئلة الدورة", "Course question bank"), b("أنشئ الأسئلة واستوردها وصنّفها وأعد استخدامها.", "Create, import, classify and reuse questions."), E.bank.length)}
       ${card("domain", "clipboard", b("اختبارات المجالات", "Domain exams"), b("اختبارات مرتبطة بمجال أو موضوع للتدريب والتقييم.", "Exams tied to a domain or topic."), E.exams.filter((e) => e.kind === "domain").length)}
-      ${card("full", "trophy", b("الاختبارات الشاملة", "Full-length exams"), b("محاكاة اختبارات الشهادات المهنية بتوزيع على المجالات.", "Certification-style simulations with a domain blueprint."), E.exams.filter((e) => e.kind === "full").length)}</div>`;
+      ${card("full", "trophy", b("الاختبارات الشاملة", "Full-length exams"), b("محاكاة اختبارات الشهادات المهنية بتوزيع على المجالات.", "Certification-style simulations with a domain blueprint."), E.exams.filter((e) => e.kind === "full").length)}
+      ${card("mist", "loop", b("اختبر أخطاءك", "Test your mistakes"), b("اختبار يجمع لكل متدرب الأسئلة التي أخطأ فيها. اضبط مصادرها وعددها ومدة كل سؤال.", "A per-learner exam of the questions they missed. Set sources, size and time per question."), E.mist && E.mist.status === "published" ? "✓" : "—")}</div>`;
   }
 
   /* ---------- بنك الأسئلة ---------- */
@@ -52,6 +55,32 @@
       && (!q || norm(r.stem + " " + r.topic + " " + r.subtopic + " " + (r.keywords || []).join(" ")).includes(q)));
   }
   const domains = () => [...new Set(E.bank.map((r) => r.domain).filter(Boolean))].sort();
+  /* إعدادات «اختبر أخطاءك»: أي أخطاء تُجمع، وعددها، ومدة كل سؤال، والنجاح، والأدوات */
+  function mistView() {
+    const m = E.mist; if (!m) return `${back()}<div class="adm-empty">${ic("loop", 32)}<h3>${b("اختبار الأخطاء غير مهيأ لهذه الدورة", "Mistakes exam is not set up for this course")}</h3></div>`;
+    const cf = m.config || {}, src = Array.isArray(cf.sources) ? cf.sources : ["domain", "full"], tl = m.tools || {};
+    return `${back()}<h2 class="kc-h">${b("إعدادات اختبر أخطاءك", "Test-your-mistakes settings")}</h2>
+      <div class="kc-set adm-dlgf" id="xmf"><p class="hint">${b("يظهر هذا الاختبار لكل متدرب تلقائيًا عند وجود أسئلة أخطأ فيها، ويجمعها كلها في اختبار واحد. كل سؤال يُجاب عنه صحيحًا يخرج من القائمة.", "This exam appears automatically for each learner who has missed questions, gathering them all in one exam. A question leaves the list once answered correctly.")}</p>
+        <div class="x-seg" role="group"><button type="button" class="${m.status !== "published" ? "on" : ""}" data-k="x_mistst" data-a="draft"><b>${b("متوقف", "Off")}</b><small>${b("لا يظهر للمتدربين", "Hidden from learners")}</small></button><button type="button" class="${m.status === "published" ? "on pub" : ""}" data-k="x_mistst" data-a="published"><b>${b("مفعّل", "On")}</b><small>${b("يظهر عند وجود أخطاء", "Shown when there are mistakes")}</small></button></div>
+        <label>${b("الأخطاء تُجمع من", "Collect mistakes from")}</label>${chk("xm-sd", b("اختبارات المجالات", "Domain exams"), src.includes("domain"))}${chk("xm-sf", b("الاختبارات الشاملة", "Full-length exams"), src.includes("full"))}
+        ${chk("xm-un", b("تضمين الأسئلة التي تُركت بلا إجابة", "Include questions left unanswered"), cf.include_unanswered !== false)}
+        <div class="adm-2c"><div><label for="xm-mx">${b("الحد الأقصى للأسئلة في المحاولة (فارغ = كل الأخطاء)", "Max questions per attempt (empty = all mistakes)")}</label><input id="xm-mx" type="number" min="1" value="${cf.max_questions || ""}"></div><div><label for="xm-spq">${b("مدة كل سؤال بالثواني (فارغ = بلا مدة)", "Time per question in seconds (empty = untimed)")}</label><input id="xm-spq" type="number" min="5" max="3600" value="${m.seconds_per_question || ""}"></div></div>
+        <p class="hint">${b("المدة الكلية للمحاولة = مدة السؤال × عدد أسئلتها، ويُحتسب الوقت في الخادم.", "Total time = time per question × number of questions, enforced on the server.")}</p>
+        <div class="adm-2c"><div><label for="xm-p">${b("درجة النجاح %", "Pass mark %")}</label><input id="xm-p" type="number" min="1" max="100" value="${m.pass_pct}"></div><div><label for="xm-at">${b("عدد المحاولات (فارغ = غير محدود)", "Attempts (empty = unlimited)")}</label><input id="xm-at" type="number" min="1" value="${m.max_attempts || ""}"></div></div>
+        ${chk("xm-sq", b("ترتيب الأسئلة عشوائي", "Shuffle questions"), m.shuffle_questions)}${chk("xm-so", b("ترتيب الخيارات عشوائي", "Shuffle options"), m.shuffle_options)}${chk("xm-ra", b("إظهار الإجابات الصحيحة والشرح في المراجعة", "Show correct answers and explanations in review"), m.show_answers)}
+        <label for="xm-cal">${b("الآلة الحاسبة", "Calculator")}</label><select id="xm-cal"><option value="off" ${!tl.calculator ? "selected" : ""}>${b("غير متاحة", "Not available")}</option><option value="basic" ${tl.calculator === "basic" || tl.calculator === true ? "selected" : ""}>${b("بسيطة", "Basic")}</option><option value="scientific" ${tl.calculator === "scientific" ? "selected" : ""}>${b("علمية", "Scientific")}</option></select>
+        ${chk("xm-wb", b("اللوحة البيضاء", "Whiteboard"), tl.whiteboard)}${chk("xm-tr", b("زر الترجمة للإنجليزية", "English translation button"), tl.translate)}
+        <p id="xm-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-gold sm" data-k="x_mistsave">${b("حفظ الإعدادات", "Save settings")}</button></div></div>`;
+  }
+  async function saveMist() {
+    const m = E.mist, g = (id) => { const e = $("#" + id); return e ? e.value : ""; }, ck = (id) => { const e = $("#" + id); return !!(e && e.checked); }, err = $("#xm-err");
+    const srcs = [ck("xm-sd") && "domain", ck("xm-sf") && "full"].filter(Boolean); if (!srcs.length) { err.textContent = b("اختر مصدرًا واحدًا على الأقل للأخطاء.", "Pick at least one source of mistakes."); return; }
+    const num = (id, lo, hi) => { const v = g(id).trim(); if (!v) return null; const n = Math.round(+v); return n >= lo && n <= hi ? n : NaN; };
+    const mx = num("xm-mx", 1, 100000), spq = num("xm-spq", 5, 3600), pp = num("xm-p", 1, 100), at = num("xm-at", 1, 1000);
+    if ([mx, spq, pp, at].some((x) => Number.isNaN(x)) || pp == null) { err.textContent = b("تحقق من الأرقام: مدة السؤال 5–3600 ثانية، والنجاح 1–100.", "Check the numbers: time per question 5–3600 s, pass mark 1–100."); return; }
+    const row = { config: { sources: srcs, include_unanswered: ck("xm-un"), max_questions: mx }, seconds_per_question: spq, pass_pct: pp, max_attempts: at, shuffle_questions: ck("xm-sq"), shuffle_options: ck("xm-so"), show_answers: ck("xm-ra"), show_explanations: ck("xm-ra"), tools: { calculator: g("xm-cal") === "off" ? false : g("xm-cal"), whiteboard: ck("xm-wb"), translate: ck("xm-tr") }, updated_at: new Date().toISOString() };
+    const { data, error } = await X.db.from("exams").update(row).eq("id", m.id).select().single(); if (error) { err.textContent = errT(error); return; } E.mist = data; X.toast(b("تم حفظ إعدادات اختبر أخطاءك.", "Mistakes-exam settings saved.")); repaint();
+  }
   function bankView() {
     const all = E.bank, used = new Set(E.eq.map((r) => r.question_id)), by = (k) => all.reduce((m, r) => ((m[r[k] || "—"] = (m[r[k] || "—"] || 0) + 1), m), {});
     const st = (n, l) => `<div class="adm-stat"><div><b>${N(n)}</b><small>${l}</small></div></div>`;
@@ -365,7 +394,7 @@
         <div class="adm-2c"><div><label for="xe-dm">${b("المجال", "Domain")}</label><input id="xe-dm" value="${esc(e.domain)}"></div><div><label for="xe-lv">${b("المستوى", "Level")}</label><input id="xe-lv" value="${esc(e.level)}"></div></div><label for="xe-c">${b("صورة غلاف (رابط https)", "Cover (https link)")}</label><input id="xe-c" dir="ltr" value="${esc(e.cover_url || "")}">
         <label for="xe-m">${b("نمط الاختبار", "Exam mode")}</label><select id="xe-m">${Object.keys(MODES).map((k) => `<option value="${k}" ${e.mode === k ? "selected" : ""}>${lang(MODES[k])}</option>`).join("")}</select><p class="hint">${b("نمط CBT وحده يعرض أسئلة النقر والتحديد على الصورة. أسئلة الماتشنق (المطابقة) متاحة في كل الأنماط.", "Only CBT mode shows point-and-click questions. Matching questions are available in every mode.")}</p>
         <label for="xe-u">${b("ربط بوحدة (اختياري)", "Link to module (optional)")}</label><select id="xe-u"><option value="">${b("الدورة كلها", "Whole course")}</option>${X.unitsOf(E.course).map((u) => `<option value="${esc(u.course_id)}" ${e.unit_id === u.course_id ? "selected" : ""}>${esc(u.title)}</option>`).join("")}</select>`,
-      time: `<label for="xe-du">${b("مدة الاختبار بالدقائق (فارغ = بلا مدة)", "Duration in minutes (empty = untimed)")}</label><input id="xe-du" type="number" min="1" value="${e.duration_min || ""}"><p class="hint">${b("يُحتسب الوقت في الخادم من لحظة بدء المتدرب، وعند انتهائه يُسلَّم الاختبار تلقائيًا بالإجابات المحفوظة. المؤقت في الواجهة للعرض فقط.", "Time is counted on the server from the learner's start; at expiry the exam is submitted automatically with saved answers. The on-screen timer is display-only.")}</p>`,
+      time: `<label for="xe-du">${b("مدة الاختبار بالدقائق (فارغ = بلا مدة)", "Duration in minutes (empty = untimed)")}</label><input id="xe-du" type="number" min="1" value="${e.duration_min || ""}"><label for="xe-spq">${b("أو: مدة كل سؤال بالثواني (تُستخدم إن تُركت المدة الكلية فارغة)", "Or: time per question in seconds (used when total duration is empty)")}</label><input id="xe-spq" type="number" min="5" max="3600" value="${e.seconds_per_question || ""}"><p class="hint">${b("يُحتسب الوقت في الخادم من لحظة بدء المتدرب، وعند انتهائه يُسلَّم الاختبار تلقائيًا بالإجابات المحفوظة. المؤقت في الواجهة للعرض فقط.", "Time is counted on the server from the learner's start; at expiry the exam is submitted automatically with saved answers. The on-screen timer is display-only.")}</p>`,
       score: `<label for="xe-sc">${b("نظام التصحيح للمتعدد والمطابقة", "Scoring for multi-response and matching")}</label><select id="xe-sc"><option value="all_or_nothing" ${e.scoring === "all_or_nothing" ? "selected" : ""}>${b("كامل أو صفر (All-or-Nothing) — الافتراضي", "All-or-nothing — default")}</option><option value="partial" ${e.scoring === "partial" ? "selected" : ""}>${b("تصحيح جزئي (للاختبارات التدريبية)", "Partial credit (for practice exams)")}</option></select>
         <div class="adm-2c"><div><label for="xe-p">${b("درجة النجاح %", "Pass mark %")}</label><input id="xe-p" type="number" min="1" max="100" value="${e.pass_pct}"></div><div><label for="xe-pk">${b("عدد الأسئلة (اختيار عشوائي من القائمة، فارغ = الكل)", "Question count (random pick, empty = all)")}</label><input id="xe-pk" type="number" min="1" value="${e.pick_count || ""}"></div></div>
         ${chk("xe-sq", b("ترتيب الأسئلة عشوائي (مع بقاء أسئلة السيناريو متجاورة)", "Shuffle questions (scenario groups stay together)"), e.shuffle_questions)}${chk("xe-so", b("ترتيب الخيارات عشوائي", "Shuffle options"), e.shuffle_options)}
@@ -453,7 +482,7 @@
   async function saveExam(form) {
     const e = E.exams.find((x) => x.id === E.exam), g = (id) => { const el = $("#" + id, form); return el ? el.value : undefined; }, ck = (id) => { const el = $("#" + id, form); return el ? el.checked : undefined; }, row = {}, set = (k, v) => { if (v !== undefined) row[k] = v; };
     set("title", g("xe-t") === undefined ? undefined : g("xe-t").trim()); set("description", g("xe-d")); set("instructions", g("xe-i")); set("domain", g("xe-dm")); set("level", g("xe-lv")); set("cover_url", g("xe-c") === undefined ? undefined : g("xe-c").trim() || null); set("mode", g("xe-m")); set("unit_id", g("xe-u") === undefined ? undefined : g("xe-u") || null);
-    set("duration_min", g("xe-du") === undefined ? undefined : +g("xe-du") || null); set("scoring", g("xe-sc")); set("pass_pct", g("xe-p") === undefined ? undefined : Math.min(100, Math.max(1, +g("xe-p") || 70))); set("pick_count", g("xe-pk") === undefined ? undefined : +g("xe-pk") || null); set("shuffle_questions", ck("xe-sq")); set("shuffle_options", ck("xe-so"));
+    set("duration_min", g("xe-du") === undefined ? undefined : +g("xe-du") || null); set("seconds_per_question", g("xe-spq") === undefined ? undefined : Math.min(3600, Math.max(5, Math.round(+g("xe-spq")))) || null); set("scoring", g("xe-sc")); set("pass_pct", g("xe-p") === undefined ? undefined : Math.min(100, Math.max(1, +g("xe-p") || 70))); set("pick_count", g("xe-pk") === undefined ? undefined : +g("xe-pk") || null); set("shuffle_questions", ck("xe-sq")); set("shuffle_options", ck("xe-so"));
     set("max_attempts", g("xe-at") === undefined ? undefined : +g("xe-at") || null); set("required", ck("xe-rq")); set("show_score", ck("xe-rs")); set("show_answers", ck("xe-ra")); set("show_explanations", ck("xe-re"));
     set("available_from", g("xe-af") === undefined ? undefined : g("xe-af") ? new Date(g("xe-af")).toISOString() : null); set("available_to", g("xe-at2") === undefined ? undefined : g("xe-at2") ? new Date(g("xe-at2")).toISOString() : null);
     if (g("xe-cal") !== undefined) row.tools = { calculator: g("xe-cal") === "off" ? false : g("xe-cal"), whiteboard: !!ck("xe-wb"), translate: !!ck("xe-tr") };
@@ -507,6 +536,8 @@
     else if (k === "x_selall") { t.checked ? bankFiltered().forEach((r) => E.sel.add(r.id)) : E.sel.clear(); repaint(); }
     else if (k === "x_page") { E.page = +a; repaint(); }
     else if (k === "x_learner") learnerDlg(a);
+    else if (k === "x_mistsave") saveMist();
+    else if (k === "x_mistst") { X.db.from("exams").update({ status: a, updated_at: new Date().toISOString() }).eq("id", E.mist.id).select().single().then(({ data, error }) => { if (error) return X.toast(errT(error), true); E.mist = data; repaint(); X.toast(a === "published" ? b("تم تفعيل اختبر أخطاءك.", "Mistakes exam enabled.") : b("تم إيقافه.", "Turned off.")); }); }
     else if (k === "x_import") importDlg(); else if (k === "x_export") exportDlg(); else if (k === "x_scen") scenList();
     else if (k === "x_bulk") { const ids = [...E.sel]; if (a === "clear") { E.sel.clear(); repaint(); } else if (a === "toexam") pickExamDlg(ids); else if (a === "export") exportDlg(); else if (a === "archive") X.db.from("qb_questions").update({ status: "archived" }).in("id", ids).then(({ error }) => { if (error) return X.toast(errT(error), true); E.bank = E.bank.map((r) => (E.sel.has(r.id) ? { ...r, status: "archived" } : r)); E.sel.clear(); repaint(); });
       else if (a === "domain") { const d = X.dialog(`<form class="adm-dlgf" id="mvf"><h3>${b("نقل إلى مجال/موضوع", "Move to domain/topic")}</h3><label for="mv-d">${b("المجال", "Domain")}</label><input id="mv-d" list="x-doms3"><datalist id="x-doms3">${domains().map((x) => `<option value="${esc(x)}">`).join("")}</datalist><label for="mv-t">${b("الموضوع (اختياري)", "Topic (optional)")}</label><input id="mv-t"><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("نقل", "Move")}</button></div></form>`); $("[data-close]", d).onclick = () => d.close(); $("#mvf", d).onsubmit = async (ev) => { ev.preventDefault(); const row = { domain: $("#mv-d", d).value.trim() }; const tp = $("#mv-t", d).value.trim(); if (tp) row.topic = tp; const { error } = await X.db.from("qb_questions").update(row).in("id", ids); if (error) return X.toast(errT(error), true); E.bank = E.bank.map((r) => (E.sel.has(r.id) ? { ...r, ...row } : r)); E.sel.clear(); d.close(); repaint(); }; } }
