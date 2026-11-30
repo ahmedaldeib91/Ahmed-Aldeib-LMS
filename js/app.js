@@ -35,7 +35,7 @@
     setTitle(c.title);
     const d = doneSet(id), p = pct(c), nx = nextLesson(c), nxPos = leaves(c).findIndex((l) => l.idx === nx);
     const cta = nx >= 0 ? `<a class="btn" href="#/lesson/${id}/${nx}">${d.size ? "تابع من الدرس " + N(nxPos + 1) : "ابدأ الدرس الأول"}</a>`
-      : passed(id) ? `<a class="btn amber" href="#/certificate/${id}">عرض الشهادة</a>` : `<a class="btn" href="#/quiz/${id}">ابدأ الاختبار النهائي</a>`;
+      : `<a class="btn amber" href="#/certificate/${id}">عرض الشهادة</a>`;
     view.innerHTML = `
     <div class="page-head" style="border-top:6px solid ${c.color}"><div class="wrap">
       <div class="crumbs"><a href="#/programs">البرامج</a> / ${c.title}</div>
@@ -147,7 +147,7 @@
 
   function certificate(id) {
     const c = course(id); if (!c) return notFound();
-    if (!complete(c)) { view.innerHTML = `<div class="welcome panel"><h2>الشهادة غير متاحة بعد</h2><p>أكمل جميع دروس الوحدة واجتز الاختبار النهائي.</p><a class="btn" href="#/course/${id}">العودة للوحدة</a></div>`; return; }
+    if (!complete(c)) { view.innerHTML = `<div class="welcome panel"><h2>الشهادة غير متاحة بعد</h2><p>أكمل جميع دروس الوحدة.</p><a class="btn" href="#/course/${id}">العودة للوحدة</a></div>`; return; }
     if (!S.name) return welcome("#/certificate/" + id);
     setTitle("شهادة " + c.title);
     const date = new Date().toLocaleDateString("ar-u-nu-latn", { year: "numeric", month: "long", day: "numeric" });
@@ -157,7 +157,7 @@
         <h1>شهادة إتمام</h1><p style="margin:0">تشهد ${esc(window.SITE.name)} بأن</p>
         <div><span class="name">${esc(S.name)}</span></div>
         <p style="margin:0">قد أتمّ بنجاح دورة</p><div class="course">${c.title}</div>
-        <p style="margin:0">بنتيجة اختبار ${N(S.quiz[id].score)}٪ · ${N(c.hours)} ساعات تعلم</p><small>${date}</small></div></div>`;
+        <p style="margin:0">بإجمالي ${N(c.hours)} ساعات تعلم</p><small>${date}</small></div></div>`;
   }
 
   function tools() {
@@ -234,7 +234,7 @@
     switch (p[0]) {
       case "course": coursePage(p[1]); break;
       case "lesson": lessonPage(p[1], p[2]); break;
-      case "quiz": quizPage(p[1]); break;
+      case "quiz": location.replace("#/course/" + (p[1] || "")); break;
       case "exam": window.EXAMS ? window.EXAMS.take(p[1]) : notFound(); break;
       case "dashboard": dashboard(); break;
       case "certificate": certificate(p[1]); break;

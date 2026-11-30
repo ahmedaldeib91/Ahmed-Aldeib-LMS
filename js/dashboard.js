@@ -20,7 +20,6 @@
   };
   const nextOf = (units) => {
     for (const u of units) { const d = L().doneSet(u.id), l = leaves(u).find((x) => !d.has(x.idx)); if (l) return { href: "#/lesson/" + u.id + "/" + l.idx, label: L().doneSet(u.id).size || units.indexOf(u) ? "تابع من حيث توقفت" : "ابدأ التعلم", title: u.title + " · " + l.title }; }
-    for (const u of units) if (u.quiz.length && !(L().S.quiz[u.id] && L().S.quiz[u.id].passed)) return { href: "#/quiz/" + u.id, label: "ابدأ الاختبار النهائي", title: u.title };
     return null;
   };
   const subState = (s) => { if (s.status === "active" && s.expires_at && new Date(s.expires_at) < new Date()) return "expired"; return s.status; };
@@ -66,8 +65,7 @@
   }
 
   function examsTab(D) {
-    const S = L().S, qrows = Object.keys(S.quiz || {}).map((id) => ({ u: L().course(id), q: S.quiz[id] })).filter((x) => x.u);
-    const kind = { full: "شامل", domain: "مجال" };
+        const kind = { full: "شامل", domain: "مجال" };
     const card = (e) => {
       const used = +e.attempts_used || 0, max = e.max_attempts, left = max ? Math.max(0, max - used) : null, best = e.best_pct, pass = +e.pass_pct || 70, now = Date.now();
       const closed = e.available_to && new Date(e.available_to) < now, notYet = e.available_from && new Date(e.available_from) > now, p = window.PROGRAMS.find((x) => x.id === e.program_id);
@@ -77,20 +75,18 @@
         ${best != null ? `<div class="db-best"><div class="bar-p ${best >= pass ? "ok" : ""}"><i style="width:${Math.min(100, best)}%"></i></div><span>أفضل نتيجة <b>${N(Math.round(best))}٪</b> ${best >= pass ? "✓ ناجح" : ""}</span></div>` : `<p class="db-muted">لم تحاول بعد.</p>`}
         <div class="db-act">${act}${e.last_attempt ? `<a class="btn alt" href="#/exam/${esc(e.id)}">مراجعة آخر محاولة</a>` : ""}</div></article>`;
     };
-    return `<h3 class="db-h">اختبارات دوراتي</h3>${D.exams.length ? `<div class="db-grid">${D.exams.map(card).join("")}</div>` : `<div class="db-empty sm"><p>لا توجد اختبارات منشورة في دوراتك الفعّالة حاليًا.</p></div>`}
-      <h3 class="db-h">اختبارات الوحدات</h3>${qrows.length ? `<div class="db-tw"><table class="db-t"><thead><tr><th>الوحدة</th><th>أفضل نتيجة</th><th>الحالة</th></tr></thead><tbody>${qrows.map((x) => `<tr><td>${esc(x.u.title)}</td><td>${N(x.q.score)}٪</td><td>${x.q.passed ? `<span class="abadge ss-active"><i></i>ناجح</span>` : `<span class="abadge ss-pending"><i></i>لم يجتز بعد</span>`}</td></tr>`).join("")}</tbody></table></div>` : `<div class="db-empty sm"><p>لم تجرِ اختبار وحدة بعد.</p></div>`}`;
+    return `<h3 class="db-h">اختبارات دوراتي</h3>${D.exams.length ? `<div class="db-grid">${D.exams.map(card).join("")}</div>` : `<div class="db-empty sm"><p>لا توجد اختبارات منشورة في دوراتك الفعّالة حاليًا.</p></div>`}`;
   }
 
   function certsTab(D) {
     const S = L().S, all = window.COURSES, lessonsDone = all.reduce((a, u) => a + leaves(u).filter((l) => L().doneSet(u.id).has(l.idx)).length, 0);
     const mins = all.reduce((a, u) => a + leaves(u).filter((l) => L().doneSet(u.id).has(l.idx)).reduce((m, l) => m + (+l.mins || 0), 0), 0);
-    const comp = all.filter((u) => { const lf = leaves(u).filter((l) => l.required !== false); return lf.length > 0 && lf.every((l) => L().doneSet(u.id).has(l.idx)) && (!u.quiz.length || (S.quiz[u.id] && S.quiz[u.id].passed)); });
-    const qs = Object.values(S.quiz || {}).map((x) => +x.score || 0), qavg = qs.length ? Math.round(qs.reduce((a, x) => a + x, 0) / qs.length) : null;
+    const comp = all.filter((u) => { const lf = leaves(u).filter((l) => l.required !== false); return lf.length > 0 && lf.every((l) => L().doneSet(u.id).has(l.idx)) && true; });
     const eb = D.exams.filter((e) => e.best_pct != null).map((e) => +e.best_pct), eavg = eb.length ? Math.round(eb.reduce((a, x) => a + x, 0) / eb.length) : null, att = D.exams.reduce((a, e) => a + (+e.attempts_used || 0), 0);
     const st = (n, l, i) => `<div class="db-stat"><span>${ic(i, 20)}</span><b>${n}</b><small>${l}</small></div>`;
-    const todo = all.filter((u) => !comp.includes(u) && (L().doneSet(u.id).size || (S.quiz[u.id] || {}).score));
-    return `<div class="db-stats">${st(N(lessonsDone), "درس مكتمل", "play")}${st(N(Math.round((mins / 60) * 10) / 10), "ساعة تعلّم", "calendar")}${st(N(comp.length), "شهادة", "award")}${st(qavg == null ? "—" : N(qavg) + "٪", "متوسط اختبارات الوحدات", "check")}${st(eavg == null ? "—" : N(eavg) + "٪", "متوسط اختبارات المحاكاة", "chart")}${st(N(att), "محاولة اختبار", "clipboard")}</div>
-      <h3 class="db-h">شهاداتي</h3>${comp.length ? `<div class="db-grid">${comp.map((u) => `<article class="db-cert"><span class="db-cert-i">${ic("award", 30)}</span><h4>${esc(u.title)}</h4><p class="db-muted">النتيجة: ${u.quiz.length ? N((S.quiz[u.id] || {}).score) + "٪" : "—"}</p><a class="btn amber" href="#/certificate/${esc(u.id)}">عرض الشهادة</a></article>`).join("")}</div>` : `<div class="db-empty sm"><p>أكمل وحدة دراسية واجتز اختبارها لتظهر شهادتك هنا.</p></div>`}
+    const todo = all.filter((u) => !comp.includes(u) && L().doneSet(u.id).size);
+    return `<div class="db-stats">${st(N(lessonsDone), "درس مكتمل", "play")}${st(N(Math.round((mins / 60) * 10) / 10), "ساعة تعلّم", "calendar")}${st(N(comp.length), "شهادة", "award")}${st(eavg == null ? "—" : N(eavg) + "٪", "متوسط اختبارات المحاكاة", "chart")}${st(N(att), "محاولة اختبار", "clipboard")}</div>
+      <h3 class="db-h">شهاداتي</h3>${comp.length ? `<div class="db-grid">${comp.map((u) => `<article class="db-cert"><span class="db-cert-i">${ic("award", 30)}</span><h4>${esc(u.title)}</h4><p class="db-muted">${N(u.hours)} ساعات تعلّم</p><a class="btn amber" href="#/certificate/${esc(u.id)}">عرض الشهادة</a></article>`).join("")}</div>` : `<div class="db-empty sm"><p>أكمل جميع دروس وحدة دراسية لتظهر شهادتك هنا.</p></div>`}
       ${todo.length ? `<h3 class="db-h">قيد الإنجاز</h3><ul class="db-todo">${todo.map((u) => `<li><a href="#/course/${esc(u.id)}"><span>${esc(u.title)}</span><div class="bar-p"><i style="width:${L().pct(u)}%"></i></div><small>${N(L().pct(u))}٪</small></a></li>`).join("")}</ul>` : ""}`;
   }
 
@@ -114,7 +110,7 @@
     const name = S.name || (c && c.profile && c.profile.full_name) || "";
     const draw = () => {
       const body = { courses: coursesTab, exams: examsTab, certs: certsTab, profile: (d) => profileTab(d, o) }[tab](D);
-      const subsActive = D.subs.filter((s) => subState(s) === "active").length, comp = window.COURSES.filter((u) => { const lf = leaves(u).filter((l) => l.required !== false); return lf.length > 0 && lf.every((l) => L().doneSet(u.id).has(l.idx)) && (!u.quiz.length || (S.quiz[u.id] && S.quiz[u.id].passed)); }).length;
+      const subsActive = D.subs.filter((s) => subState(s) === "active").length, comp = window.COURSES.filter((u) => { const lf = leaves(u).filter((l) => l.required !== false); return lf.length > 0 && lf.every((l) => L().doneSet(u.id).has(l.idx)) && true; }).length;
       view.innerHTML = `<div class="db"><section class="db-hero"><div class="wrap db-hero-in"><span class="db-av" aria-hidden="true">${esc((name.trim()[0] || "؟").toUpperCase())}</span><div><small>لوحة المتدرب</small><h1>مرحبًا، ${esc(name)}</h1><p>تابع دوراتك واختباراتك وشهاداتك من مكان واحد.</p></div><button type="button" class="btn btn-ghost sm db-out" id="db-logout">تسجيل الخروج</button>
         <ul class="db-hero-s"><li><b>${N(subsActive)}</b><small>دورات فعّالة</small></li><li><b>${N(comp)}</b><small>شهادات</small></li><li><b>${N(D.exams.reduce((a, e) => a + (+e.attempts_used || 0), 0))}</b><small>محاولات اختبار</small></li></ul></div></section>
         <div class="wrap"><div class="db-tabs" role="tablist">${TABS.map((t) => `<button type="button" role="tab" class="${tab === t[0] ? "on" : ""}" aria-selected="${tab === t[0]}" data-t="${t[0]}">${ic(t[2], 16)} ${t[1]}</button>`).join("")}</div>

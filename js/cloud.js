@@ -59,14 +59,12 @@
     const c = (window.COURSES || []).find((x) => x.id === cid); if (!c) return false;
     if (c._loaded) return true;
     if (!C.enabled || !C.client || !C.user) return false;
-    const [l, q] = await Promise.all([
-      C.client.from("lesson_content").select("lesson_idx,html,video_url,link_url").eq("course_id", cid),
-      C.client.from("quiz_content").select("q_idx,q,options,answer,why").eq("course_id", cid).order("q_idx")
-    ]);
-    if (l.error || q.error || !l.data || !q.data) return false;
+    /* اختبارات الوحدات أُزيلت من تجربة المتدرب: لا تُجلب أسئلتها ولا إجاباتها */
+    const l = await C.client.from("lesson_content").select("lesson_idx,html,video_url,link_url").eq("course_id", cid);
+    if (l.error || !l.data) return false;
     if (c.lessons.length && !l.data.length) return false; /* لا صلاحية */
     c.lessons.forEach((x) => { const r = l.data.find((y) => y.lesson_idx === x.idx); x.html = r ? C.cleanHtml(r.html) : ""; x.video_url = r ? r.video_url : ""; x.link_url = r ? r.link_url : ""; });
-    c.quiz = q.data.map((r) => ({ q: r.q, options: r.options, answer: r.answer, why: r.why }));
+    c.quiz = [];
     c._loaded = true; return true;
   };
   /* الدورات (البرامج) والمنهج تُدار من لوحة الإدارة وتُقرأ هنا؛ المنشور فقط يظهر للزوار */
@@ -85,7 +83,7 @@
       id: r.course_id, title: r.title, level: r.level, hours: Number(r.hours), color: r.color, summary: r.summary, outcomes: r.outcomes || [],
       passScore: r.pass_score || null, shuffle: !!r.shuffle, _loaded: false,
       lessons: o.data.filter((x) => x.course_id === r.course_id && x.status === "published" && !x.hidden).map((x) => ({ idx: x.lesson_idx, title: x.title, mins: x.mins, type: x.lesson_type, required: x.required, lvl: x.lvl || 0, pages: x.pages || 0 })),
-      quiz: Array.from({ length: qn[r.course_id] || 0 }, () => ({}))
+      quiz: []
     }));
     units.forEach((u) => u.lessons.forEach((l, i) => { l.group = l.lvl === 0 && !!u.lessons[i + 1] && u.lessons[i + 1].lvl === 1; }));
     const have = new Set(units.map((x) => x.id));
