@@ -1,0 +1,6 @@
+-- (مُطبَّق على Supabase كـ migration: exam_all_or_nothing_and_cumulative_mistakes)
+-- 1) التصحيح: كل سؤال درجة واحدة، كامل أو صفر لكل أنواع الأسئلة (لا تصحيح جزئي)
+--    _grade_q تتجاهل scoring، و_finish_attempt تضع pts := 1، و exam_start تضع points = 1 في لقطة الأسئلة.
+-- 2) _mistake_ids تراكمية: أي سؤال أُخطئ فيه في أي محاولة (مجالات/شاملة/أخطاء) يبقى في «اختبر أخطاءك»
+--    حتى لو أُجيب لاحقًا صحيحًا، ويُدرج تلقائيًا فور أي خطأ جديد.
+-- الدوال الكاملة: انظر pg_get_functiondef لـ public._grade_q و public._finish_attempt و public.exam_start و public._mistake_ids.
