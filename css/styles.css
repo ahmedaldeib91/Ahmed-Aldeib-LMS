@@ -1486,3 +1486,10 @@ input[type=tel]:focus,.db-box select:focus,#authf select:focus{border-color:var(
   .dl-pdf .dlp-f{font-size:9pt;color:#555;margin:2pt 0 0}
 }
 .dl-pdf .dlp-rel{display:block}
+
+/* ختم الحقوق (محسّن): ختم كبير مائل في الوسط كالأختام الحقيقية + ختم صغير مكرر بخفوت يغطي الصفحة فيظهر حتى في لقطات الشاشة المقصوصة */
+.ex-stamp{background:none!important;opacity:1;overflow:hidden;mix-blend-mode:normal}
+.ex-stamp::before,.ex-stamp::after{content:"";position:absolute;pointer-events:none;mix-blend-mode:multiply}
+.ex-stamp::before{inset:0;background:url(../assets/exam-stamp.webp) center/min(460px,78vw) no-repeat;opacity:.15;transform:rotate(-14deg)}
+.ex-stamp::after{inset:-25%;background:url(../assets/exam-stamp.webp) 0 0/150px 150px space;opacity:.045;transform:rotate(-24deg)}
+@media(max-width:700px){.ex-stamp::after{background-size:110px 110px}}
