@@ -55,17 +55,23 @@
   const hasEn = (q) => !!((q.stem_en && String(q.stem_en).trim()) || (Array.isArray(q.options_en) && q.options_en.some((x) => x && String(x).trim())) || (q.options_en && !Array.isArray(q.options_en) && [...(q.options_en.left || []), ...(q.options_en.right || [])].some((x) => x && String(x).trim())));
   /* ترجمة آلية عند الضغط للأسئلة التي لا نص إنجليزي محفوظ لها: تُحمى مصطلحات PMI بالرموز ثم تُستبدل بمقابلها الإنجليزي المعتمد، وتُخزَّن الترجمة محليًا. */
   const MT = (() => {
-    const cache = {}, key = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return "pmlms.mt." + h; };
-    const terms = () => (window.PMI_TERMS || []).slice().sort((a, b) => b[0].length - a[0].length);
+    const cache = {}, key = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return "pmlms.mt2." + h; };
+    /* تطبيع إملائي للمطابقة: ألف/همزات، ياء/ألف مقصورة، تاء مربوطة/هاء، تشكيل */
+    const NORM = (t) => String(t).replace(/[\u064B-\u0652\u0640]/g, "").replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627").replace(/\u0649/g, "\u064A").replace(/\u0629/g, "\u0647");
+    let TL = null;
+    const terms = () => { if (TL) return TL; const seen = {}, list = []; (window.PMI_TERMS || []).forEach(([ar, en]) => { const w = NORM(ar).replace(/\s*\(.*?\)\s*/g, " ").trim(); if (w.length < 3 || seen[w]) return; seen[w] = 1; list.push([w, en.replace(/\s*\((?!.*\))/, "")]); });
+      TL = list.sort((x, y) => y[0].length - x[0].length).map(([w, en]) => ({ re: new RegExp("(^|[^\\u0621-\\u064A])([\\u0648\\u0641\\u0628\\u0644\\u0643]?)(?:\\u0627\\u0644)?" + w.replace(/^\u0627\u0644/, "").split(/\s+/).map((x) => x.replace(/^\u0627\u0644/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+(?:\\u0627\\u0644)?") + "(?![\\u0621-\\u064A])", "g"), en })); return TL; };
     async function one(text) {
       text = String(text == null ? "" : text); if (!text.trim() || !/[\u0600-\u06FF]/.test(text)) return text;
       const k = key(text); if (cache[k]) return cache[k]; try { const c = localStorage.getItem(k); if (c) return (cache[k] = c); } catch (x) {}
-      const T = terms(), used = []; let src = text;
-      T.forEach(([ar, en]) => { if (ar.length >= 4 && src.includes(ar)) { used.push(en.replace(/\s*\(.*\)$/, "")); src = src.split(ar).join(" XQ" + (used.length - 1) + "X "); } });
+      /* نبحث عن المصطلحات في نسخة مطبَّعة الحروف (بنفس الأطوال) ثم نستبدلها في النص الأصلي برموز تُعاد لاحقًا إلى المقابل الإنجليزي المعتمد */
+      let orig = text.replace(/[ً-ْـ]/g, ""), N = orig.replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه"), taken = new Array(N.length).fill(false), reps = [], marks = [];
+      terms().forEach(({ re, en }) => { re.lastIndex = 0; let m; while ((m = re.exec(N))) { const st = m.index + m[1].length + m[2].length, en2 = m.index + m[0].length; if (en2 <= st) { re.lastIndex++; continue; } let hit = false; for (let q = st; q < en2; q++) if (taken[q]) { hit = true; break; } if (hit) continue; for (let q = st; q < en2; q++) taken[q] = true; reps.push({ st, en2, en }); } });
+      reps.sort((x, y) => y.st - x.st); reps.reverse(); const order = reps.slice(); let src = orig; reps.sort((x, y) => y.st - x.st).forEach((r) => { const id = order.indexOf(r); marks[id] = r.en; src = src.slice(0, r.st) + " XQ" + id + "X " + src.slice(r.en2); });
       const parts = src.match(/[^\n]{1,1500}(\s|$)|\n/g) || [src]; let out = "";
       for (const p of parts) { if (p === "\n") { out += "\n"; continue; } const r = await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=ar&tl=en&dt=t&q=" + encodeURIComponent(p)); if (!r.ok) throw new Error("mt " + r.status); const j = await r.json(); out += (j[0] || []).map((x) => x[0]).join(""); }
-      used.forEach((en, n) => { out = out.replace(new RegExp("\\s*XQ\\s*" + n + "\\s*X\\s*", "gi"), " " + en + " "); });
-      out = out.replace(/\s{2,}/g, " ").trim(); cache[k] = out; try { localStorage.setItem(k, out); } catch (x) {} return out;
+      marks.forEach((en, n) => { out = out.replace(new RegExp("\\s*XQ\\s*" + n + "\\s*X\\s*", "gi"), " " + en + " "); });
+      out = out.replace(/\s{2,}/g, " ").replace(/\s+([,.;:?!)])/g, "$1").trim(); cache[k] = out; try { localStorage.setItem(k, out); } catch (x) {} return out;
     }
     const arr = (a) => Promise.all((a || []).map((x) => one(optT(x))));
     const optT = (o) => (o && typeof o === "object" ? o.text || o.label || "" : o == null ? "" : o);
