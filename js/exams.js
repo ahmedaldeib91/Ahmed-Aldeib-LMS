@@ -10,7 +10,7 @@
   const stop = () => { if (active && active.cleanup) active.cleanup(); active = null; };
   window.addEventListener("hashchange", () => { if (active && !/^#\/exam\//.test(location.hash)) stop(); });
   const toast = (m) => { let t = $("#ex-toast"); if (!t) { t = document.createElement("div"); t.id = "ex-toast"; t.className = "adm-toast"; t.setAttribute("role", "status"); document.body.appendChild(t); } t.textContent = m; t.className = "adm-toast show"; clearTimeout(toast.t); toast.t = setTimeout(() => (t.className = "adm-toast"), 3500); };
-  const errMsg = (e) => { const m = String((e && e.message) || e); return ({ "no access": "لا تملك اشتراكًا فعّالًا في هذه الدورة.", "no attempts left": "استنفدت عدد المحاولات المسموحة.", "not open yet": "الاختبار لم يُفتح بعد.", closed: "أُغلق الاختبار.", "exam not available": "الاختبار غير متاح.", "exam has no questions": "الاختبار بلا أسئلة بعد.", "account suspended": "حسابك موقوف." })[m] || m; };
+  const errMsg = (e) => { const m = String((e && e.message) || e); return ({ "no access": "لا تملك اشتراكًا فعّالًا في هذه الدورة.", "no attempts left": "استنفدت عدد المحاولات المسموحة.", "not open yet": "الاختبار لم يُفتح بعد.", closed: "أُغلق الاختبار.", "exam not available": "الاختبار غير متاح.", "exam has no questions": "الاختبار بلا أسئلة بعد.", "account suspended": "حسابك موقوف.", "complete domain exams first": "الاختبارات الشاملة تُفتح بعد اجتياز كل اختبارات المجالات بدرجة النجاح." })[m] || m; };
 
   /* ---------- أدوات الاختبار: نافذة عائمة قابلة للسحب، الآلة الحاسبة، اللوحة البيضاء ---------- */
   function toolWin(id, title, html, wire, btn, host) {
@@ -87,7 +87,7 @@
     if (!box.isConnected) return;
     all.sort((a, c) => (c.kind === "mistakes") - (a.kind === "mistakes"));
     const KL = { full: "اختبار شامل", domain: "اختبار مجال", mistakes: "مراجعة أخطائك" };
-    box.innerHTML = all.length ? `<ul class="clist">${all.map((e) => `<li class="${e.kind === "mistakes" ? "ex-mist" : ""}"><a href="#/exam/${e.id}"><span class="bico">${e.kind === "mistakes" ? "↻" : "✓"}</span><span><b>${esc(e.title)}${e.kind === "mistakes" ? " (" + N(e.question_count) + ")" : ""}</b><small>${esc(e.program.code)} · ${KL[e.kind] || "اختبار"} · ${N(e.question_count)} سؤال · ${e.duration_min ? N(e.duration_min) + " دقيقة" : "بلا مدة"}${e.attempts_used ? " · أفضل نتيجة " + N(e.best_pct || 0) + "%" : ""}${e.in_progress ? " · محاولة جارية" : ""}</small></span></a></li>`).join("")}</ul>` : `<p>لا توجد اختبارات محاكاة متاحة لك حاليًا. تتطلب الدورات المقيّدة اشتراكًا فعّالًا.</p>`;
+    box.innerHTML = all.length ? `<ul class="clist">${all.map((e) => `<li class="${e.kind === "mistakes" ? "ex-mist" : ""}"><a href="#/exam/${e.id}"><span class="bico">${e.locked ? "🔒" : e.kind === "mistakes" ? "↻" : "✓"}</span><span><b>${esc(e.title)}${e.kind === "mistakes" ? " (" + N(e.question_count) + ")" : ""}</b><small>${esc(e.program.code)} · ${KL[e.kind] || "اختبار"} · ${N(e.question_count)} سؤال · ${e.duration_min ? N(e.duration_min) + " دقيقة" : "بلا مدة"}${e.attempts_used ? " · أفضل نتيجة " + N(e.best_pct || 0) + "%" : ""}${e.in_progress ? " · محاولة جارية" : ""}</small></span></a></li>`).join("")}</ul>` : `<p>لا توجد اختبارات محاكاة متاحة لك حاليًا. تتطلب الدورات المقيّدة اشتراكًا فعّالًا.</p>`;
   }
   async function findExam(id) {
     const progs = (window.PROGRAMS || []).filter((p) => !p.soon); let found = null;
@@ -105,7 +105,7 @@
     const left = ex.max_attempts ? ex.max_attempts - ex.attempts_used : null;
     view.innerHTML = `<div class="wrap" style="max-width:820px;padding-block:32px"><div class="crumbs"><a href="#/exams">الاختبارات</a> / ${esc(ex.program.code)}</div><h1>${esc(ex.title)}</h1><p>${esc(ex.description || "")}</p>
       <ul class="facts"><li>${N(ex.question_count)} سؤال</li><li>${ex.duration_min ? N(ex.duration_min) + " دقيقة (يُحتسب الوقت في الخادم)" : "بلا مدة"}</li><li>درجة النجاح ${N(ex.pass_pct)}٪</li>${left !== null ? `<li>المحاولات المتبقية: ${N(Math.max(0, left))}</li>` : ""}</ul>
-      <div id="ex-info"></div><div class="row"><button class="btn" id="ex-go" ${left !== null && left <= 0 && !ex.in_progress ? "disabled" : ""}>${ex.in_progress ? "متابعة المحاولة" : "ابدأ الاختبار"}</button>${ex.last_attempt ? `<button class="btn alt" id="ex-last">عرض آخر نتيجة</button>` : ""}</div></div>`;
+      <div id="ex-info"></div><div class="row"><button class="btn" id="ex-go" ${(left !== null && left <= 0 && !ex.in_progress) || (ex.locked && !ex.in_progress) ? "disabled" : ""}>${ex.in_progress ? "متابعة المحاولة" : ex.locked ? "🔒 مقفل" : "ابدأ الاختبار"}</button>${ex.last_attempt ? `<button class="btn alt" id="ex-last">عرض آخر نتيجة</button>` : ""}</div></div>`;
     $("#ex-go").onclick = async () => {
       $("#ex-go").disabled = true;
       try { const { data, error } = await C().client.rpc("exam_start", { p_exam: id }); if (error) throw error; run(view, data, ex); } catch (e) { toast(errMsg(e)); $("#ex-go").disabled = false; }
@@ -113,7 +113,7 @@
     const lb = $("#ex-last"); if (lb) lb.onclick = async () => { const { data } = await C().client.rpc("exam_review", { p_attempt: ex.last_attempt }); if (data) reviewView(view, data, ex); else toast("المراجعة غير متاحة لهذا الاختبار."); };
     const pr = ex.protection; void pr;
     /* تحذير الحماية قبل البدء: نقرأ إعداد الحماية من نتيجة البدء، لكن نعرض تنبيهًا عامًا هنا إن وُجد */
-    $("#ex-info").innerHTML = `<p class="hint">قد يكون محتوى هذا الاختبار محميًا: تُسجَّل مغادرة الصفحة، وقد تظهر علامة مائية باسمك. لا تشارك الأسئلة.</p>`;
+    $("#ex-info").innerHTML = (ex.locked ? `<p class="db-lockbox">🔒 هذا الاختبار الشامل يُفتح بعد اجتياز كل اختبارات المجالات في الدورة بدرجة النجاح (أنجزت ${N(ex.domain_passed || 0)} من ${N(ex.domain_total || 0)}). <a href="#/dashboard">ارجع إلى اختباراتي</a></p>` : "") + `<p class="hint">قد يكون محتوى هذا الاختبار محميًا: تُسجَّل مغادرة الصفحة، وقد تظهر علامة مائية باسمك. لا تشارك الأسئلة.</p>`;
   }
   function run(view, P, ex) {
     const S = P.settings || {}, pr = S.protection || {}, qs = P.questions, offset = new Date(P.server_now).getTime() - Date.now(), deadline = P.deadline ? new Date(P.deadline).getTime() : null;
