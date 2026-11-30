@@ -249,8 +249,18 @@
     view.focus({ preventScroll: true });
   }
 
+  async function logout() {
+    if (!confirm("هل تريد تسجيل الخروج؟")) return;
+    try { if (window.CLOUD && CLOUD.user) await CLOUD.signOut(); } catch (e) {}
+    CLOUD.user = null; CLOUD.profile = null; CLOUD.access = null;
+    Object.keys(S).forEach((k) => delete S[k]); Object.assign(S, { name: "", done: {}, quiz: {} }); save();
+    HOME.renderShell(); location.hash = "#/";
+    try { await CLOUD.loadAccess(); } catch (e) {}
+    route();
+  }
+
   window.LMS = {
-    S, course, doneSet, pct, N, complete, nextLesson, COURSES: window.COURSES, route,
+    S, course, doneSet, pct, N, complete, nextLesson, logout, COURSES: window.COURSES, route,
     setName(v) { S.name = v; save(); HOME.renderShell(); location.hash = "#/dashboard"; }
   };
   async function adopt(user) {

@@ -1230,3 +1230,6 @@ html[dir=ltr] .topbar .mtn-bar{direction:ltr}
 .kg-cands em{font-style:normal;font-size:.75rem;color:#64748b;white-space:nowrap}.kg-cands em.ok{color:#15803d;font-weight:700}
 .db-promo .db-card-top{aspect-ratio:16/6}.db-desc{margin:0;color:#475569;font-size:.9rem;line-height:1.6;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .db-soon{position:absolute;inset-inline-end:12px;top:10px;padding:3px 11px;border-radius:999px;background:var(--gold);color:#1a1204;font-size:.78rem;font-weight:700}
+
+.logout-btn{margin-inline-start:6px}.db-out{margin-inline-start:0}
+@media(max-width:900px){.logout-btn{width:100%;margin:6px 0 0}}
