@@ -1694,3 +1694,20 @@ html[data-theme="dark"] [data-pid]{--cct:color-mix(in srgb,var(--cc) 52%,#fff)}
 [data-pid] .db-ex .db-pill{background:color-mix(in srgb,var(--cc) 14%,transparent);color:var(--cct)}
 
 .x-pendnote{background:#fff7e6;border:1px solid #f1d29a;border-radius:12px;padding:12px 16px;margin:12px 0;line-height:1.9;color:#7a4b00}
+
+/* ===== مسار التنقل بأسهم ===== */
+.bc{list-style:none;margin:0;padding:0;display:flex;flex-wrap:nowrap;align-items:stretch;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;font-size:.95rem;font-weight:600}
+.bc::-webkit-scrollbar{display:none}
+.bc li{display:flex;flex:none}
+.bc-i{display:inline-flex;align-items:center;padding:11px 18px;background:#ececec;color:#555;border:0;font:inherit;font-weight:600;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
+a.bc-i:hover,button.bc-i:hover{background:#dcdcdc;color:#111}
+li:first-child>.bc-i{border-start-start-radius:8px;border-end-start-radius:8px}
+.bc-s{align-items:center;background:#ececec;color:#777;padding:0 2px;font-size:1.3rem;line-height:1}
+html[dir="rtl"] .bc-s{transform:scaleX(-1)}
+.bc-i.cur{background:var(--blue,#1f7bff);color:#fff;cursor:default;padding-inline-end:22px;padding-inline-start:30px;clip-path:polygon(0 50%,16px 0,100% 0,100% 100%,16px 100%);border-start-end-radius:8px;border-end-end-radius:8px;margin-inline-start:-1px}
+html[dir="ltr"] .bc-i.cur{clip-path:polygon(100% 50%,calc(100% - 16px) 0,0 0,0 100%,calc(100% - 16px) 100%)}
+.bc-i:focus-visible{outline:3px solid #8fb7ff;outline-offset:-3px}
+.pg-crumbs{background:transparent;padding:14px 0 4px}
+.adm-crumbs{margin:0 0 16px}
+@media(max-width:600px){.bc-i{padding:9px 12px;font-size:.88rem}.bc-i.cur{padding-inline-start:24px}}
+.pdhero .crumbs{display:none}

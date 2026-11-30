@@ -340,11 +340,32 @@
   /* ارتفاع شريط الصيانة/التواصل (يختفي عند التمرير على الجوال) */
   const setTbh = () => { const t = document.querySelector(".topbar"), h = document.querySelector("#top .hdr"), st = document.documentElement.style; st.setProperty("--tbh", (t ? t.offsetHeight : 0) + "px"); st.setProperty("--hdrh", (h ? h.offsetHeight + 1 : 72) + "px"); };
   window.addEventListener("resize", setTbh); window.addEventListener("load", setTbh);
+  /* مسار التنقّل (breadcrumbs): شرائح قابلة للنقر للصفحات السابقة، والأخيرة هي الصفحة الحالية */
+  function crumbItems(p, last) {
+    const ar = window.HOME && HOME.lang ? HOME.lang() === "ar" : true, t = (a, e) => (ar ? a : e), H = [t("الرئيسية", "Home"), "#/"], dash = [t("لوحتي", "My dashboard"), "#/dashboard"];
+    const pgOf = (uid) => (window.PROGRAMS || []).find((x) => x.id === uid || (x.courses || []).includes(uid)), pName = (pg) => (pg ? (pg.code || (pg.name && (ar ? pg.name.ar : pg.name.en)) || pg.id) : "");
+    const key = p[0] || "", id = p[1];
+    const map = { programs: [H, [t("البرامج", "Programs")]], blog: [H, [t("المدونة", "Blog")]], about: [H, [t("من نحن", "About")]], contact: [H, [t("تواصل معنا", "Contact")]], login: [H, [t("تسجيل الدخول", "Login")]], register: [H, [t("إنشاء حساب", "Register")]], privacy: [H, [t("سياسة الخصوصية", "Privacy")]], terms: [H, [t("الشروط والأحكام", "Terms")]], verify: [H, [t("التحقق من شهادة", "Verify certificate")]], dashboard: [H, [t("لوحتي", "My dashboard")]], exams: [H, dash, [t("الاختبارات", "Exams")]], tools: [H, [t("الأدوات", "Tools")]] };
+    if (map[key]) return map[key];
+    if (key === "knowledge") return id ? [H, [t("مركز المعرفة", "Knowledge center"), "#/knowledge"], [last || id]] : [H, [t("مركز المعرفة", "Knowledge center")]];
+    if (key === "article") return [H, [t("المدونة", "Blog"), "#/blog"], [last || t("مقال", "Article")]];
+    if (key === "program") { const pg = pgOf(id); return [H, [t("البرامج", "Programs"), "#/programs"], [last || pName(pg) || id]]; }
+    if (key === "course" || key === "lesson") { const pg = pgOf(id), u = course(id), a = [H, dash]; if (pg) a.push([pName(pg), "#/program/" + pg.id]); if (key === "lesson") { a.push([u ? u.title : id, "#/course/" + id]); const l = u && (u.lessons || []).find((x) => String(x.idx) === String(p[2])); a.push([last || (l ? l.title : t("الدرس", "Lesson"))]); } else a.push([last || (u ? u.title : id)]); return a; }
+    if (key === "certificate") { const pg = pgOf(id); return [H, dash, [last || t("شهادة ", "Certificate ") + pName(pg)]]; }
+    if (key === "exam") return [H, [t("الاختبارات", "Exams"), "#/exams"], [last || t("الاختبار", "Exam")]];
+    return null;
+  }
+  function addCrumbs(p, last) {
+    const it = crumbItems(p, last); const old = view.querySelector(".pg-crumbs"); if (old) old.remove(); if (!it) return;
+    const nav = document.createElement("nav"); nav.className = "pg-crumbs no-print"; nav.setAttribute("aria-label", "breadcrumb");
+    nav.innerHTML = '<div class="wrap">' + window.BC.html(it.map((x, i) => ({ l: x[0], href: i < it.length - 1 ? x[1] : "" }))) + "</div>";
+    const bar = view.querySelector(".pg-backbar"); if (bar) bar.after(nav); else view.prepend(nav);
+  }
   function finish(p) {
     setTbh();
     view.classList.remove("page"); void view.offsetWidth; view.classList.add("page");
     if (p[0] !== "lesson") window.scrollTo(0, 0);
-    trackNav(); addBack(p);
+    trackNav(); addBack(p); addCrumbs(p);
     /* لون الدورة على صفحات الدورة (برنامج/دورة/درس/اختبار قصير/شهادة) */
     if (window.COURSE_COLOR) window.COURSE_COLOR.apply(view, ["program", "course", "lesson", "quiz", "certificate"].includes(p[0]) ? p[1] : "");
     view.focus({ preventScroll: true });
@@ -367,7 +388,7 @@
   }
 
   window.LMS = {
-    S, course, doneSet, pct, N, complete, nextLesson, logout, progComplete, progUnits, progHours, restartProgram, COURSES: window.COURSES, route,
+    S, course, doneSet, pct, N, complete, nextLesson, logout, addCrumbs, progComplete, progUnits, progHours, restartProgram, COURSES: window.COURSES, route,
     setName(v) { S.name = v; save(); HOME.renderShell(); location.hash = "#/dashboard"; }
   };
   async function adopt(user) {

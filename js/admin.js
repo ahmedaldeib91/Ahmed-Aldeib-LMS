@@ -87,8 +87,18 @@
     const all = { users: ["users", b("المستخدمون", "Users"), S.users.length], subs: ["lock", b("الاشتراكات", "Subscriptions"), S.subs.length], courses: ["book", b("إدارة الدورات", "Courses"), window.KADM ? KADM.count() : 0], articles: ["globe", b("مركز المعرفة", "Knowledge Center"), S.arts.length], certs: ["award", b("الشهادات", "Certificates"), window.ACERT ? ACERT.count() : 0], seb: ["lock", b("Safe Exam Browser", "Safe Exam Browser"), ""], diag: ["chart", b("فحص المنصة", "Platform check"), ""], devlog: ["file", b("تقرير التطوير", "Dev report"), window.DEVLOG ? window.DEVLOG.releases.length : 0] };
     return `<aside class="adm-side"><h2 class="adm-brand"><span>${ic("shield", 22)}</span>${b("لوحة الإدارة", "Admin Panel")}</h2><div class="adm-sidecard"><nav aria-label="${b("أقسام الإدارة", "Admin sections")}">${navOrder().map((k) => { const [i, l, n] = all[k]; return `<button type="button" class="adm-nav ${S.section === k ? "on" : ""}" data-sec="${k}" draggable="true" ${S.section === k ? 'aria-current="page"' : ""} title="${b("اسحب لإعادة الترتيب", "Drag to reorder")}">${ic(i, 18)}<span>${l}</span><em>${N(n)}</em><i class="adm-grip" aria-hidden="true">⋮⋮</i></button>`; }).join("")}</nav><p class="adm-hintnav">${b("اسحب أي قسم لإعادة ترتيب اللوحة", "Drag a section to reorder")}</p><a class="adm-back" href="#/dashboard">${ic("arrow", 16, "flip")} ${b("لوحتي", "My dashboard")}</a></div></aside>`;
   }
+  /* مسار التنقل داخل لوحة الإدارة: لوحة الإدارة › القسم › الدورة › التبويب › الصفحة الحالية */
+  function adminCrumbs() {
+    const L = { users: b("المستخدمون", "Users"), subs: b("الاشتراكات", "Subscriptions"), courses: b("إدارة الدورات", "Courses"), certs: b("الشهادات", "Certificates"), articles: b("مركز المعرفة", "Knowledge Center"), seb: "Safe Exam Browser", diag: b("فحص المنصة", "Platform check"), devlog: b("تقرير التطوير", "Dev report") };
+    const it = [{ l: b("لوحة الإدارة", "Admin"), bc: "sec:users" }, { l: L[S.section] || S.section, bc: "sec:" + S.section }];
+    if (S.section === "courses" && window.KADM) KADM.crumbs().forEach((c) => it.push({ l: c.l, bc: "kadm:" + c.go }));
+    if (it.length === 2 && S.section === "users") it.splice(1, 1);
+    return it.length > 1 ? '<nav class="adm-crumbs no-print" aria-label="breadcrumb">' + window.BC.html(it.map((x, i) => ({ l: x.l, bc: i < it.length - 1 ? x.bc : "" }))) + "</nav>" : "";
+  }
+  /* تحديث شريط المسار فقط (عند تنقّل داخلي لا يعيد رسم اللوحة كلها) */
+  window.ADMCRUMB = () => { const el = document.querySelector(".adm-crumbs"), html = adminCrumbs(); if (el) { if (html) el.outerHTML = html; else el.remove(); } else if (html) { const m = document.querySelector(".adm-main"); if (m) m.insertAdjacentHTML("afterbegin", html); } };
   function draw() {
-    view.innerHTML = `<section class="adm-wrap"><div class="wrap wide"><div class="adm">${sidebar()}<div class="adm-main">${S.section === "users" ? usersView() : S.section === "subs" ? subsView() : S.section === "courses" ? window.KADM.view() : S.section === "devlog" ? devlogView() : S.section === "certs" ? window.ACERT.view() : S.section === "diag" ? window.ADIAG.view() : S.section === "seb" ? window.ASEB.view() : articlesView()}</div></div></div></section><div id="adm-toast" class="adm-toast" role="status" aria-live="polite"></div>`;
+    view.innerHTML = `<section class="adm-wrap"><div class="wrap wide"><div class="adm">${sidebar()}<div class="adm-main">${adminCrumbs()}${S.section === "users" ? usersView() : S.section === "subs" ? subsView() : S.section === "courses" ? window.KADM.view() : S.section === "devlog" ? devlogView() : S.section === "certs" ? window.ACERT.view() : S.section === "diag" ? window.ADIAG.view() : S.section === "seb" ? window.ASEB.view() : articlesView()}</div></div></div></section><div id="adm-toast" class="adm-toast" role="status" aria-live="polite"></div>`;
     if (S.section === "subs") refreshSubs(); else refreshTable();
     if (S.section === "certs" && window.ACERT) ACERT.wire(view); else if (S.section === "diag" && window.ADIAG) ADIAG.wire(view); else if (S.section === "seb" && window.ASEB) ASEB.wire(view);
   }
@@ -735,8 +745,9 @@
   function wire() {
     view.onclick = async (e) => {
       if (window.KADM && (KADM.click(e) || KADM.tabClick(e))) return;
-      const t = e.target.closest("[data-sec],[data-akf],[data-dlpdf],[data-uact],[data-act],[data-id],[data-tab],[data-menu],[data-do],[data-page],[data-art],[data-ss],[data-sdo],[data-spage],[data-stab],[data-sact]"); if (!t) return;
+      const t = e.target.closest("[data-sec],[data-akf],[data-dlpdf],[data-bc],[data-uact],[data-act],[data-id],[data-tab],[data-menu],[data-do],[data-page],[data-art],[data-ss],[data-sdo],[data-spage],[data-stab],[data-sact]"); if (!t) return;
       if (t.dataset.dlpdf !== undefined) return devlogPdf();
+      if (t.dataset.bc) { const c = t.dataset.bc; if (c.startsWith("sec:")) { S.section = c.slice(4); if (window.KADM) KADM.resetWorkspace(); return draw(); } if (c.startsWith("kadm:") && window.KADM) return KADM.go(c.slice(5)); return; }
       if (t.dataset.akf) { S.kf = t.dataset.akf; return draw(); }
       if (t.dataset.uact === "exam-results") return window.KEX && window.KEX.learnerDlg(S.sel);
       if (t.dataset.uact) { if (t.dataset.uact === "sub-add") { S.presetUser = S.sel; return subDlg(null); } const ss = S.subs.find((x) => x.id === t.dataset.sid); if (ss) return subAction(t.dataset.uact.slice(4), ss); return; }

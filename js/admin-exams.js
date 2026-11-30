@@ -25,7 +25,7 @@
     const ids = new Set(E.exams.map((e) => e.id)); E.eq = (eq.data || []).filter((r) => ids.has(r.exam_id));
     E.ready = true;
   }
-  const repaint = () => { const r = $("#x-root"); if (r) r.innerHTML = render(); };
+  const repaint = () => { const r = $("#x-root"); if (r) r.innerHTML = render(); if (window.ADMCRUMB) window.ADMCRUMB(); };
   const usedBy = (qid) => E.eq.filter((r) => r.question_id === qid).map((r) => E.exams.find((e) => e.id === r.exam_id)).filter(Boolean);
   const examChips = (qid) => { const u = usedBy(qid); if (!u.length) return `<span class="adm-muted">${b("غير مستخدم", "Unused")}</span>`; return `<div class="x-ech">${u.slice(0, 3).map((e) => `<span class="x-ex x-${e.kind === "full" ? "full" : "dom"}" title="${esc(e.title)}">${e.kind === "full" ? b("شامل", "Full") : b("مجال", "Domain")}: ${esc(String(e.title).slice(0, 28))}</span>`).join("")}${u.length > 3 ? `<span class="x-ex more" title="${esc(u.slice(3).map((e) => e.title).join("، "))}">+${N(u.length - 3)}</span>` : ""}</div>`; };
   const qsOf = (examId) => E.eq.filter((r) => r.exam_id === examId).sort((a, c) => a.pos - c.pos);
@@ -711,5 +711,5 @@
   function input(e) { if (e.target.id === "x-q") { E.f.q = e.target.value; E.page = 1; const pos = e.target.selectionStart; repaint(); const i = $("#x-q"); if (i) { i.focus(); i.setSelectionRange(pos, pos); } return true; } return false; }
   async function submit(e) { if (e.target.id !== "xexf") return false; e.preventDefault(); const msg = await saveExam(e.target); if (msg) { const er = $("#xe-err"); if (er) er.textContent = msg; } return true; }
 
-  window.KEX = { _parse: { moodleXhtml: parseMoodleXhtml }, init: (ctx) => { X = ctx; }, learnerDlg, render: (cid, sub) => { if (E.course !== cid) { E.ready = false; E.course = cid; E.exam = null; E.sub = sub || "home"; } else if (sub) E.sub = sub; return render(); }, click, change, input, submit, ensureAndPaint: (cid) => { E.course = cid; return ensure(cid).then(repaint); }, reset: () => { E.ready = false; E.course = null; } };
+  window.KEX = { crumbs: () => { if (!E.ready || E.sub === "home" || !E.sub) return []; const L = { bank: b("بنك الأسئلة", "Question bank"), domain: b("اختبارات المجالات", "Domain exams"), full: b("الاختبارات الشاملة", "Full-length exams"), mist: b("اختبر أخطاءك", "Test your mistakes") }, a = [{ l: L[E.sub] || E.sub, go: "x:sub" }]; const ex = E.exam && E.exams.find((x) => x.id === E.exam); if (ex) a.push({ l: ex.title, go: "x:exam" }); return a; }, goto: (sub, exam) => { E.sub = sub || "home"; E.exam = exam || null; }, getSub: () => E.sub, _parse: { moodleXhtml: parseMoodleXhtml }, init: (ctx) => { X = ctx; }, learnerDlg, render: (cid, sub) => { if (E.course !== cid) { E.ready = false; E.course = cid; E.exam = null; E.sub = sub || "home"; } else if (sub) E.sub = sub; return render(); }, click, change, input, submit, ensureAndPaint: (cid) => { E.course = cid; return ensure(cid).then(repaint); }, reset: () => { E.ready = false; E.course = null; } };
 })();

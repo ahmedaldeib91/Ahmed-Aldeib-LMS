@@ -138,7 +138,7 @@
     view.innerHTML = `<div class="welcome panel"><p aria-busy="true">جارٍ التحميل…</p></div>`;
     const ex = await findExam(id);
     if (!ex) { view.innerHTML = `<div class="welcome panel"><h2>الاختبار غير متاح</h2><p>قد لا يكون منشورًا أو لا تملك اشتراكًا فعّالًا في دورته.</p><a class="btn" href="#/exams">كل الاختبارات</a></div>`; return; }
-    document.title = ex.title + " | " + (window.SITE ? window.SITE.name : ""); if (window.COURSE_COLOR && ex.program) window.COURSE_COLOR.apply(view, ex.program.id);
+    document.title = ex.title + " | " + (window.SITE ? window.SITE.name : ""); if (window.COURSE_COLOR && ex.program) window.COURSE_COLOR.apply(view, ex.program.id); if (window.LMS && LMS.addCrumbs) setTimeout(() => LMS.addCrumbs(["exam", id], ex.title), 0);
     const left = ex.max_attempts ? ex.max_attempts - ex.attempts_used : null;
     view.innerHTML = `<div class="wrap" style="max-width:820px;padding-block:32px"><div class="crumbs"><a href="#/exams">الاختبارات</a> / ${esc(ex.program.code)}</div><h1>${esc(ex.title)}</h1><p>${esc(ex.description || "")}</p>
       <ul class="facts"><li>${N(ex.question_count)} سؤال</li><li>${ex.duration_min ? N(ex.duration_min) + " دقيقة (يُحتسب الوقت في الخادم)" : ex.seconds_per_question ? N(ex.seconds_per_question) + " ثانية لكل سؤال (المجموع " + N(Math.ceil((ex.seconds_per_question * ex.question_count) / 60)) + " دقيقة تقريبًا)" : "بلا مدة"}</li><li>درجة النجاح ${N(ex.pass_pct)}٪</li>${left !== null ? `<li>المحاولات المتبقية: ${N(Math.max(0, left))}</li>` : ""}</ul>

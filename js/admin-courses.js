@@ -646,6 +646,8 @@
     init(ctx, view) { X = ctx; X.unitsOf = unitsOf; if (window.KEX) window.KEX.init(X); if (window.KGRP) window.KGRP.init(X); bind(view); },
     load, list: adapter, titleOf: (id) => { const c = course(id); return c ? title(c) : id; }, courseOf: course, checkEnroll,
     view: () => (K.wc ? workspaceView() : listView()), count: () => K.courses.length,
+    crumbs: () => { if (!K.wc) return []; const c = course(K.wc), a = [{ l: c ? title(c) : K.wc, go: "k:ws" }]; if (K.wtab !== "overview") { const t = WTABS.find((x) => x[0] === K.wtab); a.push({ l: t ? b(t[1], t[2]) : K.wtab, go: "k:tab" }); } if (K.wtab === "quizzes" && window.KEX) a.push(...window.KEX.crumbs()); return a; },
+    go: (code) => { if (code === "k:ws") { if (K.B && K.B.dirty) saveNow(); K.wtab = "overview"; } else if (code === "k:tab") { if (window.KEX) window.KEX.goto("home", null); } else if (code === "x:sub") { if (window.KEX) window.KEX.goto(window.KEX.getSub(), null); } X.draw(); },
     click, input, change, submit, tabClick, active: () => K.wc, resetWorkspace: () => { K.wc = null; K.B = null; }
   };
 })();
