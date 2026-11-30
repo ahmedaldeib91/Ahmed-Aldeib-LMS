@@ -137,6 +137,22 @@
     window.DASH.mount(view, { onReset });
   }
 
+  /* تعيين كلمة مرور جديدة بعد الضغط على رابط الاستعادة المرسل بالبريد */
+  function resetPage() {
+    setTitle("كلمة مرور جديدة");
+    if (!(window.CLOUD && CLOUD.enabled && CLOUD.recovery && CLOUD.user)) { view.innerHTML = '<div class="welcome panel"><h2>الرابط غير صالح أو منتهٍ</h2><p style="color:var(--muted)">اطلب رابط استعادة جديدًا من صفحة تسجيل الدخول.</p><a class="btn" href="#/login">تسجيل الدخول</a></div>'; return; }
+    view.innerHTML = `<div class="welcome panel"><h2>تعيين كلمة مرور جديدة</h2><form id="rsf"><label for="rp1">كلمة المرور الجديدة (8 أحرف فأكثر)</label><input type="password" id="rp1" minlength="8" required autocomplete="new-password" dir="ltr"><label for="rp2">تأكيد كلمة المرور</label><input type="password" id="rp2" minlength="8" required autocomplete="new-password" dir="ltr"><p id="rsm" role="alert" style="min-height:1.2em"></p><button class="btn" type="submit">حفظ كلمة المرور</button></form></div>`;
+    $("#rp1").focus();
+    $("#rsf").onsubmit = async (e) => {
+      e.preventDefault(); const a = $("#rp1").value, b2 = $("#rp2").value, m = $("#rsm");
+      if (a.length < 8) { m.textContent = "كلمة المرور 8 أحرف على الأقل."; return; }
+      if (a !== b2) { m.textContent = "كلمتا المرور غير متطابقتين."; return; }
+      const { error } = await CLOUD.setNewPassword(a);
+      if (error) { m.textContent = "تعذّر تحديث كلمة المرور. اطلب رابطًا جديدًا وحاول مرة أخرى."; return; }
+      CLOUD.recovery = false; await window.LMS.afterAuth(CLOUD.user);
+    };
+  }
+
   function welcome(back) {
     setTitle("التسجيل");
     view.innerHTML = `<div class="welcome panel"><h2>أهلًا بك 👋</h2><p style="color:var(--muted)">اكتب اسمك كما تريده أن يظهر على الشهادة. يُحفظ على جهازك فقط.</p>
@@ -212,7 +228,7 @@
   }
 
   /* ---------- router ---------- */
-  const LEGACY = ["courses", "course", "lesson", "quiz", "dashboard", "certificate", "tools", "exam"];
+  const LEGACY = ["courses", "course", "lesson", "quiz", "dashboard", "certificate", "tools", "exam", "reset"];
   function route() {
     const full = location.hash.replace(/^#\/?/, ""), qi = full.indexOf("?"), h = qi < 0 ? full : full.slice(0, qi);
     const query = qi < 0 ? "" : decodeURIComponent(full.slice(qi + 1).replace(/^q=/, ""));
@@ -238,6 +254,7 @@
       case "exam": window.EXAMS ? window.EXAMS.take(p[1]) : notFound(); break;
       case "dashboard": dashboard(); break;
       case "certificate": certificate(p[1]); break;
+      case "reset": resetPage(); break;
       case "tools": tools(); break;
       default: notFound();
     }

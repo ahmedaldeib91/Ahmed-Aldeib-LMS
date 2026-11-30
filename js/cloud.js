@@ -11,12 +11,12 @@
       s.onload = () => {
         C.client = window.supabase.createClient(cfg.url, cfg.anonKey);
         C.client.auth.getSession().then(({ data }) => { C.user = (data.session && data.session.user) || null; res(); });
-        C.client.auth.onAuthStateChange((_e, sess) => { C.user = (sess && sess.user) || null; });
+        C.client.auth.onAuthStateChange((_e, sess) => { C.user = (sess && sess.user) || null; if (_e === "PASSWORD_RECOVERY") { C.recovery = true; setTimeout(() => { location.hash = "#/reset"; }, 0); } });
       };
       document.head.appendChild(s);
     });
   }
-  C.signUp = (email, password, name, phone) => C.client.auth.signUp({ email, password, options: { data: { full_name: name, phone: phone || "" } } });
+  C.signUp = (email, password, name, phone, country, city) => C.client.auth.signUp({ email, password, options: { data: { full_name: name, phone: phone || "", country: country || "", city: city || "" } } });
   C.signIn = (email, password) => C.client.auth.signInWithPassword({ email, password });
   /* منظّف HTML بقائمة سماح (tags/attributes/URL schemes)؛ ما عداها يُحذف أو يُفكّ غلافه */
   const OK_TAGS = new Set("p br b strong i em u s del h1 h2 h3 h4 h5 h6 ul ol li blockquote a img table thead tbody tfoot tr th td div span code pre hr small sub sup figure figcaption".split(" "));
@@ -52,6 +52,9 @@
     return /^https?:\/\//.test(u) ? '<p><a class="btn" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">▶ فتح الفيديو</a></p>' : "";
   };
   C.clearContent = () => (window.COURSES || []).forEach((c) => { c.lessons.forEach((l) => { delete l.html; delete l.video_url; delete l.link_url; }); c.quiz = c.quiz.map(() => ({})); c._loaded = false; });
+  /* استعادة كلمة المرور: رابط يصل بالبريد ثم نموذج كلمة مرور جديدة (#/reset) */
+  C.resetPassword = (email) => C.client.auth.resetPasswordForEmail(email, { redirectTo: location.origin + "/" });
+  C.setNewPassword = (pw) => C.client.auth.updateUser({ password: pw });
   C.signOut = () => { C.clearContent(); return C.client.auth.signOut(); };
   /* نص الدروس والأسئلة يُجلب من Supabase ولا يصل إلا لمن تسمح له سياسة RLS (مشترك أو مدير) */
   C.hasContent = (cid) => { const c = (window.COURSES || []).find((x) => x.id === cid); return !!(c && c._loaded); };
@@ -116,7 +119,7 @@
   C.profile = null;
   C.loadProfile = async () => {
     if (!C.user) { C.profile = null; return null; }
-    const { data } = await C.client.from("profiles").select("role,full_name,email,phone").eq("id", C.user.id).maybeSingle();
+    const { data } = await C.client.from("profiles").select("role,full_name,email,phone,country,city").eq("id", C.user.id).maybeSingle();
     C.profile = data || null; return C.profile;
   };
   C.isAdmin = () => !!(C.profile && C.profile.role === "admin");

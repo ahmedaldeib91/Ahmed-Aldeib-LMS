@@ -96,6 +96,7 @@
     return `<div class="db-two"><section class="db-box"><h3>بياناتي</h3>
         <form id="db-pf"><label for="db-nm">الاسم (كما يظهر على الشهادة)</label><input id="db-nm" type="text" maxlength="60" required value="${esc(name)}">
         <label for="db-ph">رقم الهاتف</label><input id="db-ph" type="tel" dir="ltr" maxlength="25" placeholder="+218…" value="${esc(pr.phone || "")}">
+        <div class="db-2c"><div><label for="db-co">الدولة</label><select id="db-co">${window.countryOptions(pr.country || "", true)}</select></div><div><label for="db-ci">المدينة</label><input id="db-ci" type="text" maxlength="60" value="${esc(pr.city || "")}"></div></div>
         <label for="db-em">البريد الإلكتروني</label><input id="db-em" type="email" dir="ltr" value="${esc((u && u.email) || pr.email || "")}" readonly>
         ${u ? `<p class="db-muted">عضو منذ ${fmt(u.created_at)}</p>` : `<p class="db-muted">أنت تتصفح بدون حساب؛ التقدم محفوظ على جهازك فقط.</p>`}
         <p class="db-msg" id="db-pm" role="status"></p><button class="btn" type="submit">حفظ البيانات</button></form></section>
@@ -124,7 +125,7 @@
       if (pf) pf.onsubmit = async (e) => {
         e.preventDefault(); const v = view.querySelector("#db-nm").value.trim(), msg = view.querySelector("#db-pm"); if (!v) return;
         S.name = v; try { localStorage.setItem("pmlms.v1", JSON.stringify(S)); } catch (x) {}
-        if (c && c.user) { const ph = view.querySelector("#db-ph").value.trim(); if (ph && !/^[0-9+() -]{5,25}$/.test(ph)) { msg.textContent = "رقم الهاتف غير صالح (أرقام و + و - فقط)."; msg.className = "db-msg bad"; return; } const r1 = await c.client.from("profiles").update({ full_name: v, phone: ph || null }).eq("id", c.user.id), r2 = await c.client.auth.updateUser({ data: { full_name: v } }); if (r1.error || r2.error) { msg.textContent = "تم الحفظ على الجهاز، لكن تعذّر تحديث الحساب."; msg.className = "db-msg bad"; return; } if (c.profile) { c.profile.full_name = v; c.profile.phone = ph || null; } }
+        if (c && c.user) { const ph = view.querySelector("#db-ph").value.trim(); if (ph && !/^[0-9+() -]{5,25}$/.test(ph)) { msg.textContent = "رقم الهاتف غير صالح (أرقام و + و - فقط)."; msg.className = "db-msg bad"; return; } const r1 = await c.client.from("profiles").update({ full_name: v, phone: ph || null, country: view.querySelector("#db-co").value || null, city: view.querySelector("#db-ci").value.trim() || null }).eq("id", c.user.id), r2 = await c.client.auth.updateUser({ data: { full_name: v } }); if (r1.error || r2.error) { msg.textContent = "تم الحفظ على الجهاز، لكن تعذّر تحديث الحساب."; msg.className = "db-msg bad"; return; } if (c.profile) { c.profile.full_name = v; c.profile.phone = ph || null; c.profile.country = view.querySelector("#db-co").value || null; c.profile.city = view.querySelector("#db-ci").value.trim() || null; } }
         msg.textContent = "تم حفظ البيانات."; msg.className = "db-msg ok"; window.HOME && HOME.renderShell();
       };
       const pw = view.querySelector("#db-pw");
