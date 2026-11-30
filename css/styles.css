@@ -1252,3 +1252,5 @@ html[dir=ltr] .topbar .mtn-bar{direction:ltr}
 .adm-hintnav{margin:10px 6px 0;font-size:.74rem;color:#94a3b8}
 
 .x-ech{display:flex;flex-wrap:wrap;gap:5px;max-width:260px}.x-ex{display:inline-block;padding:3px 9px;border-radius:999px;font-size:.74rem;font-weight:600;white-space:nowrap;max-width:230px;overflow:hidden;text-overflow:ellipsis}.x-dom{background:#e8f0ff;color:#1d4ed8}.x-full{background:#fff1d6;color:#9a5b00}.x-ex.more{background:#eef2f8;color:#475569}
+
+.adm-tbl .col-a{white-space:nowrap}.adm-qa{display:inline-flex!important;flex-direction:row!important;flex-wrap:nowrap;align-items:center;gap:6px;vertical-align:middle}.adm-tbl .col-a .kebab{display:inline-block;vertical-align:middle}.adm-qa .btn{width:auto;flex:none}
