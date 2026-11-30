@@ -6,6 +6,8 @@
   const SETS = {
     rmp: {
       source: "PMI-RMP Examination Content Outline (November 2022)",
+      cat: [[/استج|اسنج|response/i, 3], [/تحد[يب]د|identif/i, 1], [/تحليل|analy/i, 2], [/تخط[يب]ط|مقدمة|plan|strateg/i, 0], [/مراقب|متابع|monitor|clos/i, 4]],
+      cat: [[/استج|اسنج|response/i, 3], [/تحد[يب]د|identif/i, 1], [/تحليل|analy/i, 2], [/تخط[يب]ط|مقدمة|plan|strateg/i, 0], [/مراقب|متابع|monitor|clos/i, 4]],
       domains: [
         { key: "d1", name: "استراتيجية المخاطر والتخطيط", en: "Risk Strategy and Planning", short: "المجال 1", pct: 22, kw: kw("risk management plan^5|خطة ادارة المخاطر^5|risk appetite^5|شهية المخاطر^5|risk tolerance^4|تحمل المخاطر^4|risk threshold^5|عتبة المخاطر^5|الحدود الفاصلة^4|risk strategy^5|استراتيجية المخاطر^5|استراتيجية ادارة المخاطر^5|risk categories^3|فئات المخاطر^3|risk breakdown structure^4|rbs^3|هيكل تجزئة المخاطر^4|risk templates^3|قوالب المخاطر^3|risk matrices^3|مصفوفات المخاطر^3|risk roles^3|ادوار المخاطر^3|risk culture^4|ثقافة المخاطر^4|risk maturity^4|نضج ادارة المخاطر^4|pestle^3|environmental factors^2|eef^2|opa^2|العوامل المحيطة بالمؤسسة^2|organizational process assets^2|initial documents^3|الوثائق الاولية^4|risk prioritization criteria^3|معايير اولويات المخاطر^4|risk governance^3|حوكمة المخاطر^3|risk process^2|عملية ادارة المخاطر^3|stakeholder risk attitude^3|raci^1|ram^1|تمكين المعنيين^2|servant leadership^2") },
         { key: "d2", name: "تحديد المخاطر", en: "Risk Identification", short: "المجال 2", pct: 23, kw: kw("risk identification^5|تحديد المخاطر^5|identify risks^5|risk register^3|سجل المخاطر^3|brainstorming^4|عصف ذهني^4|delphi^5|دلفي^5|interviews^3|مقابلات^3|checklist^4|قائمة التحقق^4|قوائم التحقق^4|root cause^4|السبب الجذري^4|assumption analysis^5|تحليل الافتراضات^5|assumptions^2|constraints^2|الافتراضات^2|القيود^2|diagramming^3|ishikawa^4|fishbone^4|ايشيكاوا^4|trigger^3|محفز^3|risk owner^3|مالك الخطر^3|threat or opportunity^3|تهديد او فرصة^3|risk statement^3|بيان الخطر^3|risk source^3|مصدر الخطر^3|internal or external^2|document analysis^3|تحليل الوثائق^3|focus group^3|مجموعات التركيز^3|swot^3|تحليل نقاط القوة^3|expert judgment^2|data gathering^2|جمع المعلومات^2|early warning^3|خطر محتمل^2") },
@@ -57,6 +59,10 @@
     }
     return exams;
   }
-  const api = { SETS, classify, splitFull, domainsOf: (course) => (SETS[course] ? SETS[course].domains.map((d) => d.name) : []), norm };
+  /* اسم تصنيف خارجي (مثل اسم سؤال Moodle «3 تحليل») إلى مجال المرجع إن عُرّف للدورة */
+  function fromCategory(course, name) { const set = SETS[course]; if (!set || !set.cat) return ""; const n = norm(name); for (const [re, i] of set.cat) if (re.test(n) || re.test(String(name))) return set.domains[i].name; return ""; }
+  /* اسم تصنيف خارجي (مثل اسم سؤال Moodle «3 تحليل») إلى مجال المرجع إن عُرّف للدورة */
+  function fromCategory(course, name) { const set = SETS[course]; if (!set || !set.cat) return ""; const n = norm(name); for (const [re, i] of set.cat) if (re.test(n) || re.test(String(name))) return set.domains[i].name; return ""; }
+  const api = { SETS, classify, fromCategory, fromCategory, splitFull, domainsOf: (course) => (SETS[course] ? SETS[course].domains.map((d) => d.name) : []), norm };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else { root.DOMAIN_SETS = SETS; root.DOMAINS = api; }
 })(typeof window !== "undefined" ? window : globalThis);
