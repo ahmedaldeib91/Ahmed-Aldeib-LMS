@@ -1278,3 +1278,7 @@ html[dir=ltr] .topbar .mtn-bar{direction:ltr}
 .wrap.lesson-wrap{max-width:1480px}
 @media(max-width:1280px){.lesson-wrap{grid-template-columns:360px minmax(0,1fr)}}
 .lsb-u .syl .t{-webkit-line-clamp:3}.lsb-t{font-size:.96rem}
+.lsb-wrap{position:sticky;top:84px;display:grid;gap:10px}
+.lsb-back{justify-content:flex-start;border-radius:14px;font-weight:700;box-shadow:0 4px 14px rgba(15,35,80,.08)}
+.lsb-wrap .side.lsb{position:static;max-height:calc(100vh - 170px)}
+@media(max-width:900px){.lsb-wrap{position:static}.lsb-wrap .side.lsb{max-height:none}}
