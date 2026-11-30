@@ -1165,3 +1165,5 @@ html[dir=ltr] .topbar .mtn-bar{direction:ltr}
 .x-qd-k{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#e2e8f0;font-size:.75rem;font-weight:700;margin-inline-end:6px}
 .x-qd-img{max-width:240px;border-radius:10px;margin-bottom:8px}.x-qd-ex{margin:6px 0 0;color:#475569;font-size:.88rem}
 .x-imp-ex{max-width:190px}
+.kc2-badge{position:relative;inset:auto;bottom:auto;width:104px;height:104px;padding:9px;background:#fff;border-radius:50%;box-shadow:0 0 0 6px rgba(255,255,255,.22),0 12px 28px rgba(5,11,26,.35);transition:transform .4s var(--ease)}
+.kc2:hover .kc2-badge{transform:scale(1.07) rotate(-3deg)}
