@@ -74,7 +74,8 @@
     return { s, p, pid, units, pr, nx, dl, pk, color, cmap, es, dom, full, mis, attempts, eavg, lessonsDone, lessonsAll, mins, dp, dt, lockedFull, done: !pk.ex && pr.total > 0 && pr.done === pr.total, name: p ? p.name.ar : pid, cert: cmap[pid], hasCert: !!(cmap[pid] && cmap[pid].status === "valid") };
   }
   const stat = (n, l, i) => `<div class="db-stat"><span>${ic(i, 20)}</span><b>${n}</b><small>${l}</small></div>`;
-  const sumCard = (c, sec, icon, title, body, foot) => `<a class="dc-card dc-sum" href="#/dashboard/c/${esc(c.pid)}/${sec}"><h4 class="dc-ct"><span>${ic(icon, 20)}</span> ${title}</h4>${body}<div class="dc-go">${foot} <span aria-hidden="true">${"←"}</span></div></a>`;
+  const lessonHref = (c) => { if (c.nx && !c.done) return c.nx.href; const u = c.units.find((x) => leaves(x).length); return u ? "#/lesson/" + u.id + "/" + leaves(u)[0].idx : "#/dashboard/c/" + c.pid; };
+  const sumCard = (c, sec, icon, title, body, foot) => `<a class="dc-card dc-sum" href="${sec === "content" ? esc(lessonHref(c)) : "#/dashboard/c/" + esc(c.pid) + "/" + sec}"><h4 class="dc-ct"><span>${ic(icon, 20)}</span> ${title}</h4>${body}<div class="dc-go">${foot} <span aria-hidden="true">${"←"}</span></div></a>`;
   /* الصفحة الرئيسية للدورة: بطاقات ملخّصة فقط؛ النقر على أي بطاقة يفتح صفحتها المفصولة */
   function ownCourses(D) {
     const subs = D.subs.filter((s) => subState(s) === "active");
@@ -101,8 +102,9 @@
   function subPage(D, sub) {
     const c = ctx(D, sub.pid), back = `<a class="btn alt sm dc-back" href="#/dashboard/c/${esc(sub.pid)}">→ العودة إلى الدورة</a>`;
     if (!c) return `<div class="wrap" style="padding-block:32px"><div class="db-empty"><h3>هذه الدورة غير متاحة في اشتراكاتك</h3><a class="btn" href="#/dashboard">لوحتي</a></div></div>`;
+    if (sub.sec === "content" && !c.pk.ex) { location.replace(lessonHref(c)); return '<div class="wrap"><p class="db-muted" aria-busy="true" style="padding:40px 0">جارٍ فتح الدروس…</p></div>'; }
     let title = "", body = "";
-    if (sub.sec === "content" && !c.pk.ex) {
+    if (false) {
       title = "محتوى الدورة";
       const tiles = stat(N(c.pr.pct) + "٪", "التقدم", "chart") + stat(N(c.lessonsDone) + "/" + N(c.lessonsAll), "دروس مكتملة", "play") + stat(N(c.units.length), "وحدات", "layers") + stat(N(Math.round((c.mins / 60) * 10) / 10), "ساعة تعلّم", "calendar");
       const fi = c.units.findIndex((u) => leaves(u).some((l) => !L().doneSet(u.id).has(l.idx))), unitsHtml = c.units.map((u, i) => {
