@@ -1400,7 +1400,7 @@ input[type=tel]:focus,.db-box select:focus,#authf select:focus{border-color:var(
 }
 @media(max-width:380px){.db-tabs button{font-size:.82rem}.ex-tb span{font-size:.8rem}}
 
-.ex-stamp{position:fixed;inset:0;pointer-events:none;z-index:39;background:url(assets/exam-stamp.svg) center/min(400px,72vw) no-repeat;opacity:.13;mix-blend-mode:multiply}
+.ex-stamp{position:fixed;inset:0;pointer-events:none;z-index:39;background:url(assets/exam-stamp.webp) center/min(420px,74vw) no-repeat;opacity:.13;mix-blend-mode:multiply}
 @media print{.ex-stamp{display:block}}
 
 /* ===== عرض الدروس: محتوى متجاوب لكل الشاشات ===== */
