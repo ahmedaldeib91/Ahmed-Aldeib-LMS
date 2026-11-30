@@ -150,11 +150,11 @@
     };
   }
 
-  function dashboard() {
+  function dashboard(p) {
     setTitle("لوحتي");
     if (!S.name) return welcome("#/dashboard");
     const onReset = async () => { if (confirm("سيتم حذف الاسم والتقدم والنتائج من هذا الجهاز وتسجيل خروجك. يبقى تقدمك محفوظًا في حسابك ويعود عند الدخول مجددًا. هل أنت متأكد؟")) { await flushAll(); if (window.CLOUD && CLOUD.user) CLOUD.signOut(); Object.keys(S).forEach((k) => delete S[k]); Object.assign(S, { name: "", done: {}, quiz: {} }); save(); HOME.renderShell(); location.hash = "#/"; } };
-    window.DASH.mount(view, { onReset });
+    window.DASH.mount(view, { onReset, sub: p && p[1] === "c" && p[2] ? { pid: p[2], sec: p[3] || "" } : null });
   }
 
   /* تعيين كلمة مرور جديدة بعد الضغط على رابط الاستعادة المرسل بالبريد */
@@ -316,7 +316,7 @@
       case "lesson": lessonPage(p[1], p[2]); break;
       case "quiz": location.replace("#/course/" + (p[1] || "")); break;
       case "exam": window.EXAMS ? window.EXAMS.take(p[1]) : notFound(); break;
-      case "dashboard": dashboard(); break;
+      case "dashboard": dashboard(p); break;
       case "certificate": certificate(p[1]); break;
       case "verify": verifyPage(p[1] ? decodeURIComponent(p[1]) : ""); break;
       case "reset": resetPage(); break;
@@ -345,12 +345,14 @@
     const ar = window.HOME && HOME.lang ? HOME.lang() === "ar" : true, t = (a, e) => (ar ? a : e), H = [t("الرئيسية", "Home"), "#/"], dash = [t("لوحتي", "My dashboard"), "#/dashboard"];
     const pgOf = (uid) => (window.PROGRAMS || []).find((x) => x.id === uid || (x.courses || []).includes(uid)), pName = (pg) => (pg ? (pg.code || (pg.name && (ar ? pg.name.ar : pg.name.en)) || pg.id) : "");
     const key = p[0] || "", id = p[1];
-    const map = { programs: [H, [t("البرامج", "Programs")]], blog: [H, [t("المدونة", "Blog")]], about: [H, [t("من نحن", "About")]], contact: [H, [t("تواصل معنا", "Contact")]], login: [H, [t("تسجيل الدخول", "Login")]], register: [H, [t("إنشاء حساب", "Register")]], privacy: [H, [t("سياسة الخصوصية", "Privacy")]], terms: [H, [t("الشروط والأحكام", "Terms")]], verify: [H, [t("التحقق من شهادة", "Verify certificate")]], dashboard: [H, [t("لوحتي", "My dashboard")]], exams: [H, dash, [t("الاختبارات", "Exams")]], tools: [H, [t("الأدوات", "Tools")]] };
+    const map = { programs: [H, [t("البرامج", "Programs")]], blog: [H, [t("المدونة", "Blog")]], about: [H, [t("من نحن", "About")]], contact: [H, [t("تواصل معنا", "Contact")]], login: [H, [t("تسجيل الدخول", "Login")]], register: [H, [t("إنشاء حساب", "Register")]], privacy: [H, [t("سياسة الخصوصية", "Privacy")]], terms: [H, [t("الشروط والأحكام", "Terms")]], verify: [H, [t("التحقق من شهادة", "Verify certificate")]], exams: [H, dash, [t("الاختبارات", "Exams")]], tools: [H, [t("الأدوات", "Tools")]] };
     if (map[key]) return map[key];
+    if (key === "dashboard" && !(p[1] === "c" && p[2])) return [H, [t("لوحتي", "My dashboard")]];
     if (key === "knowledge") return id ? [H, [t("مركز المعرفة", "Knowledge center"), "#/knowledge"], [last || id]] : [H, [t("مركز المعرفة", "Knowledge center")]];
     if (key === "article") return [H, [t("المدونة", "Blog"), "#/blog"], [last || t("مقال", "Article")]];
     if (key === "program") { const pg = pgOf(id); return [H, [t("البرامج", "Programs"), "#/programs"], [last || pName(pg) || id]]; }
     if (key === "course" || key === "lesson") { const pg = pgOf(id), u = course(id), a = [H, dash]; if (pg) a.push([pName(pg), "#/program/" + pg.id]); if (key === "lesson") { a.push([u ? u.title : id, "#/course/" + id]); const l = u && (u.lessons || []).find((x) => String(x.idx) === String(p[2])); a.push([last || (l ? l.title : t("الدرس", "Lesson"))]); } else a.push([last || (u ? u.title : id)]); return a; }
+    if (key === "dashboard" && p[1] === "c" && p[2]) { const pg = pgOf(p[2]), secs = { content: t("محتوى الدورة", "Course content"), exams: t("اختبارات الدورة ونتائجي", "Exams & results"), cert: t("الشهادة وإحصاءاتي", "Certificate & stats") }; return p[3] ? [H, dash, [pName(pg), "#/dashboard/c/" + p[2]], [secs[p[3]] || p[3]]] : [H, dash, [pName(pg)]]; }
     if (key === "certificate") { const pg = pgOf(id); return [H, dash, [last || t("شهادة ", "Certificate ") + pName(pg)]]; }
     if (key === "exam") return [H, [t("الاختبارات", "Exams"), "#/exams"], [last || t("الاختبار", "Exam")]];
     return null;
@@ -388,7 +390,7 @@
   }
 
   window.LMS = {
-    S, course, doneSet, pct, N, complete, nextLesson, logout, addCrumbs, progComplete, progUnits, progHours, restartProgram, COURSES: window.COURSES, route,
+    S, course, doneSet, pct, N, complete, nextLesson, logout, addCrumbs, decorate() { const p = (location.hash || "#/").replace(/^#[/]?/, "").split("?")[0].split("/"); addBack(p); addCrumbs(p); }, progComplete, progUnits, progHours, restartProgram, COURSES: window.COURSES, route,
     setName(v) { S.name = v; save(); HOME.renderShell(); location.hash = "#/dashboard"; }
   };
   async function adopt(user) {

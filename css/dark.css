@@ -365,6 +365,11 @@ html[data-theme="dark"] .bc-i{background:hsl(222 38% 18%);color:hsl(222 0% 78%)}
 html[data-theme="dark"] .bc-s{background:hsl(222 38% 18%)}
 html[data-theme="dark"] .bc-i:focus-visible{outline:3px solid hsl(222 28% 24%)}
 html[data-theme="dark"] .dc-card{background:hsl(222 38% 14.5%);border:1px solid hsl(222 28% 24%)}
+html[data-theme="dark"] .dc-certok{color:hsl(142 72% 66%)}
+html[data-theme="dark"] .dc-uc{background:hsl(222 38% 14.5%);border:1px solid hsl(222 28% 24%)}
+html[data-theme="dark"] .dc-ls{border-top:1px dashed hsl(222 28% 24%)}
+html[data-theme="dark"] .dc-ls li:hover{background:hsl(218 50% 17%)}
+html[data-theme="dark"] .dc-ck{border:2px solid hsl(222 28% 24%)}
 /* تعديلات يدوية ثابتة */
 html[data-theme="dark"] :is(.btn-gold,.btn.amber,.btn-gold:hover,.btn.amber:hover){color:#050B1A!important}
 html[data-theme="dark"] .theme-btn{color:#fff}

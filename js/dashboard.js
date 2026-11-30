@@ -62,35 +62,66 @@
       <h5 class="dc-sub">اختبارات المجالات <small class="db-sub">اجتزت ${N(dp)} من ${N(dt)}</small></h5>${dom.length ? `<div class="db-grid">${dom.map(examCard).join("")}</div>` : `<div class="db-empty sm"><p>لا توجد اختبارات مجالات في هذه الدورة بعد.</p></div>`}
       <h5 class="dc-sub">الاختبارات الشاملة${lockedFull ? ' <small class="db-sub">🔒 مقفلة</small>' : ""}</h5>${lockedFull ? `<div class="db-lockbox">🔒 تُفتح الاختبارات الشاملة بعد اجتياز <b>كل اختبارات المجالات</b> بدرجة النجاح (أنجزت ${N(dp)} من ${N(dt)}).<div class="bar-p"><i style="width:${dt ? Math.round((dp / dt) * 100) : 0}%"></i></div></div>` : ""}${full.length ? `<div class="db-grid">${full.map(examCard).join("")}</div>` : `<div class="db-empty sm"><p>لا توجد اختبارات شاملة في هذه الدورة بعد.</p></div>`}`;
   }
+  /* سياق دورة واحدة لكل البطاقات والصفحات الفرعية */
+  function ctx(D, pid) {
+    const subs = D.subs.filter((x) => subState(x) === "active"), s = subs.find((x) => x.program_id === pid); if (!s) return null;
+    const p = window.PROGRAMS.find((x) => x.id === pid), units = unitsOf(p), pr = progOf(units), nx = nextOf(units), dl = daysLeft(s), pk = pkgOf(s), color = colorOf(pid);
+    const cmap = {}; (D.certs || []).forEach((x) => (cmap[x.course_id] = x));
+    const es = D.exams.filter((e) => e.program_id === pid), dom = es.filter((e) => e.kind === "domain"), full = es.filter((e) => e.kind === "full"), mis = es.filter((e) => e.kind === "mistakes");
+    const attempts = es.reduce((a2, e) => a2 + (+e.attempts_used || 0), 0), eb = es.filter((e) => e.best_pct != null).map((e) => +e.best_pct), eavg = eb.length ? Math.round(eb.reduce((a2, x) => a2 + x, 0) / eb.length) : null;
+    const lessonsDone = units.reduce((a2, u) => a2 + leaves(u).filter((l) => L().doneSet(u.id).has(l.idx)).length, 0), lessonsAll = units.reduce((a2, u) => a2 + leaves(u).length, 0), mins = units.reduce((a2, u) => a2 + leaves(u).filter((l) => L().doneSet(u.id).has(l.idx)).reduce((m, l) => m + (+l.mins || 0), 0), 0);
+    const dp = (es[0] || {}).domain_passed || 0, dt = (es[0] || {}).domain_total || dom.length, lockedFull = full.some((x) => x.locked);
+    return { s, p, pid, units, pr, nx, dl, pk, color, cmap, es, dom, full, mis, attempts, eavg, lessonsDone, lessonsAll, mins, dp, dt, lockedFull, done: !pk.ex && pr.total > 0 && pr.done === pr.total, name: p ? p.name.ar : pid, cert: cmap[pid], hasCert: !!(cmap[pid] && cmap[pid].status === "valid") };
+  }
+  const stat = (n, l, i) => `<div class="db-stat"><span>${ic(i, 20)}</span><b>${n}</b><small>${l}</small></div>`;
+  const sumCard = (c, sec, icon, title, body, foot) => `<a class="dc-card dc-sum" href="#/dashboard/c/${esc(c.pid)}/${sec}"><h4 class="dc-ct"><span>${ic(icon, 20)}</span> ${title}</h4>${body}<div class="dc-go">${foot} <span aria-hidden="true">${"←"}</span></div></a>`;
+  /* الصفحة الرئيسية للدورة: بطاقات ملخّصة فقط؛ النقر على أي بطاقة يفتح صفحتها المفصولة */
   function ownCourses(D) {
     const subs = D.subs.filter((s) => subState(s) === "active");
     if (!subs.length) return `<div class="db-empty">${ic("book", 40)}<h3>${C() && C().user ? "لا توجد دورات فعّالة بعد" : "سجّل الدخول لعرض دوراتك"}</h3><p>${C() && C().user ? "بعد تفعيل اشتراكك في أحد البرامج ستظهر دورته هنا مع تقدمك." : "ستظهر دوراتك واشتراكاتك بعد تسجيل الدخول."}</p><a class="btn amber" href="#/programs">تصفّح البرامج</a></div>`;
     if (!D.selCourse || !subs.some((s) => s.program_id === D.selCourse)) D.selCourse = subs[0].program_id;
-    const cmap = {}; (D.certs || []).forEach((x) => (cmap[x.course_id] = x));
     const chips = subs.map((s) => {
       const p = window.PROGRAMS.find((x) => x.id === s.program_id), pk = pkgOf(s), dl = daysLeft(s), on = s.program_id === D.selCourse;
       return `<button type="button" role="tab" aria-selected="${on}" class="dc-chip ${on ? "on" : ""}" data-pid="${esc(s.program_id)}" data-selc="${esc(s.program_id)}" style="--cc:${colorOf(s.program_id)}"><span class="dc-code">${esc(p ? p.code : s.program_id)}</span><b>${esc(p ? p.name.ar : s.program_id)}</b><span class="dc-pk ${pk.ex ? "ex" : ""}">${pk.label}</span><small>${s.expires_at ? (dl > 0 ? "متبقٍ " + N(dl) + " يوم" : "ينتهي اليوم") : "اشتراك مفتوح"}</small></button>`;
     }).join("");
-    const s = subs.find((x) => x.program_id === D.selCourse), p = window.PROGRAMS.find((x) => x.id === s.program_id), units = unitsOf(p), pr = progOf(units), nx = nextOf(units), dl = daysLeft(s), pk = pkgOf(s), color = colorOf(s.program_id);
-    const done = !pk.ex && pr.total > 0 && pr.done === pr.total, name = p ? p.name.ar : s.program_id;
-    const es = D.exams.filter((e) => e.program_id === s.program_id), attempts = es.reduce((a2, e) => a2 + (+e.attempts_used || 0), 0), eb = es.filter((e) => e.best_pct != null).map((e) => +e.best_pct), eavg = eb.length ? Math.round(eb.reduce((a2, x) => a2 + x, 0) / eb.length) : null;
-    const lessonsDone = units.reduce((a2, u) => a2 + leaves(u).filter((l) => L().doneSet(u.id).has(l.idx)).length, 0), mins = units.reduce((a2, u) => a2 + leaves(u).filter((l) => L().doneSet(u.id).has(l.idx)).reduce((m, l) => m + (+l.mins || 0), 0), 0);
-    const st = (n, l, i) => `<div class="db-stat"><span>${ic(i, 20)}</span><b>${n}</b><small>${l}</small></div>`;
-    const unitRows = units.map((u, i) => { const d = L().doneSet(u.id), lf = leaves(u), dn = lf.filter((l) => d.has(l.idx)).length, pc = lf.length ? Math.round((dn / lf.length) * 100) : 0, nl = lf.find((l) => !d.has(l.idx));
-      return `<li class="dc-unit"><span class="dc-n">${N(i + 1)}</span><div class="dc-ut"><b>${esc(u.title)}</b><small>${N(dn)} / ${N(lf.length)} درسًا</small><div class="bar-p"><i style="width:${pc}%"></i></div></div><a class="btn ${pc === 100 ? "alt" : ""}" href="${nl ? "#/lesson/" + esc(u.id) + "/" + nl.idx : "#/course/" + esc(u.id)}">${pc === 100 ? "مراجعة" : dn ? "تابع" : "ابدأ"}</a></li>`; }).join("");
-    const cert = cmap[s.program_id] ? (cmap[s.program_id].status === "valid" ? `<a class="btn" href="#/certificate/${esc(s.program_id)}">🎓 عرض الشهادة <small dir="ltr">${esc(cmap[s.program_id].serial)}</small></a>` : `<p class="db-warn">هذه الشهادة ملغاة. تواصل مع الإدارة.</p>`) : done ? `<a class="btn" href="#/certificate/${esc(s.program_id)}">🎓 احصل على شهادة الدورة</a>` : `<p class="db-muted">تُمنح الشهادة عند إتمام كل دروس الدورة. تقدمك الآن ${N(pr.pct)}٪.</p>`;
-    const hasCert = !!(cmap[s.program_id] && cmap[s.program_id].status === "valid");
-    return `<h3 class="db-h">اشتراكاتي <small class="db-sub">${N(subs.length)} ${subs.length > 1 ? "دورات — اختر الدورة لعرض محتواها" : "دورة"}</small></h3><div class="dc-strip" role="tablist" aria-label="اشتراكاتي">${chips}</div>
-      <section class="dc-ws" data-pid="${esc(s.program_id)}" style="--cc:${color}" aria-label="${esc(name)}"><header class="dc-wh">${p && p.badge ? `<img class="dc-badge" src="${esc(p.badge)}" alt="">` : ""}<div><small>${esc(p ? p.code : "")}</small><h2>${esc(name)}</h2><p class="dc-pkgsub"><b>${pk.label.replace(/^[^ ]+ /, "")}:</b> ${pk.sub} ${s.expires_at ? (dl > 0 ? "· متبقٍ " + N(dl) + " يوم" : "· ينتهي اليوم") : "· اشتراك مفتوح"}</p></div><span class="dc-pkgb">${pk.label}</span></header>
-        ${dl != null && dl <= 14 && dl > 0 ? `<p class="db-warn" style="margin:12px 0 0">⏳ ينتهي اشتراكك خلال ${N(dl)} يومًا</p>` : ""}
-        <div class="dc-stack">
-          ${pk.ex ? "" : `<article class="dc-card"><h4 class="dc-ct"><span>${ic("book", 20)}</span> محتوى الدورة</h4><div class="db-prog"><div class="bar-p"><i style="width:${pr.pct}%"></i></div><span><b>${N(pr.pct)}٪</b> · ${N(pr.done)}/${N(pr.total)} عنصر مكتمل</span></div><ul class="dc-units">${unitRows || '<li class="db-muted">لا وحدات بعد.</li>'}</ul>
-            <div class="db-act">${nx && !done ? `<a class="btn" href="${esc(nx.href)}">${nx.label}</a><small class="db-muted">${esc(nx.title)}</small>` : done ? `<a class="btn alt" href="#/course/${esc(units[0] ? units[0].id : s.program_id)}">مراجعة الدروس</a><button type="button" class="btn alt" data-restart="${esc(s.program_id)}">↻ ابدأ من جديد</button>` : ""}</div></article>`}
-          <article class="dc-card"><h4 class="dc-ct"><span>${ic("check", 20)}</span> اختبارات الدورة ونتائجي</h4>${courseExams(D, s.program_id)}</article>
-          <article class="dc-card"><h4 class="dc-ct"><span>${ic("award", 20)}</span> ${pk.ex ? "الشهادة وإحصاءاتي" : "الشهادة وإحصاءاتي"}</h4>
-            <div class="db-stats">${pk.ex ? "" : st(N(lessonsDone), "درس مكتمل", "play") + st(N(Math.round((mins / 60) * 10) / 10), "ساعة تعلّم", "calendar")}${st(eavg == null ? "—" : N(eavg) + "٪", "متوسط الاختبارات", "chart")}${st(N(attempts), "محاولة اختبار", "clipboard")}${pk.ex ? "" : st(N(hasCert ? 1 : 0), "شهادة", "award")}</div>
-            ${pk.ex ? `<p class="db-muted" style="margin-top:14px">اشتراكك الحالي في هذه الدورة للاختبارات فقط، فلا تشمل الدروس ولا الشهادة. للترقية إلى الدورة الكاملة تواصل معنا.</p>` : `<div class="dc-certrow">${cert}</div>`}</article>
-        </div></section>`;
+    const c = ctx(D, D.selCourse), p = c.p, pk = c.pk;
+    const cards = [];
+    if (!pk.ex) cards.push(sumCard(c, "content", "book", "محتوى الدورة", `<div class="db-prog"><div class="bar-p"><i style="width:${c.pr.pct}%"></i></div><span><b>${N(c.pr.pct)}٪</b> · ${N(c.lessonsDone)} من ${N(c.lessonsAll)} درسًا</span></div><ul class="db-mini"><li>${ic("layers", 15)} ${N(c.units.length)} وحدات</li>${c.nx && !c.done ? `<li>التالي: ${esc(c.nx.title)}</li>` : c.done ? "<li>✓ أكملت الدورة</li>" : ""}</ul>`, c.done ? "مراجعة الدروس" : c.lessonsDone ? "متابعة التعلّم" : "ابدأ التعلّم"));
+    cards.push(sumCard(c, "exams", "check", "اختبارات الدورة ونتائجي", c.es.length ? `<ul class="db-mini"><li>${N(c.dom.length)} اختبار مجال</li><li>${N(c.full.length)} اختبار شامل</li><li>${N(c.attempts)} محاولة</li></ul><div class="db-prog"><div class="bar-p"><i style="width:${c.dt ? Math.round((c.dp / c.dt) * 100) : 0}%"></i></div><span>المجالات المجتازة: <b>${N(c.dp)}/${N(c.dt)}</b></span></div>${c.mis.length && c.mis[0].question_count ? `<p class="db-warn">↻ ${N(c.mis[0].question_count)} سؤالًا للمراجعة في «اختبر أخطاءك»</p>` : ""}${c.full.length ? `<p class="db-muted">${c.lockedFull ? "🔒 الشاملة تُفتح بعد اجتياز المجالات" : "✓ الاختبارات الشاملة مفتوحة"}</p>` : ""}` : `<p class="db-muted">لا توجد اختبارات منشورة بعد.</p>`, "فتح الاختبارات"));
+    cards.push(sumCard(c, "cert", "award", pk.ex ? "إحصاءاتي" : "الشهادة وإحصاءاتي", pk.ex ? `<ul class="db-mini"><li>متوسط الاختبارات: ${c.eavg == null ? "—" : N(c.eavg) + "٪"}</li><li>${N(c.attempts)} محاولة</li></ul>` : c.hasCert ? `<p class="dc-certok">🎓 شهادتك جاهزة <small dir="ltr">${esc(c.cert.serial)}</small></p>` : c.cert ? '<p class="db-warn">هذه الشهادة ملغاة.</p>' : c.done ? '<p class="dc-certok">🎓 يمكنك الحصول على شهادة الدورة</p>' : `<p class="db-muted">تُمنح الشهادة عند إتمام كل الدروس. تقدمك الآن ${N(c.pr.pct)}٪.</p>`, pk.ex ? "عرض إحصاءاتي" : "عرض الشهادة والإحصاءات"));
+    return `<h3 class="db-h">اشتراكاتي <small class="db-sub">${N(subs.length)} ${subs.length > 1 ? "دورات — اختر الدورة لعرض بطاقاتها" : "دورة"}</small></h3><div class="dc-strip" role="tablist" aria-label="اشتراكاتي">${chips}</div>
+      <section class="dc-ws" data-pid="${esc(c.pid)}" style="--cc:${c.color}" aria-label="${esc(c.name)}">${wsHeader(c, "")}
+        ${c.dl != null && c.dl <= 14 && c.dl > 0 ? `<p class="db-warn" style="margin:12px 0 0">⏳ ينتهي اشتراكك خلال ${N(c.dl)} يومًا</p>` : ""}
+        <div class="dc-stack dc-stack3">${cards.join("")}</div></section>`;
+  }
+  function wsHeader(c, secTitle) {
+    return `<header class="dc-wh">${c.p && c.p.badge ? `<img class="dc-badge" src="${esc(c.p.badge)}" alt="">` : ""}<div><small>${esc(c.p ? c.p.code : "")}${secTitle ? " · " + esc(c.name) : ""}</small><h2>${esc(secTitle || c.name)}</h2><p class="dc-pkgsub"><b>${c.pk.label.replace(/^[^ ]+ /, "")}:</b> ${c.pk.sub} ${c.s.expires_at ? (c.dl > 0 ? "· متبقٍ " + N(c.dl) + " يوم" : "· ينتهي اليوم") : "· اشتراك مفتوح"}</p></div><span class="dc-pkgb">${c.pk.label}</span></header>`;
+  }
+  /* الصفحات الفرعية المفصولة: محتوى الدورة / اختباراتها / الشهادة */
+  function subPage(D, sub) {
+    const c = ctx(D, sub.pid), back = `<a class="btn alt sm dc-back" href="#/dashboard/c/${esc(sub.pid)}">→ العودة إلى الدورة</a>`;
+    if (!c) return `<div class="wrap" style="padding-block:32px"><div class="db-empty"><h3>هذه الدورة غير متاحة في اشتراكاتك</h3><a class="btn" href="#/dashboard">لوحتي</a></div></div>`;
+    let title = "", body = "";
+    if (sub.sec === "content" && !c.pk.ex) {
+      title = "محتوى الدورة";
+      const tiles = stat(N(c.pr.pct) + "٪", "التقدم", "chart") + stat(N(c.lessonsDone) + "/" + N(c.lessonsAll), "دروس مكتملة", "play") + stat(N(c.units.length), "وحدات", "layers") + stat(N(Math.round((c.mins / 60) * 10) / 10), "ساعة تعلّم", "calendar");
+      const fi = c.units.findIndex((u) => leaves(u).some((l) => !L().doneSet(u.id).has(l.idx))), unitsHtml = c.units.map((u, i) => {
+        const d = L().doneSet(u.id), lf = leaves(u), dn = lf.filter((l) => d.has(l.idx)).length, pc = lf.length ? Math.round((dn / lf.length) * 100) : 0, nl = lf.find((l) => !d.has(l.idx)), open = i === fi;
+        return `<details class="dc-uc" ${open ? "open" : ""}><summary><span class="dc-n">${N(i + 1)}</span><div class="dc-ut"><b>${esc(u.title)}</b><small>${N(dn)} / ${N(lf.length)} درسًا · ${N(pc)}٪</small><div class="bar-p"><i style="width:${pc}%"></i></div></div><a class="btn ${pc === 100 ? "alt" : ""}" href="${nl ? "#/lesson/" + esc(u.id) + "/" + nl.idx : "#/course/" + esc(u.id)}">${pc === 100 ? "مراجعة" : dn ? "تابع" : "ابدأ"}</a></summary>
+          <ol class="dc-ls">${lf.map((l) => `<li class="${d.has(l.idx) ? "ok" : ""}"><span class="dc-ck">${d.has(l.idx) ? "✓" : ""}</span><a href="#/lesson/${esc(u.id)}/${l.idx}">${esc(l.title)}</a>${l.mins ? `<small>${N(l.mins)} د</small>` : ""}</li>`).join("")}</ol></details>`;
+      }).join("");
+      body = `<div class="db-stats">${tiles}</div><div class="dc-card dc-flat"><div class="db-act">${c.nx && !c.done ? `<a class="btn" href="${esc(c.nx.href)}">${c.nx.label}</a><small class="db-muted">${esc(c.nx.title)}</small>` : c.done ? `<a class="btn alt" href="#/course/${esc(c.units[0] ? c.units[0].id : c.pid)}">مراجعة الدروس</a><button type="button" class="btn alt" data-restart="${esc(c.pid)}">↻ ابدأ من جديد</button>` : ""}</div></div><div class="dc-uwrap">${unitsHtml || '<p class="db-muted">لا وحدات بعد.</p>'}</div>`;
+    } else if (sub.sec === "exams") {
+      title = "اختبارات الدورة ونتائجي";
+      const tiles = stat(N(c.dom.length), "اختبارات المجالات", "check") + stat(N(c.full.length), "اختبارات شاملة", "trophy") + stat(N(c.dp) + "/" + N(c.dt), "المجالات المجتازة", "award") + stat(c.eavg == null ? "—" : N(c.eavg) + "٪", "متوسط النتائج", "chart") + stat(N(c.attempts), "محاولة", "clipboard");
+      body = `<div class="db-stats">${tiles}</div><div class="dc-card dc-flat">${courseExams(D, c.pid)}</div>`;
+    } else {
+      title = c.pk.ex ? "إحصاءاتي" : "الشهادة وإحصاءاتي";
+      const tiles = (c.pk.ex ? "" : stat(N(c.lessonsDone), "درس مكتمل", "play") + stat(N(Math.round((c.mins / 60) * 10) / 10), "ساعة تعلّم", "calendar")) + stat(c.eavg == null ? "—" : N(c.eavg) + "٪", "متوسط الاختبارات", "chart") + stat(N(c.attempts), "محاولة اختبار", "clipboard") + (c.pk.ex ? "" : stat(N(c.hasCert ? 1 : 0), "شهادة", "award"));
+      const certBox = c.pk.ex ? `<p class="db-muted">اشتراكك الحالي في هذه الدورة للاختبارات فقط، فلا تشمل الدروس ولا الشهادة. للترقية إلى الدورة الكاملة تواصل معنا.</p>` : c.hasCert ? `<div class="dc-bigcert"><span>🎓</span><div><h4>شهادة إتمام الدورة جاهزة</h4><p dir="ltr">${esc(c.cert.serial)}</p></div><a class="btn" href="#/certificate/${esc(c.pid)}">عرض الشهادة وطباعتها</a></div>` : c.cert ? '<p class="db-warn">هذه الشهادة ملغاة. تواصل مع الإدارة.</p>' : c.done ? `<div class="dc-bigcert"><span>🎓</span><div><h4>أتممتَ الدورة</h4><p>يمكنك الحصول على شهادة الإتمام الآن.</p></div><a class="btn" href="#/certificate/${esc(c.pid)}">احصل على شهادة الدورة</a></div>` : `<div class="dc-bigcert dc-wait"><span>🎓</span><div><h4>الشهادة غير متاحة بعد</h4><p>تُمنح الشهادة عند إتمام كل دروس الدورة. تقدمك الآن ${N(c.pr.pct)}٪.</p><div class="bar-p"><i style="width:${c.pr.pct}%"></i></div></div><a class="btn alt" href="#/dashboard/c/${esc(c.pid)}/content">متابعة التعلّم</a></div>`;
+      body = `<div class="db-stats">${tiles}</div><div class="dc-card dc-flat">${certBox}</div>`;
+    }
+    return `<div class="wrap dc-subpage" data-pid="${esc(c.pid)}" style="--cc:${c.color}"><div class="dc-subtop">${back}</div>${wsHeader(c, title)}<div class="dc-subbody">${body}</div></div>`;
   }
 
   /* اختباراتي: بطاقة لكل دورة؛ وعند فتحها تُقسَّم إلى اختبارات المجالات والاختبارات الشاملة (تُفتح بعد النجاح في كل اختبارات المجالات) */
@@ -156,10 +187,13 @@
   }
 
   /* ---------- التركيب ---------- */
+  let CACHE = null;
   function mount(view, o) {
-    const D = { subs: [], exams: [], loaded: false, err: "" }, S = L().S, c = C();
+    const S = L().S, c = C(), uid = c && c.user ? c.user.id : "", fresh = CACHE && CACHE.uid === uid && Date.now() - CACHE.t < 25000, D = fresh ? CACHE.D : { subs: [], exams: [], loaded: false, err: "" }, sub = o && o.sub;
+    if (sub) { D.selCourse = sub.pid; }
     const name = S.name || (c && c.profile && c.profile.full_name) || "";
     const draw = () => {
+      if (sub && sub.sec) { view.innerHTML = '<div class="db db-sub">' + (D.loaded ? subPage(D, sub) : '<div class="wrap"><p class="db-muted" aria-busy="true" style="padding:40px 0">جارٍ التحميل…</p></div>') + "</div>"; bind(); return; }
       const body = { courses: coursesTab, exams: examsTab, certs: certsTab, profile: (d) => profileTab(d, o) }[tab](D);
       const subsActive = D.subs.filter((s) => subState(s) === "active").length, comp = window.PROGRAMS.filter((p) => unitsOf(p).length && L().progComplete(p)).length;
       view.innerHTML = `<div class="db"><section class="db-hero"><div class="wrap db-hero-in"><span class="db-av" aria-hidden="true">${esc((name.trim()[0] || "؟").toUpperCase())}</span><div><small>لوحة المتدرب</small><h1>مرحبًا، ${esc(name)}</h1><p>تابع دوراتك واختباراتك وشهاداتك من مكان واحد.</p></div><button type="button" class="btn btn-ghost sm db-out" id="db-logout">تسجيل الخروج</button>
@@ -193,7 +227,7 @@
       const eb = view.querySelector("[data-exback]"); if (eb) eb.onclick = () => { D.exCourse = null; draw(); };
       view.querySelectorAll("[data-restart]").forEach((b3) => (b3.onclick = async () => { if (!confirm("سيُمسح تقدمك في كل دروس هذه الدورة لتبدأ من جديد، وستحتاج إلى إكمالها مرة أخرى للحصول على الشهادة. تبقى الدروس متاحة دائمًا للمراجعة. هل تريد المتابعة؟")) return; await L().restartProgram(b3.dataset.restart); draw(); }));
     };
-    draw(); fetchData(D).then(() => { if (view.querySelector(".db")) draw(); });
+    draw(); if (D.loaded && fresh) return; fetchData(D).then(() => { CACHE = { D, uid, t: Date.now() }; if (view.querySelector(".db")) { draw(); if (window.LMS && window.LMS.decorate) window.LMS.decorate(); } });
   }
   window.DASH = { mount };
 })();
