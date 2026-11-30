@@ -1089,3 +1089,8 @@ html[dir=ltr] .topbar .mtn-bar{direction:ltr}
 .ex-dom{max-width:420px;margin:12px auto}
 @media(max-width:760px){.ex-body{grid-template-columns:1fr}}
 @media print{.ex-wm{display:block}}
+
+.ex-pool{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding:10px;border:1px dashed var(--blue);border-radius:12px;background:#F4F8FE}
+.ex-chip{padding:7px 12px;border-radius:999px;background:#fff;border:1.5px solid var(--blue);cursor:grab;user-select:none;font-weight:700;transition:transform .2s,background .2s}
+.ex-chip:hover,.ex-chip.on{background:var(--blue);color:#fff;transform:translateY(-2px)}
+.ex-match li.over{outline:2px dashed var(--blue);outline-offset:4px;border-radius:10px}

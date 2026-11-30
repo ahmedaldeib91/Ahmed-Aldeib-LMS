@@ -6,7 +6,7 @@
   const E = { course: null, sub: "home", ready: false, bank: [], scen: [], exams: [], eq: [], attempts: {}, f: { q: "", type: "all", domain: "all", diff: "all", status: "active", source: "all" }, sel: new Set(), exam: null, etab: "basic", results: null, page: 1 };
   const b = (...a) => X.b(...a), esc = (s) => X.esc(s), ic = (...a) => X.ic(...a), N = (n) => X.N(n), $ = (s, r) => X.$(s, r), $$ = (s, r) => X.$$(s, r);
   const lang = (o) => (X.isAr() ? o[0] : o[1]);
-  const TYPES = { mcq_single: ["اختيار من متعدد (إجابة واحدة)", "Multiple choice (single)", false], mcq_multi: ["متعدد الاستجابات", "Multiple response", false], graphic: ["مبني على رسم/صورة", "Graphic-based", false], matching: ["مطابقة محسّنة (CBT)", "Enhanced matching (CBT)", true], hotspot: ["نقر وتحديد (CBT)", "Point and click (CBT)", true] };
+  const TYPES = { mcq_single: ["اختيار من متعدد (إجابة واحدة)", "Multiple choice (single)", false], mcq_multi: ["متعدد الاستجابات", "Multiple response", false], graphic: ["مبني على رسم/صورة", "Graphic-based", false], matching: ["ماتشنق (مطابقة عناصر)", "Matching", false], hotspot: ["نقر وتحديد (CBT)", "Point and click (CBT)", true] };
   const DIFF = { easy: ["سهل", "Easy"], medium: ["متوسط", "Medium"], hard: ["صعب", "Hard"] };
   const MODES = { practice: ["تدريب", "Practice"], exam: ["اختبار", "Exam"], cbt: ["CBT", "CBT"] };
   const KINDS = { domain: ["اختبارات المجالات", "Domain exams"], full: ["الاختبارات الشاملة", "Full-length exams"] };
@@ -153,7 +153,7 @@
   function matchingEditor(q) {
     const o = Array.isArray(q.options) ? { left: ["", ""], right: ["", ""] } : q.options; const map = {}; (q.correct || []).forEach((p) => (map[p[0]] = p[1]));
     return `<div class="adm-2c"><div><h4>${b("العناصر (يسار)", "Items")}</h4>${o.left.map((x, i) => `<div class="q-opt"><input class="x-ml" value="${esc(x)}" maxlength="300" placeholder="${b("عنصر", "Item")} ${N(i + 1)}"><select class="x-mm" aria-label="${b("المطابق", "Match")}"><option value="-1">—</option>${o.right.map((r, j) => `<option value="${j}" ${map[i] === j ? "selected" : ""}>${N(j + 1)}. ${esc(r.slice(0, 20))}</option>`).join("")}</select></div>`).join("")}<button type="button" class="btn btn-line sm" data-xo="add:L">${ic("plus", 14)}</button></div>
-      <div><h4>${b("الخيارات (يمين)", "Targets")}</h4>${o.right.map((x, i) => `<div class="q-opt"><span>${N(i + 1)}.</span><input class="x-mr" value="${esc(x)}" maxlength="300"></div>`).join("")}<button type="button" class="btn btn-line sm" data-xo="add:R">${ic("plus", 14)}</button></div></div><p class="hint">${b("لكل عنصر في اليسار اختر ما يطابقه من اليمين. التصحيح الافتراضي: كل المطابقات صحيحة أو صفر.", "Pick the matching target for each item. Default scoring: every match correct or zero.")}</p>`;
+      <div><h4>${b("الخيارات (يمين)", "Targets")}</h4>${o.right.map((x, i) => `<div class="q-opt"><span>${N(i + 1)}.</span><input class="x-mr" value="${esc(x)}" maxlength="300"></div>`).join("")}<button type="button" class="btn btn-line sm" data-xo="add:R">${ic("plus", 14)}</button></div></div><p class="hint">${b("لكل عنصر في اليسار اختر ما يطابقه من اليمين (للمتدرب: سحب وإفلات أو اختيار من قائمة). التصحيح الافتراضي: كل المطابقات صحيحة أو صفر.", "Pick the matching target for each item. Default scoring: every match correct or zero.")}</p>`;
   }
   const hotspotEditor = (q, regions) => `<p class="hint">${b("أدخل رابط الصورة في تبويب المحتوى، ثم ارسم مناطق الإجابة المقبولة هنا. الإحداثيات محفوظة كنسب من حجم الصورة فلا تتأثر بحجم العرض.", "Enter the image link in Content, then draw accepted answer regions here. Coordinates are stored as fractions of the image so they survive resizing.")}</p>
     ${q.image_url ? `<div class="x-tools"><button type="button" class="btn btn-line sm" data-hs="rect">▭ ${b("مستطيل", "Rectangle")}</button><button type="button" class="btn btn-line sm" data-hs="circle">◯ ${b("دائرة/نقطة", "Circle/point")}</button><button type="button" class="btn btn-line sm" data-hs="poly">⬠ ${b("مضلّع (انقر نقاطًا ثم «إنهاء»)", "Polygon (click points then Finish)")}</button><button type="button" class="btn btn-line sm" data-hs="finish">${b("إنهاء المضلّع", "Finish polygon")}</button><button type="button" class="btn btn-line sm" data-hs="clear">${b("مسح الكل", "Clear all")}</button></div>
@@ -190,8 +190,8 @@
   }
 
   /* ---------- الاستيراد ---------- */
-  const FORMATS = { aiken: "Aiken", gift: "GIFT", xml: "Moodle XML", csv: "CSV" };
-  const UNSUPPORTED = ["Embedded answers (Cloze)", "Missing Word", "Blackboard", "ExamView", "WebCT", "XHTML"];
+  const FORMATS = { aiken: "Aiken", gift: "GIFT", xml: "Moodle XML", csv: "CSV", xhtml: "XHTML" };
+  const UNSUPPORTED = ["Embedded answers (Cloze)", "Missing Word", "Blackboard", "ExamView", "WebCT"];
   const strip = (h) => new DOMParser().parseFromString(String(h), "text/html").body.textContent.trim(); /* وثيقة خاملة: لا تُنفَّذ سكربتات ولا تُحمَّل صور من ملف مستورد */
   function parseAiken(t) {
     const out = [], bad = []; let cur = null;
@@ -220,8 +220,38 @@
       const stem = tx("questiontext"); if (!stem) { bad.push(tx("name")); return; }
       if (ty === "multichoice") { const ans = [...q.querySelectorAll(":scope > answer")], options = ans.map((a) => strip((a.querySelector("text") || {}).textContent || "")), correct = ans.map((a, i) => (+a.getAttribute("fraction") > 0 ? i : -1)).filter((i) => i >= 0); if (options.length >= 2 && correct.length) out.push(mkq(stem, options, correct, { explanation: tx("generalfeedback"), domain: cat })); else bad.push(stem.slice(0, 60)); }
       else if (ty === "truefalse") { const ans = [...q.querySelectorAll(":scope > answer")], tr = ans.find((a) => +a.getAttribute("fraction") > 0); out.push(mkq(stem, [b("صح", "True"), b("خطأ", "False")], [tr && /true/i.test((tr.querySelector("text") || {}).textContent) ? 0 : 1], { explanation: tx("generalfeedback"), domain: cat })); }
+      else if (ty === "matching") {
+        const subs = [...q.querySelectorAll(":scope > subquestion")], left = [], right = [], pairs = [];
+        subs.forEach((sq) => { const l = strip((sq.querySelector(":scope > text") || {}).textContent || ""), r = strip((sq.querySelector(":scope > answer > text") || {}).textContent || ""); if (!r) return; let ri = right.indexOf(r); if (ri < 0) { right.push(r); ri = right.length - 1; } if (l) { left.push(l); pairs.push([left.length - 1, ri]); } });
+        if (left.length >= 2 && right.length >= 2) out.push({ qtype: "matching", stem, options: { left, right }, correct: pairs, explanation: tx("generalfeedback"), reference_note: "", domain: cat, topic: "", subtopic: "", difficulty: "medium", points: 1, image_url: null, keywords: [] }); else bad.push(stem.slice(0, 60) + " (matching)");
+      }
       else bad.push(stem.slice(0, 60) + " (" + ty + ")");
     }); return { qs: out, bad };
+  }
+  /* XHTML/HTML: أسئلة في قوائم متداخلة (سؤال ثم قائمة خيارات) أو فقرات «أ. ب. ج.» مع سطر «الإجابة: ب». الإجابة الصحيحة تُستنتج من class/data-correct أو الخط العريض أو علامة ✓ أو سطر الإجابة. */
+  function parseXhtml(t) {
+    const doc = new DOMParser().parseFromString(t, "text/html"), out = [], bad = [], body = doc.body; if (!body || !body.textContent.trim()) return { qs: [], bad: [b("الملف فارغ", "Empty file")], fatal: true };
+    const txt = (el) => (el.textContent || "").replace(/\s+/g, " ").trim(), clean = (x) => x.replace(/^\s*(\d+|[A-Za-z]|[أ-ي])\s*[\.\)\-:]\s*/, "").replace(/\s*[✓✔]\s*$/, "").replace(/\s*\((correct|صحيح|الإجابة الصحيحة)\)\s*$/i, "").trim();
+    const flagged = (li) => /(^|\s)(correct|right|answer|true|صحيح)(\s|$)/i.test(li.className || "") || li.getAttribute("data-correct") === "true" || /[✓✔]\s*$/.test(txt(li)) || /\((correct|صحيح|الإجابة الصحيحة)\)\s*$/i.test(txt(li)) || (!!li.querySelector("b, strong") && txt(li.querySelector("b, strong")) === txt(li));
+    const letterIdx = (x) => { const m = String(x).trim().match(/^[A-Za-z]|^[أ-ي]/); if (!m) return -1; const c = m[0]; return /[A-Za-z]/.test(c) ? c.toUpperCase().charCodeAt(0) - 65 : "أبجدهوزحطي".indexOf(c); };
+    const nodes = [...body.querySelectorAll(".question, [data-question], li")].filter((n) => { const l = [...n.children].find((c) => /^(UL|OL)$/.test(c.tagName)); return l && l.querySelectorAll(":scope > li").length >= 2; });
+    const done = new Set();
+    nodes.forEach((n) => {
+      if ([...done].some((d) => d.contains(n))) return; const list = [...n.children].find((c) => /^(UL|OL)$/.test(c.tagName)), lis = [...list.querySelectorAll(":scope > li")];
+      const clone = n.cloneNode(true); const cl = [...clone.children].find((c) => /^(UL|OL)$/.test(c.tagName)); if (cl) cl.remove();
+      let ans = ""; const am = clone.textContent.match(/(?:Answer|ANSWER|الإجابة|الاجابة)s*[:：]s*([A-Za-zأ-ي])/); if (am) ans = am[1];
+      const stem = clean(txt(clone).replace(/(?:Answer|ANSWER|الإجابة|الاجابة)s*[:：]s*S*/g, "")), options = lis.map((li) => clean(txt(li))), correct = lis.map((li, i) => (flagged(li) ? i : -1)).filter((i) => i >= 0);
+      if (!correct.length && ans) { const i = letterIdx(ans); if (i >= 0 && i < options.length) correct.push(i); }
+      done.add(n);
+      if (stem && options.length >= 2 && options.every(Boolean) && correct.length) out.push(mkq(stem, options, correct)); else bad.push((stem || txt(n)).slice(0, 60));
+    });
+    if (!out.length && !bad.length) { /* وضع النص: كل فقرة/سطر؛ سؤال ثم خيارات أ. ب. ج. ثم «الإجابة: X» */
+      const lines = (new DOMParser().parseFromString(body.innerHTML.replace(/<(?:br|\/p|\/div|\/li|\/h[1-6]|\/tr)\b[^>]*>/gi, "\n"), "text/html").body.textContent).replace(/\r/g, "").split("\n").map((x) => x.trim()).filter(Boolean); let cur = null;
+      lines.forEach((l) => { const o = l.match(/^([A-Fa-f])[\.\)]\s*(.+)$/), a = l.match(/^(?:Answer|ANSWER|الإجابة|الاجابة)\s*[:：]\s*([A-Fa-f])/);
+        if (a && cur) { cur.correct = [a[1].toUpperCase().charCodeAt(0) - 65]; if (cur.options.length >= 2 && cur.correct[0] < cur.options.length) out.push(cur); else bad.push(cur.stem.slice(0, 60)); cur = null; } else if (o && cur) cur.options.push(o[2].trim()); else if (!o) { if (cur) bad.push(cur.stem.slice(0, 60)); cur = mkq(l.replace(/^\d+\s*[\.\)]\s*/, ""), [], []); } });
+      if (cur) bad.push(cur.stem.slice(0, 60));
+    }
+    return { qs: out, bad };
   }
   function parseCsv(t) {
     const rows = parseRows(t.replace(/^﻿/, "")), out = [], bad = []; if (rows.length < 2) return { qs: [], bad: [b("الملف بلا بيانات", "No data rows")], fatal: true };
@@ -234,14 +264,14 @@
   function parseRows(t) { const rows = []; let row = [], cur = "", q = false; const h = t.split(/\r?\n/)[0] || "", dl = h.includes(";") && !h.includes(",") ? ";" : ","; const push = () => { row.push(cur); cur = ""; if (row.some((x) => x.trim())) rows.push(row); row = []; };
     for (let i = 0; i < t.length; i++) { const c = t[i]; if (q) { if (c === '"') { if (t[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; } else if (c === '"') q = true; else if (c === dl) { row.push(cur); cur = ""; } else if (c === "\n" || c === "\r") { if (c === "\r" && t[i + 1] === "\n") i++; push(); } else cur += c; }
     if (cur || row.length) push(); return rows; }
-  const detect = (name, t) => (/\.xml$/i.test(name) || /^\s*<\?xml|<quiz/i.test(t) ? "xml" : /\.csv$/i.test(name) ? "csv" : /ANSWER\s*:/i.test(t) ? "aiken" : /\{[\s\S]*?[=~]/.test(t) ? "gift" : "aiken");
+  const detect = (name, t) => (/\.xml$/i.test(name) || /^\s*<\?xml|<quiz/i.test(t) ? (/<quiz/i.test(t) ? "xml" : "xhtml") : /\.(x?html?)$/i.test(name) || /^\s*<!doctype html|^\s*<html/i.test(t) ? "xhtml" : /\.csv$/i.test(name) ? "csv" : /ANSWER\s*:/i.test(t) ? "aiken" : /\{[\s\S]*?[=~]/.test(t) ? "gift" : "aiken");
   function importDlg() {
     let items = [], rep = null, fmt = "aiken";
     const d = X.dialog('<form class="adm-dlgf wide" id="imf"></form>'); d.classList.add("wide"); const form = $("#imf", d);
     const paint = () => {
       form.innerHTML = `<h3>${b("استيراد أسئلة إلى بنك الدورة", "Import questions into the course bank")}</h3>${rep ? reportHtml() : `
-        <div class="adm-2c"><div><label for="i-f">${b("الملف", "File")}</label><input id="i-f" type="file" accept=".txt,.csv,.xml,.gift,text/plain,text/csv,text/xml"></div><div><label for="i-fmt">${b("الصيغة (تُكتشف تلقائيًا)", "Format (auto-detected)")}</label><select id="i-fmt">${Object.entries(FORMATS).map(([k, v]) => `<option value="${k}" ${fmt === k ? "selected" : ""}>${v}</option>`).join("")}</select></div></div>
-        <p class="hint">${b("المدعوم فعليًا: Aiken وGIFT (اختيار من متعدد وصح/خطأ) وMoodle XML (multichoice وtruefalse) وCSV. غير مدعوم حاليًا: ", "Actually supported: Aiken, GIFT (multiple choice and true/false), Moodle XML (multichoice, truefalse) and CSV. Not supported yet: ")}${UNSUPPORTED.join("، ")}.</p>
+        <div class="adm-2c"><div><label for="i-f">${b("الملف", "File")}</label><input id="i-f" type="file" accept=".txt,.csv,.xml,.gift,.html,.htm,.xhtml,text/plain,text/csv,text/xml,text/html,application/xhtml+xml"></div><div><label for="i-fmt">${b("الصيغة (تُكتشف تلقائيًا)", "Format (auto-detected)")}</label><select id="i-fmt">${Object.entries(FORMATS).map(([k, v]) => `<option value="${k}" ${fmt === k ? "selected" : ""}>${v}</option>`).join("")}</select></div></div>
+        <p class="hint">${b("المدعوم فعليًا: Aiken وGIFT (اختيار من متعدد وصح/خطأ) وMoodle XML (multichoice وtruefalse وmatching) وCSV وXHTML (قوائم متداخلة أو فقرات «أ. ب. ج.» مع «الإجابة: X»؛ الصحيح يُستنتج من class أو الخط العريض أو ✓). غير مدعوم حاليًا: ", "Actually supported: Aiken, GIFT (multiple choice and true/false), Moodle XML (multichoice, truefalse, matching), CSV and XHTML (nested lists or A./B./C. paragraphs with 'Answer: X'; correct is inferred from class, bold or ✓). Not supported yet: ")}${UNSUPPORTED.join("، ")}.</p>
         <div id="i-prev">${items.length ? previewHtml() : ""}</div>`}
         <p id="i-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إغلاق", "Close")}</button>${!rep && items.length ? `<button type="submit" class="btn btn-gold sm">${b("استيراد المحدد", "Import selected")}</button>` : ""}</div>`;
       $("[data-close]", d).onclick = () => d.close(); const f = $("#i-f", d); if (f) f.onchange = parse; const s = $("#i-fmt", d); if (s) s.onchange = () => { fmt = s.value; if (lastText) parse(null, true); };
@@ -250,13 +280,13 @@
     const existing = new Set(E.bank.map((r) => norm(r.stem)));
     async function parse(e, reuse) {
       const err = $("#i-err", d); err.textContent = ""; if (!reuse) { const f = e.target.files[0]; if (!f) return; if (f.size > 2 * 1048576) { err.textContent = b("الملف كبير (الحد 2 ميغابايت).", "File too large (2 MB)."); return; } lastText = await f.text(); lastName = f.name; fmt = detect(f.name, lastText); }
-      const res = { aiken: parseAiken, gift: parseGift, xml: parseXml, csv: parseCsv }[fmt](lastText); rawBad = res.bad; const seen = new Set();
+      const res = { aiken: parseAiken, gift: parseGift, xml: parseXml, csv: parseCsv, xhtml: parseXhtml }[fmt](lastText); rawBad = res.bad; const seen = new Set();
       items = res.qs.map((q) => { const k = norm(q.stem); const dup = existing.has(k) || seen.has(k); seen.add(k); return { q, on: !dup, dup }; });
       if (res.fatal) err.textContent = res.bad[0]; paint(); if (!items.length && !res.fatal) $("#i-err", d).textContent = b("لم أتعرف على أسئلة صالحة في الملف بهذه الصيغة.", "No valid questions recognised in this format.");
     }
     const previewHtml = () => `<div class="adm-2c"><div><label for="i-dm">${b("المجال لكل الأسئلة (اختياري)", "Domain for all (optional)")}</label><input id="i-dm" list="x-doms2"><datalist id="x-doms2">${domains().map((x) => `<option value="${esc(x)}">`).join("")}</datalist></div><div><label for="i-tp">${b("الموضوع (اختياري)", "Topic (optional)")}</label><input id="i-tp"></div></div>
       <p><b>${N(items.length)}</b> ${b("سؤال مستخرج", "questions parsed")} · <b>${N(rawBad.length)}</b> ${b("تعذّر تحليله", "could not be parsed")} · <b>${N(items.filter((i) => i.dup).length)}</b> ${b("مكرر", "duplicates")}</p>
-      <div class="adm-tblw"><table class="adm-tbl"><thead><tr><th></th><th>${b("السؤال", "Question")}</th><th>${b("النوع", "Type")}</th><th>${b("الخيارات", "Options")}</th><th>${b("ملاحظة", "Note")}</th></tr></thead><tbody>${items.slice(0, 200).map((it, i) => `<tr><td><input type="checkbox" data-imp="${i}" ${it.on ? "checked" : ""}></td><td>${esc(it.q.stem.slice(0, 100))}</td><td>${typeLbl(it.q.qtype)}</td><td>${N(it.q.options.length)} · ✓ ${it.q.correct.map((c) => String.fromCharCode(65 + c)).join(",")}</td><td>${it.dup ? `<span class="abadge ss-pending">${b("مكرر", "Duplicate")}</span>` : ""}</td></tr>`).join("")}</tbody></table></div>${rawBad.length ? `<details><summary>${b("أخطاء التحليل", "Parse errors")} (${N(rawBad.length)})</summary><ul class="adm-mini">${rawBad.slice(0, 30).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}`;
+      <div class="adm-tblw"><table class="adm-tbl"><thead><tr><th></th><th>${b("السؤال", "Question")}</th><th>${b("النوع", "Type")}</th><th>${b("الخيارات", "Options")}</th><th>${b("ملاحظة", "Note")}</th></tr></thead><tbody>${items.slice(0, 200).map((it, i) => `<tr><td><input type="checkbox" data-imp="${i}" ${it.on ? "checked" : ""}></td><td>${esc(it.q.stem.slice(0, 100))}</td><td>${typeLbl(it.q.qtype)}</td><td>${it.q.qtype === "matching" ? N(it.q.correct.length) + " " + b("أزواج", "pairs") : N(it.q.options.length) + " · ✓ " + it.q.correct.map((c) => String.fromCharCode(65 + c)).join(",")}</td><td>${it.dup ? `<span class="abadge ss-pending">${b("مكرر", "Duplicate")}</span>` : ""}</td></tr>`).join("")}</tbody></table></div>${rawBad.length ? `<details><summary>${b("أخطاء التحليل", "Parse errors")} (${N(rawBad.length)})</summary><ul class="adm-mini">${rawBad.slice(0, 30).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}`;
     const reportHtml = () => `<div class="adm-note"><h4>${b("تقرير الاستيراد", "Import report")}</h4><dl class="adm-dl"><div><dt>${b("تم استيراده", "Imported")}</dt><dd>${N(rep.ok)}</dd></div><div><dt>${b("استُبعد", "Excluded")}</dt><dd>${N(rep.skipped)}</dd></div><div><dt>${b("تعذّر تحليله", "Unparsed")}</dt><dd>${N(rep.bad)}</dd></div><div><dt>${b("فشل الحفظ", "Failed")}</dt><dd>${N(rep.fail)}</dd></div></dl>${rep.errs.length ? `<ul class="adm-mini">${rep.errs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</div>`;
     paint();
     form.onchange = (e) => { if (e.target.dataset.imp !== undefined) items[+e.target.dataset.imp].on = e.target.checked; };
@@ -307,7 +337,7 @@
     const field = {
       basic: `<label for="xe-t">${b("اسم الاختبار *", "Exam name *")}</label><input id="xe-t" value="${esc(e.title)}" maxlength="200"><label for="xe-d">${b("الوصف", "Description")}</label><textarea id="xe-d" rows="2">${esc(e.description)}</textarea><label for="xe-i">${b("تعليمات الاختبار", "Instructions")}</label><textarea id="xe-i" rows="4">${esc(e.instructions)}</textarea>
         <div class="adm-2c"><div><label for="xe-dm">${b("المجال", "Domain")}</label><input id="xe-dm" value="${esc(e.domain)}"></div><div><label for="xe-lv">${b("المستوى", "Level")}</label><input id="xe-lv" value="${esc(e.level)}"></div></div><label for="xe-c">${b("صورة غلاف (رابط https)", "Cover (https link)")}</label><input id="xe-c" dir="ltr" value="${esc(e.cover_url || "")}">
-        <label for="xe-m">${b("نمط الاختبار", "Exam mode")}</label><select id="xe-m">${Object.keys(MODES).map((k) => `<option value="${k}" ${e.mode === k ? "selected" : ""}>${lang(MODES[k])}</option>`).join("")}</select><p class="hint">${b("نمط CBT وحده يعرض أسئلة المطابقة المحسّنة والنقر والتحديد. في الأنماط الأخرى تُستبعد هذه الأنواع.", "Only CBT mode shows enhanced matching and point-and-click questions; other modes skip them.")}</p>
+        <label for="xe-m">${b("نمط الاختبار", "Exam mode")}</label><select id="xe-m">${Object.keys(MODES).map((k) => `<option value="${k}" ${e.mode === k ? "selected" : ""}>${lang(MODES[k])}</option>`).join("")}</select><p class="hint">${b("نمط CBT وحده يعرض أسئلة النقر والتحديد على الصورة. أسئلة الماتشنق (المطابقة) متاحة في كل الأنماط.", "Only CBT mode shows point-and-click questions. Matching questions are available in every mode.")}</p>
         <label for="xe-u">${b("ربط بوحدة (اختياري)", "Link to module (optional)")}</label><select id="xe-u"><option value="">${b("الدورة كلها", "Whole course")}</option>${X.unitsOf(E.course).map((u) => `<option value="${esc(u.course_id)}" ${e.unit_id === u.course_id ? "selected" : ""}>${esc(u.title)}</option>`).join("")}</select>`,
       time: `<label for="xe-du">${b("مدة الاختبار بالدقائق (فارغ = بلا مدة)", "Duration in minutes (empty = untimed)")}</label><input id="xe-du" type="number" min="1" value="${e.duration_min || ""}"><p class="hint">${b("يُحتسب الوقت في الخادم من لحظة بدء المتدرب، وعند انتهائه يُسلَّم الاختبار تلقائيًا بالإجابات المحفوظة. المؤقت في الواجهة للعرض فقط.", "Time is counted on the server from the learner's start; at expiry the exam is submitted automatically with saved answers. The on-screen timer is display-only.")}</p>`,
       score: `<label for="xe-sc">${b("نظام التصحيح للمتعدد والمطابقة", "Scoring for multi-response and matching")}</label><select id="xe-sc"><option value="all_or_nothing" ${e.scoring === "all_or_nothing" ? "selected" : ""}>${b("كامل أو صفر (All-or-Nothing) — الافتراضي", "All-or-nothing — default")}</option><option value="partial" ${e.scoring === "partial" ? "selected" : ""}>${b("تصحيح جزئي (للاختبارات التدريبية)", "Partial credit (for practice exams)")}</option></select>

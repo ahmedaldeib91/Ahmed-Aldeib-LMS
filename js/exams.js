@@ -19,7 +19,7 @@
     let body = "";
     if (q.qtype === "matching") {
       const L = q.options.left, R = q.options.right, map = {}; (Array.isArray(ans) ? ans : []).forEach((p) => (map[p[0]] = p[1]));
-      body = `<ul class="ex-match">${L.map((l, k) => `<li><span>${esc(l)}</span><select data-ml="${k}" aria-label="${esc(l)}"><option value="-1">—</option>${R.map((r, j) => `<option value="${j}" ${map[k] === j ? "selected" : ""}>${esc(r)}</option>`).join("")}</select>${reveal ? `<b class="kc-ok">${esc(R[(q.correct.find((p) => p[0] === k) || [0, 0])[1]] || "")}</b>` : ""}</li>`).join("")}</ul>`;
+      body = `<p class="hint">اسحب كل خيار من الأسفل إلى العنصر المطابق له، أو اختره من القائمة.</p><ul class="ex-match">${L.map((l, k) => `<li><span>${esc(l)}</span><select data-ml="${k}" aria-label="${esc(l)}"><option value="-1">—</option>${R.map((r, j) => `<option value="${j}" ${map[k] === j ? "selected" : ""}>${esc(r)}</option>`).join("")}</select>${reveal ? `<b class="kc-ok">${esc(R[(q.correct.find((p) => p[0] === k) || [0, 0])[1]] || "")}</b>` : ""}</li>`).join("")}</ul>${reveal ? "" : `<div class="ex-pool" aria-label="الخيارات">${R.map((r, j) => `<span class="ex-chip" draggable="true" data-chip="${j}">${esc(r)}</span>`).join("")}</div>`}`;
     } else if (q.qtype === "hotspot") {
       const regs = reveal ? (q.correct || []).map((r) => (r.type === "rect" ? `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/>` : r.type === "circle" ? `<ellipse cx="${r.x}" cy="${r.y}" rx="${r.r}" ry="${r.r}"/>` : `<polygon points="${r.pts.map((p) => p.join(",")).join(" ")}"/>`)).join("") : "";
       body = `<div class="x-hs ex-hs" data-hs><img src="${esc(q.image_url)}" alt="" draggable="false"><svg viewBox="0 0 1 1" preserveAspectRatio="none">${regs}</svg>${ans && ans.x != null ? `<i class="ex-pin" style="left:${ans.x * 100}%;top:${ans.y * 100}%"></i>` : ""}</div><small>انقر على الموضع الصحيح في الصورة.</small>`;
@@ -82,7 +82,19 @@
     const keep = () => { const q = qs[ST.i]; if (!q) return; const root = $("#ex-qs"); if (q.qtype !== "hotspot") { const a = readAnswer(q, root); if (a.length) ST.answers[q.id] = a; else delete ST.answers[q.id]; ST.dirty = true; } };
     const paintPal = () => { $("#ex-pal").innerHTML = qs.map((q, k) => `<button type="button" class="${k === ST.i ? "on" : ""} ${ST.answers[q.id] && (ST.answers[q.id].length || ST.answers[q.id].x != null) ? "done" : ""}" data-go="${k}">${N(k + 1)}</button>`).join(""); };
     const paintQ = () => { const q = qs[ST.i]; $("#ex-qs").innerHTML = qHtml(q, ST.answers[q.id], ST.i, false); paintPal(); $("#ex-prev").disabled = ST.i === 0; $("#ex-next").disabled = ST.i === qs.length - 1; wireQ(); };
-    const wireQ = () => { const q = qs[ST.i], root = $("#ex-qs"); root.onchange = () => { keep(); paintPal(); }; const hs = $("[data-hs]", root); if (hs) hs.onclick = (e) => { const r = hs.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; ST.answers[q.id] = { x: Math.round(x * 10000) / 10000, y: Math.round(y * 10000) / 10000 }; ST.dirty = true; paintQ(); }; };
+    const wireQ = () => { const q = qs[ST.i], root = $("#ex-qs"); root.onchange = () => { keep(); paintPal(); }; let chip = null;
+      $$(".ex-chip", root).forEach((c) => {
+        c.addEventListener("dragstart", (e) => { chip = c.dataset.chip; try { e.dataTransfer.setData("text/plain", chip); } catch (x) {} });
+        c.addEventListener("click", () => { chip = c.dataset.chip; $$(".ex-chip", root).forEach((x) => x.classList.toggle("on", x === c)); });
+      });
+      $$(".ex-match li", root).forEach((li) => {
+        const sel = $("select", li), put = () => { if (chip == null) return; sel.value = chip; chip = null; root.dispatchEvent(new Event("change")); $$(".ex-chip", root).forEach((x) => x.classList.remove("on")); };
+        li.addEventListener("dragover", (e) => { e.preventDefault(); li.classList.add("over"); });
+        li.addEventListener("dragleave", () => li.classList.remove("over"));
+        li.addEventListener("drop", (e) => { e.preventDefault(); li.classList.remove("over"); if (chip == null) { try { chip = e.dataTransfer.getData("text/plain"); } catch (x) {} } put(); });
+        li.addEventListener("click", (e) => { if (e.target.tagName !== "SELECT") put(); });
+      });
+      const hs = $("[data-hs]", root); if (hs) hs.onclick = (e) => { const r = hs.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; ST.answers[q.id] = { x: Math.round(x * 10000) / 10000, y: Math.round(y * 10000) / 10000 }; ST.dirty = true; paintQ(); }; };
     const save = async () => { if (!ST.dirty || ST.submitted) return; ST.dirty = false; const ev = ST.events.splice(0); try { const { data } = await C().client.rpc("exam_save", { p_attempt: P.attempt_id, p_answers: ST.answers, p_events: ev }); if (data && data.closed) { ST.submitted = true; cleanup(); toast("انتهى وقت الاختبار وتم تسليمه."); location.hash = "#/exams"; } } catch (e) { ST.dirty = true; ST.events.unshift(...ev); } };
     const submit = async (auto) => {
       if (ST.submitted) return; keep(); if (!auto && !confirm("هل تريد تسليم الاختبار الآن؟ لا يمكن التعديل بعد التسليم.")) return; ST.submitted = true; $("#ex-sub").disabled = true;
@@ -111,7 +123,7 @@
   /* معاينة المدير: عرض الأسئلة مع الإجابات الصحيحة بلا تسجيل أي محاولة */
   function preview(exam, qs, X) {
     const d = X.dialog(`<div class="adm-dlgf wide ex-prev"><h3>${esc(exam.title)} <small>(معاينة — لا تُسجَّل نتيجة)</small></h3><p>${N(qs.length)} سؤال · ${exam.duration_min ? N(exam.duration_min) + " دقيقة" : "بلا مدة"} · نجاح ${N(exam.pass_pct)}٪ · ${exam.mode === "cbt" ? "CBT" : exam.mode === "practice" ? "تدريب" : "اختبار"}</p>
-      ${qs.filter((q) => exam.mode === "cbt" || !["matching", "hotspot"].includes(q.qtype)).map((q, i) => `<div class="panel" style="margin-block:10px">${qHtml(q, null, i, true)}</div>`).join("") || "<p>لا أسئلة.</p>"}${qs.some((q) => exam.mode !== "cbt" && ["matching", "hotspot"].includes(q.qtype)) ? `<p class="hint">استُبعدت أسئلة المطابقة/النقر لأن نمط الاختبار ليس CBT.</p>` : ""}<div class="adm-fa"><form method="dialog"><button class="btn btn-gold sm">إغلاق</button></form></div></div>`); d.classList.add("wide");
+      ${qs.filter((q) => exam.mode === "cbt" || q.qtype !== "hotspot").map((q, i) => `<div class="panel" style="margin-block:10px">${qHtml(q, null, i, true)}</div>`).join("") || "<p>لا أسئلة.</p>"}${qs.some((q) => exam.mode !== "cbt" && q.qtype === "hotspot") ? `<p class="hint">استُبعدت أسئلة النقر والتحديد لأن نمط الاختبار ليس CBT.</p>` : ""}<div class="adm-fa"><form method="dialog"><button class="btn btn-gold sm">إغلاق</button></form></div></div>`); d.classList.add("wide");
   }
   window.EXAMS = { mountList, take, preview };
 })();
