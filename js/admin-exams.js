@@ -188,37 +188,43 @@
     if (oe && E.eq.some((r) => r.exam_id === oe.id && r.question_id === q.id)) { const { error } = await X.db.from("exam_questions").delete().eq("exam_id", oe.id).eq("question_id", q.id); if (!error) E.eq = E.eq.filter((r) => !(r.exam_id === oe.id && r.question_id === q.id)); }
     if (ne && !E.eq.some((r) => r.exam_id === ne.id && r.question_id === q.id)) { const row = { exam_id: ne.id, question_id: q.id, pos: E.eq.filter((r) => r.exam_id === ne.id).length + 1 }; const { error } = await X.db.from("exam_questions").insert(row); if (!error) E.eq.push(row); }
   }
+  /* أنسب مجال لسؤال: التصنيف بالكلمات؛ وعند عدم التطابق يبقى مجاله الحالي إن كان من مجالات المرجع وإلا يُعطى أقرب مجال. لا يُترك سؤال بلا مجال. */
+  function bestDom(q) { const off = window.DOMAINS.domainsOf(E.course), cl = window.DOMAINS.classify(E.course, q, true); if (!cl) return q.domain || ""; return cl.forced && off.includes(q.domain) ? q.domain : cl.domain; }
   /* أداة تصنيف أسئلة البنك تلقائيًا إلى مجالات المرجع (معاينة ثم تطبيق بعد تأكيد المدير) */
   function autoClassDlg() {
     if (!window.DOMAINS || !window.DOMAINS.domainsOf(E.course).length) return X.toast(b("لا توجد مجالات مرجعية معرّفة لهذه الدورة.", "No reference domains are defined for this course."), true);
-    const off = new Set(window.DOMAINS.domainsOf(E.course)); let scope = "unset", addEx = true;
+    const off = new Set(window.DOMAINS.domainsOf(E.course)); let scope = "all", addEx = true;
     const d = X.dialog('<form class="adm-dlgf wide" id="acf"></form>'); d.classList.add("wide"); const f = $("#acf", d);
-    const calc = () => { const pool = E.bank.filter((q) => q.status !== "archived" && (scope === "all" || !off.has(q.domain))), res = pool.map((q) => ({ q, cl: window.DOMAINS.classify(E.course, q, true) })), by = {}; let none = 0, same = 0; res.forEach((r) => { if (!r.cl) none++; else if (r.cl.domain === r.q.domain) same++; else (by[r.cl.domain] = by[r.cl.domain] || []).push(r.q.id); }); return { pool, by, none, same }; };
+    const calc = () => { const pool = E.bank.filter((q) => q.status !== "archived" && (scope === "all" || !off.has(q.domain))), by = {}; let none = 0, same = 0; pool.forEach((q) => { const dm = bestDom(q); if (!dm) none++; else if (dm === q.domain) same++; else (by[dm] = by[dm] || []).push(q.id); }); return { pool, by, none, same }; };
     const paint = () => { const c = calc(), n = Object.values(c.by).reduce((a, x) => a + x.length, 0);
       f.innerHTML = `<h3>${b("تصنيف الأسئلة تلقائيًا حسب مجالات المرجع", "Auto-classify questions by reference domains")}</h3><p class="hint">${b("يقرأ نص كل سؤال وخياراته ويصنّفه إلى أقرب مجال من مخطط محتوى امتحان PMI. التصنيف تقريبي؛ راجع النتيجة وعدّل أي سؤال من نافذته.", "Reads each question and its options and assigns the closest PMI exam content outline domain. It is approximate; review and edit any question afterwards.")}</p>
         <label for="ac-sc">${b("النطاق", "Scope")}</label><select id="ac-sc"><option value="unset" ${scope === "unset" ? "selected" : ""}>${b("الأسئلة غير المصنفة أو خارج مجالات المرجع", "Unclassified or outside the reference domains")}</option><option value="all" ${scope === "all" ? "selected" : ""}>${b("كل الأسئلة (إعادة التصنيف)", "All questions (reclassify)")}</option></select>
         <div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("المجال", "Domain")}</th><th>${b("أسئلة ستنتقل إليه", "Questions to move in")}</th></tr></thead><tbody>${[...off].map((k) => `<tr><td>${esc(k)}</td><td>${N((c.by[k] || []).length)}</td></tr>`).join("")}<tr><td>${b("لا تطابق (يُصنَّف إلى أقرب مجال)", "No match (assigned to closest domain)")}</td><td>${N(c.none)}</td></tr><tr><td>${b("مصنفة صحيحًا أصلًا", "Already correct")}</td><td>${N(c.same)}</td></tr></tbody></table></div>
-        <label class="chk"><input id="ac-ex" type="checkbox" ${addEx ? "checked" : ""}> ${b("أضف الأسئلة إلى اختبارات مجالاتها (إضافة فقط؛ لا يُحذف شيء من الاختبارات)", "Add the questions to their domain exams (add only; nothing is removed from exams)")}</label>
-        <p id="ac-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إغلاق", "Close")}</button><button type="submit" class="btn btn-gold sm" ${n ? "" : "disabled"}>${b("تطبيق على", "Apply to")} ${N(n)} ${b("سؤال", "questions")}</button></div>`;
-      $("[data-close]", d).onclick = () => d.close(); $("#ac-sc", d).onchange = (e) => { scope = e.target.value; addEx = $("#ac-ex", d).checked; paint(); }; };
+        <label class="chk"><input id="ac-ex" type="checkbox" ${addEx ? "checked" : ""}> ${b("صفّر اختبارات المجالات وأعد بناءها: تُفرَّغ قوائم أسئلتها ثم تُوضع فيها كل أسئلة كل مجال بعد التصنيف (أسئلة البنك ونتائج المتدربين لا تُحذف)", "Reset the domain exams and rebuild them: their question lists are cleared, then every question of each domain is placed in its exam after classification (bank questions and learner results are not deleted)")}</label>
+        <p id="ac-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إغلاق", "Close")}</button><button type="submit" class="btn btn-gold sm" ${n || addEx ? "" : "disabled"}>${b("تطبيق على", "Apply to")} ${N(n)} ${b("سؤال", "questions")}</button></div>`;
+      $("[data-close]", d).onclick = () => d.close(); $("#ac-sc", d).onchange = (e) => { scope = e.target.value; addEx = $("#ac-ex", d).checked; paint(); }; $("#ac-ex", d).onchange = (e) => { addEx = e.target.checked; paint(); }; };
     paint();
     f.onsubmit = async (e) => {
       e.preventDefault(); const c = calc(), err = $("#ac-err", d), btn = $("[type=submit]", d); addEx = $("#ac-ex", d).checked; btn.disabled = true; let moved = 0, added = 0;
       try {
         for (const [dom, ids] of Object.entries(c.by)) {
           for (let k = 0; k < ids.length; k += 100) { const part = ids.slice(k, k + 100), { error } = await X.db.from("qb_questions").update({ domain: dom, updated_at: new Date().toISOString() }).in("id", part); if (error) throw error; E.bank = E.bank.map((q) => (part.includes(q.id) ? { ...q, domain: dom } : q)); moved += part.length; }
-          const ex = addEx ? E.exams.find((x) => x.kind === "domain" && x.domain === dom && x.status !== "archived") : null;
-          if (ex) { const have = new Set(E.eq.filter((r) => r.exam_id === ex.id).map((r) => r.question_id)), start = have.size, rows = ids.filter((id) => !have.has(id)).map((id, i) => ({ exam_id: ex.id, question_id: id, pos: start + i + 1 })); if (rows.length) { const { error } = await X.db.from("exam_questions").insert(rows); if (error) throw error; E.eq.push(...rows); added += rows.length; } }
+        }
+        if (addEx) for (const ex of E.exams.filter((x) => x.kind === "domain" && off.has(x.domain) && x.status !== "archived")) {
+          const { error: de } = await X.db.from("exam_questions").delete().eq("exam_id", ex.id); if (de) throw de; E.eq = E.eq.filter((r) => r.exam_id !== ex.id);
+          const rows = E.bank.filter((q) => q.status !== "archived" && q.domain === ex.domain).map((q, i) => ({ exam_id: ex.id, question_id: q.id, pos: i + 1 }));
+          for (let k = 0; k < rows.length; k += 500) { const { error } = await X.db.from("exam_questions").insert(rows.slice(k, k + 500)); if (error) throw error; }
+          E.eq.push(...rows); added += rows.length;
         }
       } catch (x) { err.textContent = errT(x); btn.disabled = false; repaint(); return; }
-      d.close(); repaint(); X.toast(N(moved) + b(" سؤال صُنّف", " questions classified") + (added ? " · " + N(added) + b(" أُضيف إلى اختبارات المجالات", " added to domain exams") : ""));
+      d.close(); repaint(); X.toast(N(moved) + b(" سؤال صُنّف", " questions classified") + (addEx ? " · " + N(added) + b(" سؤال وُضع في اختبارات المجالات بعد التصفير", " questions placed in the rebuilt domain exams") : ""));
     };
   }
   /* توزيع البنك على اختبارات شاملة تحاكي الامتحان الحقيقي: حجم الاختبار ومدته ودرجة النجاح قابلة للضبط */
   function fullSplitDlg() {
-    const act = E.bank.filter((q) => q.status === "active"); if (!act.length) return X.toast(b("لا أسئلة نشطة في البنك.", "No active questions in the bank."), true);
-    const official = window.DOMAINS && window.DOMAINS.domainsOf(E.course).length > 0, existing = E.exams.filter((x) => x.kind === "full");
-    let size = 150, dur = 180, pass = 70, replace = false, plan = [];
+    const act0 = E.bank.filter((q) => q.status === "active"); if (!act0.length) return X.toast(b("لا أسئلة نشطة في البنك.", "No active questions in the bank."), true);
+    const official = window.DOMAINS && window.DOMAINS.domainsOf(E.course).length > 0, existing = E.exams.filter((x) => x.kind === "full"), act = act0.map((q) => (official ? { ...q, _od: q.domain, domain: bestDom(q) } : q));
+    let size = 150, dur = 180, pass = 70, replace = existing.length > 0, plan = [];
     const d = X.dialog('<form class="adm-dlgf wide" id="fsf"></form>'); d.classList.add("wide"); const f = $("#fsf", d);
     const recalc = () => { plan = window.DOMAINS ? window.DOMAINS.splitFull(E.course, act, size) : []; };
     const paint = () => { recalc(); const doms = official ? window.DOMAINS.domainsOf(E.course) : [], startN = replace ? 1 : existing.length + 1;
@@ -239,6 +245,7 @@
       e.preventDefault(); const err = $("#fs-err", d), btn = $("[type=submit]", d), r = $("#fs-r", d); err.textContent = ""; btn.disabled = true;
       if (r && r.checked && !(await X.confirmDlg(b("حذف الاختبارات الشاملة الحالية؟", "Delete the current full exams?"), b("يُحذف ", "") + N(existing.length) + b(" اختبار شامل وقوائم أسئلتها (تبقى أسئلة البنك ونتائج المتدربين). ثم تُنشأ الاختبارات الجديدة.", " full exam(s) and their question lists (bank questions and learner results stay). Then the new exams are created."), b("حذف وإنشاء", "Delete and create"), true))) { btn.disabled = false; return; }
       try {
+        if (official) { const ch = {}; act.filter((q) => q.domain && q.domain !== q._od).forEach((q) => (ch[q.domain] = ch[q.domain] || []).push(q.id)); for (const [dom, ids] of Object.entries(ch)) for (let k = 0; k < ids.length; k += 100) { const part = ids.slice(k, k + 100), { error } = await X.db.from("qb_questions").update({ domain: dom, updated_at: new Date().toISOString() }).in("id", part); if (error) throw error; E.bank = E.bank.map((q) => (part.includes(q.id) ? { ...q, domain: dom } : q)); } }
         if (r && r.checked) { const { error } = await X.db.from("exams").delete().in("id", existing.map((x) => x.id)); if (error) throw error; E.exams = E.exams.filter((x) => x.kind !== "full"); E.eq = E.eq.filter((q) => E.exams.some((x) => x.id === q.exam_id)); }
         const startN = (r && r.checked ? 0 : existing.length) + 1, crsName = E.course, rows = plan.map((p, i) => { const last = i === plan.length - 1 && p.length < size, mins = last ? Math.max(1, Math.round((dur * p.length) / size)) : dur;
           return { course_id: E.course, kind: "full", title: (X.isAr() ? "الاختبار الشامل " : "Full Exam ") + (startN + i), description: (X.isAr() ? "محاكاة للامتحان الحقيقي: " : "Real-exam simulation: ") + p.length + (X.isAr() ? " سؤالًا في " : " questions in ") + mins + (X.isAr() ? " دقيقة." : " minutes."), mode: "exam", duration_min: mins, pass_pct: pass, shuffle_questions: true, shuffle_options: true, scoring: "all_or_nothing", show_score: true, show_answers: true, show_explanations: true, status: "draft", created_by: X.C.user.id, tools: { calculator: "basic", whiteboard: true, translate: true } }; });
