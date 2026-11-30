@@ -34,6 +34,7 @@
       const ids = [...new Set(D.subs.filter((s) => subState(s) === "active").map((s) => s.program_id))];
       await Promise.all(ids.map(async (pid) => { const { data: ex } = await c.client.rpc("exams_for_course", { p_course: pid }); (ex || []).forEach((e) => D.exams.push({ ...e, program_id: pid })); }));
     } catch (e) { D.err = "تعذّر تحميل بياناتك الآن. حدّث الصفحة وحاول مجددًا."; }
+    try { const cr = await c.client.from("certificates").select("course_id,serial,status").eq("user_id", c.user.id); D.certs = cr.data || []; } catch (e) { D.certs = []; }
     D.loaded = true;
   }
 
@@ -101,12 +102,12 @@
   function certsTab(D) {
     const S = L().S, all = window.COURSES, lessonsDone = all.reduce((a, u) => a + leaves(u).filter((l) => L().doneSet(u.id).has(l.idx)).length, 0);
     const mins = all.reduce((a, u) => a + leaves(u).filter((l) => L().doneSet(u.id).has(l.idx)).reduce((m, l) => m + (+l.mins || 0), 0), 0);
-    const progs = window.PROGRAMS.filter((p) => unitsOf(p).length), comp = progs.filter((p) => L().progComplete(p));
+    const progs = window.PROGRAMS.filter((p) => unitsOf(p).length), cmap = {}, comp0 = (D.certs || []).forEach((x) => (cmap[x.course_id] = x)), comp = progs.filter((p) => (cmap[p.id] ? cmap[p.id].status === "valid" : L().progComplete(p)));
     const eb = D.exams.filter((e) => e.best_pct != null).map((e) => +e.best_pct), eavg = eb.length ? Math.round(eb.reduce((a, x) => a + x, 0) / eb.length) : null, att = D.exams.reduce((a, e) => a + (+e.attempts_used || 0), 0);
     const st = (n, l, i) => `<div class="db-stat"><span>${ic(i, 20)}</span><b>${n}</b><small>${l}</small></div>`;
     const todo = progs.filter((p) => !comp.includes(p) && unitsOf(p).some((u) => L().doneSet(u.id).size));
     return `<div class="db-stats">${st(N(lessonsDone), "درس مكتمل", "play")}${st(N(Math.round((mins / 60) * 10) / 10), "ساعة تعلّم", "calendar")}${st(N(comp.length), "شهادة", "award")}${st(eavg == null ? "—" : N(eavg) + "٪", "متوسط اختبارات المحاكاة", "chart")}${st(N(att), "محاولة اختبار", "clipboard")}</div>
-      <h3 class="db-h">شهاداتي</h3>${comp.length ? `<div class="db-grid">${comp.map((p) => `<article class="db-cert"><span class="db-cert-i">${ic("award", 30)}</span><h4>${esc(p.name.ar)}</h4><p class="db-muted">${N(L().progHours(p))} ساعات تعلّم</p><a class="btn amber" href="#/certificate/${esc(p.id)}">عرض الشهادة</a></article>`).join("")}</div>` : `<div class="db-empty sm"><p>تُمنح شهادة واحدة لكل دورة عند إتمام كل دروسها، وستظهر هنا.</p></div>`}
+      <h3 class="db-h">شهاداتي</h3>${comp.length ? `<div class="db-grid">${comp.map((p) => `<article class="db-cert"><span class="db-cert-i">${ic("award", 30)}</span><h4>${esc(p.name.ar)}</h4><p class="db-muted">${N(L().progHours(p))} ساعات تعلّم</p>${cmap[p.id] ? `<small class="db-muted" dir="ltr">${esc(cmap[p.id].serial)}</small>` : ""}<a class="btn amber" href="#/certificate/${esc(p.id)}">عرض الشهادة</a></article>`).join("")}</div>` : `<div class="db-empty sm"><p>تُمنح شهادة واحدة لكل دورة عند إتمام كل دروسها، وستظهر هنا.</p></div>`}
       ${todo.length ? `<h3 class="db-h">قيد الإنجاز</h3><ul class="db-todo">${todo.map((p) => { const pr = progOf(unitsOf(p)), nx = nextOf(unitsOf(p)); return `<li><a href="${esc(nx ? nx.href : "#/program/" + p.id)}"><span>${esc(p.name.ar)}</span><div class="bar-p"><i style="width:${pr.pct}%"></i></div><small>${N(pr.pct)}٪</small></a></li>`; }).join("")}</ul>` : ""}`;
   }
 

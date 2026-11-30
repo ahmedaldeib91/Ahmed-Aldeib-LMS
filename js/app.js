@@ -186,20 +186,58 @@
     const pg = (window.PROGRAMS || []).find((p) => p.id === id) || progOfUnit(id); if (!pg) return notFound();
     const us = progUnits(pg), pname = (pg.name && pg.name.ar) || pg.code;
     if (CLOUD.enabled && !us.every((u) => CLOUD.hasAccess(u.id))) return lockedPage(us[0] ? us[0].id : id);
-    if (!progComplete(pg)) {
+    const msg = (h, t) => { view.innerHTML = '<div class="welcome panel"><h2>' + h + "</h2><p>" + t + '</p><a class="btn" href="#/dashboard">لوحتي</a></div>'; };
+    const show = (rec, st) => {
+      setTitle("شهادة " + pname);
+      view.innerHTML = '<div class="wrap cert-page"><div class="row no-print" style="justify-content:center;margin-bottom:20px"><button class="btn" onclick="window.print()">طباعة / حفظ PDF</button><a class="btn alt" href="#/dashboard">لوحتي</a></div>' + window.CERTV.html(rec, st, pg) + "</div>";
+    };
+    const local = () => ({ holder_name: S.name, issued_at: new Date().toISOString(), hours: progHours(pg), status: "valid" });
+    const notYet = () => {
       const lf = us.flatMap((u) => leaves(u).map((l) => ({ u, l }))), dn = lf.filter((x) => doneSet(x.u.id).has(x.l.idx)).length, pc = lf.length ? Math.round((dn / lf.length) * 100) : 0;
-      view.innerHTML = `<div class="welcome panel"><h2>الشهادة غير متاحة بعد</h2><p>تُمنح شهادة واحدة لدورة <b>${esc(pname)}</b> عند إتمام كل دروسها. تقدمك الآن ${N(pc)}٪ (${N(dn)} من ${N(lf.length)} درسًا).</p><div class="bar-p"><i style="width:${pc}%"></i></div><p></p><a class="btn" href="#/course/${us[0] ? us[0].id : id}">متابعة التعلّم</a></div>`; return;
-    }
-    if (!S.name) return welcome("#/certificate/" + pg.id);
-    setTitle("شهادة " + pname);
-    const date = new Date().toLocaleDateString("ar-u-nu-latn", { year: "numeric", month: "long", day: "numeric" });
-    view.innerHTML = `<div class="wrap cert-page">
-      <div class="row no-print" style="justify-content:center;margin-bottom:20px"><button class="btn" onclick="window.print()">طباعة / حفظ PDF</button><a class="btn alt" href="#/dashboard">لوحتي</a></div>
-      <div class="cert"><div class="logo" aria-hidden="true">AD</div><small>${esc(window.SITE.name)}</small>
-        <h1>شهادة إتمام</h1><p style="margin:0">تشهد ${esc(window.SITE.name)} بأن</p>
-        <div><span class="name">${esc(S.name)}</span></div>
-        <p style="margin:0">قد أتمّ بنجاح دورة</p><div class="course">${esc(pname)}</div>
-        <p style="margin:0">بإجمالي ${N(progHours(pg))} ساعات تعلم</p><small>${date}</small></div></div>`;
+      view.innerHTML = `<div class="welcome panel"><h2>الشهادة غير متاحة بعد</h2><p>تُمنح شهادة واحدة لدورة <b>${esc(pname)}</b> عند إتمام كل دروسها. تقدمك الآن ${N(pc)}٪ (${N(dn)} من ${N(lf.length)} درسًا).</p><div class="bar-p"><i style="width:${pc}%"></i></div><p></p><a class="btn" href="#/course/${us[0] ? us[0].id : id}">متابعة التعلّم</a></div>`;
+    };
+    if (!(CLOUD.enabled && CLOUD.user)) { if (!progComplete(pg)) return notYet(); if (!S.name) return welcome("#/certificate/" + pg.id); return show(local(), null); }
+    view.innerHTML = '<div class="adm-load"><span class="spin"></span></div>';
+    (async () => {
+      let rec = null, st = null;
+      try {
+        const [r, c] = await Promise.all([CLOUD.client.from("certificates").select("*").eq("user_id", CLOUD.user.id).eq("course_id", pg.id).maybeSingle(), CLOUD.client.from("certificate_settings").select("*").eq("course_id", pg.id).maybeSingle()]);
+        rec = r.data || null; st = c.data || null;
+      } catch (x) {}
+      if (st && st.enabled === false) return msg("الشهادة غير متاحة", "لا تُصدر شهادات لهذه الدورة حاليًا.");
+      if (rec) { if (rec.status === "revoked") return msg("هذه الشهادة ملغاة", "تواصل مع الإدارة لمعرفة التفاصيل."); return show(rec, st); }
+      if (!progComplete(pg)) return notYet();
+      if (!S.name) return welcome("#/certificate/" + pg.id);
+      try {
+        const { data, error } = await CLOUD.client.rpc("claim_certificate", { p_course: pg.id, p_name: S.name });
+        if (error) throw error; return show(data, st);
+      } catch (x) {
+        const m = String((x && x.message) || "");
+        if (/manual/i.test(m)) return msg("شهادتك قيد الإصدار", "تُصدر شهادات هذه الدورة من الإدارة؛ ستظهر هنا فور إصدارها.");
+        if (/domain exams/i.test(m)) return msg("أكمل اختبارات المجالات", "تشترط هذه الدورة اجتياز اختبارات المجالات قبل إصدار الشهادة.");
+        if (/subscription/i.test(m)) return lockedPage(us[0] ? us[0].id : id);
+        return show(local(), st); /* احتياطي: عرض محلي إن تعذّر التسجيل على الخادم */
+      }
+    })();
+  }
+  /* التحقق العام من شهادة برقمها: #/verify/AD-2026-001000 */
+  function verifyPage(serial) {
+    setTitle("التحقق من شهادة");
+    const box = (inner) => { view.innerHTML = '<div class="wrap" style="max-width:720px;padding-block:40px"><div class="panel"><h1 style="margin-top:0">التحقق من شهادة</h1>' + inner + "</div></div>"; };
+    const form = '<form id="vf" class="row" style="gap:8px;flex-wrap:wrap"><input id="vs" dir="ltr" placeholder="AD-2026-001000" value="' + esc(serial || "") + '" style="flex:1;min-width:200px"><button class="btn" type="submit">تحقق</button></form>';
+    const bind = () => { const f = $("#vf"); if (f) f.onsubmit = (e) => { e.preventDefault(); const v = $("#vs").value.trim(); if (v) location.hash = "#/verify/" + encodeURIComponent(v); }; };
+    if (!serial) { box(form); return bind(); }
+    box(form + '<p class="adm-sub">جارٍ التحقق…</p>'); bind();
+    (async () => {
+      try {
+        const { data, error } = await CLOUD.client.rpc("verify_certificate", { p_serial: serial }); if (error) throw error;
+        const pr = (window.PROGRAMS || []).find((p) => p.id === (data && data.course_id)), cn = (data && data.course_title) || (pr && pr.name && pr.name.ar) || (data && data.course_id) || "";
+        if (!data || data.status === "not_found") box(form + '<p class="adm-err" style="font-weight:700">❌ لا توجد شهادة بهذا الرقم.</p>');
+        else if (data.status === "revoked") box(form + '<p class="adm-err" style="font-weight:700">⚠️ هذه الشهادة <b>ملغاة</b>.</p><p>' + esc(data.holder_name) + " — " + esc(cn) + "</p>");
+        else box(form + '<p style="color:#15803d;font-weight:800">✅ شهادة صحيحة وسارية</p><ul><li>الاسم: <b>' + esc(data.holder_name) + "</b></li><li>الدورة: <b>" + esc(cn) + "</b></li><li>تاريخ الإصدار: " + esc(new Date(data.issued_at).toLocaleDateString("ar-u-nu-latn")) + "</li>" + (data.hours ? "<li>ساعات التعلم: " + esc(data.hours) + "</li>" : "") + '<li dir="ltr" style="text-align:start">' + esc(data.serial) + "</li></ul>");
+        bind();
+      } catch (x) { box(form + '<p class="adm-err">تعذّر التحقق الآن. حاول لاحقًا.</p>'); bind(); }
+    })();
   }
 
   function tools() {
@@ -262,7 +300,7 @@
     if (p[0] === "courses") { location.replace("#/programs"); return; }
     const legacy = LEGACY.includes(p[0]);
     view.dir = legacy ? "rtl" : HOME.dir(); view.lang = legacy ? "ar" : HOME.lang();
-    HOME.setActive(["course", "lesson", "quiz", "courses", "dashboard", "certificate", "tools", "admin"].includes(p[0]) ? "none" : p[0]);
+    HOME.setActive(["course", "lesson", "quiz", "courses", "dashboard", "certificate", "tools", "admin", "verify"].includes(p[0]) ? "none" : p[0]);
     if (["lesson", "quiz"].includes(p[0]) && !S.name && (!CLOUD.enabled || CLOUD.hasAccess(p[1]))) { welcome("#/" + h); finish(p); return; }
     if (["course", "lesson", "quiz", "certificate"].includes(p[0]) && p[1] && CLOUD.enabled && !CLOUD.hasAccess(p[1])) { lockedPage(p[1]); finish(p); return; }
     if (["course", "lesson", "quiz"].includes(p[0]) && p[1] && course(p[1]) && !CLOUD.hasContent(p[1])) {
@@ -280,6 +318,7 @@
       case "exam": window.EXAMS ? window.EXAMS.take(p[1]) : notFound(); break;
       case "dashboard": dashboard(); break;
       case "certificate": certificate(p[1]); break;
+      case "verify": verifyPage(p[1] ? decodeURIComponent(p[1]) : ""); break;
       case "reset": resetPage(); break;
       case "tools": tools(); break;
       default: notFound();

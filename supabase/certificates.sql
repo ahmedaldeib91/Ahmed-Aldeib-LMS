@@ -1,0 +1,7 @@
+-- نظام الشهادات (مُطبَّق على Supabase كـ migration: certificates_system)
+-- الجداول: certificate_settings (إعدادات الشهادة لكل دورة) و certificates (الشهادات الصادرة، شهادة واحدة لكل متدرب ودورة، رقم تسلسلي AD-YYYY-NNNNNN).
+-- الصلاحيات: المتدرب يقرأ شهاداته فقط؛ المدير يدير الكل (سياسات RLS عبر is_admin()).
+-- الدوال: _cert_complete (اكتمال كل الدروس الإلزامية المنشورة)، _cert_domain_exams_ok (اجتياز اختبارات المجالات)،
+--   claim_certificate(p_course, p_name) يطلبها المتدرب ويتحقق الخادم من الاشتراك والإتمام وإعدادات الدورة،
+--   verify_certificate(p_serial) للتحقق العام (متاح للزوار)، admin_certificate_candidates(p_course) للمدير.
+-- للنص الكامل: Supabase ← Database ← Migrations ← certificates_system (أو pg_get_functiondef للدوال).
