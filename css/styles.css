@@ -1337,3 +1337,5 @@ input[type=tel]:focus,.db-box select:focus,#authf select:focus{border-color:var(
 .x-lex{margin-bottom:10px}.x-lex-h{display:flex;justify-content:space-between;gap:8px;padding:6px 2px;font-size:.92rem}.x-lex-h span{color:#15803d;font-weight:700}
 
 .ex-prog{margin-bottom:28px}.ex-prog h3{margin:0 0 4px}.ex-prog h3 small{color:#64748b;font-weight:600}.ex-kh{margin:16px 0 8px;color:#334155;font-size:1rem}.clist li.ex-lockd>a{opacity:.7}
+
+.x-expg{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.x-expg .btn{flex:1;min-width:130px}

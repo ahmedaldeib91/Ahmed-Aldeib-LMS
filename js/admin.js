@@ -287,12 +287,69 @@
     const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500);
   };
   const today = () => new Date().toISOString().slice(0, 10);
+  const downloadXlsx = (name, rows, sheet) => window.XLSXLITE.download(name, window.XLSXLITE.write(rows, { rtl: isAr(), sheet }));
+  /* نافذة اختيار صيغة التصدير: Excel أو CSV أو PDF (طباعة → حفظ كـ PDF) */
+  function exportChoice(title, base, rows, pdfFn) {
+    const d = dialog(`<div class="adm-dlgf"><h3>${title}</h3><p>${N(rows.length - 1)} ${b("صفًا (حسب التصفية الحالية)", "rows (current filter)")}</p>
+      <div class="x-expg"><button type="button" class="btn btn-gold" data-f="xlsx">${ic("download", 18)} Excel (.xlsx)</button><button type="button" class="btn btn-line" data-f="csv">${ic("download", 18)} CSV</button><button type="button" class="btn btn-line" data-f="pdf">${ic("printer", 18)} PDF</button></div>
+      <p class="hint">${b("PDF: تُفتح نافذة الطباعة؛ اختر منها «حفظ كملف PDF».", "PDF: the print dialog opens; choose “Save as PDF”.")}</p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إغلاق", "Close")}</button></div></div>`);
+    $("[data-close]", d).onclick = () => d.close();
+    d.addEventListener("click", (e) => { const t = e.target.closest("[data-f]"); if (!t) return; const f = t.dataset.f; d.close();
+      if (f === "xlsx") { try { downloadXlsx(base + "-" + today() + ".xlsx", rows); toast(b("تم تصدير ملف Excel.", "Excel file exported.")); } catch (x) { toast(errMsg(x), true); } }
+      else if (f === "csv") { downloadCsv(base + "-" + today() + ".csv", rows); toast(b("تم تصدير ملف CSV.", "CSV file exported.")); }
+      else pdfFn(); });
+  }
   const userRows = () => visible().map((u) => [u.full_name || "", u.email || "", u.phone || "", [u.country, u.city].filter(Boolean).join(" / "), u.role, stOf(u), u.created_at ? String(u.created_at).slice(0, 10) : "", lessonsCount(u.id), coursesCompleted(u.id)]);
   function exportUsers() {
     const rows = userRows();
     if (!rows.length) return toast(b("لا يوجد مستخدمون للتصدير.", "No users to export."), true);
-    downloadCsv("users-" + today() + ".csv", [["full_name", "email", "phone", "country_city", "role", "status", "joined", "lessons_completed", "units_completed"], ...rows]);
-    toast(b("تم تصدير ", "Exported ") + N(rows.length) + b(" مستخدم (حسب التصفية الحالية).", " users (current filter)."));
+    exportChoice(b("تصدير المستخدمين", "Export users"), "users", [[b("الاسم", "Name"), b("البريد", "Email"), b("الهاتف", "Phone"), b("الدولة / المدينة", "Country / city"), b("الدور", "Role"), b("حالة الحساب", "Account status"), b("تاريخ التسجيل", "Registered"), b("دروس مكتملة", "Lessons done"), b("وحدات مكتملة", "Units done")], ...rows], printUsers);
+  }
+  /* ---- الاشتراكات: صفوف التصدير والاستيراد ---- */
+  const subRows = () => subsVisible().map((s) => { const u = userOf(s.user_id); return [uname(u), u.email || "", cTitle(s.program_id), PLANS[s.plan] ? lang2(PLANS[s.plan]) : s.plan, lang2(STL[eff(s)]), s.starts_at ? String(s.starts_at).slice(0, 10) : "", s.expires_at ? String(s.expires_at).slice(0, 10) : "", s.expires_at ? (eff(s) === "cancelled" ? "" : Math.ceil((new Date(s.expires_at).getTime() - Date.now()) / 864e5)) : ""]; });
+  const lang2 = (o) => (isAr() ? o[0] : o[1]);
+  function exportSubs() {
+    const rows = subRows(); if (!rows.length) return toast(b("لا اشتراكات للتصدير.", "No subscriptions to export."), true);
+    exportChoice(b("تصدير الاشتراكات", "Export subscriptions"), "subscriptions", [[b("المشترك", "Subscriber"), b("البريد", "Email"), b("البرنامج", "Program"), b("الخطة", "Plan"), b("الحالة", "Status"), b("تاريخ البدء", "Start date"), b("تاريخ الانتهاء", "Expiry date"), b("الأيام المتبقية", "Days left")], ...rows], printSubs);
+  }
+  const parseDateCell = (v) => { v = String(v == null ? "" : v).trim(); if (!v) return ""; if (/^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0, 10); if (/^\d{5}(\.\d+)?$/.test(v)) { const dt = new Date(Math.round((+v - 25569) * 864e5)); return isNaN(dt) ? null : dt.toISOString().slice(0, 10); } const m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(v); if (m) return m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0"); return null; };
+  async function readSheet(f, max) { if (/\.xlsx$/i.test(f.name)) return window.XLSXLITE.read(await f.arrayBuffer(), max); return parseCsv(await f.text()); }
+  function importSubsDlg() {
+    const d = dialog(`<form class="adm-dlgf" id="isf"><h3>${b("استيراد اشتراكات", "Import subscriptions")}</h3>
+      <p>${b("ارفع ملف Excel (.xlsx) أو CSV بالأعمدة: email وprogram (رمز البرنامج مثل pmp أو capm) وstart_date وexpiry_date، واختياريًا plan وstatus (active أو pending) وnotes. التواريخ بصيغة YYYY-MM-DD. المشترك يجب أن يكون مسجّلًا مسبقًا. الحد الأقصى ", "Upload an Excel (.xlsx) or CSV file with columns: email, program (program id such as pmp or capm), start_date, expiry_date, optionally plan, status (active or pending) and notes. Dates as YYYY-MM-DD. The subscriber must already be registered. Maximum ")}${N(IMPORT_MAX)}${b(" صفًا.", " rows.")}</p>
+      <div class="adm-chips"><button type="button" class="btn btn-line sm" data-tx>${ic("download", 16)} ${b("قالب Excel", "Excel template")}</button><button type="button" class="btn btn-line sm" data-tc>${ic("download", 16)} ${b("قالب CSV", "CSV template")}</button></div>
+      <label for="is-file">${b("الملف", "File")}</label><input id="is-file" type="file" accept=".xlsx,.csv,text/csv"><div id="is-prev" class="adm-iprev" aria-live="polite"></div>
+      <p id="is-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إغلاق", "Close")}</button><button type="submit" class="btn btn-gold sm" disabled>${b("بدء الاستيراد", "Start import")}</button></div></form>`);
+    const tpl = [["email", "program", "start_date", "expiry_date", "plan", "status", "notes"], ["student@example.com", (allProgs()[0] || { id: "pmp" }).id, today(), addMonths(today(), 12), "yearly", "active", ""]];
+    let valid = []; $("[data-close]", d).onclick = () => d.close(); $("[data-tx]", d).onclick = () => downloadXlsx("subscriptions-import-template.xlsx", tpl); $("[data-tc]", d).onclick = () => downloadCsv("subscriptions-import-template.csv", tpl);
+    $("#is-file", d).onchange = async (ev) => {
+      const f = ev.target.files[0], prev = $("#is-prev", d), err = $("#is-err", d), go = $("[type=submit]", d); err.textContent = ""; prev.innerHTML = ""; go.disabled = true; valid = []; if (!f) return;
+      if (f.size > 2 * 1024 * 1024) { err.textContent = b("الملف كبير (الحد 2 ميغابايت).", "File too large (2 MB max)."); return; }
+      let rows; try { rows = await readSheet(f, IMPORT_MAX + 2); } catch (x) { err.textContent = b("تعذّرت قراءة الملف. تأكد أنه Excel (.xlsx) أو CSV صالح.", "Could not read the file. Make sure it is a valid Excel (.xlsx) or CSV."); return; }
+      if (rows.length < 2) { err.textContent = b("الملف فارغ أو بلا صفوف بيانات.", "The file is empty or has no data rows."); return; }
+      const head = rows[0].map((h) => String(h).trim().toLowerCase()), col = (...n) => head.findIndex((h) => n.includes(h)), iE = col("email", "البريد"), iP = col("program", "البرنامج"), iS = col("start_date", "start", "البدء", "تاريخ البدء"), iX = col("expiry_date", "expiry", "end_date", "الانتهاء", "تاريخ الانتهاء"), iPl = col("plan", "الخطة"), iSt = col("status", "الحالة"), iN = col("notes", "ملاحظات");
+      if (iE < 0 || iP < 0) { err.textContent = b("الأعمدة المطلوبة: email و program.", "Required columns: email and program."); return; }
+      const byEmail = new Map(S.users.map((u) => [(u.email || "").toLowerCase(), u])), progs = allProgs(), pm = new Map(); progs.forEach((p) => { pm.set(p.id.toLowerCase(), p.id); pm.set(String(p.code || "").replace(/[®™]/g, "").trim().toLowerCase(), p.id); });
+      const seen = new Set(), report = [], body = rows.slice(1, IMPORT_MAX + 1);
+      body.forEach((r, i) => {
+        const em = String(r[iE] || "").trim().toLowerCase(), u = byEmail.get(em), pid = pm.get(String(r[iP] || "").trim().toLowerCase()), st = iS >= 0 ? parseDateCell(r[iS]) : "", ex = iX >= 0 ? parseDateCell(r[iX]) : "", plan = iPl >= 0 ? String(r[iPl] || "").trim().toLowerCase() : "", stat = iSt >= 0 ? String(r[iSt] || "").trim().toLowerCase() : "";
+        let why = "";
+        if (!u) why = b("المستخدم غير مسجّل", "User not registered"); else if (u.role === "admin") why = b("حساب مدير", "Admin account");
+        else if (!pid) why = b("برنامج غير معروف", "Unknown program"); else if (st === null || ex === null) why = b("تاريخ غير صالح", "Invalid date");
+        else if (st && ex && ex < st) why = b("الانتهاء قبل البدء", "Expiry before start");
+        else if (stat && !["active", "pending", "نشط", "معلق", "معلّق"].includes(stat)) why = b("حالة غير صالحة", "Invalid status");
+        else if (S.subs.some((x) => x.user_id === u.id && x.program_id === pid && x.status !== "cancelled")) why = b("له اشتراك قائم في البرنامج", "Already subscribed to the program");
+        else if (seen.has(u.id + ":" + pid)) why = b("مكرر في الملف", "Duplicate in file");
+        else { const ce = window.KADM ? KADM.checkEnroll(pid) : ""; if (ce) why = ce; }
+        if (why) report.push([i + 2, em || "—", why]); else { seen.add(u.id + ":" + pid); valid.push({ uid: u.id, pid, start: st || today(), exp: ex || "", plan: PLANS[plan] ? plan : ex ? "custom" : "lifetime", status: /pending|معل/.test(stat) ? "pending" : "active", notes: iN >= 0 ? String(r[iN] || "").slice(0, 500) : "", row: i + 2 }); }
+      });
+      prev.innerHTML = `<p><b>${N(valid.length)}</b> ${b("صالح للاستيراد", "ready to import")} · <b>${N(report.length)}</b> ${b("مرفوض", "rejected")}${rows.length - 1 > IMPORT_MAX ? " · " + N(rows.length - 1 - IMPORT_MAX) + b(" صفوف تتجاوز الحد", " rows over the limit") : ""}</p>${report.length ? `<ul class="adm-mini">${report.slice(0, 8).map((x) => `<li>${b("سطر", "Row")} ${N(x[0])}: <span dir="ltr">${esc(x[1])}</span> — ${x[2]}</li>`).join("")}${report.length > 8 ? "<li>…</li>" : ""}</ul>` : ""}`; go.disabled = !valid.length;
+    };
+    $("#isf", d).onsubmit = async (ev) => {
+      ev.preventDefault(); const go = $("[type=submit]", d), prev = $("#is-prev", d); go.disabled = true; let ok = 0; const bad = [];
+      for (const v of valid) { try { await rpc("admin_add_subscription", { p_user: v.uid, p_program: v.pid, p_plan: v.plan, p_starts: startISO(v.start), p_expires: v.exp ? endISO(v.exp) : null, p_status: v.status, p_notes: v.notes }); ok++; } catch (x) { bad.push([v.row, serr(x)]); } prev.innerHTML = `<p aria-live="polite">${N(ok + bad.length)} / ${N(valid.length)}…</p>`; }
+      await refresh(); prev.innerHTML = `<p><b>${N(ok)}</b> ${b("اشتراك أُضيف", "subscriptions added")}${bad.length ? " · <b>" + N(bad.length) + "</b> " + b("فشل", "failed") : ""}</p>${bad.length ? `<ul class="adm-mini">${bad.slice(0, 8).map((x) => `<li>${b("سطر", "Row")} ${N(x[0])}: ${esc(x[1])}</li>`).join("")}</ul>` : ""}`; toast(N(ok) + b(" اشتراك أُضيف.", " subscriptions added."));
+    };
   }
   function printUsers() {
     const rows = userRows();
@@ -324,19 +381,20 @@
   const IMPORT_MAX = 200;
   function importDlg() {
     const d = dialog(`<form class="adm-dlgf" id="impf"><h3>${b("استيراد مستخدمين", "Import users")}</h3>
-      <p>${b("ارفع ملف CSV بالأعمدة: full_name, email, password. تُنشأ الحسابات بدور «متدرب»، وكلمة المرور 8 أحرف فأكثر. الحد الأقصى ", "Upload a CSV with columns: full_name, email, password. Accounts are created as learners; passwords need 8+ characters. Maximum ")}${N(IMPORT_MAX)}${b(" صفًا.", " rows.")}</p>
-      <div class="adm-chips"><button type="button" class="btn btn-line sm" data-tpl>${ic("download", 16)} ${b("تحميل قالب CSV", "Download CSV template")}</button></div>
-      <label for="i-file">${b("ملف CSV", "CSV file")}</label><input id="i-file" type="file" accept=".csv,text/csv">
+      <p>${b("ارفع ملف Excel (.xlsx) أو CSV بالأعمدة: full_name, email, password. تُنشأ الحسابات بدور «متدرب»، وكلمة المرور 8 أحرف فأكثر. الحد الأقصى ", "Upload an Excel (.xlsx) or CSV file with columns: full_name, email, password. Accounts are created as learners; passwords need 8+ characters. Maximum ")}${N(IMPORT_MAX)}${b(" صفًا.", " rows.")}</p>
+      <div class="adm-chips"><button type="button" class="btn btn-line sm" data-tplx>${ic("download", 16)} ${b("قالب Excel", "Excel template")}</button><button type="button" class="btn btn-line sm" data-tpl>${ic("download", 16)} ${b("قالب CSV", "CSV template")}</button></div>
+      <label for="i-file">${b("ملف Excel أو CSV", "Excel or CSV file")}</label><input id="i-file" type="file" accept=".xlsx,.csv,text/csv">
       <div id="i-prev" class="adm-iprev" aria-live="polite"></div>
       <p id="i-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إغلاق", "Close")}</button><button type="submit" class="btn btn-gold sm" disabled>${b("بدء الاستيراد", "Start import")}</button></div></form>`);
     let valid = [];
     $("[data-close]", d).onclick = () => d.close();
     $("[data-tpl]", d).onclick = () => downloadCsv("users-import-template.csv", [["full_name", "email", "password"], ["Example User", "example@domain.com", "ChangeMe123"]]);
+    $("[data-tplx]", d).onclick = () => downloadXlsx("users-import-template.xlsx", [["full_name", "email", "password"], ["Example User", "example@domain.com", "ChangeMe123"]]);
     $("#i-file", d).onchange = async (e) => {
       const f = e.target.files[0], prev = $("#i-prev", d), err = $("#i-err", d), go = $("[type=submit]", d); err.textContent = ""; prev.innerHTML = ""; go.disabled = true; valid = [];
       if (!f) return;
-      if (f.size > 1024 * 1024) { err.textContent = b("الملف كبير (الحد 1 ميغابايت).", "File too large (1 MB max)."); return; }
-      const rows = parseCsv(await f.text());
+      if (f.size > 2 * 1024 * 1024) { err.textContent = b("الملف كبير (الحد 2 ميغابايت).", "File too large (2 MB max)."); return; }
+      let rows; try { rows = /\.xlsx$/i.test(f.name) ? await window.XLSXLITE.read(await f.arrayBuffer(), IMPORT_MAX + 2) : parseCsv(await f.text()); } catch (x) { err.textContent = b("تعذّرت قراءة الملف. تأكد أنه Excel (.xlsx) أو CSV صالح.", "Could not read the file. Make sure it is a valid Excel (.xlsx) or CSV."); return; }
       if (rows.length < 2) { err.textContent = b("الملف فارغ أو بلا صفوف بيانات.", "The file is empty or has no data rows."); return; }
       const head = rows[0].map((h) => h.trim().toLowerCase()), col = (...n) => head.findIndex((h) => n.includes(h));
       const iN = col("full_name", "name", "الاسم"), iE = col("email", "البريد"), iP = col("password", "كلمة المرور");
@@ -450,7 +508,7 @@
     const st = (n, l, i) => `<div class="adm-stat"><span class="si">${ic(i, 18)}</span><div><b>${N(n)}</b><small>${l}</small></div></div>`;
     const opt = (v, l, cur) => `<option value="${v}" ${cur === v ? "selected" : ""}>${l}</option>`;
     return `<header class="adm-head"><div><h1>${b("الاشتراكات", "Subscriptions")}</h1><p>${b("أدر اشتراكات المتدربين في البرامج: التسجيل اليدوي والتجديد والإلغاء، ويُفرض الوصول من قاعدة البيانات.", "Manage learner subscriptions to programs: manual enrollment, renewal and cancellation. Access is enforced by the database.")}</p></div>
-      <div class="adm-hbtns"><button type="button" class="btn btn-line" data-sact="print">${ic("printer", 18)} ${b("طباعة", "Print")}</button><button type="button" class="btn btn-line" data-sact="access">${ic("shield", 18)} ${b("إعدادات الوصول", "Program access")}</button><button type="button" class="btn btn-gold" data-sact="add">${ic("plus", 18)} ${b("إضافة اشتراك", "Add Subscription")}</button></div></header>
+      <div class="adm-hbtns"><button type="button" class="btn btn-line" data-sact="import">${ic("upload", 18)} ${b("استيراد", "Import")}</button><button type="button" class="btn btn-line" data-sact="export">${ic("download", 18)} ${b("تصدير", "Export")}</button><button type="button" class="btn btn-line" data-sact="print">${ic("printer", 18)} ${b("طباعة", "Print")}</button><button type="button" class="btn btn-line" data-sact="access">${ic("shield", 18)} ${b("إعدادات الوصول", "Program access")}</button><button type="button" class="btn btn-gold" data-sact="add">${ic("plus", 18)} ${b("إضافة اشتراك", "Add Subscription")}</button></div></header>
       <div class="adm-stats">${st(S.subs.length, b("إجمالي الاشتراكات", "Total"), "users")}${st(cnt.active, b("نشطة", "Active"), "check")}${st(cnt.pending, b("معلّقة", "Pending"), "book")}${st(cnt.expired, b("منتهية", "Expired"), "lock")}${st(cnt.cancelled, b("ملغاة", "Cancelled"), "ban")}</div>
       <div class="adm-split ${S.ssel ? "has-sel" : ""}"><div class="adm-list">
         <div class="adm-tools"><label class="adm-search">${ic("search", 18)}<input id="sq" type="search" autocomplete="off" value="${esc(S.sq)}" placeholder="${b("ابحث بالاسم أو البريد أو البرنامج", "Search name, email or program")}" aria-label="${b("بحث", "Search")}"></label>
@@ -658,6 +716,8 @@
         const a = t.dataset.sact, s = S.subs.find((x) => x.id === S.ssel);
         if (a === "add") return subDlg(null);
         if (a === "print") return printSubs();
+        if (a === "export") return exportSubs();
+        if (a === "import") return importSubsDlg();
         if (a === "access") return accessDlg();
         if (a === "close") { S.ssel = null; return draw(); }
         if (a === "openuser" && s) { S.section = "users"; S.sel = s.user_id; S.tab = "overview"; S.ssel = null; return draw(); }
