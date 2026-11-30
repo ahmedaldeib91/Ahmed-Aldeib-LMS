@@ -80,17 +80,17 @@
 
   /* ---------- الهيكل العام ---------- */
   /* ترتيب أقسام اللوحة: قابل للسحب والإفلات (Alt+↑/↓ بلوحة المفاتيح) ويُحفظ على هذا الجهاز */
-  const NAVKEY = "adm.nav.v1", NAVDEF = ["users", "subs", "courses", "certs", "articles", "diag", "devlog"];
+  const NAVKEY = "adm.nav.v1", NAVDEF = ["users", "subs", "courses", "certs", "articles", "seb", "diag", "devlog"];
   const navOrder = () => { let sv = []; try { sv = JSON.parse(localStorage.getItem(NAVKEY) || "[]"); } catch (z) {} sv = Array.isArray(sv) ? sv.filter((k) => NAVDEF.includes(k)) : []; return [...new Set([...sv, ...NAVDEF])]; };
   const saveNav = (o) => { try { localStorage.setItem(NAVKEY, JSON.stringify(o)); } catch (z) {} };
   function sidebar() {
-    const all = { users: ["users", b("المستخدمون", "Users"), S.users.length], subs: ["lock", b("الاشتراكات", "Subscriptions"), S.subs.length], courses: ["book", b("إدارة الدورات", "Courses"), window.KADM ? KADM.count() : 0], articles: ["globe", b("مركز المعرفة", "Knowledge Center"), S.arts.length], certs: ["award", b("الشهادات", "Certificates"), window.ACERT ? ACERT.count() : 0], diag: ["chart", b("فحص المنصة", "Platform check"), ""], devlog: ["file", b("تقرير التطوير", "Dev report"), window.DEVLOG ? window.DEVLOG.releases.length : 0] };
+    const all = { users: ["users", b("المستخدمون", "Users"), S.users.length], subs: ["lock", b("الاشتراكات", "Subscriptions"), S.subs.length], courses: ["book", b("إدارة الدورات", "Courses"), window.KADM ? KADM.count() : 0], articles: ["globe", b("مركز المعرفة", "Knowledge Center"), S.arts.length], certs: ["award", b("الشهادات", "Certificates"), window.ACERT ? ACERT.count() : 0], seb: ["lock", b("Safe Exam Browser", "Safe Exam Browser"), ""], diag: ["chart", b("فحص المنصة", "Platform check"), ""], devlog: ["file", b("تقرير التطوير", "Dev report"), window.DEVLOG ? window.DEVLOG.releases.length : 0] };
     return `<aside class="adm-side"><h2 class="adm-brand"><span>${ic("shield", 22)}</span>${b("لوحة الإدارة", "Admin Panel")}</h2><div class="adm-sidecard"><nav aria-label="${b("أقسام الإدارة", "Admin sections")}">${navOrder().map((k) => { const [i, l, n] = all[k]; return `<button type="button" class="adm-nav ${S.section === k ? "on" : ""}" data-sec="${k}" draggable="true" ${S.section === k ? 'aria-current="page"' : ""} title="${b("اسحب لإعادة الترتيب", "Drag to reorder")}">${ic(i, 18)}<span>${l}</span><em>${N(n)}</em><i class="adm-grip" aria-hidden="true">⋮⋮</i></button>`; }).join("")}</nav><p class="adm-hintnav">${b("اسحب أي قسم لإعادة ترتيب اللوحة", "Drag a section to reorder")}</p><a class="adm-back" href="#/dashboard">${ic("arrow", 16, "flip")} ${b("لوحتي", "My dashboard")}</a></div></aside>`;
   }
   function draw() {
-    view.innerHTML = `<section class="adm-wrap"><div class="wrap wide"><div class="adm">${sidebar()}<div class="adm-main">${S.section === "users" ? usersView() : S.section === "subs" ? subsView() : S.section === "courses" ? window.KADM.view() : S.section === "devlog" ? devlogView() : S.section === "certs" ? window.ACERT.view() : S.section === "diag" ? window.ADIAG.view() : articlesView()}</div></div></div></section><div id="adm-toast" class="adm-toast" role="status" aria-live="polite"></div>`;
+    view.innerHTML = `<section class="adm-wrap"><div class="wrap wide"><div class="adm">${sidebar()}<div class="adm-main">${S.section === "users" ? usersView() : S.section === "subs" ? subsView() : S.section === "courses" ? window.KADM.view() : S.section === "devlog" ? devlogView() : S.section === "certs" ? window.ACERT.view() : S.section === "diag" ? window.ADIAG.view() : S.section === "seb" ? window.ASEB.view() : articlesView()}</div></div></div></section><div id="adm-toast" class="adm-toast" role="status" aria-live="polite"></div>`;
     if (S.section === "subs") refreshSubs(); else refreshTable();
-    if (S.section === "certs" && window.ACERT) ACERT.wire(view); else if (S.section === "diag" && window.ADIAG) ADIAG.wire(view);
+    if (S.section === "certs" && window.ACERT) ACERT.wire(view); else if (S.section === "diag" && window.ADIAG) ADIAG.wire(view); else if (S.section === "seb" && window.ASEB) ASEB.wire(view);
   }
 
   /* ---------- المستخدمون ---------- */
@@ -812,7 +812,7 @@
       rpcv: async (fn, args) => { const { data, error } = await db.rpc(fn, args); if (error) throw error; return data; },
       reload: async () => { C.clearContent(); await C.loadCatalog(); await refresh(); }, reloadQuiet: async () => { await KADM.load(); } }, view);
     const ax = { S, b, esc, ic, N, fmtD, $, $$, isAr, dialog, confirmDlg, toast, rpc, db, C, draw, downloadCsv };
-    if (window.ACERT) ACERT.init(ax); if (window.ADIAG) ADIAG.init(ax);
+    if (window.ACERT) ACERT.init(ax); if (window.ADIAG) ADIAG.init(ax); if (window.ASEB) ASEB.init(ax);
     await load(); draw();
   }
   window.ADMIN = { render };

@@ -1,0 +1,7 @@
+-- ربط Safe Exam Browser (مُطبَّق على Supabase كـ migrations: safe_exam_browser_support و exam_start_with_seb_check)
+-- exams.seb_mode: null = حسب الإعداد العام، 'on' = مطلوب، 'off' = غير مطلوب.
+-- seb_settings (صف واحد id=1، للمدير فقط): enabled, config_url, config_keys[], exam_keys[], note.
+-- _seb_required(e) و seb_requirement(exam) للمتدرب (لا تكشف المفاتيح) و _seb_check(e, p_seb) يتحقق في exam_start:
+--   * مع وجود مفاتيح: sha256(url || key) يجب أن يطابق configKey/browserExamKey المرسلين من SEB (واجهة SafeExamBrowser.security).
+--   * بلا مفاتيح: يكفي أن يحتوي وكيل المستخدم على SEB/ أو وجود كائن SafeExamBrowser (مستوى أساسي).
+--   * المدير معفى للتجربة. exam_start(p_exam uuid, p_seb jsonb default null).

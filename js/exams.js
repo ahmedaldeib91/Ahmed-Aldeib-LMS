@@ -10,7 +10,7 @@
   const stop = () => { if (active && active.cleanup) active.cleanup(); active = null; };
   window.addEventListener("hashchange", () => { if (active && !/^#\/exam\//.test(location.hash)) stop(); });
   const toast = (m) => { let t = $("#ex-toast"); if (!t) { t = document.createElement("div"); t.id = "ex-toast"; t.className = "adm-toast"; t.setAttribute("role", "status"); document.body.appendChild(t); } t.textContent = m; t.className = "adm-toast show"; clearTimeout(toast.t); toast.t = setTimeout(() => (t.className = "adm-toast"), 3500); };
-  const errMsg = (e) => { const m = String((e && e.message) || e); return ({ "no access": "لا تملك اشتراكًا فعّالًا في هذه الدورة.", "no attempts left": "استنفدت عدد المحاولات المسموحة.", "not open yet": "الاختبار لم يُفتح بعد.", closed: "أُغلق الاختبار.", "exam not available": "الاختبار غير متاح.", "exam has no questions": "الاختبار بلا أسئلة بعد.", "account suspended": "حسابك موقوف.", "complete domain exams first": "الاختبارات الشاملة تُفتح بعد اجتياز كل اختبارات المجالات بدرجة النجاح." })[m] || m; };
+  const errMsg = (e) => { const m = String((e && e.message) || e); return ({ "no access": "لا تملك اشتراكًا فعّالًا في هذه الدورة.", "no attempts left": "استنفدت عدد المحاولات المسموحة.", "not open yet": "الاختبار لم يُفتح بعد.", closed: "أُغلق الاختبار.", "exam not available": "الاختبار غير متاح.", "exam has no questions": "الاختبار بلا أسئلة بعد.", "account suspended": "حسابك موقوف.", "seb required": "هذا الاختبار يُفتح عبر Safe Exam Browser فقط.", "seb invalid": "تعذّر التحقق من Safe Exam Browser المعتمد؛ استخدم ملف الإعداد الرسمي من المنصة.", "complete domain exams first": "الاختبارات الشاملة تُفتح بعد اجتياز كل اختبارات المجالات بدرجة النجاح." })[m] || m; };
 
   /* ---------- أدوات الاختبار: نافذة عائمة قابلة للسحب، الآلة الحاسبة، اللوحة البيضاء ---------- */
   function toolWin(id, title, html, wire, btn, host) {
@@ -143,9 +143,13 @@
     view.innerHTML = `<div class="wrap" style="max-width:820px;padding-block:32px"><div class="crumbs"><a href="#/exams">الاختبارات</a> / ${esc(ex.program.code)}</div><h1>${esc(ex.title)}</h1><p>${esc(ex.description || "")}</p>
       <ul class="facts"><li>${N(ex.question_count)} سؤال</li><li>${ex.duration_min ? N(ex.duration_min) + " دقيقة (يُحتسب الوقت في الخادم)" : ex.seconds_per_question ? N(ex.seconds_per_question) + " ثانية لكل سؤال (المجموع " + N(Math.ceil((ex.seconds_per_question * ex.question_count) / 60)) + " دقيقة تقريبًا)" : "بلا مدة"}</li><li>درجة النجاح ${N(ex.pass_pct)}٪</li>${left !== null ? `<li>المحاولات المتبقية: ${N(Math.max(0, left))}</li>` : ""}</ul>
       <div id="ex-info"></div><div class="row"><button class="btn" id="ex-go" ${(left !== null && left <= 0 && !ex.in_progress) || (ex.locked && !ex.in_progress) ? "disabled" : ""}>${ex.in_progress ? "متابعة المحاولة" : ex.locked ? "🔒 مقفل" : "ابدأ الاختبار"}</button>${ex.last_attempt ? `<button class="btn alt" id="ex-last">عرض آخر نتيجة</button>` : ""}</div></div>`;
+    /* Safe Exam Browser: إن كان الاختبار يتطلبه وليس المتصفح SEB تظهر بطاقة التحويل ويُعطَّل زر البدء */
+    const sebBox = $("#ex-info");
+    const sebGate = (info, why) => { sebBox.innerHTML = window.SEB.gateHtml(info, why); $("#ex-go").disabled = true; };
+    if (window.SEB) window.SEB.requirement(id).then((r) => { if (!r || !r.required) return; if (window.SEB.inSEB()) sebBox.innerHTML = '<p class="seb-ok">✅ أنت داخل Safe Exam Browser — الاختبار محمي.</p>'; else sebGate(r); });
     $("#ex-go").onclick = async () => {
       $("#ex-go").disabled = true;
-      try { const { data, error } = await C().client.rpc("exam_start", { p_exam: id }); if (error) throw error; run(view, data, ex); } catch (e) { toast(errMsg(e)); $("#ex-go").disabled = false; }
+      try { const { data, error } = await C().client.rpc("exam_start", { p_exam: id, p_seb: window.SEB ? await window.SEB.payload() : null }); if (error) throw error; run(view, data, ex); } catch (e) { const m = String((e && e.message) || e); if (/seb (required|invalid)/.test(m)) { sebGate({}, errMsg(e)); } else { toast(errMsg(e)); $("#ex-go").disabled = false; } }
     };
     const lb = $("#ex-last"); if (lb) lb.onclick = async () => { const { data } = await C().client.rpc("exam_review", { p_attempt: ex.last_attempt }); if (data) reviewView(view, data, ex); else toast("المراجعة غير متاحة لهذا الاختبار."); };
     const pr = ex.protection; void pr;
