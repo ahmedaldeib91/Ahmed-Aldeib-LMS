@@ -93,7 +93,7 @@
     const s = eff(c), st = statsOf(c.id), p = completeness(c), id = esc(c.id), col = CCOLOR[c.category] || "#1d4ed8";
     const cover = c.cover_url ? `style="background-image:linear-gradient(180deg,rgba(5,11,26,.05),rgba(5,11,26,.65)),url('${esc(c.cover_url)}')"` : "";
     const tile = (n, l, i) => `<li><span class="kc2-ic">${ic(i, 16)}</span><b>${N(n)}</b><small>${l}</small></li>`;
-    return `<article class="kc2" style="--cc:${col}"><button type="button" class="kc2-top ${c.cover_url ? "" : "kc2-nocover"}" ${cover} data-k="open" data-a="${id}" aria-label="${b("فتح", "Open")}">${c.cover_url ? "" : `<span class="kc2-glyph">${ic("book", 44)}</span>`}<span class="kc-st">${stBadge(s)}</span><span class="kc2-lv">${c.level in LEVELS ? lang(LEVELS[c.level]) : ""}</span></button>
+    return `<article class="kc2" style="--cc:${col}"><button type="button" class="kc2-top ${c.cover_url ? "" : "kc2-nocover"}" ${cover} data-k="open" data-a="${id}" aria-label="${b("فتح", "Open")}">${c.cover_url ? "" : `<span class="kc2-glyph">${ic("book", 44)}</span>`}${c.badge ? `<img class="kc2-badge" src="${esc(c.badge)}" alt="" loading="lazy">` : ""}<span class="kc-st">${stBadge(s)}</span><span class="kc2-lv">${c.level in LEVELS ? lang(LEVELS[c.level]) : ""}</span></button>
       <div class="kc2-b"><small class="kc2-cat">${esc(c.category in CATS ? lang(CATS[c.category]) : c.category)}${c.code ? " · " + esc(c.code) : ""}</small><h3>${esc(title(c))}</h3><p>${esc(c.short_ar || "—")}</p>
         <ul class="kc2-stats">${tile(st.units, b("وحدات دراسية", "Modules"), "layers")}${tile(st.lessons, b("دروس", "Lessons"), "play")}${tile(st.files, b("ملفات", "Files"), "file")}${tile(st.questions, b("أسئلة", "Questions"), "check")}${tile(st.hours, b("ساعة تدريبية", "Hours"), "calendar")}${tile(st.learners, b("متدرب", "Learners"), "users")}</ul>
         <div class="kc2-prog"><div class="kc-bar" title="${b("اكتمال الإعداد", "Setup completeness")}"><i style="width:${p}%"></i></div><span>${N(p)}% ${b("اكتمال الإعداد", "setup")}</span></div>
@@ -122,6 +122,7 @@
       <label for="f-se">${b("وصف مختصر بالإنجليزية", "Short description (English)")}</label><textarea id="f-se" rows="2" dir="ltr" maxlength="600">${fv(c, "short_en")}</textarea>
       <label for="f-l">${b("وصف تفصيلي", "Detailed description")}</label><textarea id="f-l" rows="4" maxlength="20000">${fv(c, "long_ar")}</textarea>
       <label for="f-cv">${b("صورة الغلاف (رابط https)", "Cover image (https link)")}</label><input id="f-cv" type="text" dir="ltr" placeholder="https://…" value="${fv(c, "cover_url")}">
+      <label for="f-bd">${b("شارة الدورة (رابط https أو مسار assets/…)", "Course badge (https link or assets/… path)")}</label><input id="f-bd" type="text" dir="ltr" placeholder="assets/badges/…" value="${fv(c, "badge")}">
       <div class="adm-2c"><div><label for="f-cat">${b("التصنيف", "Category")}</label>${sel("f-cat", CATS, c ? c.category : "core")}</div><div><label for="f-lv">${b("المستوى", "Level")}</label>${sel("f-lv", LEVELS, c ? c.level : "entry")}</div></div>
       <div class="adm-2c"><div><label for="f-lg">${b("اللغة", "Language")}</label><select id="f-lg">${[["ar", "العربية", "Arabic"], ["en", "English", "English"], ["both", "الاثنتان", "Both"]].map((x) => `<option value="${x[0]}" ${(c ? c.language : "ar") === x[0] ? "selected" : ""}>${b(x[1], x[2])}</option>`).join("")}</select></div><div><label for="f-ty">${b("نوع الدورة", "Course type")}</label>${sel("f-ty", TYPES, c ? c.course_type : "self_paced")}</div></div>
       <div class="adm-2c"><div><label for="f-h">${b("الساعات التدريبية", "Training hours")}</label><input id="f-h" type="number" min="0" max="5000" step="0.5" value="${fv(c, "hours", 0)}"></div><div><label for="f-d">${b("المدة (نص حر)", "Duration (text)")}</label><input id="f-d" type="text" maxlength="100" value="${fv(c, "duration_text")}"></div></div>`;
@@ -149,7 +150,7 @@
     const lines = (id) => (v(id) || "").split("\n").map((x) => x.trim()).filter(Boolean);
     const o = {}; const set = (k, x) => { if (x !== undefined) o[k] = x; };
     set("title_ar", v("f-t")); set("title_en", v("f-te")); set("code", v("f-code")); set("instructor", v("f-ins")); set("short_ar", v("f-s")); set("short_en", v("f-se")); set("long_ar", v("f-l"));
-    set("cover_url", v("f-cv")); set("category", v("f-cat")); set("level", v("f-lv")); set("language", v("f-lg")); set("course_type", v("f-ty")); set("hours", v("f-h") === undefined ? undefined : +v("f-h") || 0); set("duration_text", v("f-d"));
+    set("cover_url", v("f-cv")); set("badge", v("f-bd")); set("category", v("f-cat")); set("level", v("f-lv")); set("language", v("f-lg")); set("course_type", v("f-ty")); set("hours", v("f-h") === undefined ? undefined : +v("f-h") || 0); set("duration_text", v("f-d"));
     set("coming_soon", ck("f-soon")); set("reg_open", ck("f-reg")); set("allow_late", ck("f-late")); set("starts_at", v("f-st") === undefined ? undefined : toISO(v("f-st"))); set("ends_at", v("f-en") === undefined ? undefined : toISO(v("f-en")));
     set("access_days", v("f-ad")); set("max_students", v("f-mx")); set("is_free", ck("f-free")); set("price", v("f-pc")); set("currency", v("f-cu")); set("certificate_enabled", ck("f-cert"));
     const meta = {};
@@ -178,9 +179,13 @@
   function workspaceView() {
     const c = course(K.wc); if (!c) { K.wc = null; return listView(); }
     const s = eff(c);
-    return `<header class="adm-head kc-wh"><div><button type="button" class="btn btn-line sm" data-k="back">${ic("arrow", 16, "flip")} ${b("كل الدورات", "All courses")}</button><h1>${esc(title(c))}</h1><p>${stBadge(s)} <span class="kc-sub">${esc(c.instructor || "")}</span></p></div>
-      <div class="adm-hbtns"><button type="button" class="btn btn-line" data-k="preview" data-a="${esc(c.id)}">${ic("search", 18)} ${b("معاينة", "Preview")}</button>
-        ${c.status === "published" ? `<button type="button" class="btn btn-line" data-k="unpublish" data-a="${esc(c.id)}">${b("إلغاء النشر", "Unpublish")}</button>` : c.status === "archived" ? `<button type="button" class="btn btn-gold" data-k="restore" data-a="${esc(c.id)}">${b("استعادة", "Restore")}</button>` : `<button type="button" class="btn btn-gold" data-k="publish" data-a="${esc(c.id)}">${ic("check", 18)} ${b("نشر الدورة", "Publish")}</button>`}</div></header>
+    const st = statsOf(c.id), col = CCOLOR[c.category] || "#1d4ed8", cat = c.category in CATS ? lang(CATS[c.category]) : esc(c.category), cv = c.cover_url ? `style="--cc:${col};background-image:linear-gradient(100deg,rgba(5,11,26,.88),rgba(5,11,26,.55)),url('${esc(c.cover_url)}')"` : `style="--cc:${col}"`;
+    const chip = (t) => (t ? `<span class="kc-chip">${t}</span>` : "");
+    return `<section class="kc-hero" ${cv}><div class="kc-hero-in">${c.badge ? `<img class="kc-hero-badge" src="${esc(c.badge)}" alt="">` : ""}<div class="kc-hero-t"><button type="button" class="btn btn-line sm kc-back" data-k="back">${ic("arrow", 16, "flip")} ${b("كل الدورات", "All courses")}</button>
+      <small class="kc-hero-cat">${cat}${c.code ? " · " + esc(c.code) : ""}</small><h1>${esc(title(c))}</h1>
+      <div class="kc-chips">${stBadge(s)}${chip(c.level in LEVELS ? lang(LEVELS[c.level]) : "")}${chip(lang(TYPES[c.course_type] || ["", ""]))}${chip(c.instructor ? ic("user", 13) + " " + esc(c.instructor) : "")}${chip(st.hours ? ic("calendar", 13) + " " + N(st.hours) + " " + b("ساعة", "h") : "")}${chip(ic("users", 13) + " " + N(st.learners) + " " + b("متدرب", "learners"))}</div></div>
+      <div class="adm-hbtns kc-hero-b"><button type="button" class="btn btn-line" data-k="preview" data-a="${esc(c.id)}">${ic("search", 18)} ${b("معاينة", "Preview")}</button>
+        ${c.status === "published" ? `<button type="button" class="btn btn-line" data-k="unpublish" data-a="${esc(c.id)}">${b("إلغاء النشر", "Unpublish")}</button>` : c.status === "archived" ? `<button type="button" class="btn btn-gold" data-k="restore" data-a="${esc(c.id)}">${b("استعادة", "Restore")}</button>` : `<button type="button" class="btn btn-gold" data-k="publish" data-a="${esc(c.id)}">${ic("check", 18)} ${b("نشر الدورة", "Publish")}</button>`}</div></div></section>
       <div class="adm-tabs kc-tabs" role="tablist">${WTABS.map((t) => `<button type="button" role="tab" class="${K.wtab === t[0] ? "on" : ""}" aria-selected="${K.wtab === t[0]}" data-k="wtab" data-a="${t[0]}">${ic(t[3], 15)} ${b(t[1], t[2])}</button>`).join("")}</div>
       <div class="kc-body" id="k-body">${tabBody(c)}</div>`;
   }
@@ -188,13 +193,16 @@
 
   function overviewTab(c) {
     const us = unitsOf(c.id), ls = lessonsOf(c.id), pub = ls.filter((l) => l.status === "published" && !l.hidden), subs = subsOf(c.id);
-    const k = (n, l, i) => `<div class="adm-k"><span>${ic(i, 18)}</span><b>${N(n)}</b><small>${l}</small></div>`;
-    const qn = us.reduce((a, u) => a + (K.qcount ? K.qcount[u.course_id] || 0 : 0), 0);
     setTimeout(loadIssues, 0);
-    return `<div class="adm-ks kc-ks">${(() => { const st = statsOf(c.id); return k(st.units, b("وحدات دراسية", "Modules"), "layers") + k(st.lessons, b("دروس", "Lessons"), "play") + k(st.files, b("ملفات", "Files"), "file") + k(st.questions, b("أسئلة (بنك + وحدات)", "Questions (bank + modules)"), "check") + k(st.hours, b("ساعات تدريبية", "Training hours"), "calendar") + k(st.learners, b("متدربون", "Learners"), "users") + k(subs.filter((x) => x.status === "active").length, b("اشتراكات فعّالة", "Active subs"), "shield"); })()}</div>
-      <div class="kc-two"><section class="adm-note"><h3>${b("جاهزية النشر", "Publish readiness")}</h3><div id="k-issues" aria-live="polite">${b("جارٍ الفحص…", "Checking…")}</div>
+    const st = statsOf(c.id), col = CCOLOR[c.category] || "#1d4ed8", p = completeness(c);
+    const tile = (n, l, i) => `<div class="kc-tile"><span class="kc-tile-i">${ic(i, 20)}</span><b>${N(n)}</b><small>${l}</small></div>`;
+    const qa = (tab, i, ar, en, sub) => `<button type="button" class="kc-qa" data-k="wtab" data-a="${tab}"${sub ? ` data-sub="${sub}"` : ""}><span>${ic(i, 20)}</span><b>${b(ar, en)}</b></button>`;
+    return `<div class="kc-ov" style="--cc:${col}"><div class="kc-tiles">${tile(st.units, b("وحدات دراسية", "Modules"), "layers")}${tile(st.lessons, b("دروس", "Lessons"), "play")}${tile(st.files, b("ملفات", "Files"), "file")}${tile(st.questions, b("أسئلة", "Questions"), "check")}${tile(st.hours, b("ساعات تدريبية", "Training hours"), "calendar")}${tile(st.learners, b("متدربون", "Learners"), "users")}${tile(subs.filter((x) => x.status === "active").length, b("اشتراكات فعّالة", "Active subs"), "shield")}</div>
+      <section class="kc-card"><h3>${b("إجراءات سريعة", "Quick actions")}</h3><div class="kc-qas">${qa("curriculum", "book", "الدروس والملفات", "Lessons & files")}${qa("quizzes", "check", "الاختبارات", "Quizzes")}${qa("students", "users", "المتدربون", "Learners")}${qa("reports", "chart", "التقارير", "Reports")}${qa("settings", "shield", "الإعدادات", "Settings")}</div></section>
+      <div class="kc-two"><section class="kc-card"><h3>${b("جاهزية النشر", "Publish readiness")}</h3><div class="kc-ring"><div class="kc-bar"><i style="width:${p}%"></i></div><span>${N(p)}% ${b("اكتمال الإعداد", "setup")}</span></div><div id="k-issues" aria-live="polite">${b("جارٍ الفحص…", "Checking…")}</div>
         <p class="hint">${b("الحفظ لا ينشر الدورة تلقائيًا؛ النشر قرار منفصل.", "Saving never publishes automatically; publishing is a separate action.")}</p></section>
-      <section class="adm-note"><h3>${b("ملخص", "Summary")}</h3><dl class="adm-dl"><div><dt>${b("الحالة", "Status")}</dt><dd>${stBadge(eff(c))}</dd></div><div><dt>${b("التصنيف", "Category")}</dt><dd>${c.category in CATS ? lang(CATS[c.category]) : esc(c.category)}</dd></div><div><dt>${b("المستوى", "Level")}</dt><dd>${c.level in LEVELS ? lang(LEVELS[c.level]) : esc(c.level)}</dd></div><div><dt>${b("النوع", "Type")}</dt><dd>${lang(TYPES[c.course_type] || ["", ""])}</dd></div><div><dt>${b("السعر", "Price")}</dt><dd>${c.is_free ? b("مجانية", "Free") : c.price ? esc(c.price + " " + c.currency) : "—"}</dd></div><div><dt>${b("أُنشئت", "Created")}</dt><dd>${fmtD(c.created_at)}</dd></div><div><dt>${b("آخر تحديث", "Updated")}</dt><dd>${fmtD(c.updated_at)}</dd></div></dl></section></div>`;
+      <section class="kc-card"><h3>${b("ملخص", "Summary")}</h3><dl class="adm-dl"><div><dt>${b("الحالة", "Status")}</dt><dd>${stBadge(eff(c))}</dd></div><div><dt>${b("التصنيف", "Category")}</dt><dd>${c.category in CATS ? lang(CATS[c.category]) : esc(c.category)}</dd></div><div><dt>${b("المستوى", "Level")}</dt><dd>${c.level in LEVELS ? lang(LEVELS[c.level]) : esc(c.level)}</dd></div><div><dt>${b("النوع", "Type")}</dt><dd>${lang(TYPES[c.course_type] || ["", ""])}</dd></div><div><dt>${b("السعر", "Price")}</dt><dd>${c.is_free ? b("مجانية", "Free") : c.price ? esc(c.price + " " + c.currency) : "—"}</dd></div><div><dt>${b("أُنشئت", "Created")}</dt><dd>${fmtD(c.created_at)}</dd></div><div><dt>${b("آخر تحديث", "Updated")}</dt><dd>${fmtD(c.updated_at)}</dd></div></dl></section></div>
+      ${c.short_ar ? `<section class="kc-card"><h3>${b("وصف الدورة", "Description")}</h3><p class="kc-desc">${esc(c.short_ar)}</p></section>` : ""}</div>`;
   }
   async function loadIssues() {
     const box = $("#k-issues"); if (!box || !K.wc) return;
@@ -215,7 +223,7 @@
   }
   function quizzesTab(c) {
     const sub = K.qsub || "home", chip = (k, ar, en) => `<button type="button" class="btn ${sub === k ? "btn-gold" : "btn-line"} sm" data-k="qsub" data-a="${k}">${b(ar, en)}</button>`;
-    return `<div class="adm-hbtns kc-tb">${chip("home", "نظرة عامة", "Overview")}${chip("bank", "بنك الأسئلة", "Question bank")}${chip("domain", "اختبارات المجالات", "Domain exams")}${chip("full", "الاختبارات الشاملة", "Full-length exams")}${chip("units", "اختبارات الوحدات", "Module quizzes")}</div>` + (sub === "units" ? unitQuizzesTab(c) : `<div id="x-root">${window.KEX.render(c.id, sub)}</div>`);
+    return `<div class="adm-hbtns kc-tb">${chip("home", "نظرة عامة", "Overview")}${chip("bank", "بنك الأسئلة", "Question bank")}${chip("domain", "اختبارات المجالات", "Domain exams")}${chip("full", "الاختبارات الشاملة", "Full-length exams")}</div>` + `<div id="x-root">${window.KEX.render(c.id, sub === "units" ? "home" : sub)}</div>`;
   }
   async function loadQcount() {
     const { data } = await X.db.from("quiz_content").select("course_id"); K.qcount = {}; (data || []).forEach((r) => (K.qcount[r.course_id] = (K.qcount[r.course_id] || 0) + 1));
@@ -347,7 +355,7 @@
   function settingsTab(c) {
     const st = statsOf(c.id), s = eff(c), link = location.origin + "/#/program/" + c.id;
     const INTRO = { basic: ["الاسم والوصف والمدرب ومعلومات الدورة التي تظهر للزوار.", "Name, description and instructor shown to visitors."], details: ["الأهداف والفئة المستهدفة والمهارات والمخرجات.", "Objectives, audience, skills and outcomes."], reg: ["متى تُفتح الدورة ومن يمكنه التسجيل فيها وبأي حدود.", "When the course opens, who can enroll and the limits."], price: ["السعر والشهادة. الدفع يتم خارج المنصة؛ الوصول بإضافة اشتراك.", "Price and certificate. Payment happens outside the platform; access is granted by adding a subscription."] };
-    const checks = [[c.title_ar, b("اسم الدورة", "Name")], [c.short_ar, b("وصف مختصر", "Short description")], [c.long_ar, b("وصف تفصيلي", "Detailed description")], [c.instructor, b("المدرب", "Instructor")], [c.cover_url, b("صورة الغلاف", "Cover image")], [st.lessons, b("دروس", "Lessons")]];
+    const checks = [[c.title_ar, b("اسم الدورة", "Name")], [c.short_ar, b("وصف مختصر", "Short description")], [c.long_ar, b("وصف تفصيلي", "Detailed description")], [c.instructor, b("المدرب", "Instructor")], [c.cover_url, b("صورة الغلاف", "Cover image")], [c.badge, b("شارة الدورة", "Badge")], [st.lessons, b("دروس", "Lessons")]];
     return `<div class="kc-setgrid"><form id="kset" class="adm-dlgf kc-set"><div class="adm-tabs" role="tablist">${FORM_TABS.map((t) => `<button type="button" role="tab" class="${K.ftab === t[0] ? "on" : ""}" data-ft="${t[0]}">${b(t[1], t[2])}</button>`).join("")}</div>
       ${FORM_TABS.map((t) => `<div class="kc-pane" data-pane="${t[0]}" ${K.ftab === t[0] ? "" : "hidden"}><p class="kc-intro">${b(INTRO[t[0]][0], INTRO[t[0]][1])}</p>${formPane(c, t[0])}</div>`).join("")}
       <p id="ks-err" class="adm-err" role="alert"></p>
