@@ -1455,3 +1455,5 @@ input[type=tel]:focus,.db-box select:focus,#authf select:focus{border-color:var(
 .pg-back{display:inline-flex;align-items:center;gap:8px;padding:11px 26px;min-height:44px;border:0;border-radius:999px;background:linear-gradient(135deg,#f0c04a,#d4a63a);color:#0b1f4a;font:inherit;font-weight:800;font-size:1.05rem;cursor:pointer;box-shadow:0 4px 14px rgba(212,166,58,.45);transition:transform .15s,box-shadow .15s}
 .pg-back:hover,.pg-back:focus-visible{transform:translateY(-2px);box-shadow:0 8px 20px rgba(212,166,58,.6);outline:3px solid #fff}
 @media(max-width:700px){.pg-backbar{padding:8px 0}.pg-back{width:100%;justify-content:center;font-size:1.1rem}}
+
+.x-dt{min-width:200px}.x-dsel{display:block;width:100%;max-width:260px;margin:2px 0;padding:6px 8px;border:1px solid #cfd8e8;border-radius:8px;background:#fff;font:inherit;font-size:.85rem}
