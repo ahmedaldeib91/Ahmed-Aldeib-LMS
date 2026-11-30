@@ -175,7 +175,7 @@
   }
 
   /* ---------- مساحة عمل الدورة ---------- */
-  const WTABS = [["overview", "نظرة عامة", "Overview", "layers"], ["curriculum", "الدروس والملفات", "Lessons & files", "book"], ["quizzes", "الاختبارات", "Quizzes", "check"], ["students", "المتدربون", "Learners", "users"], ["reports", "التقارير", "Reports", "chart"], ["settings", "إعدادات الدورة", "Settings", "shield"]];
+  const WTABS = [["overview", "نظرة عامة", "Overview", "layers"], ["curriculum", "الدروس والملفات", "Lessons & files", "book"], ["quizzes", "الاختبارات", "Quizzes", "check"], ["students", "المتدربون", "Learners", "users"], ["groups", "المجموعات التدريبية", "Training groups", "layers"], ["reports", "التقارير", "Reports", "chart"], ["settings", "إعدادات الدورة", "Settings", "shield"]];
   function workspaceView() {
     const c = course(K.wc); if (!c) { K.wc = null; return listView(); }
     const s = eff(c);
@@ -189,7 +189,7 @@
       <div class="adm-tabs kc-tabs" role="tablist">${WTABS.map((t) => `<button type="button" role="tab" class="${K.wtab === t[0] ? "on" : ""}" aria-selected="${K.wtab === t[0]}" data-k="wtab" data-a="${t[0]}">${ic(t[3], 15)} ${b(t[1], t[2])}</button>`).join("")}</div>
       <div class="kc-body" id="k-body">${tabBody(c)}</div>`;
   }
-  const tabBody = (c) => ({ overview: overviewTab, curriculum: curriculumTab, quizzes: quizzesTab, students: studentsTab, reports: reportsTab, settings: settingsTab }[K.wtab](c));
+  const tabBody = (c) => ({ overview: overviewTab, curriculum: curriculumTab, quizzes: quizzesTab, students: studentsTab, groups: groupsTab, reports: reportsTab, settings: settingsTab }[K.wtab](c));
 
   function overviewTab(c) {
     const us = unitsOf(c.id), ls = lessonsOf(c.id), pub = ls.filter((l) => l.status === "published" && !l.hidden), subs = subsOf(c.id);
@@ -319,6 +319,7 @@
     const total = ls.length + us.length, got = nDone + qs.filter((r) => r.passed).length;
     return { pct: total ? Math.round((got / total) * 100) : 0, lessons: nDone, totalLessons: ls.length, complete: ls.length > 0 && reqLeft === 0 && qs.filter((r) => r.passed).length >= us.length, last, qs, qNeeded };
   }
+  const groupsTab = (c) => (window.KGRP ? window.KGRP.render(c.id) : "");
   function studentsTab(c) {
     const subs = X.S.subs.filter((s) => s.program_id === c.id).sort((a, d) => String(d.created_at).localeCompare(String(a.created_at)));
     const rows = subs.map((s) => { const u = X.userOf(s.user_id), p = progressOf(s.user_id, c.id); return { s, u, p, e: X.eff(s) }; });
@@ -530,6 +531,7 @@
     const t = e.target.closest("[data-k]"); if (!t) return false;
     const k = t.dataset.k, a = t.dataset.a; X.closeMenus();
     if (k.startsWith("x_") && window.KEX) return window.KEX.click(e, t);
+    if (k.startsWith("g_") && window.KGRP) return window.KGRP.click(e, t);
     if (k === "setdiscard") X.draw();
     else if (k === "copylink") { try { navigator.clipboard.writeText(a); X.toast(b("تم نسخ الرابط.", "Link copied.")); } catch (z) { X.toast(b("تعذّر النسخ.", "Copy failed."), true); } }
     else if (k === "qsub") { K.qsub = a; X.draw(); }
@@ -583,6 +585,7 @@
   function input(e) {
     settingsTouched(e);
     if (window.KEX && window.KEX.input(e)) return true;
+    if (window.KGRP && window.KGRP.input(e)) return true;
     if (e.target.id === "k-q") { K.f.q = e.target.value; const g = $("#k-grid"); if (g) g.innerHTML = gridHtml(visible()); return true; }
     return false;
   }
@@ -642,7 +645,7 @@
   }
 
   window.KADM = {
-    init(ctx, view) { X = ctx; X.unitsOf = unitsOf; if (window.KEX) window.KEX.init(X); bind(view); },
+    init(ctx, view) { X = ctx; X.unitsOf = unitsOf; if (window.KEX) window.KEX.init(X); if (window.KGRP) window.KGRP.init(X); bind(view); },
     load, list: adapter, titleOf: (id) => { const c = course(id); return c ? title(c) : id; }, courseOf: course, checkEnroll,
     view: () => (K.wc ? workspaceView() : listView()), count: () => K.courses.length,
     click, input, change, submit, tabClick, active: () => K.wc, resetWorkspace: () => { K.wc = null; K.B = null; }

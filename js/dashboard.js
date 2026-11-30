@@ -39,7 +39,18 @@
   }
 
   /* ---------- الأقسام ---------- */
+  function otherPrograms(D) {
+    const mine = new Set(D.subs.filter((s) => subState(s) === "active").map((s) => s.program_id)), list = window.PROGRAMS.filter((p) => !mine.has(p.id));
+    if (!list.length) return "";
+    const wa = (window.SITE_CFG && window.SITE_CFG.social && window.SITE_CFG.social.whatsapp) || "";
+    return `<h3 class="db-h">دورات أخرى تقدّمها المنصة</h3><p class="db-muted">استعرض برامجنا التدريبية، وتواصل معنا للاشتراك في أي منها.</p><div class="db-grid">${list.map((p) => `<article class="db-card db-promo"><div class="db-card-top" ${p.cover ? `style="background-image:linear-gradient(180deg,rgba(5,11,26,.1),rgba(5,11,26,.7)),url('${esc(p.cover)}')"` : ""}>${p.badge ? `<img class="db-badge" src="${esc(p.badge)}" alt="" loading="lazy">` : `<span class="db-glyph">${ic("book", 34)}</span>`}<span class="db-code">${esc(p.code)}</span>${p.soon ? `<span class="db-soon">قريبًا</span>` : ""}</div>
+      <div class="db-card-b"><h3>${esc(p.name.ar)}</h3><p class="db-desc">${esc(p.desc && p.desc.ar ? p.desc.ar : "")}</p><ul class="db-mini">${p.hours ? `<li>${ic("calendar", 15)} ${N(p.hours)} ساعة</li>` : ""}${p.courses.length ? `<li>${ic("layers", 15)} ${N(p.courses.length)} وحدات</li>` : ""}</ul>
+        <div class="db-act"><a class="btn alt" href="#/program/${esc(p.id)}">التفاصيل</a>${wa ? `<a class="btn amber" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${p.soon ? "أبدِ اهتمامك" : "اشترك الآن"}</a>` : ""}</div></div></article>`).join("")}</div>`;
+  }
   function coursesTab(D) {
+    return ownCourses(D) + otherPrograms(D);
+  }
+  function ownCourses(D) {
     const subs = D.subs.filter((s) => subState(s) === "active");
     if (!subs.length) return `<div class="db-empty">${ic("book", 40)}<h3>${C() && C().user ? "لا توجد دورات فعّالة بعد" : "سجّل الدخول لعرض دوراتك"}</h3><p>${C() && C().user ? "بعد تفعيل اشتراكك في أحد البرامج ستظهر دورته هنا مع تقدمك." : "ستظهر دوراتك واشتراكاتك بعد تسجيل الدخول."}</p><a class="btn amber" href="#/programs">تصفّح البرامج</a></div>`;
     return `<div class="db-grid">${subs.map((s) => {
