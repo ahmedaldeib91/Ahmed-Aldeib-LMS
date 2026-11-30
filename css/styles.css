@@ -414,7 +414,7 @@ input[type=text]:focus,input[type=number]:focus,input[type=email]:focus,input[ty
 
 
 @media(max-width:860px){
-  .two,.lesson-wrap{grid-template-columns:1fr}
+  .two,.lesson-wrap{grid-template-columns:minmax(0,1fr)}
   .side{position:static}
   .burger{display:block}
   .util-links a:not(.chip){display:none}
@@ -1402,3 +1402,28 @@ input[type=tel]:focus,.db-box select:focus,#authf select:focus{border-color:var(
 
 .ex-stamp{position:fixed;inset:0;pointer-events:none;z-index:39;background:url(assets/exam-stamp.svg) center/min(400px,72vw) no-repeat;opacity:.13;mix-blend-mode:multiply}
 @media print{.ex-stamp{display:block}}
+
+/* ===== عرض الدروس: محتوى متجاوب لكل الشاشات ===== */
+.lesson-wrap>*,.two>*{min-width:0}
+.article{min-width:0;overflow-wrap:anywhere;word-break:normal}
+.article img,.article video,.article canvas,.article svg{max-width:100%;height:auto}
+.article iframe{max-width:100%}
+.article table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border-collapse:collapse}
+.article th,.article td{padding:8px 10px;border:1px solid #e3e9f3;vertical-align:top}
+.article pre,.article code{max-width:100%;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.article .vid{position:relative;width:100%;aspect-ratio:16/9;max-width:100%}.article .vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:12px}
+.article a{overflow-wrap:anywhere}
+@media(max-width:700px){
+  .article{font-size:1.02rem;line-height:1.85}
+  .article h2{font-size:1.3rem;line-height:1.5}.article h3{font-size:1.15rem}
+  .article ul,.article ol{padding-inline-start:22px}
+  .article .vid{margin-inline:-4px;width:calc(100% + 8px)}
+  .article .vnav,.vnav{display:grid;grid-template-columns:1fr 1fr;gap:8px}.vnav .btn{width:100%}
+  .article .crumbs{font-size:.8rem}
+  .pager{position:sticky;bottom:0;background:linear-gradient(180deg,rgba(255,255,255,0),#fff 30%);padding:14px 0 8px;margin-top:14px;z-index:5}
+  .pager .btn{padding:12px 14px}
+}
+/* يجب أن تأتي بعد قاعدة عرض القائمة الجانبية 420/360px كي يبقى الجوال بعمود واحد */
+@media(max-width:900px){.two,.lesson-wrap{grid-template-columns:minmax(0,1fr)!important}}
+@media(max-width:700px){body:has(.lesson-wrap) .wa-float{display:none}}
+.article th,.article td{overflow-wrap:normal;word-break:normal;min-width:96px}
