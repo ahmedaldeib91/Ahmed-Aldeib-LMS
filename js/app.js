@@ -300,7 +300,11 @@
 
   /* ---------- router ---------- */
   const LEGACY = ["courses", "course", "lesson", "quiz", "dashboard", "certificate", "tools", "exam", "reset"];
+  /* حاوية طباعة الإدارة: تُفعّل قاعدة الإخفاء أثناء الطباعة فقط وتُزال بعدها */
+  window.addEventListener("beforeprint", () => { if (document.getElementById("adm-print")) document.documentElement.classList.add("adm-printing"); });
+  window.addEventListener("afterprint", () => document.documentElement.classList.remove("adm-printing"));
   function route() {
+    const stale = document.getElementById("adm-print"); if (stale) stale.remove();
     const full = location.hash.replace(/^#\/?/, ""), qi = full.indexOf("?"), h = qi < 0 ? full : full.slice(0, qi);
     const query = qi < 0 ? "" : decodeURIComponent(full.slice(qi + 1).replace(/^q=/, ""));
     const p = h.split("/");
