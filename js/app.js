@@ -153,7 +153,7 @@
   function dashboard() {
     setTitle("لوحتي");
     if (!S.name) return welcome("#/dashboard");
-    const onReset = () => { if (confirm("سيتم حذف الاسم والتقدم والنتائج من هذا الجهاز وتسجيل خروجك. هل أنت متأكد؟")) { if (window.CLOUD && CLOUD.user) CLOUD.signOut(); Object.keys(S).forEach((k) => delete S[k]); Object.assign(S, { name: "", done: {}, quiz: {} }); save(); HOME.renderShell(); location.hash = "#/"; } };
+    const onReset = async () => { if (confirm("سيتم حذف الاسم والتقدم والنتائج من هذا الجهاز وتسجيل خروجك. يبقى تقدمك محفوظًا في حسابك ويعود عند الدخول مجددًا. هل أنت متأكد؟")) { await flushAll(); if (window.CLOUD && CLOUD.user) CLOUD.signOut(); Object.keys(S).forEach((k) => delete S[k]); Object.assign(S, { name: "", done: {}, quiz: {} }); save(); HOME.renderShell(); location.hash = "#/"; } };
     window.DASH.mount(view, { onReset });
   }
 
@@ -292,8 +292,14 @@
     view.focus({ preventScroll: true });
   }
 
+  /* حفظ كل التقدم على الخادم قبل الخروج: إجابات الاختبار الجاري، ودروس مكتملة، ونتائج */
+  async function flushAll() {
+    try { if (window.EXAMS && EXAMS.flush) await EXAMS.flush(); } catch (e) {}
+    if (window.CLOUD && CLOUD.user) { try { await CLOUD.pushAll(S.done); await Promise.all(Object.entries(S.quiz || {}).map(([id, q]) => CLOUD.pushQuiz(id, q))); } catch (e) {} }
+  }
   async function logout() {
-    if (!confirm("هل تريد تسجيل الخروج؟")) return;
+    if (!confirm("هل تريد تسجيل الخروج؟ يُحفظ تقدمك في الدروس والاختبارات ويعود كما هو عند دخولك مجددًا.")) return;
+    await flushAll();
     try { if (window.CLOUD && CLOUD.user) await CLOUD.signOut(); } catch (e) {}
     CLOUD.user = null; CLOUD.profile = null; CLOUD.access = null;
     Object.keys(S).forEach((k) => delete S[k]); Object.assign(S, { name: "", done: {}, quiz: {} }); save();
@@ -310,6 +316,7 @@
     S.name = (user.user_metadata && user.user_metadata.full_name) || user.email;
     const r = await CLOUD.pull();
     Object.entries(r.done).forEach(([c, a]) => { S.done[c] = [...new Set([...(S.done[c] || []), ...a])]; });
+    { const extra = {}; Object.entries(S.done).forEach(([c, a]) => { const have = new Set(r.done[c] || []); const m = (a || []).filter((i) => !have.has(i)); if (m.length) extra[c] = m; }); if (Object.keys(extra).length) { try { await CLOUD.pushAll(extra); } catch (e) {} } }
     Object.entries(r.quiz).forEach(([c, q]) => { const o = S.quiz[c]; S.quiz[c] = { score: Math.max(q.score, o ? o.score : 0), passed: q.passed || !!(o && o.passed) }; });
     await CLOUD.loadProfile(); await CLOUD.loadAccess();
     save(); HOME.renderShell();

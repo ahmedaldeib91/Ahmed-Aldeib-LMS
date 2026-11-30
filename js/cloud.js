@@ -110,6 +110,8 @@
     return { done, quiz };
   };
   C.pushLesson = (course, idx) => C.user && C.client.from("lesson_progress").upsert({ user_id: C.user.id, course_id: course, lesson_idx: idx });
+  /* مزامنة كل تقدم الدروس دفعة واحدة (قبل الخروج أو بعد تسجيل الدخول) */
+  C.pushAll = async (done) => { if (!C.user) return; const rows = []; Object.entries(done || {}).forEach(([cid, a]) => (a || []).forEach((i) => rows.push({ user_id: C.user.id, course_id: cid, lesson_idx: i }))); for (let k = 0; k < rows.length; k += 200) await C.client.from("lesson_progress").upsert(rows.slice(k, k + 200)); };
   C.pushQuiz = (course, q) => C.user && C.client.from("quiz_results").upsert({ user_id: C.user.id, course_id: course, best_score: q.score, passed: q.passed, updated_at: new Date().toISOString() });
   C.loadArticles = async () => {
     const { data, error } = await C.client.from("articles").select("*").eq("is_published", true).order("published_at", { ascending: false });

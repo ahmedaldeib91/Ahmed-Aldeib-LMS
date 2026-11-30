@@ -155,7 +155,8 @@
     if (pr.warn_leave) { on(document, "visibilitychange", () => { if (document.hidden) { ST.events.push({ t: "hidden", at: Date.now() }); ST.dirty = true; } else toast("تنبيه: غادرتَ صفحة الاختبار وسُجّل ذلك في المحاولة."); }); on(window, "blur", () => { ST.events.push({ t: "blur", at: Date.now() }); ST.dirty = true; }); window.onbeforeunload = (e) => { e.preventDefault(); e.returnValue = ""; }; }
     if (TL.calculator) toolWin("calc", "الآلة الحاسبة", calcHtml(TL.calculator), calcWire(TL.calculator), $("#ex-bcalc"), $("#ex"));
     if (TL.whiteboard) toolWin("wb", "اللوحة البيضاء", wbHtml(), wbWire, $("#ex-bwb"), $("#ex"));
-    active = { cleanup }; paintQ();
+    on(document, "visibilitychange", () => { if (document.hidden) { keep(); ST.dirty = true; save(); } });
+    active = { cleanup, flush: async () => { if (ST.submitted) return; keep(); ST.dirty = true; await save(); } }; paintQ();
   }
   function resultView(view, R, ex) {
     const dom = R.domain_scores ? Object.entries(R.domain_scores) : [];
@@ -174,5 +175,5 @@
     const d = X.dialog(`<div class="adm-dlgf wide ex-prev"><h3>${esc(exam.title)} <small>(معاينة — لا تُسجَّل نتيجة)</small></h3><p>${N(qs.length)} سؤال · ${exam.duration_min ? N(exam.duration_min) + " دقيقة" : "بلا مدة"} · نجاح ${N(exam.pass_pct)}٪ · ${exam.mode === "cbt" ? "CBT" : exam.mode === "practice" ? "تدريب" : "اختبار"}</p>
       ${qs.filter((q) => exam.mode === "cbt" || q.qtype !== "hotspot").map((q, i) => `<div class="panel" style="margin-block:10px">${qHtml(q, null, i, true)}</div>`).join("") || "<p>لا أسئلة.</p>"}${qs.some((q) => exam.mode !== "cbt" && q.qtype === "hotspot") ? `<p class="hint">استُبعدت أسئلة النقر والتحديد لأن نمط الاختبار ليس CBT.</p>` : ""}<div class="adm-fa"><form method="dialog"><button class="btn btn-gold sm">إغلاق</button></form></div></div>`); d.classList.add("wide");
   }
-  window.EXAMS = { mountList, take, preview };
+  window.EXAMS = { mountList, take, preview, flush: () => (active && active.flush ? active.flush() : Promise.resolve()) };
 })();
