@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   let X = null;
-  const E = { course: null, sub: "home", ready: false, bank: [], scen: [], exams: [], eq: [], attempts: {}, f: { q: "", type: "all", domain: "all", diff: "all", status: "active", source: "all", exam: "all" }, sel: new Set(), esel: new Set(), exam: null, etab: "basic", results: null, page: 1 };
+  const E = { course: null, sub: "home", ready: false, bank: [], scen: [], exams: [], eq: [], attempts: {}, f: { q: "", type: "all", domain: "all", diff: "all", status: "all", source: "all", exam: "all" }, sel: new Set(), esel: new Set(), exam: null, etab: "basic", results: null, page: 1 };
   const b = (...a) => X.b(...a), esc = (s) => X.esc(s), ic = (...a) => X.ic(...a), N = (n) => X.N(n), $ = (s, r) => X.$(s, r), $$ = (s, r) => X.$$(s, r);
   const lang = (o) => (X.isAr() ? o[0] : o[1]);
   const TYPES = { mcq_single: ["اختيار من متعدد (إجابة واحدة)", "Multiple choice (single)", false], mcq_multi: ["متعدد الاستجابات", "Multiple response", false], graphic: ["مبني على رسم/صورة", "Graphic-based", false], matching: ["ماتشنق (مطابقة عناصر)", "Matching", false], hotspot: ["نقر وتحديد (CBT)", "Point and click (CBT)", true] };
@@ -53,7 +53,7 @@
   const examQids = (fe) => { if (!fe || fe === "all") return null; if (fe === "none") return new Set(E.eq.map((r) => r.question_id)); const ids = fe.startsWith("kind:") ? E.exams.filter((x) => x.kind === fe.slice(5)).map((x) => x.id) : [fe.slice(3)]; return new Set(E.eq.filter((r) => ids.includes(r.exam_id)).map((r) => r.question_id)); };
   function bankFiltered() {
     const f = E.f, q = norm(f.q), eq = examQids(f.exam), notIn = f.exam === "none";
-    return E.bank.filter((r) => (f.type === "all" || r.qtype === f.type) && (f.domain === "all" || r.domain === f.domain) && (f.diff === "all" || r.difficulty === f.diff) && (f.status === "all" || r.status === f.status) && (f.source === "all" || r.source === f.source) && (!eq || (notIn ? !eq.has(r.id) : eq.has(r.id)))
+    return E.bank.filter((r) => (f.type === "all" || r.qtype === f.type) && (f.domain === "all" || r.domain === f.domain) && (f.diff === "all" || r.difficulty === f.diff) && (f.status === "all" || (f.status === "pending" ? !(r.correct || []).length && r.qtype !== "hotspot" : r.status === f.status)) && (f.source === "all" || r.source === f.source) && (!eq || (notIn ? !eq.has(r.id) : eq.has(r.id)))
       && (!q || norm(r.stem + " " + r.topic + " " + r.subtopic + " " + (r.keywords || []).join(" ")).includes(q)));
   }
   const domains = () => [...new Set([...(window.DOMAINS ? window.DOMAINS.domainsOf(E.course) : []), ...E.bank.map((r) => r.domain).filter(Boolean)])];
@@ -91,6 +91,7 @@
     const list = bankFiltered(), per = 15, pages = Math.max(1, Math.ceil(list.length / per)); if (E.page > pages) E.page = pages; const slice = list.slice((E.page - 1) * per, E.page * per);
     const opt = (v, l, cur) => `<option value="${esc(v)}" ${cur === v ? "selected" : ""}>${l}</option>`, f = E.f;
     return `${back()}<div class="adm-hbtns kc-tb"><button type="button" class="btn btn-gold sm" data-k="x_qnew">${ic("plus", 16)} ${b("إضافة سؤال", "Add question")}</button><button type="button" class="btn btn-line sm" data-k="x_import">${ic("upload", 16)} ${b("استيراد أسئلة", "Import questions")}</button><button type="button" class="btn btn-line sm" data-k="x_autoclass">${ic("layers", 16)} ${b("صنّف الأسئلة وفقًا للمجالات", "Classify by domains")}</button><button type="button" class="btn btn-line sm" data-k="x_fullsplit">${ic("trophy", 16)} ${b("صنّف الأسئلة وفقًا للاختبارات الشاملة", "Distribute into full exams")}</button><button type="button" class="btn btn-line sm" data-k="x_export">${ic("download", 16)} ${b("تصدير الأسئلة", "Export questions")}</button><button type="button" class="btn btn-line sm" data-k="x_scen">${b("السيناريوهات", "Scenarios")} (${N(E.scen.length)})</button></div>
+      ${(() => { const pn = all.filter((r) => !(r.correct || []).length && r.qtype !== "hotspot").length; return pn ? `<div class="adm-note x-pendnote"><b>${N(pn)}</b> ${b("سؤالًا بانتظار تحديد الإجابة الصحيحة (مستورد بلا إجابات): مؤرشف فلا يظهر للمتدربين. استورد ملف Moodle XML بالإجابات لتحديثها وتفعيلها، أو عدّل كل سؤال.", "questions await a correct answer (imported without a key): archived, hidden from learners. Import a Moodle XML file with answers to update and activate them, or edit each question.")} <button type="button" class="btn btn-line sm" data-k="x_fpending">${b("عرضها", "Show them")}</button></div>` : ""; })()}
       <div class="adm-stats kc-stats">${st(all.length, b("إجمالي الأسئلة", "Total"))}${st(all.filter((r) => r.source === "imported").length, b("مستوردة", "Imported"))}${st(all.filter((r) => r.source === "manual").length, b("يدوية", "Manual"))}${st(all.filter((r) => used.has(r.id)).length, b("مستخدمة في اختبارات", "Used in exams"))}${st(all.filter((r) => !used.has(r.id)).length, b("غير مستخدمة", "Unused"))}</div>
       <div class="x-chips"><div><small>${b("حسب اختبارات المجالات", "By domain exams")}</small> ${examChipsRow("domain")}</div><div><small>${b("حسب الاختبارات الشاملة", "By full exams")}</small> ${examChipsRow("full")}</div></div>
       <div class="x-chips"><div><small>${b("حسب النوع", "By type")}</small> ${chips(by("qtype"), typeLbl)}</div><div><small>${b("حسب المجال", "By domain")}</small> ${chips(by("domain"))}</div><div><small>${b("حسب الصعوبة", "By difficulty")}</small> ${chips(by("difficulty"), (k) => (DIFF[k] ? lang(DIFF[k]) : k))}</div></div>
@@ -98,7 +99,7 @@
         <select id="x-ft">${opt("all", b("كل الأنواع", "All types"), f.type)}${Object.keys(TYPES).map((k) => opt(k, typeLbl(k), f.type)).join("")}</select>
         <select id="x-fd">${opt("all", b("كل المجالات", "All domains"), f.domain)}${domains().map((d) => opt(d, esc(d), f.domain)).join("")}</select>
         <select id="x-ff">${opt("all", b("كل الصعوبات", "All difficulties"), f.diff)}${Object.keys(DIFF).map((k) => opt(k, lang(DIFF[k]), f.diff)).join("")}</select>
-        <select id="x-fs">${opt("active", b("نشطة", "Active"), f.status)}${opt("archived", b("مؤرشفة", "Archived"), f.status)}${opt("all", b("الكل", "All"), f.status)}</select>
+        <select id="x-fs">${opt("all", b("الكل", "All"), f.status)}${opt("active", b("نشطة", "Active"), f.status)}${opt("archived", b("مؤرشفة", "Archived"), f.status)}${opt("pending", b("بانتظار الإجابة الصحيحة", "Awaiting correct answer"), f.status)}</select>
         <select id="x-fe" aria-label="${b("حسب الاختبار", "By exam")}">${opt("all", b("كل الاختبارات", "All exams"), f.exam || "all")}${opt("kind:domain", b("اختبارات المجالات (كلها)", "All domain exams"), f.exam)}${E.exams.filter((x) => x.kind === "domain").map((x) => opt("id:" + x.id, "— " + esc(x.title), f.exam)).join("")}${opt("kind:full", b("الاختبارات الشاملة (كلها)", "All full-length exams"), f.exam)}${E.exams.filter((x) => x.kind === "full").map((x) => opt("id:" + x.id, "— " + esc(x.title), f.exam)).join("")}${opt("none", b("غير مضافة لأي اختبار", "In no exam"), f.exam)}</select>
         <select id="x-fo">${opt("all", b("كل المصادر", "All sources"), f.source)}${opt("manual", b("يدوي", "Manual"), f.source)}${opt("imported", b("مستورد", "Imported"), f.source)}</select></div>
         <div class="x-selbar"><button type="button" class="btn btn-line sm" data-k="x_selpage">${b("تحديد الصفحة", "Select page")} (${N(slice.length)})</button><button type="button" class="btn btn-line sm" data-k="x_selres">${b("تحديد الكل", "Select all")} (${N(list.length)})</button>${E.sel.size ? `<button type="button" class="btn btn-line sm" data-k="x_bulk" data-a="clear">${b("إلغاء التحديد", "Clear")}</button>` : ""}<small>${N(E.sel.size)} ${b("محدد", "selected")} · ${b("الصفحة", "page")} ${N(E.page)}/${N(pages)}</small></div>
@@ -637,7 +638,8 @@
   /* ---------- الأحداث ---------- */
   function click(e, t) {
     const k = t.dataset.k, a = t.dataset.a;
-    if (k === "x_open") { E.sub = a; E.exam = null; E.f.status = "active"; repaint(); }
+    if (k === "x_open") { E.sub = a; E.exam = null; E.f.status = "all"; repaint(); }
+    else if (k === "x_fpending") { E.f.status = "pending"; E.page = 1; repaint(); }
     else if (k === "x_qnew") questionDlg(null);
     else if (k === "x_qedit") questionDlg(E.bank.find((r) => r.id === a));
     else if (k === "x_qprev") previewQ(E.bank.find((r) => r.id === a));
