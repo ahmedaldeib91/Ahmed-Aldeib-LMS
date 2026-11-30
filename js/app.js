@@ -187,7 +187,8 @@
     /* المعرّف هو معرّف الدورة (البرنامج)؛ ويُقبل معرّف وحدة قديم فيُحوَّل إلى دورته */
     const pg = (window.PROGRAMS || []).find((p) => p.id === id) || progOfUnit(id); if (!pg) return notFound();
     const us = progUnits(pg), pname = (pg.name && pg.name.ar) || pg.code;
-    if (CLOUD.enabled && !us.every((u) => CLOUD.hasAccess(u.id))) return lockedPage(us[0] ? us[0].id : id);
+    const noContent = CLOUD.enabled && !us.every((u) => CLOUD.hasAccess(u.id)); /* باقة اختبارات فقط: لا محتوى لكن الشهادة تُمنح باجتياز الاختبارات */
+    if (noContent && !(CLOUD.user && CLOUD.client)) return lockedPage(us[0] ? us[0].id : id);
     const msg = (h, t) => { view.innerHTML = '<div class="welcome panel"><h2>' + h + "</h2><p>" + t + '</p><a class="btn" href="#/dashboard">لوحتي</a></div>'; };
     const show = (rec, st) => {
       setTitle("شهادة " + pname);
@@ -208,7 +209,9 @@
       } catch (x) {}
       if (st && st.enabled === false) return msg("الشهادة غير متاحة", "لا تُصدر شهادات لهذه الدورة حاليًا.");
       if (rec) { if (rec.status === "revoked") return msg("هذه الشهادة ملغاة", "تواصل مع الإدارة لمعرفة التفاصيل."); return show(rec, st); }
-      if (!progComplete(pg)) return notYet();
+      let exo = false;
+      if (noContent) { try { const { data: sb } = await CLOUD.client.from("subscriptions").select("id").eq("user_id", CLOUD.user.id).eq("program_id", pg.id).eq("scope", "exams").eq("status", "active").limit(1); exo = !!(sb && sb.length); } catch (x) {} if (!exo) return lockedPage(us[0] ? us[0].id : id); }
+      if (!exo && !progComplete(pg)) return notYet();
       if (!S.name) return welcome("#/certificate/" + pg.id);
       try {
         const { data, error } = await CLOUD.client.rpc("claim_certificate", { p_course: pg.id, p_name: S.name });
@@ -216,8 +219,10 @@
       } catch (x) {
         const m = String((x && x.message) || "");
         if (/manual/i.test(m)) return msg("شهادتك قيد الإصدار", "تُصدر شهادات هذه الدورة من الإدارة؛ ستظهر هنا فور إصدارها.");
+        if (/exams not passed/i.test(m)) return msg("الشهادة غير متاحة بعد", "تُمنح شهادة هذه الدورة عند اجتياز كل اختبارات المجالات والاختبارات الشاملة. تابع اختباراتك من لوحتي.");
         if (/domain exams/i.test(m)) return msg("أكمل اختبارات المجالات", "تشترط هذه الدورة اجتياز اختبارات المجالات قبل إصدار الشهادة.");
         if (/subscription/i.test(m)) return lockedPage(us[0] ? us[0].id : id);
+        if (exo) return msg("تعذّر إصدار الشهادة", "حاول مرة أخرى لاحقًا أو تواصل مع الإدارة.");
         return show(local(), st); /* احتياطي: عرض محلي إن تعذّر التسجيل على الخادم */
       }
     })();
@@ -304,7 +309,7 @@
     view.dir = legacy ? "rtl" : HOME.dir(); view.lang = legacy ? "ar" : HOME.lang();
     HOME.setActive(["course", "lesson", "quiz", "courses", "dashboard", "certificate", "tools", "admin", "verify"].includes(p[0]) ? "none" : p[0]);
     if (["lesson", "quiz"].includes(p[0]) && !S.name && (!CLOUD.enabled || CLOUD.hasAccess(p[1]))) { welcome("#/" + h); finish(p); return; }
-    if (["course", "lesson", "quiz", "certificate"].includes(p[0]) && p[1] && CLOUD.enabled && !CLOUD.hasAccess(p[1])) { lockedPage(p[1]); finish(p); return; }
+    if (["course", "lesson", "quiz"].includes(p[0]) && p[1] && CLOUD.enabled && !CLOUD.hasAccess(p[1])) { lockedPage(p[1]); finish(p); return; }
     if (["course", "lesson", "quiz"].includes(p[0]) && p[1] && course(p[1]) && !CLOUD.hasContent(p[1])) {
       view.dir = "rtl"; view.lang = "ar";
       view.innerHTML = '<div class="welcome panel"><p aria-busy="true">جارٍ تحميل المحتوى…</p></div>';
