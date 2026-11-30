@@ -1637,3 +1637,11 @@ button,a,summary,label,select,[role=button]{touch-action:manipulation}
 .dc-ws .bar-p i{background:var(--cc)}
 .db-excard{border-top:6px solid var(--cc,#1457d6)}.db-exhead{border-inline-start:6px solid var(--cc,#1457d6);padding-inline-start:12px}
 @media(max-width:600px){.dc-wh{padding:14px 16px}.dc-wb{padding:14px 16px}.dc-pkgb{margin-inline-start:0}.dc-unit{flex-wrap:wrap}.dc-unit .btn{width:100%}}
+
+/* لوحة الإدارة: القائمة الجانبية لا تتجاوز عمودها ولا تتداخل مع المحتوى (عند كثرة الأقسام) */
+.adm{grid-template-columns:minmax(0,1fr)}
+@media(min-width:960px){.adm{grid-template-columns:268px minmax(0,1fr)}}
+.adm-side,.adm-main{min-width:0}
+.adm-sidecard{min-width:0;max-width:100%;box-sizing:border-box}
+.adm-nav{min-width:0}.adm-nav span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:959px){.adm-nav{flex:0 0 auto;min-width:max-content}.adm-nav span{overflow:visible;text-overflow:clip;flex:0 0 auto}.adm-sidecard nav{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin}}
