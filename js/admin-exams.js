@@ -189,16 +189,22 @@
     if (ne && !E.eq.some((r) => r.exam_id === ne.id && r.question_id === q.id)) { const row = { exam_id: ne.id, question_id: q.id, pos: E.eq.filter((r) => r.exam_id === ne.id).length + 1 }; const { error } = await X.db.from("exam_questions").insert(row); if (!error) E.eq.push(row); }
   }
   /* أنسب مجال لسؤال: التصنيف بالكلمات؛ وعند عدم التطابق يبقى مجاله الحالي إن كان من مجالات المرجع وإلا يُعطى أقرب مجال. لا يُترك سؤال بلا مجال. */
-  function bestDom(q) { const off = window.DOMAINS.domainsOf(E.course), cl = window.DOMAINS.classify(E.course, q, true); if (!cl) return q.domain || ""; return cl.forced && off.includes(q.domain) ? q.domain : cl.domain; }
+  /* reset=true: يتجاهل المجال الحالي تمامًا ويصنّف من الصفر؛ ما لا يتطابق مع كلمات أي مجال يُوزَّع على المجالات بحسب نسبها في المرجع. ctx يحصي ما وُزّع. */
+  function bestDom(q, reset, ctx) {
+    const Dm = window.DOMAINS, W = (Dm.SETS[E.course] || { domains: [] }).domains; if (!W.length) return q.domain || "";
+    ctx = ctx || {}; let dm = (Dm.classify(E.course, q) || {}).domain;
+    if (!dm) { if (!reset && W.some((d) => d.name === q.domain)) dm = q.domain; else { let best = W[0]; W.forEach((d) => { if ((ctx[d.name] || 0) / d.pct < (ctx[best.name] || 0) / best.pct) best = d; }); dm = best.name; } }
+    ctx[dm] = (ctx[dm] || 0) + 1; return dm;
+  }
   /* أداة تصنيف أسئلة البنك تلقائيًا إلى مجالات المرجع (معاينة ثم تطبيق بعد تأكيد المدير) */
   function autoClassDlg() {
     if (!window.DOMAINS || !window.DOMAINS.domainsOf(E.course).length) return X.toast(b("لا توجد مجالات مرجعية معرّفة لهذه الدورة.", "No reference domains are defined for this course."), true);
     const off = new Set(window.DOMAINS.domainsOf(E.course)); let scope = "all", addEx = true;
     const d = X.dialog('<form class="adm-dlgf wide" id="acf"></form>'); d.classList.add("wide"); const f = $("#acf", d);
-    const calc = () => { const pool = E.bank.filter((q) => q.status !== "archived" && (scope === "all" || !off.has(q.domain))), by = {}; let none = 0, same = 0; pool.forEach((q) => { const dm = bestDom(q); if (!dm) none++; else if (dm === q.domain) same++; else (by[dm] = by[dm] || []).push(q.id); }); return { pool, by, none, same }; };
+    const calc = () => { const pool = E.bank.filter((q) => q.status !== "archived" && (scope === "all" || !off.has(q.domain))), by = {}, ctx = {}; let none = 0, same = 0; pool.forEach((q) => { const dm = bestDom(q, scope === "all", ctx); if (!dm) none++; else if (dm === q.domain) same++; else (by[dm] = by[dm] || []).push(q.id); }); return { pool, by, none, same }; };
     const paint = () => { const c = calc(), n = Object.values(c.by).reduce((a, x) => a + x.length, 0);
       f.innerHTML = `<h3>${b("تصنيف الأسئلة تلقائيًا حسب مجالات المرجع", "Auto-classify questions by reference domains")}</h3><p class="hint">${b("يقرأ نص كل سؤال وخياراته ويصنّفه إلى أقرب مجال من مخطط محتوى امتحان PMI. التصنيف تقريبي؛ راجع النتيجة وعدّل أي سؤال من نافذته.", "Reads each question and its options and assigns the closest PMI exam content outline domain. It is approximate; review and edit any question afterwards.")}</p>
-        <label for="ac-sc">${b("النطاق", "Scope")}</label><select id="ac-sc"><option value="unset" ${scope === "unset" ? "selected" : ""}>${b("الأسئلة غير المصنفة أو خارج مجالات المرجع", "Unclassified or outside the reference domains")}</option><option value="all" ${scope === "all" ? "selected" : ""}>${b("كل الأسئلة (إعادة التصنيف)", "All questions (reclassify)")}</option></select>
+        <label for="ac-sc">${b("النطاق", "Scope")}</label><select id="ac-sc"><option value="unset" ${scope === "unset" ? "selected" : ""}>${b("الأسئلة غير المصنفة أو خارج مجالات المرجع", "Unclassified or outside the reference domains")}</option><option value="all" ${scope === "all" ? "selected" : ""}>${b("كل الأسئلة (تصفير التصنيف وإعادته من الصفر)", "All questions (reset and reclassify from scratch)")}</option></select>
         <div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("المجال", "Domain")}</th><th>${b("أسئلة ستنتقل إليه", "Questions to move in")}</th></tr></thead><tbody>${[...off].map((k) => `<tr><td>${esc(k)}</td><td>${N((c.by[k] || []).length)}</td></tr>`).join("")}<tr><td>${b("لا تطابق (يُصنَّف إلى أقرب مجال)", "No match (assigned to closest domain)")}</td><td>${N(c.none)}</td></tr><tr><td>${b("مصنفة صحيحًا أصلًا", "Already correct")}</td><td>${N(c.same)}</td></tr></tbody></table></div>
         <label class="chk"><input id="ac-ex" type="checkbox" ${addEx ? "checked" : ""}> ${b("صفّر اختبارات المجالات وأعد بناءها: تُفرَّغ قوائم أسئلتها ثم تُوضع فيها كل أسئلة كل مجال بعد التصنيف (أسئلة البنك ونتائج المتدربين لا تُحذف)", "Reset the domain exams and rebuild them: their question lists are cleared, then every question of each domain is placed in its exam after classification (bank questions and learner results are not deleted)")}</label>
         <p id="ac-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إغلاق", "Close")}</button><button type="submit" class="btn btn-gold sm" ${n || addEx ? "" : "disabled"}>${b("تطبيق على", "Apply to")} ${N(n)} ${b("سؤال", "questions")}</button></div>`;
@@ -223,7 +229,7 @@
   /* توزيع البنك على اختبارات شاملة تحاكي الامتحان الحقيقي: حجم الاختبار ومدته ودرجة النجاح قابلة للضبط */
   function fullSplitDlg() {
     const act0 = E.bank.filter((q) => q.status === "active"); if (!act0.length) return X.toast(b("لا أسئلة نشطة في البنك.", "No active questions in the bank."), true);
-    const official = window.DOMAINS && window.DOMAINS.domainsOf(E.course).length > 0, existing = E.exams.filter((x) => x.kind === "full"), act = act0.map((q) => (official ? { ...q, _od: q.domain, domain: bestDom(q) } : q));
+    const official = window.DOMAINS && window.DOMAINS.domainsOf(E.course).length > 0, existing = E.exams.filter((x) => x.kind === "full"), ctx0 = {}, act = act0.map((q) => (official ? { ...q, _od: q.domain, domain: bestDom(q, true, ctx0) } : q));
     let size = 150, dur = 180, pass = 70, replace = existing.length > 0, plan = [];
     const d = X.dialog('<form class="adm-dlgf wide" id="fsf"></form>'); d.classList.add("wide"); const f = $("#fsf", d);
     const recalc = () => { plan = window.DOMAINS ? window.DOMAINS.splitFull(E.course, act, size) : []; };
