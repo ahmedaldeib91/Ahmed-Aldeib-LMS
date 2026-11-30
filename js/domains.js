@@ -19,13 +19,13 @@
   const cache = {};
   function prepared(course) { if (cache[course]) return cache[course]; const set = SETS[course]; if (!set) return null; return (cache[course] = set.domains.map((d) => ({ d, kw: d.kw.map(([w, wt]) => { const n = norm(w), latin = /^[a-z0-9 \-,.\/]+$/.test(n); return { n, wt, re: latin && n.length <= 4 ? new RegExp("(^|[^a-z0-9])" + n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "([^a-z0-9]|$)") : null }; }) }))); }
   /* يعيد {domain, score, scores} أو null إن لم يتوفر مجموعة مجالات للدورة أو لم يتطابق شيء بدرجة كافية */
-  function classify(course, q) {
+  function classify(course, q, force) {
     const P = prepared(course); if (!P) return null;
     const opts = Array.isArray(q.options) ? q.options.map((o) => (o && typeof o === "object" ? o.text || "" : o)).join(" ") : q.options && typeof q.options === "object" ? [...(q.options.left || []), ...(q.options.right || [])].join(" ") : "";
     const stem = norm(q.stem), rest = norm(opts + " " + (q.explanation || "") + " " + (q.topic || "") + " " + (q.subtopic || ""));
     const scores = P.map((p) => { let s = 0; p.kw.forEach((k) => { const hit = (t) => (k.re ? k.re.test(t) : t.includes(k.n)); if (hit(stem)) s += k.wt * 2; if (hit(rest)) s += k.wt; }); return s; });
     let bi = 0; scores.forEach((s, i) => { if (s > scores[bi]) bi = i; });
-    if (scores[bi] < 3) return null;
+    if (scores[bi] < 3) { if (!force) return null; return { domain: P[bi].d.name, score: scores[bi], forced: true, scores: scores.map((s, i) => [P[i].d.name, s]) }; }
     return { domain: P[bi].d.name, score: scores[bi], scores: scores.map((s, i) => [P[i].d.name, s]) };
   }
   /* توزيع أسئلة البنك على اختبارات شاملة بحجم الامتحان الحقيقي (مثلًا CAPM: 150 سؤالًا في 180 دقيقة).
