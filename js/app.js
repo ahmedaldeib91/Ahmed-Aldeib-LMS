@@ -234,7 +234,7 @@
         const pr = (window.PROGRAMS || []).find((p) => p.id === (data && data.course_id)), cn = (data && data.course_title) || (pr && pr.name && pr.name.ar) || (data && data.course_id) || "";
         if (!data || data.status === "not_found") box(form + '<p class="adm-err" style="font-weight:700">❌ لا توجد شهادة بهذا الرقم.</p>');
         else if (data.status === "revoked") box(form + '<p class="adm-err" style="font-weight:700">⚠️ هذه الشهادة <b>ملغاة</b>.</p><p>' + esc(data.holder_name) + " — " + esc(cn) + "</p>");
-        else box(form + '<p style="color:#15803d;font-weight:800">✅ شهادة صحيحة وسارية</p><ul><li>الاسم: <b>' + esc(data.holder_name) + "</b></li><li>الدورة: <b>" + esc(cn) + "</b></li><li>تاريخ الإصدار: " + esc(new Date(data.issued_at).toLocaleDateString("ar-u-nu-latn")) + "</li>" + (data.hours ? "<li>ساعات التعلم: " + esc(data.hours) + "</li>" : "") + '<li dir="ltr" style="text-align:start">' + esc(data.serial) + "</li></ul>");
+        else box(form + '<p style="color:#15803d;font-weight:800">✅ شهادة صحيحة وسارية</p><ul><li>الاسم: <b>' + esc(data.holder_name) + "</b></li><li>الدورة: <b>" + esc(cn) + "</b></li>" + (data.cert_no != null ? "<li>رقم الشهادة: <b>" + esc(String(data.cert_no).padStart(3, "0")) + "</b></li>" : "") + "<li>تاريخ الإصدار: " + esc(new Date(data.issued_at).toLocaleDateString("ar-u-nu-latn")) + "</li>" + (data.hours ? "<li>ساعات التعلم: " + esc(data.hours) + "</li>" : "") + '<li dir="ltr" style="text-align:start">' + esc(data.serial) + "</li></ul>");
         bind();
       } catch (x) { box(form + '<p class="adm-err">تعذّر التحقق الآن. حاول لاحقًا.</p>'); bind(); }
     })();

@@ -1539,3 +1539,49 @@ button,a,summary,label,select,[role=button]{touch-action:manipulation}
 
 .dg-fixbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px;padding-top:8px;border-top:1px dashed #e3e9f4}.dg-fixbar small{color:#475569;flex:1;min-width:200px}
 .dg-fl{margin:12px 0;background:#f8fafc;border:1px solid #e3e9f4;border-radius:12px;padding:8px 14px}.dg-fl ul{margin:6px 0 0;padding-inline-start:18px;font-size:.9rem}
+
+/* ===== الشهادة (تصميم A4 أفقي) ===== */
+@page cert{size:A4 landscape;margin:0}
+.cert2{container-type:inline-size;width:100%;max-width:1100px;margin:0 auto;aspect-ratio:297/210;background:var(--cb,#363d94);padding:3.2%;box-sizing:border-box;direction:ltr;font-family:Lora,Georgia,serif;position:relative;page:cert;-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:0 14px 40px rgba(11,31,74,.25)}
+.c2-frame{position:relative;height:100%;background:#fff;border:.38cqw solid var(--cf,#b0122f);display:flex;flex-direction:column;align-items:center;text-align:center;padding:3.2cqw 5cqw 2.2cqw;box-sizing:border-box}
+.c2-logo{position:absolute;left:3.6cqw;top:3.2cqw;width:12cqw;height:auto}
+.c2-title{font:400 5cqw/1.02 "Bebas Neue",Oswald,Impact,sans-serif;letter-spacing:.01em;color:#0f2447;margin:1.4cqw 0 0;max-width:42cqw;text-wrap:balance}
+.c2-intro{font:700 1.6cqw Lora,serif;letter-spacing:.3em;margin:2.6cqw 0 1.4cqw;color:#111}
+.c2-name{font:800 3.4cqw/1.15 Syne,Rubik,"Arial Black",sans-serif;color:var(--cn,#b0122f);text-transform:uppercase;max-width:88cqw;margin:0}
+.c2-line{width:64cqw;height:.14cqw;margin:1cqw 0 0;background:linear-gradient(90deg,#0f766e,#3b82f6,#a855f7);opacity:.85}
+.c2-body{font:italic 700 2.1cqw/1.5 Lora,serif;margin:1.8cqw 0 0;color:#111}
+.c2-on{font:700 1.45cqw/1.9 Lora,serif;letter-spacing:.2em;color:#363d94;margin:2.2cqw 0 0;display:grid}.c2-on b{font-weight:700}
+.c2-no{font:500 1.65cqw Lora,serif;color:#b0122f;margin:.8cqw 0 0}
+.c2-foot{margin-top:auto;width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:2cqw;padding:0 3cqw}
+.c2-sg{display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.c2-sig{height:7.6cqw;width:auto;max-width:15cqw;object-fit:contain;margin-bottom:-1.8cqw;position:relative;z-index:0}
+.c2-sn{font:500 1.9cqw Lora,serif;color:#222;position:relative}.c2-st{font:700 1.8cqw Lora,serif;letter-spacing:.14em;color:#5b3a1a;position:relative}
+.c2-stamp{height:11.5cqw;width:auto;justify-self:center}
+.c2-serial{position:absolute;bottom:.5cqw;left:0;right:0;font-size:.85cqw;color:#94a3b8}
+.cert-stamp{inset:38% 28% auto}
+@media print{
+  .cert2{max-width:none;width:297mm;height:210mm;aspect-ratio:auto;margin:0;box-shadow:none;break-inside:avoid}
+  #adm-print.cert-print .cert-page{padding:0}
+}
+/* ===== واجهة قسم الشهادات في الإدارة ===== */
+.ct-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 12px}
+.ct-tools .adm-search{flex:1 1 260px}.ct-tools select{font:inherit;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);padding:9px 12px;height:42px;min-width:150px}
+.ct-tools select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(31,123,255,.16)}
+.ct-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:10px}
+@media(min-width:1100px){.ct-grid.two{grid-template-columns:minmax(360px,.9fr) minmax(0,1.3fr)}}
+.ct-card{background:#fff;border:1px solid #e3e9f4;border-radius:16px;padding:18px 20px;box-shadow:0 6px 18px rgba(11,31,74,.06)}
+.ct-card h3{margin:0 0 4px;font-size:1.05rem;color:#0b1f4a;border-inline-start:4px solid #d4a63a;padding-inline-start:8px}
+.ct-card .hint{margin:0 0 10px}
+.ct-card label{font-weight:700;font-size:.88rem;margin:10px 0 4px;display:block;color:#1e293b}
+.ct-card input[type=text],.ct-card input[type=date],.ct-card input[type=number],.ct-card input:not([type]),.ct-card input[type=url],.ct-card select,.ct-card textarea{font:inherit;width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--ink);box-sizing:border-box}
+.ct-card textarea{resize:vertical;min-height:72px;line-height:1.6}
+.ct-card input:focus,.ct-card select:focus,.ct-card textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(31,123,255,.16)}
+.ct-2c{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:600px){.ct-2c{grid-template-columns:1fr}}
+.ct-color{display:flex;gap:8px;align-items:center}.ct-color input[type=color]{width:54px;height:42px;padding:2px;border:1.5px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}.ct-color input[type=text]{flex:1}
+.ct-sw{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ct-sw button{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px #cbd5e1;cursor:pointer}
+.ct-chk{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid #e3e9f4;border-radius:10px;margin:6px 0;background:#f8fafc;font-weight:600}.ct-chk input{margin-top:4px;width:18px;height:18px;flex:none}
+.ct-prev{position:sticky;top:90px;align-self:start}
+.ct-img{display:flex;gap:10px;align-items:center}.ct-img img{width:54px;height:40px;object-fit:contain;border:1px solid #e3e9f4;border-radius:8px;background:#fff}.ct-img input{flex:1}
+.ct-tag{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700;font-size:.78rem;background:#eef3fb;color:#0b1f4a}
+.ct-tag{border-radius:8px;padding:3px 10px}
+#vs{font:inherit;border:1.5px solid var(--line);border-radius:10px;padding:11px 14px;background:#fff;color:var(--ink)}#vs:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(31,123,255,.16)}
