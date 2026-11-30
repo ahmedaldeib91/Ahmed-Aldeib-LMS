@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   let U = null, view = null, db = null, C = null, bound = false;
-  const S = { section: "users", q: "", role: "all", status: "all", sort: "new", page: 1, per: 10, sel: null, tab: "overview", users: [], lessons: [], quizzes: [], arts: [], d: null,
+  const S = { section: "users", q: "", course: "all", role: "all", status: "all", sort: "new", page: 1, per: 10, sel: null, tab: "overview", users: [], lessons: [], quizzes: [], arts: [], d: null,
     subs: [], events: [], access: [], sq: "", sst: "all", scr: "all", sfrom: "", sto: "", ssort: "new", spage: 1, ssel: null, stab: "overview" };
   const b = (...a) => U.b(...a), esc = (s) => U.esc(s), ic = (...a) => U.ic(...a);
   const isAr = () => U.lang() === "ar";
@@ -61,7 +61,7 @@
   /* ---------- التصفية والترتيب ---------- */
   function visible() {
     const q = S.q.trim().toLowerCase();
-    const r = S.users.filter((u) => (S.role === "all" || u.role === S.role) && (S.status === "all" || stOf(u) === S.status) && (!q || ((u.full_name || "") + " " + (u.email || "")).toLowerCase().includes(q)));
+    const r = S.users.filter((u) => (S.course === "all" || (S.course === "none" ? u.role !== "admin" && !S.subs.some((x) => x.user_id === u.id && x.status !== "cancelled") : S.subs.some((x) => x.user_id === u.id && x.program_id === S.course && x.status !== "cancelled"))) && (S.role === "all" || u.role === S.role) && (S.status === "all" || stOf(u) === S.status) && (!q || ((u.full_name || "") + " " + (u.email || "")).toLowerCase().includes(q)));
     const cmp = {
       new: (a, c) => String(c.created_at).localeCompare(String(a.created_at)),
       old: (a, c) => String(a.created_at).localeCompare(String(c.created_at)),
@@ -98,6 +98,7 @@
       <div class="adm-stats">${st(S.users.length, b("إجمالي المستخدمين", "Total users"), "users")}${st(active, b("حسابات نشطة", "Active accounts"), "check")}${st(learning, b("يتعلمون الآن", "Learning"), "book")}${st(admins, b("مديرون", "Admins"), "shield")}${st(susp, b("موقوفون", "Suspended"), "ban")}</div>
       <div class="adm-split ${S.sel ? "has-sel" : ""}"><div class="adm-list">
         <div class="adm-tools"><label class="adm-search">${ic("search", 18)}<input id="q" type="search" autocomplete="off" value="${esc(S.q)}" placeholder="${b("ابحث بالاسم أو البريد", "Search by name or email")}" aria-label="${b("بحث", "Search")}"></label>
+          <select id="f-course" aria-label="${b("تصفية بالدورة", "Filter by course")}">${opt("all", b("كل الدورات", "All courses"), S.course)}${allProgs().map((p) => opt(p.id, esc(cTitle(p.id)), S.course)).join("")}${opt("none", b("بدون اشتراك", "No subscription"), S.course)}</select>
           <select id="f-role" aria-label="${b("تصفية بالدور", "Filter by role")}">${opt("all", b("كل الأدوار", "All roles"), S.role)}${opt("learner", b("متدرب", "Learner"), S.role)}${opt("admin", b("مدير", "Admin"), S.role)}</select>
           <select id="f-status" aria-label="${b("تصفية بالحالة", "Filter by status")}">${opt("all", b("كل الحالات", "All statuses"), S.status)}${opt("active", b("نشط", "Active"), S.status)}${opt("suspended", b("موقوف", "Suspended"), S.status)}</select>
           <select id="f-sort" aria-label="${b("الترتيب", "Sort")}">${opt("new", b("الأحدث", "Newest"), S.sort)}${opt("old", b("الأقدم", "Oldest"), S.sort)}${opt("name", b("الاسم", "Name"), S.sort)}${opt("active", b("الأكثر نشاطًا", "Most active"), S.sort)}</select></div>
@@ -652,7 +653,7 @@
     view.onchange = (e) => {
       if (window.KADM && KADM.change(e)) return;
       const sm = { "sf-status": "sst", "sf-course": "scr", "sf-from": "sfrom", "sf-to": "sto", "sf-sort": "ssort" }[e.target.id]; if (sm) { S[sm] = e.target.value; S.spage = 1; refreshSubs(); return; }
-      const m = { "f-role": "role", "f-status": "status", "f-sort": "sort" }[e.target.id]; if (m) { S[m] = e.target.value; S.page = 1; refreshTable(); }
+      const m = { "f-course": "course", "f-role": "role", "f-status": "status", "f-sort": "sort" }[e.target.id]; if (m) { S[m] = e.target.value; S.page = 1; refreshTable(); }
     };
     view.onsubmit = async (e) => {
       if (window.KADM && KADM.submit(e)) return;
