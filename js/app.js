@@ -22,6 +22,13 @@
   const progUnits = (p) => p.courses.map(course).filter(Boolean);
   const progComplete = (p) => { const us = progUnits(p); return us.length > 0 && us.every(complete); };
   const progHours = (p) => (+p.hours > 0 ? +p.hours : progUnits(p).reduce((a, u) => a + (+u.hours || 0), 0));
+  /* البدء من جديد: مسح تقدم المتدرب في كل وحدات الدورة (محليًا وعلى الخادم) مع بقاء الدروس متاحة للمراجعة */
+  async function restartProgram(pid) {
+    const pg = (window.PROGRAMS || []).find((p) => p.id === pid); if (!pg) return;
+    const ids = pg.courses; ids.forEach((id) => { delete S.done[id]; delete S.quiz[id]; }); save();
+    if (window.CLOUD && CLOUD.user) { try { await CLOUD.client.from("lesson_progress").delete().eq("user_id", CLOUD.user.id).in("course_id", ids); await CLOUD.client.from("quiz_results").delete().eq("user_id", CLOUD.user.id).in("course_id", ids); } catch (e) {} }
+  }
+  const RESTART_MSG = "سيُمسح تقدمك في كل دروس هذه الدورة لتبدأ من جديد، وستحتاج إلى إكمالها مرة أخرى للحصول على الشهادة. تبقى الدروس متاحة دائمًا للمراجعة. هل تريد المتابعة؟";
   const nextLesson = (c) => { const d = doneSet(c.id), l = leaves(c).find((x) => !d.has(x.idx)); return l ? l.idx : -1; };
   /* قائمة الدروس: الأقسام (lvl 0 ذات فصول) عناوين، والفصول (lvl 1) متداخلة تحتها */
   const lessonList = (c, d, cur) => { let n = 0; return c.lessons.map((l) => {
@@ -56,9 +63,10 @@
       </ul></div>
       <aside class="panel"><h3>ستتعلم</h3><ul class="ticks">${c.outcomes.map((o) => `<li>${o}</li>`).join("")}</ul>
         <h3 style="margin-top:20px">تقدمك</h3><div class="bar-p"><i style="width:${p}%"></i></div><small>${N(p)}٪ مكتمل</small>
-        ${(() => { const pg = progOfUnit(id); if (!pg) return ""; return progComplete(pg) ? `<p style="margin-top:14px"><a class="btn amber" href="#/certificate/${pg.id}">احصل على شهادة الدورة</a></p>` : `<p class="muted" style="margin-top:14px"><small>تُمنح شهادة واحدة عند إتمام كل وحدات الدورة.</small></p>`; })()}
+        ${(() => { const pg = progOfUnit(id); if (!pg) return ""; const any = progUnits(pg).some((u) => doneSet(u.id).size), first = progUnits(pg)[0], fl = first && leaves(first)[0]; return (progComplete(pg) ? `<p style="margin-top:14px"><a class="btn amber" href="#/certificate/${pg.id}">احصل على شهادة الدورة</a></p>` : `<p class="muted" style="margin-top:14px"><small>تُمنح شهادة واحدة عند إتمام كل وحدات الدورة.</small></p>`) + (fl && progComplete(pg) ? `<p style="margin-top:10px"><a class="btn alt" href="#/lesson/${first.id}/${fl.idx}">مراجعة الدروس</a></p>` : "") + (any ? `<p style="margin-top:10px"><button type="button" class="btn alt" id="restart-prog" data-pid="${pg.id}">↻ ابدأ الدورة من جديد</button></p>` : ""); })()}
       </aside>
     </div>`;
+    const rb = $("#restart-prog"); if (rb) rb.onclick = async () => { if (!confirm(RESTART_MSG)) return; const pid = rb.dataset.pid, pg = (window.PROGRAMS || []).find((p) => p.id === pid); await restartProgram(pid); const first = pg && pg.courses[0]; location.hash = "#/course/" + (first || id); route(); };
   }
 
   function lessonPage(id, idx) {
@@ -74,7 +82,7 @@
     const vnav = `<nav class="vnav no-print" aria-label="التنقل بين الدروس">${prevRef ? `<a class="btn alt" href="${href(prevRef)}">→ السابق</a>` : "<span></span>"}<a class="btn" href="${nextRef ? href(nextRef) : endHref}">${nextRef ? "التالي ←" : "إنهاء ←"}</a></nav>`;
     const unitStat = (u) => { const lf = leaves(u), dn = doneSet(u.id); return { done: lf.filter((x) => dn.has(x.idx)).length, total: lf.length }; };
     const all = units.reduce((a, u) => { const t = unitStat(u); return { done: a.done + t.done, total: a.total + t.total }; }, { done: 0, total: 0 }), allPct = all.total ? Math.round((all.done / all.total) * 100) : 0;
-    const side = `<div class="lsb-wrap no-print"><a class="btn alt lsb-back" href="#/dashboard">→ رجوع إلى دوراتي</a><aside class="side panel lsb"><header class="lsb-h"><a class="lsb-prog-t" href="#/course/${id}">${esc(prog ? (prog.name && prog.name.ar) || prog.code : c.title)}</a><div class="lsb-pr"><div class="bar-p"><i style="width:${allPct}%"></i></div><small>${N(all.done)}/${N(all.total)} · ${N(allPct)}٪</small></div><button type="button" class="lsb-all" id="lsb-all">طيّ/فتح كل الوحدات</button></header>
+    const side = `<div class="lsb-wrap no-print"><a class="btn alt lsb-back" href="#/dashboard">→ رجوع إلى دوراتي</a><button type="button" class="btn lsb-toggle" id="lsb-toggle" aria-expanded="false" aria-controls="lsb-list"><span>☰ قائمة الدروس</span><small>${N(all.done)}/${N(all.total)}</small></button><aside class="side panel lsb" id="lsb-list"><header class="lsb-h"><a class="lsb-prog-t" href="#/course/${id}">${esc(prog ? (prog.name && prog.name.ar) || prog.code : c.title)}</a><div class="lsb-pr"><div class="bar-p"><i style="width:${allPct}%"></i></div><small>${N(all.done)}/${N(all.total)} · ${N(allPct)}٪</small></div><button type="button" class="lsb-all" id="lsb-all">طيّ/فتح كل الوحدات</button></header>
         ${units.map((u, n) => { const t = unitStat(u); return `<details class="lsb-u ${u.id === id ? "lcur" : ""}" ${u.id === id ? "open" : ""}><summary><span class="lsb-n ${t.total && t.done === t.total ? "ok" : ""}">${t.total && t.done === t.total ? "✓" : N(n + 1)}</span><span class="lsb-t">${esc(u.title)}</span><small>${N(t.done)}/${N(t.total)}</small><i class="lsb-chev" aria-hidden="true"></i></summary><ul class="syl">${lessonList(u, doneSet(u.id), u.id === id ? idx : -1)}</ul></details>`; }).join("")}</aside></div>`;
     view.innerHTML = `<div class="wrap lesson-wrap">
       ${side}
@@ -90,8 +98,9 @@
       if (!l.group) { const s = doneSet(id); s.add(idx); S.done[id] = [...s]; save(); if (window.CLOUD && CLOUD.user) CLOUD.pushLesson(id, idx); }
       location.hash = nextRef ? href(nextRef) : endHref;
     };
+    const lt = $("#lsb-toggle"); if (lt) lt.onclick = () => { const w = lt.closest(".lsb-wrap"), o = w.classList.toggle("open"); lt.setAttribute("aria-expanded", String(o)); if (o) { const cur = w.querySelector("a[aria-current=page]"); if (cur) setTimeout(() => cur.scrollIntoView({ block: "center" }), 50); } };
     const lall = $("#lsb-all"); if (lall) lall.onclick = () => { const ds = [...document.querySelectorAll(".lsb-u")], open = ds.some((x) => !x.open); ds.forEach((x) => (x.open = open)); };
-    const curEl = document.querySelector(".lsb a[aria-current=page]"); if (curEl) setTimeout(() => curEl.scrollIntoView({ block: "center" }), 0);
+    const curEl = document.querySelector(".lsb a[aria-current=page]"); if (curEl && window.innerWidth > 900) setTimeout(() => curEl.scrollIntoView({ block: "center" }), 0);
     window.scrollTo(0, 0);
   }
 
@@ -294,7 +303,7 @@
   }
 
   window.LMS = {
-    S, course, doneSet, pct, N, complete, nextLesson, logout, progComplete, progUnits, progHours, COURSES: window.COURSES, route,
+    S, course, doneSet, pct, N, complete, nextLesson, logout, progComplete, progUnits, progHours, restartProgram, COURSES: window.COURSES, route,
     setName(v) { S.name = v; save(); HOME.renderShell(); location.hash = "#/dashboard"; }
   };
   async function adopt(user) {

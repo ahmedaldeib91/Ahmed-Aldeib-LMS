@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600" role="img" aria-label="ALL RIGHTS RESERVED © BY: ENG. AHMED ALDEIB PMI-ATP">
+  <defs>
+    <path id="top" d="M 62,300 A 238,238 0 0 1 538,300"/>
+    <path id="bot" d="M 36,300 A 264,264 0 0 0 564,300"/>
+    <path id="star" d="M0,-1 L0.294,-0.405 L0.951,-0.309 L0.476,0.155 L0.588,0.809 L0,0.5 L-0.588,0.809 L-0.476,0.155 L-0.951,-0.309 L-0.294,-0.405 Z"/>
+  </defs>
+  <g fill="none" stroke="#15803d">
+    <circle cx="300" cy="300" r="290" stroke-width="9"/>
+    <circle cx="300" cy="300" r="276" stroke-width="3"/>
+    <circle cx="300" cy="300" r="196" stroke-width="7"/>
+    <circle cx="300" cy="300" r="184" stroke-width="2.5"/>
+  </g>
+  <g font-family="Impact, 'Arial Narrow', 'Arial Black', Arial, sans-serif" font-weight="800" text-anchor="middle">
+    <text font-size="52" fill="#b91c1c" letter-spacing="3"><textPath href="#top" startOffset="50%">ALL RIGHTS RESERVED ©</textPath></text>
+    <text font-size="40" fill="#15803d" letter-spacing="2.5"><textPath href="#bot" startOffset="50%">PMI-ATP | CERTIFIED PROFESSIONAL</textPath></text>
+    <text x="300" y="296" font-size="35" fill="#15803d" textLength="330" lengthAdjust="spacingAndGlyphs">BY: ENG. AHMED ALDEIB</text>
+    <text x="300" y="362" font-size="46" fill="#15803d" letter-spacing="2">PMI-ATP</text>
+    <text x="300" y="396" font-size="19" fill="#15803d" textLength="330" lengthAdjust="spacingAndGlyphs">CAPM | PMP | PMI-RMP | PMI-ACP |</text>
+    <text x="300" y="418" font-size="19" fill="#15803d" textLength="230" lengthAdjust="spacingAndGlyphs">PMI-PMOCP | PMI-CP</text>
+  </g>
+  <g fill="none" stroke="#15803d" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="300" cy="222" r="36"/>
+    <path d="M 282,222 L 296,238 L 324,204" stroke-width="8"/>
+  </g>
+  <g fill="#15803d">
+    <use href="#star" transform="translate(42,300) scale(15)"/>
+    <use href="#star" transform="translate(558,300) scale(15)"/>
+    <use href="#star" transform="translate(300,462) scale(17)"/>
+  </g>
+  <g stroke="#15803d" stroke-width="2.5" fill="none"><path d="M 118,262 L 214,262 M 386,262 L 482,262 M 140,318 L 460,318"/></g>
+</svg>

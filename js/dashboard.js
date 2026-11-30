@@ -59,7 +59,7 @@
         <div class="db-card-b"><h3>${esc(name)}</h3>
           <div class="db-prog"><div class="bar-p"><i style="width:${pr.pct}%"></i></div><span><b>${N(pr.pct)}٪</b> · ${N(pr.done)}/${N(pr.total)} ${"عنصر مكتمل"}</span></div>
           <ul class="db-mini"><li>${ic("layers", 15)} ${N(units.length)} وحدات</li><li>${ic("calendar", 15)} ${s.expires_at ? (dl > 0 ? "متبقٍ " + N(dl) + " يوم" : "ينتهي اليوم") : "اشتراك مفتوح"}</li></ul>
-          ${nx && !done ? `<p class="db-next"><small>${esc(nx.title)}</small></p><a class="btn" href="${esc(nx.href)}">${nx.label}</a>` : `<a class="btn alt" href="#/program/${esc(s.program_id)}">${done ? "مراجعة الدورة" : "عرض الدورة"}</a>`}
+          ${nx && !done ? `<p class="db-next"><small>${esc(nx.title)}</small></p><a class="btn" href="${esc(nx.href)}">${nx.label}</a>` : (done ? `<div class="db-act"><a class="btn alt" href="#/course/${esc(units[0] ? units[0].id : s.program_id)}">مراجعة الدروس</a><button type="button" class="btn alt" data-restart="${esc(s.program_id)}">↻ ابدأ من جديد</button></div>` : `<a class="btn alt" href="#/program/${esc(s.program_id)}">عرض الدورة</a>`)}
           ${dl != null && dl <= 14 && dl > 0 ? `<p class="db-warn">⏳ ينتهي اشتراكك خلال ${N(dl)} يومًا</p>` : ""}</div></article>`;
     }).join("")}</div>`;
   }
@@ -160,6 +160,7 @@
       const lo = view.querySelector("#db-logout"); if (lo) lo.onclick = () => L().logout();
       view.querySelectorAll("[data-exc]").forEach((b2) => (b2.onclick = () => { D.exCourse = b2.dataset.exc; draw(); window.scrollTo(0, 0); }));
       const eb = view.querySelector("[data-exback]"); if (eb) eb.onclick = () => { D.exCourse = null; draw(); };
+      view.querySelectorAll("[data-restart]").forEach((b3) => (b3.onclick = async () => { if (!confirm("سيُمسح تقدمك في كل دروس هذه الدورة لتبدأ من جديد، وستحتاج إلى إكمالها مرة أخرى للحصول على الشهادة. تبقى الدروس متاحة دائمًا للمراجعة. هل تريد المتابعة؟")) return; await L().restartProgram(b3.dataset.restart); draw(); }));
       const rs = view.querySelector("#db-reset"); if (rs) rs.onclick = o.onReset;
     };
     draw(); fetchData(D).then(() => { if (view.querySelector(".db")) draw(); });
