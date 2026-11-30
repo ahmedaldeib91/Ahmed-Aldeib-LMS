@@ -441,11 +441,29 @@
     const L = window.DEVLOG; if (!L) return `<div class="adm-empty"><h3>${b("لا يوجد تقرير.", "No report.")}</h3></div>`;
     const ul = (a, cls) => `<ul class="dl-list ${cls || ""}">${a.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
     const rel = L.releases.map((r) => `<article class="dl-rel"><div class="dl-rh"><span class="dl-date">${esc(r.date)}</span><code class="dl-c">${esc(r.commit)}</code></div><h4>${esc(r.title)}</h4>${ul(r.changes)}<p class="dl-f"><b>${b("أين:", "Where:")}</b> ${r.files.map((f) => `<code>${esc(f)}</code>`).join(" ")}</p></article>`).join("");
-    return `<div class="adm-head"><h1>${b("تقرير التطوير", "Development report")}</h1><p class="adm-sub">${b("آخر تحديث", "Last updated")}: ${esc(L.updated)} · ${b("آخر إصدار", "Latest commit")}: <code>${esc(L.lastCommit)}</code></p></div>
+    return `<div class="adm-head"><h1>${b("تقرير التطوير", "Development report")}</h1><p class="adm-sub">${b("آخر تحديث", "Last updated")}: ${esc(L.updated)} · ${b("آخر إصدار", "Latest commit")}: <code>${esc(L.lastCommit)}</code></p><button type="button" class="btn btn-gold sm" data-dlpdf>${ic("download", 16)} ${b("تحميل التقرير PDF", "Download report as PDF")}</button></div>
       <div class="dl-grid"><section class="dl-card"><h3>${b("ما هذا المشروع؟", "About the project")}</h3><p>${esc(L.summary)}</p><h3>${b("البنية التقنية", "Tech stack")}</h3>${ul(L.stack)}</section>
       <section class="dl-card dl-next"><h3>${b("🚩 الخطوات القادمة", "🚩 Next steps")}</h3>${ul(L.next, "ol")}</section>
       <section class="dl-card"><h3>${b("أين أجد الأشياء في الموقع؟", "Where things are")}</h3>${ul(L.where)}<h3>${b("قواعد العمل (للمتابعة من أي حساب Claude)", "Working rules (to continue from any Claude account)")}</h3>${ul(L.rules)}</section></div>
       <h2 class="dl-h2">${b("سجل الإصدارات (الأحدث أولًا)", "Release log (newest first)")}</h2><div class="dl-rels">${rel}</div>`;
+  }
+  /* تحميل تقرير التطوير كملف PDF منسّق: يفتح نافذة الطباعة بتصميم تقرير، واختر «حفظ كـ PDF» */
+  function devlogPdf() {
+    const L = window.DEVLOG; if (!L) return;
+    const ul = (a, ol) => `<${ol ? "ol" : "ul"}>${a.map((x) => `<li>${esc(x)}</li>`).join("")}</${ol ? "ol" : "ul"}>`;
+    const box = document.createElement("div"); box.id = "adm-print"; box.className = "dl-pdf";
+    box.innerHTML = `<div class="dlp-cover"><h1>${b("تقرير تطوير منصة أحمد الديب التعليمية", "Ahmed Aldeib LMS — Development report")}</h1><p>${b("آخر تحديث", "Last updated")}: ${esc(L.updated)} · ${b("آخر إصدار", "Latest commit")}: ${esc(L.lastCommit)} · ahmedaldeib.ly</p></div>
+      <h2>${b("نبذة عن المشروع", "About the project")}</h2><p>${esc(L.summary)}</p>
+      <h2>${b("أين وصلنا والخطوات القادمة", "Where we are and next steps")}</h2>${ul(L.next, true)}
+      <h2>${b("البنية التقنية", "Tech stack")}</h2>${ul(L.stack)}
+      <h2>${b("أين أجد الأشياء في الموقع", "Where things are")}</h2>${ul(L.where)}
+      <h2>${b("قواعد العمل (للمتابعة من أي حساب Claude)", "Working rules (to continue from any Claude account)")}</h2>${ul(L.rules)}
+      <h2>${b("سجل الإصدارات (الأحدث أولًا)", "Release log (newest first)")}</h2>
+      ${L.releases.map((r) => `<div class="dlp-rel"><div class="dlp-rh"><b>${esc(r.title)}</b><span>${esc(r.date)} · ${esc(r.commit)}</span></div>${ul(r.changes)}<p class="dlp-f">${b("أين:", "Where:")} ${esc(r.files.join(" ، "))}</p></div>`).join("")}`;
+    document.body.appendChild(box);
+    const prevTitle = document.title; document.title = "تقرير-تطوير-" + L.updated;
+    const done = () => { box.remove(); document.title = prevTitle; window.removeEventListener("afterprint", done); };
+    window.addEventListener("afterprint", done); window.print();
   }
   function articlesView() {
     const cats = window.KCATS.filter((k) => !k.noArticles), f = S.kf || "all", cnt = { all: S.arts.length }; S.arts.forEach((x) => (cnt[x.category] = (cnt[x.category] || 0) + 1));
@@ -716,7 +734,8 @@
   function wire() {
     view.onclick = async (e) => {
       if (window.KADM && (KADM.click(e) || KADM.tabClick(e))) return;
-      const t = e.target.closest("[data-sec],[data-akf],[data-uact],[data-act],[data-id],[data-tab],[data-menu],[data-do],[data-page],[data-art],[data-ss],[data-sdo],[data-spage],[data-stab],[data-sact]"); if (!t) return;
+      const t = e.target.closest("[data-sec],[data-akf],[data-dlpdf],[data-uact],[data-act],[data-id],[data-tab],[data-menu],[data-do],[data-page],[data-art],[data-ss],[data-sdo],[data-spage],[data-stab],[data-sact]"); if (!t) return;
+      if (t.dataset.dlpdf !== undefined) return devlogPdf();
       if (t.dataset.akf) { S.kf = t.dataset.akf; return draw(); }
       if (t.dataset.uact === "exam-results") return window.KEX && window.KEX.learnerDlg(S.sel);
       if (t.dataset.uact) { if (t.dataset.uact === "sub-add") { S.presetUser = S.sel; return subDlg(null); } const ss = S.subs.find((x) => x.id === t.dataset.sid); if (ss) return subAction(t.dataset.uact.slice(4), ss); return; }

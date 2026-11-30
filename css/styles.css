@@ -1473,3 +1473,16 @@ input[type=tel]:focus,.db-box select:focus,#authf select:focus{border-color:var(
 .dl-f{margin:8px 0 0;font-size:.85rem;color:#475569}.dl-f code{background:#f1f5f9;padding:1px 7px;border-radius:6px;direction:ltr;display:inline-block;margin:2px}
 
 .ex-mt{color:#64748b;font-size:.78rem;margin-inline-start:8px}
+
+/* تقرير التطوير PDF */
+@media print{
+  #adm-print.dl-pdf{font-size:11pt;line-height:1.7;color:#111}
+  .dl-pdf .dlp-cover{border-bottom:3px solid #d4a63a;margin-bottom:14pt;padding-bottom:8pt}
+  .dl-pdf .dlp-cover h1{font-size:20pt;color:#0b1f4a}
+  .dl-pdf h2{font-size:14pt;color:#0b1f4a;border-inline-start:5px solid #d4a63a;padding-inline-start:8pt;margin:16pt 0 6pt;break-after:avoid}
+  .dl-pdf ul,.dl-pdf ol{margin:0 0 8pt;padding-inline-start:18pt}.dl-pdf li{margin-bottom:3pt;break-inside:avoid}
+  .dl-pdf .dlp-rel{border:1px solid #cfd8e8;border-radius:6pt;padding:6pt 10pt;margin-bottom:7pt;break-inside:avoid}
+  .dl-pdf .dlp-rh{display:flex;justify-content:space-between;gap:8pt;font-size:10.5pt}.dl-pdf .dlp-rh span{color:#555;direction:ltr}
+  .dl-pdf .dlp-f{font-size:9pt;color:#555;margin:2pt 0 0}
+}
+.dl-pdf .dlp-rel{display:block}
