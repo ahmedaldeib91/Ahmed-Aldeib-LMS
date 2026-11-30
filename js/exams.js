@@ -1,0 +1,117 @@
+/* اختبارات المحاكاة لدى المتدرب. التصحيح والوقت والصلاحيات كلها في الخادم (exam_start / exam_save / exam_submit / exam_review)،
+   والإجابات الصحيحة لا تصل إلى المتصفح أثناء الاختبار. */
+(function () {
+  "use strict";
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const N = (n) => Number(n).toLocaleString("en-US");
+  const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+  const C = () => window.CLOUD;
+  let active = null; /* المحاولة الجارية: لتنظيف المؤقتات والمستمعات عند مغادرة الصفحة */
+  const stop = () => { if (active && active.cleanup) active.cleanup(); active = null; };
+  window.addEventListener("hashchange", () => { if (active && !/^#\/exam\//.test(location.hash)) stop(); });
+  const toast = (m) => { let t = $("#ex-toast"); if (!t) { t = document.createElement("div"); t.id = "ex-toast"; t.className = "adm-toast"; t.setAttribute("role", "status"); document.body.appendChild(t); } t.textContent = m; t.className = "adm-toast show"; clearTimeout(toast.t); toast.t = setTimeout(() => (t.className = "adm-toast"), 3500); };
+  const errMsg = (e) => { const m = String((e && e.message) || e); return ({ "no access": "لا تملك اشتراكًا فعّالًا في هذه الدورة.", "no attempts left": "استنفدت عدد المحاولات المسموحة.", "not open yet": "الاختبار لم يُفتح بعد.", closed: "أُغلق الاختبار.", "exam not available": "الاختبار غير متاح.", "exam has no questions": "الاختبار بلا أسئلة بعد.", "account suspended": "حسابك موقوف." })[m] || m; };
+
+  /* ---------- عرض السؤال (مشترك بين المتدرب والمعاينة) ---------- */
+  function qHtml(q, ans, i, reveal) {
+    const sc = q.scenario ? `<div class="ex-scen"><h3>${esc(q.scenario.title)}</h3><div class="article">${C().cleanHtml(q.scenario.body || "")}</div>${q.scenario.image_url ? `<img src="${esc(q.scenario.image_url)}" alt="" class="ex-img">` : ""}</div>` : "";
+    const img = q.image_url && q.qtype !== "hotspot" ? `<img src="${esc(q.image_url)}" alt="" class="ex-img">` : "";
+    let body = "";
+    if (q.qtype === "matching") {
+      const L = q.options.left, R = q.options.right, map = {}; (Array.isArray(ans) ? ans : []).forEach((p) => (map[p[0]] = p[1]));
+      body = `<ul class="ex-match">${L.map((l, k) => `<li><span>${esc(l)}</span><select data-ml="${k}" aria-label="${esc(l)}"><option value="-1">—</option>${R.map((r, j) => `<option value="${j}" ${map[k] === j ? "selected" : ""}>${esc(r)}</option>`).join("")}</select>${reveal ? `<b class="kc-ok">${esc(R[(q.correct.find((p) => p[0] === k) || [0, 0])[1]] || "")}</b>` : ""}</li>`).join("")}</ul>`;
+    } else if (q.qtype === "hotspot") {
+      const regs = reveal ? (q.correct || []).map((r) => (r.type === "rect" ? `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/>` : r.type === "circle" ? `<ellipse cx="${r.x}" cy="${r.y}" rx="${r.r}" ry="${r.r}"/>` : `<polygon points="${r.pts.map((p) => p.join(",")).join(" ")}"/>`)).join("") : "";
+      body = `<div class="x-hs ex-hs" data-hs><img src="${esc(q.image_url)}" alt="" draggable="false"><svg viewBox="0 0 1 1" preserveAspectRatio="none">${regs}</svg>${ans && ans.x != null ? `<i class="ex-pin" style="left:${ans.x * 100}%;top:${ans.y * 100}%"></i>` : ""}</div><small>انقر على الموضع الصحيح في الصورة.</small>`;
+    } else {
+      const multi = q.qtype === "mcq_multi", sel = new Set(Array.isArray(ans) ? ans : []);
+      body = (multi ? `<p class="hint">اختر كل الإجابات الصحيحة.</p>` : "") + q.options.map((o, k) => `<label class="opt ${reveal && (q.correct || []).includes(k) ? "right" : ""}"><input type="${multi ? "checkbox" : "radio"}" name="q${i}" value="${k}" ${sel.has(k) ? "checked" : ""}> <span>${esc(o)}</span></label>`).join("");
+    }
+    return `${sc}<div class="ex-q"><div class="crumbs">السؤال ${N(i + 1)} · ${N(q.points)} درجة${q.domain ? " · " + esc(q.domain) : ""}</div><h2 class="ex-stem">${esc(q.stem)}</h2>${img}${body}${reveal && q.explanation ? `<p class="hint">${esc(q.explanation)}</p>` : ""}</div>`;
+  }
+  function readAnswer(q, root) {
+    if (q.qtype === "matching") return $$("select[data-ml]", root).map((s) => [+s.dataset.ml, +s.value]).filter((p) => p[1] >= 0);
+    if (q.qtype === "hotspot") return null;
+    return $$("input:checked", root).map((x) => +x.value);
+  }
+
+  /* ---------- قائمة الاختبارات للمتدرب ---------- */
+  async function mountList(view) {
+    const host = document.createElement("section"); host.className = "sec"; host.innerHTML = `<div class="wrap narrow"><h2>اختبارات المحاكاة</h2><div id="ex-list"><p aria-busy="true">جارٍ التحميل…</p></div></div>`; view.appendChild(host); const box = $("#ex-list", host);
+    if (!C() || !C().enabled || !C().user) { box.innerHTML = `<p>سجّل الدخول لعرض اختبارات المحاكاة المتاحة لك.</p><a class="btn btn-gold" href="#/login">تسجيل الدخول</a>`; return; }
+    const progs = (window.PROGRAMS || []).filter((p) => !p.soon), all = [];
+    await Promise.all(progs.map(async (p) => { const { data } = await C().client.rpc("exams_for_course", { p_course: p.id }); (data || []).forEach((e) => all.push({ ...e, program: p })); }));
+    if (!box.isConnected) return;
+    box.innerHTML = all.length ? `<ul class="clist">${all.map((e) => `<li><a href="#/exam/${e.id}"><span class="bico">✓</span><span><b>${esc(e.title)}</b><small>${esc(e.program.code)} · ${e.kind === "full" ? "اختبار شامل" : "اختبار مجال"} · ${N(e.question_count)} سؤال · ${e.duration_min ? N(e.duration_min) + " دقيقة" : "بلا مدة"}${e.attempts_used ? " · أفضل نتيجة " + N(e.best_pct || 0) + "%" : ""}${e.in_progress ? " · محاولة جارية" : ""}</small></span></a></li>`).join("")}</ul>` : `<p>لا توجد اختبارات محاكاة متاحة لك حاليًا. تتطلب الدورات المقيّدة اشتراكًا فعّالًا.</p>`;
+  }
+  async function findExam(id) {
+    const progs = (window.PROGRAMS || []).filter((p) => !p.soon); let found = null;
+    await Promise.all(progs.map(async (p) => { const { data } = await C().client.rpc("exams_for_course", { p_course: p.id }); const e = (data || []).find((x) => x.id === id); if (e) found = { ...e, program: p }; })); return found;
+  }
+
+  /* ---------- صفحة الاختبار ---------- */
+  async function take(id) {
+    stop(); const view = $("#view"); view.dir = "rtl"; view.lang = "ar";
+    if (!C() || !C().enabled || !C().user) { view.innerHTML = `<div class="welcome panel"><h2>سجّل الدخول للدخول إلى الاختبار</h2><a class="btn" href="#/login">تسجيل الدخول</a></div>`; return; }
+    view.innerHTML = `<div class="welcome panel"><p aria-busy="true">جارٍ التحميل…</p></div>`;
+    const ex = await findExam(id);
+    if (!ex) { view.innerHTML = `<div class="welcome panel"><h2>الاختبار غير متاح</h2><p>قد لا يكون منشورًا أو لا تملك اشتراكًا فعّالًا في دورته.</p><a class="btn" href="#/exams">كل الاختبارات</a></div>`; return; }
+    document.title = ex.title + " | " + (window.SITE ? window.SITE.name : "");
+    const left = ex.max_attempts ? ex.max_attempts - ex.attempts_used : null;
+    view.innerHTML = `<div class="wrap" style="max-width:820px;padding-block:32px"><div class="crumbs"><a href="#/exams">الاختبارات</a> / ${esc(ex.program.code)}</div><h1>${esc(ex.title)}</h1><p>${esc(ex.description || "")}</p>
+      <ul class="facts"><li>${N(ex.question_count)} سؤال</li><li>${ex.duration_min ? N(ex.duration_min) + " دقيقة (يُحتسب الوقت في الخادم)" : "بلا مدة"}</li><li>درجة النجاح ${N(ex.pass_pct)}٪</li>${left !== null ? `<li>المحاولات المتبقية: ${N(Math.max(0, left))}</li>` : ""}</ul>
+      <div id="ex-info"></div><div class="row"><button class="btn" id="ex-go" ${left !== null && left <= 0 && !ex.in_progress ? "disabled" : ""}>${ex.in_progress ? "متابعة المحاولة" : "ابدأ الاختبار"}</button>${ex.last_attempt ? `<button class="btn alt" id="ex-last">عرض آخر نتيجة</button>` : ""}</div></div>`;
+    $("#ex-go").onclick = async () => {
+      $("#ex-go").disabled = true;
+      try { const { data, error } = await C().client.rpc("exam_start", { p_exam: id }); if (error) throw error; run(view, data, ex); } catch (e) { toast(errMsg(e)); $("#ex-go").disabled = false; }
+    };
+    const lb = $("#ex-last"); if (lb) lb.onclick = async () => { const { data } = await C().client.rpc("exam_review", { p_attempt: ex.last_attempt }); if (data) reviewView(view, data, ex); else toast("المراجعة غير متاحة لهذا الاختبار."); };
+    const pr = ex.protection; void pr;
+    /* تحذير الحماية قبل البدء: نقرأ إعداد الحماية من نتيجة البدء، لكن نعرض تنبيهًا عامًا هنا إن وُجد */
+    $("#ex-info").innerHTML = `<p class="hint">قد يكون محتوى هذا الاختبار محميًا: تُسجَّل مغادرة الصفحة، وقد تظهر علامة مائية باسمك. لا تشارك الأسئلة.</p>`;
+  }
+  function run(view, P, ex) {
+    const S = P.settings || {}, pr = S.protection || {}, qs = P.questions, offset = new Date(P.server_now).getTime() - Date.now(), deadline = P.deadline ? new Date(P.deadline).getTime() : null;
+    const ST = { i: 0, answers: P.answers || {}, events: [], dirty: false, submitted: false }; const timers = [], handlers = [];
+    const on = (t, ev, fn, o) => { t.addEventListener(ev, fn, o); handlers.push(() => t.removeEventListener(ev, fn, o)); };
+    view.innerHTML = `<div class="wrap exam-wrap ${pr.block_copy ? "ex-nocopy" : ""}" id="ex"><header class="ex-head"><h1>${esc(S.title || ex.title)}</h1><div class="ex-timer" id="ex-t" aria-live="off">${deadline ? "--:--" : "بلا مدة"}</div></header>
+      ${S.instructions ? `<details class="ex-ins"><summary>تعليمات الاختبار</summary><p>${esc(S.instructions)}</p></details>` : ""}<div class="ex-body"><aside class="ex-pal" id="ex-pal" aria-label="الأسئلة"></aside><section id="ex-qs" class="panel"></section></div>
+      <div class="ex-foot"><button class="btn alt" id="ex-prev">→ السابق</button><button class="btn alt" id="ex-next">التالي ←</button><button class="btn amber" id="ex-sub">إنهاء وتسليم الاختبار</button></div>${pr.watermark ? `<div class="ex-wm" aria-hidden="true"></div>` : ""}</div>`;
+    window.scrollTo(0, 0);
+    if (pr.watermark) { const who = esc(((window.LMS && window.LMS.S && window.LMS.S.name) || "") + " · " + ((C().user && C().user.email) || "") + " · " + P.attempt_id.slice(0, 8)); const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='360' height='200'><text x='20' y='120' transform='rotate(-24 180 100)' font-size='15' fill='rgba(20,40,80,.13)' font-family='sans-serif'>${who}</text></svg>`; $(".ex-wm").style.backgroundImage = `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`; }
+    const keep = () => { const q = qs[ST.i]; if (!q) return; const root = $("#ex-qs"); if (q.qtype !== "hotspot") { const a = readAnswer(q, root); if (a.length) ST.answers[q.id] = a; else delete ST.answers[q.id]; ST.dirty = true; } };
+    const paintPal = () => { $("#ex-pal").innerHTML = qs.map((q, k) => `<button type="button" class="${k === ST.i ? "on" : ""} ${ST.answers[q.id] && (ST.answers[q.id].length || ST.answers[q.id].x != null) ? "done" : ""}" data-go="${k}">${N(k + 1)}</button>`).join(""); };
+    const paintQ = () => { const q = qs[ST.i]; $("#ex-qs").innerHTML = qHtml(q, ST.answers[q.id], ST.i, false); paintPal(); $("#ex-prev").disabled = ST.i === 0; $("#ex-next").disabled = ST.i === qs.length - 1; wireQ(); };
+    const wireQ = () => { const q = qs[ST.i], root = $("#ex-qs"); root.onchange = () => { keep(); paintPal(); }; const hs = $("[data-hs]", root); if (hs) hs.onclick = (e) => { const r = hs.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; ST.answers[q.id] = { x: Math.round(x * 10000) / 10000, y: Math.round(y * 10000) / 10000 }; ST.dirty = true; paintQ(); }; };
+    const save = async () => { if (!ST.dirty || ST.submitted) return; ST.dirty = false; const ev = ST.events.splice(0); try { const { data } = await C().client.rpc("exam_save", { p_attempt: P.attempt_id, p_answers: ST.answers, p_events: ev }); if (data && data.closed) { ST.submitted = true; cleanup(); toast("انتهى وقت الاختبار وتم تسليمه."); location.hash = "#/exams"; } } catch (e) { ST.dirty = true; ST.events.unshift(...ev); } };
+    const submit = async (auto) => {
+      if (ST.submitted) return; keep(); if (!auto && !confirm("هل تريد تسليم الاختبار الآن؟ لا يمكن التعديل بعد التسليم.")) return; ST.submitted = true; $("#ex-sub").disabled = true;
+      try { const { data, error } = await C().client.rpc("exam_submit", { p_attempt: P.attempt_id, p_answers: ST.answers, p_events: ST.events.splice(0) }); if (error) throw error; cleanup(); resultView(view, data, ex); } catch (e) { ST.submitted = false; $("#ex-sub").disabled = false; toast(errMsg(e)); }
+    };
+    const tick = () => { if (!deadline) return; const left = Math.max(0, Math.floor((deadline - (Date.now() + offset)) / 1000)), m = Math.floor(left / 60), s = left % 60, t = $("#ex-t"); if (t) { t.textContent = String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0"); t.classList.toggle("warn", left <= 300); } if (left === 300 || left === 60) toast("متبقي " + (left === 300 ? "5 دقائق" : "دقيقة واحدة")); if (left <= 0) submit(true); };
+    function cleanup() { timers.forEach(clearInterval); handlers.forEach((f) => f()); document.body.classList.remove("ex-active"); window.onbeforeunload = null; active = null; }
+    document.body.classList.add("ex-active"); tick(); timers.push(setInterval(tick, 1000), setInterval(save, 15000));
+    $("#ex-pal").onclick = (e) => { const b = e.target.closest("[data-go]"); if (b) { keep(); ST.i = +b.dataset.go; paintQ(); save(); } };
+    $("#ex-prev").onclick = () => { keep(); ST.i--; paintQ(); save(); }; $("#ex-next").onclick = () => { keep(); ST.i++; paintQ(); save(); }; $("#ex-sub").onclick = () => submit(false);
+    if (pr.block_copy) { const warn = (e) => { e.preventDefault(); toast("نسخ محتوى الاختبار غير مسموح."); ST.events.push({ t: "copy", at: Date.now() }); ST.dirty = true; }; ["copy", "cut", "contextmenu", "selectstart", "dragstart"].forEach((ev) => on(document, ev, (e) => { if (e.target.closest && e.target.closest("#ex") && !e.target.closest("select,input,textarea")) warn(e); })); }
+    if (pr.warn_leave) { on(document, "visibilitychange", () => { if (document.hidden) { ST.events.push({ t: "hidden", at: Date.now() }); ST.dirty = true; } else toast("تنبيه: غادرتَ صفحة الاختبار وسُجّل ذلك في المحاولة."); }); on(window, "blur", () => { ST.events.push({ t: "blur", at: Date.now() }); ST.dirty = true; }); window.onbeforeunload = (e) => { e.preventDefault(); e.returnValue = ""; }; }
+    active = { cleanup }; paintQ();
+  }
+  function resultView(view, R, ex) {
+    const dom = R.domain_scores ? Object.entries(R.domain_scores) : [];
+    view.innerHTML = `<div class="wrap" style="max-width:820px;padding-block:32px"><h1>${esc(ex.title)}</h1><div class="panel result">${R.show_score ? `<div class="score ${R.passed ? "pass" : "fail"}">${N(R.pct)}٪</div><p>${R.passed ? "أحسنت! اجتزت الاختبار." : "لم تبلغ درجة النجاح بعد."} (${N(R.score)} من ${N(R.max_score)} درجة)</p>` : `<p>تم تسليم الاختبار.</p>`}
+      ${dom.length && R.show_score ? `<div class="ex-dom">${dom.map(([k, v]) => `<div class="kc-row"><b>${esc(k)}</b><div class="bar-p"><i style="width:${v.max ? Math.round((v.got / v.max) * 100) : 0}%"></i></div><small>${v.max ? N(Math.round((v.got / v.max) * 100)) : 0}٪</small></div>`).join("")}</div>` : ""}
+      <div class="row" style="justify-content:center">${R.can_review ? `<button class="btn" id="ex-rev">مراجعة الإجابات</button>` : ""}<a class="btn alt" href="#/exams">كل الاختبارات</a></div></div></div>`;
+    const rb = $("#ex-rev"); if (rb) rb.onclick = async () => { const { data, error } = await C().client.rpc("exam_review", { p_attempt: R.attempt_id }); if (error) return toast(errMsg(error)); reviewView(view, data, ex); };
+  }
+  function reviewView(view, items, ex) {
+    view.innerHTML = `<div class="wrap" style="max-width:820px;padding-block:32px"><div class="crumbs"><a href="#/exams">الاختبارات</a> / مراجعة</div><h1>${esc(ex.title)} — مراجعة</h1>${items.map((it, i) => `<div class="panel" style="margin-block:14px">${qHtml({ ...it, correct: it.correct || [], explanation: it.explanation || "" }, it.user_answer, i, !!it.correct)}<p>${it.got != null ? "درجتك: " + N(it.got) + " من " + N(it.points) : ""}</p></div>`).join("")}<a class="btn" href="#/exams">رجوع</a></div>`;
+    $$("input,select", view).forEach((x) => (x.disabled = true));
+  }
+  /* معاينة المدير: عرض الأسئلة مع الإجابات الصحيحة بلا تسجيل أي محاولة */
+  function preview(exam, qs, X) {
+    const d = X.dialog(`<div class="adm-dlgf wide ex-prev"><h3>${esc(exam.title)} <small>(معاينة — لا تُسجَّل نتيجة)</small></h3><p>${N(qs.length)} سؤال · ${exam.duration_min ? N(exam.duration_min) + " دقيقة" : "بلا مدة"} · نجاح ${N(exam.pass_pct)}٪ · ${exam.mode === "cbt" ? "CBT" : exam.mode === "practice" ? "تدريب" : "اختبار"}</p>
+      ${qs.filter((q) => exam.mode === "cbt" || !["matching", "hotspot"].includes(q.qtype)).map((q, i) => `<div class="panel" style="margin-block:10px">${qHtml(q, null, i, true)}</div>`).join("") || "<p>لا أسئلة.</p>"}${qs.some((q) => exam.mode !== "cbt" && ["matching", "hotspot"].includes(q.qtype)) ? `<p class="hint">استُبعدت أسئلة المطابقة/النقر لأن نمط الاختبار ليس CBT.</p>` : ""}<div class="adm-fa"><form method="dialog"><button class="btn btn-gold sm">إغلاق</button></form></div></div>`); d.classList.add("wide");
+  }
+  window.EXAMS = { mountList, take, preview };
+})();

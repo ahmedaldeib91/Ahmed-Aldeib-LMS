@@ -194,13 +194,17 @@
   }
 
   /* ---------- الاختبارات ---------- */
-  function quizzesTab(c) {
+  function unitQuizzesTab(c) {
     const us = unitsOf(c.id);
     if (!K.qcount) { loadQcount(); }
     return `<section class="adm-list"><div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("الوحدة", "Module")}</th><th>${b("الأسئلة", "Questions")}</th><th class="hide-m">${b("درجة النجاح", "Pass mark")}</th><th class="hide-m">${b("ترتيب عشوائي", "Shuffle")}</th><th class="col-a"><span class="sr">${b("إجراءات", "Actions")}</span></th></tr></thead><tbody>
       ${us.map((u) => `<tr><td><b>${esc(u.title)}</b></td><td>${K.qcount ? N(K.qcount[u.course_id] || 0) : "…"}</td><td class="hide-m">${u.pass_score ? N(u.pass_score) + "%" : b("الافتراضي", "Default")}</td><td class="hide-m">${u.shuffle ? b("نعم", "Yes") : b("لا", "No")}</td>
         <td class="col-a"><button type="button" class="btn btn-line sm" data-k="qset" data-a="${esc(u.course_id)}">${b("إعدادات", "Settings")}</button> <button type="button" class="btn btn-gold sm" data-k="quiz" data-a="${esc(u.course_id)}">${b("إدارة الأسئلة", "Manage questions")}</button></td></tr>`).join("") || `<tr><td colspan="5">${b("أضف وحدات من تبويب الدروس والملفات أولًا.", "Add modules from the Lessons & files tab first.")}</td></tr>`}</tbody></table></div></section>
       <p class="hint">${b("الاختبار النهائي لكل وحدة، وكل ما يخص الأسئلة والاختبارات هنا فقط (وليس في تبويب الدروس والملفات). درجة النجاح والترتيب العشوائي من زر «إعدادات». الاستيراد يدعم Aiken وCSV. بنك أسئلة مستقل وعدد المحاولات والمؤقّت غير مفعّلة بعد.", "One final quiz per module; everything about questions and quizzes lives here only (not in the Lessons & files tab). Pass mark and shuffle are under “Settings”. Import supports Aiken and CSV. A shared question bank, attempt limits and timers are not available yet.")}</p>`;
+  }
+  function quizzesTab(c) {
+    const sub = K.qsub || "home", chip = (k, ar, en) => `<button type="button" class="btn ${sub === k ? "btn-gold" : "btn-line"} sm" data-k="qsub" data-a="${k}">${b(ar, en)}</button>`;
+    return `<div class="adm-hbtns kc-tb">${chip("home", "نظرة عامة", "Overview")}${chip("bank", "بنك الأسئلة", "Question bank")}${chip("domain", "اختبارات المجالات", "Domain exams")}${chip("full", "الاختبارات الشاملة", "Full-length exams")}${chip("units", "اختبارات الوحدات", "Module quizzes")}</div>` + (sub === "units" ? unitQuizzesTab(c) : `<div id="x-root">${window.KEX.render(c.id, sub)}</div>`);
   }
   async function loadQcount() {
     const { data } = await X.db.from("quiz_content").select("course_id"); K.qcount = {}; (data || []).forEach((r) => (K.qcount[r.course_id] = (K.qcount[r.course_id] || 0) + 1));
@@ -498,7 +502,9 @@
   function click(e) {
     const t = e.target.closest("[data-k]"); if (!t) return false;
     const k = t.dataset.k, a = t.dataset.a; X.closeMenus();
-    if (k === "create") createDlg();
+    if (k.startsWith("x_") && window.KEX) return window.KEX.click(e, t);
+    if (k === "qsub") { K.qsub = a; X.draw(); }
+    else if (k === "create") createDlg();
     else if (k === "open") { K.wc = a; K.wtab = "overview"; K.B = null; X.draw(); }
     else if (k === "settings") { K.wc = a; K.wtab = "settings"; K.ftab = "basic"; X.draw(); }
     else if (k === "back") { if (K.B && K.B.dirty) { saveNow(); } K.wc = null; K.B = null; X.draw(); }
@@ -540,15 +546,18 @@
     document.body.appendChild(box); const done = () => { box.remove(); window.removeEventListener("afterprint", done); }; window.addEventListener("afterprint", done); window.print();
   }
   function input(e) {
+    if (window.KEX && window.KEX.input(e)) return true;
     if (e.target.id === "k-q") { K.f.q = e.target.value; const g = $("#k-grid"); if (g) g.innerHTML = gridHtml(visible()); return true; }
     return false;
   }
   function change(e) {
+    if (window.KEX && window.KEX.change(e)) return true;
     const m = { "k-st": "st", "k-cat": "cat", "k-cfrom": "cfrom", "k-ufrom": "ufrom", "k-sort": "sort" }[e.target.id];
     if (m) { K.f[m] = e.target.value; const g = $("#k-grid"); if (g) g.innerHTML = gridHtml(visible()); return true; }
     return false;
   }
   function submit(e) {
+    if (e.target.id === "xexf" && window.KEX) { window.KEX.submit(e); return true; }
     if (e.target.id !== "kset") return false; e.preventDefault();
     const c = course(K.wc), err = $("#ks-err"); err.textContent = ""; const f = readForm(e.target);
     if (!(f.title_ar || "").trim()) { err.textContent = b("اسم الدورة مطلوب.", "Course name is required."); return true; }
@@ -596,7 +605,7 @@
   }
 
   window.KADM = {
-    init(ctx, view) { X = ctx; bind(view); },
+    init(ctx, view) { X = ctx; X.unitsOf = unitsOf; if (window.KEX) window.KEX.init(X); bind(view); },
     load, list: adapter, titleOf: (id) => { const c = course(id); return c ? title(c) : id; }, courseOf: course, checkEnroll,
     view: () => (K.wc ? workspaceView() : listView()), count: () => K.courses.length,
     click, input, change, submit, tabClick, active: () => K.wc, resetWorkspace: () => { K.wc = null; K.B = null; }

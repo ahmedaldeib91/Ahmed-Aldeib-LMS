@@ -1,0 +1,6 @@
+-- نظام الاختبارات. نُفّذ في Supabase كـ migrations بهذه الأسماء:
+--   exam_system_schema  : qb_scenarios / qb_questions (بنك الأسئلة) / exams / exam_questions / exam_attempts + RLS (المدير فقط) + دوال التصحيح _grade_q وغيرها
+--   exam_system_rpc     : exam_start / exam_save / exam_submit / exam_review / exams_for_course / admin_exam_results (التصحيح والمؤقت في الخادم)
+--   exam_start_ambiguity_fix, admin_exam_results_domains_fix : تصحيحات صغيرة
+-- المتدرب لا يقرأ هذه الجداول مباشرة (فيها الإجابات الصحيحة)؛ يصل فقط عبر الدوال، والإجابات الصحيحة لا تُرسَل قبل التسليم.
+-- متعدد الاستجابات: كامل أو صفر افتراضيًا؛ الجزئي اختياري لكل اختبار (scoring = 'partial').

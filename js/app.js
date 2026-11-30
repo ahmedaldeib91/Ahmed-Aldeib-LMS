@@ -220,7 +220,7 @@
   }
 
   /* ---------- router ---------- */
-  const LEGACY = ["courses", "course", "lesson", "quiz", "dashboard", "certificate", "tools"];
+  const LEGACY = ["courses", "course", "lesson", "quiz", "dashboard", "certificate", "tools", "exam"];
   function route() {
     const full = location.hash.replace(/^#\/?/, ""), qi = full.indexOf("?"), h = qi < 0 ? full : full.slice(0, qi);
     const query = qi < 0 ? "" : decodeURIComponent(full.slice(qi + 1).replace(/^q=/, ""));
@@ -238,11 +238,12 @@
       CLOUD.loadContent(p[1]).then((ok) => { if (location.hash !== hh) return; if (ok) route(); else { lockedPage(p[1]); finish(p); } });
       return;
     }
-    if (!legacy && HOME.page(p[0], p[1], view)) { finish(p); return; }
+    if (!legacy && HOME.page(p[0], p[1], view)) { if (p[0] === "exams" && window.EXAMS) window.EXAMS.mountList(view); finish(p); return; }
     switch (p[0]) {
       case "course": coursePage(p[1]); break;
       case "lesson": lessonPage(p[1], p[2]); break;
       case "quiz": quizPage(p[1]); break;
+      case "exam": window.EXAMS ? window.EXAMS.take(p[1]) : notFound(); break;
       case "dashboard": dashboard(); break;
       case "certificate": certificate(p[1]); break;
       case "tools": tools(); break;
