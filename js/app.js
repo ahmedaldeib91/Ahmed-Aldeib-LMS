@@ -286,9 +286,22 @@
     }
     finish(p);
   }
+  /* زر «رجوع» في كل الصفحات الداخلية: يعود للصفحة السابقة في تصفحك، وإلا للصفحة الأم */
+  const HKEY = "pmlms.hist";
+  const hist = () => { try { return JSON.parse(sessionStorage.getItem(HKEY) || "[]"); } catch (e) { return []; } };
+  const setHist = (a) => { try { sessionStorage.setItem(HKEY, JSON.stringify(a.slice(-40))); } catch (e) {} };
+  function trackNav() { const h = location.hash || "#/", st = hist(); if (st[st.length - 1] !== h) { st.push(h); setHist(st); } }
+  const parentOf = (h) => { const p = h.replace(/^#[/]?/, "").split("?")[0].split("/"); const m = { program: "#/programs", knowledge: "#/knowledge", blog: "#/blog", article: "#/blog", course: "#/dashboard", certificate: "#/dashboard", exams: "#/dashboard", dashboard: "#/", login: "#/", register: "#/" }; return m[p[0]] || "#/"; };
+  function goBack() { const cur = location.hash || "#/", st = hist(); st.pop(); while (st.length && st[st.length - 1] === cur) st.pop(); const prev = st.length ? st[st.length - 1] : parentOf(cur); setHist(st); location.hash = prev; }
+  function addBack(p) {
+    const first = p[0] || ""; if (["", "home", "admin", "exam", "lesson"].includes(first) || view.querySelector(".pg-backbar")) return;
+    const ar = window.HOME && HOME.lang ? HOME.lang() === "ar" : true, bar = document.createElement("div"); bar.className = "pg-backbar no-print";
+    bar.innerHTML = '<div class="wrap"><button type="button" class="pg-back">' + (ar ? "→ رجوع" : "← Back") + '</button></div>'; view.prepend(bar); bar.querySelector("button").onclick = goBack;
+  }
   function finish(p) {
     view.classList.remove("page"); void view.offsetWidth; view.classList.add("page");
     if (p[0] !== "lesson") window.scrollTo(0, 0);
+    trackNav(); addBack(p);
     view.focus({ preventScroll: true });
   }
 
