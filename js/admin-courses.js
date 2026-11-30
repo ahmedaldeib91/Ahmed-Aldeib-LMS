@@ -199,8 +199,8 @@
     if (!K.qcount) { loadQcount(); }
     return `<section class="adm-list"><div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("الوحدة", "Module")}</th><th>${b("الأسئلة", "Questions")}</th><th class="hide-m">${b("درجة النجاح", "Pass mark")}</th><th class="hide-m">${b("ترتيب عشوائي", "Shuffle")}</th><th class="col-a"><span class="sr">${b("إجراءات", "Actions")}</span></th></tr></thead><tbody>
       ${us.map((u) => `<tr><td><b>${esc(u.title)}</b></td><td>${K.qcount ? N(K.qcount[u.course_id] || 0) : "…"}</td><td class="hide-m">${u.pass_score ? N(u.pass_score) + "%" : b("الافتراضي", "Default")}</td><td class="hide-m">${u.shuffle ? b("نعم", "Yes") : b("لا", "No")}</td>
-        <td class="col-a"><button type="button" class="btn btn-gold sm" data-k="quiz" data-a="${esc(u.course_id)}">${b("إدارة الأسئلة", "Manage questions")}</button></td></tr>`).join("") || `<tr><td colspan="5">${b("أضف وحدات من تبويب الدروس والملفات أولًا.", "Add modules from the Lessons & files tab first.")}</td></tr>`}</tbody></table></div></section>
-      <p class="hint">${b("الاختبار النهائي لكل وحدة. درجة النجاح والترتيب العشوائي من إعدادات الوحدة في المنهج. الاستيراد يدعم Aiken وCSV. بنك أسئلة مستقل وعدد المحاولات والمؤقّت غير مفعّلة بعد.", "One final quiz per module. Pass mark and shuffle are in the module settings. Import supports Aiken and CSV. A shared question bank, attempt limits and timers are not available yet.")}</p>`;
+        <td class="col-a"><button type="button" class="btn btn-line sm" data-k="qset" data-a="${esc(u.course_id)}">${b("إعدادات", "Settings")}</button> <button type="button" class="btn btn-gold sm" data-k="quiz" data-a="${esc(u.course_id)}">${b("إدارة الأسئلة", "Manage questions")}</button></td></tr>`).join("") || `<tr><td colspan="5">${b("أضف وحدات من تبويب الدروس والملفات أولًا.", "Add modules from the Lessons & files tab first.")}</td></tr>`}</tbody></table></div></section>
+      <p class="hint">${b("الاختبار النهائي لكل وحدة، وكل ما يخص الأسئلة والاختبارات هنا فقط (وليس في تبويب الدروس والملفات). درجة النجاح والترتيب العشوائي من زر «إعدادات». الاستيراد يدعم Aiken وCSV. بنك أسئلة مستقل وعدد المحاولات والمؤقّت غير مفعّلة بعد.", "One final quiz per module; everything about questions and quizzes lives here only (not in the Lessons & files tab). Pass mark and shuffle are under “Settings”. Import supports Aiken and CSV. A shared question bank, attempt limits and timers are not available yet.")}</p>`;
   }
   async function loadQcount() {
     const { data } = await X.db.from("quiz_content").select("course_id"); K.qcount = {}; (data || []).forEach((r) => (K.qcount[r.course_id] = (K.qcount[r.course_id] || 0) + 1));
@@ -267,6 +267,19 @@
       const btn = $("[type=submit]", d); btn.disabled = true;
       try { await X.rpc("admin_save_quiz", { p_course: uid, p_quiz: Q.map((x) => ({ q: x.q.trim(), options: x.options.map((o) => o.trim()), answer: x.answer, why: x.why.trim() })) }); d.close(); K.qcount = null; X.toast(b("تم حفظ الأسئلة.", "Quiz saved.")); if (K.wtab === "quizzes") X.draw(); }
       catch (x) { err.textContent = errText(x); btn.disabled = false; }
+    };
+  }
+  function quizSettingsDlg(uid) {
+    const u = K.units.find((x) => x.course_id === uid); if (!u) return;
+    const d = X.dialog(`<form class="adm-dlgf" id="qsf"><h3>${b("إعدادات الاختبار: ", "Quiz settings: ")}${esc(u.title)}</h3>
+      <label for="qs-p">${b("درجة النجاح % (فارغ = الافتراضي 70)", "Pass mark % (empty = default 70)")}</label><input id="qs-p" type="number" min="1" max="100" placeholder="70" value="${esc(u.pass_score || "")}">
+      ${chk("qs-s", b("ترتيب الأسئلة عشوائي لكل متدرب", "Shuffle questions for each learner"), u.shuffle)}
+      <p id="qs-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("حفظ", "Save")}</button></div></form>`);
+    $("[data-close]", d).onclick = () => d.close();
+    $("#qsf", d).onsubmit = async (e) => {
+      e.preventDefault(); const v = $("#qs-p", d).value;
+      try { await X.rpc("admin_set_quiz_settings", { p_unit: uid, p_pass: v ? Math.min(100, Math.max(1, +v)) : null, p_shuffle: $("#qs-s", d).checked }); d.close(); await X.reload(); X.draw(); X.toast(b("تم حفظ إعدادات الاختبار.", "Quiz settings saved.")); }
+      catch (x) { $("#qs-err", d).textContent = errText(x); }
     };
   }
   function quizPreview(name, Q) {
@@ -363,7 +376,7 @@
   function setState(s) { const bb = B(); if (!bb) return; bb.state = s; const el = $("#k-save"); if (el) el.innerHTML = saveLabel(); }
   const saveLabel = () => { const bb = B(), m = { saved: [b("تم الحفظ", "Saved"), "kc-ok"], saving: [b("جارٍ الحفظ…", "Saving…"), ""], dirty: [b("توجد تعديلات غير محفوظة", "Unsaved changes"), "kc-warn"], error: [b("فشل الحفظ", "Save failed"), "kc-bad"] }[bb.state]; return `<span class="${m[1]}">${m[0]}</span>${bb.savedAt && bb.state === "saved" ? ` <small>${b("آخر حفظ", "last saved")} ${bb.savedAt.toLocaleTimeString()}</small>` : ""}`; };
   function payload() {
-    return B().modules.map((m) => ({ id: m.id || null, title: m.title, description: m.description, hidden: m.hidden, available_from: m.available_from ? toISO(m.available_from) : "", pass_score: m.pass_score || "", shuffle: m.shuffle,
+    return B().modules.map((m) => ({ id: m.id || null, title: m.title, description: m.description, hidden: m.hidden, available_from: m.available_from ? toISO(m.available_from) : "",
       lessons: m.lessons.map((l) => ({ ref: l.ref || null, title: l.title, lvl: l.lvl || 0, pages: l.type === "file" && l.pages ? +l.pages : null, mins: +l.mins || 10, type: l.type, status: l.status, hidden: l.hidden, required: l.required, description: l.description, objectives: l.objectives, available_from: l.available_from ? toISO(l.available_from) : "", video_url: l.video_url, link_url: l.link_url, notes: l.notes, ...(l.htmlDirty || !l.ref ? { html: l.html } : {}) })) }));
   }
   async function saveNow() {
@@ -405,7 +418,7 @@
     return `<div class="b-tools"><button type="button" class="btn btn-gold sm" data-k="madd">${ic("plus", 16)} ${b("إضافة وحدة", "Add module")}</button><button type="button" class="btn btn-line sm" data-k="undo" ${bb.undo.length ? "" : "disabled"} title="Ctrl+Z">↶ ${b("تراجع", "Undo")}</button><button type="button" class="btn btn-line sm" data-k="redo" ${bb.redo.length ? "" : "disabled"} title="Ctrl+Shift+Z">↷ ${b("إعادة", "Redo")}</button>
       <button type="button" class="btn btn-line sm" data-k="expand">${b("توسيع/طي الكل", "Expand/collapse all")}</button><button type="button" class="btn btn-line sm" data-k="log">${b("سجل التعديلات", "History")}</button><button type="button" class="btn btn-line sm" data-k="savenow">${b("حفظ الآن", "Save now")}</button><span id="k-save" class="b-state" aria-live="polite">${saveLabel()}</span></div>
       <p class="hint">${b("يُحفظ تلقائيًا بعد كل تعديل. تغيير ترتيب الدروس أو نقلها بين الوحدات يحافظ على تقدّم المتعلمين. حذف درس يحذف نصه، فتأكد قبل الحذف.", "Changes autosave. Reordering or moving lessons keeps learner progress. Deleting a lesson deletes its content, so confirm first.")}</p>
-      <div class="b-mods" data-kdrop="root">${bb.modules.map((m, mi) => `<details class="b-mod ${m.hidden ? "is-hidden" : ""}" ${m.open ? "open" : ""} data-kdrop="m:${mi}" data-mk="${m.key}"><summary><span class="b-grip" draggable="true" data-kdrag="m:${mi}" title="${b("اسحب لإعادة ترتيب الوحدة", "Drag to reorder module")}">⠿</span><b>${N(mi + 1)}. ${esc(m.title || b("(بدون عنوان)", "(untitled)"))}</b>${m.hidden ? `<span class="abadge ss-cancelled">${b("مخفية", "Hidden")}</span>` : ""}<small>${N(m.lessons.length)} ${b("دروس", "lessons")}${K.qcount && m.id ? " · " + N(K.qcount[m.id] || 0) + " " + b("أسئلة", "questions") : ""}</small>
+      <div class="b-mods" data-kdrop="root">${bb.modules.map((m, mi) => `<details class="b-mod ${m.hidden ? "is-hidden" : ""}" ${m.open ? "open" : ""} data-kdrop="m:${mi}" data-mk="${m.key}"><summary><span class="b-grip" draggable="true" data-kdrag="m:${mi}" title="${b("اسحب لإعادة ترتيب الوحدة", "Drag to reorder module")}">⠿</span><b>${N(mi + 1)}. ${esc(m.title || b("(بدون عنوان)", "(untitled)"))}</b>${m.hidden ? `<span class="abadge ss-cancelled">${b("مخفية", "Hidden")}</span>` : ""}<small>${N(m.lessons.length)} ${b("دروس", "lessons")}</small>
           <span class="b-macts"><button type="button" class="btn btn-line sm" data-k="medit" data-a="${mi}">${ic("edit", 14)} ${b("تعديل", "Edit")}</button><button type="button" class="btn btn-line sm" data-k="mup" data-a="${mi}" ${mi ? "" : "disabled"}>↑</button><button type="button" class="btn btn-line sm" data-k="mdown" data-a="${mi}" ${mi < bb.modules.length - 1 ? "" : "disabled"}>↓</button><button type="button" class="btn btn-line sm" data-k="mdup" data-a="${mi}">${ic("file", 14)}</button><button type="button" class="btn btn-line sm" data-k="mdel" data-a="${mi}">${ic("trash", 14)}</button></span></summary>
           <ul class="b-lessons">${m.lessons.map((l, li) => lessonRow(l, mi, li, bb.modules.length)).join("") || `<li class="b-empty">${b("لا دروس بعد — أضف أول درس أو اسحب درسًا إلى هنا.", "No lessons yet — add one or drop a lesson here.")}</li>`}</ul>
           <button type="button" class="btn btn-line sm b-add" data-k="ladd" data-a="${mi}">${ic("plus", 14)} ${b("إضافة درس", "Add lesson")}</button></details>`).join("") || `<div class="adm-empty">${ic("book", 32)}<h3>${b("المنهج فارغ", "Empty curriculum")}</h3><p>${b("ابدأ بإضافة وحدة.", "Start by adding a module.")}</p></div>`}</div>`;
@@ -465,11 +478,10 @@
     const m = B().modules[mi]; const isNew = !!m._new;
     const d = X.dialog(`<form class="adm-dlgf" id="mf"><h3>${b("الوحدة", "Module")}</h3><label for="m-t">${b("العنوان *", "Title *")}</label><input id="m-t" type="text" maxlength="200" value="${esc(m.title)}"><label for="m-d">${b("الوصف", "Description")}</label><textarea id="m-d" rows="3" maxlength="600">${esc(m.description)}</textarea>
       ${chk("m-h", b("مخفية عن المتدربين", "Hidden from learners"), m.hidden)}<label for="m-av">${b("تاريخ الإتاحة (اختياري، للمرجع)", "Available from (optional, reference)")}</label><input id="m-av" type="date" value="${esc(m.available_from)}">
-      <div class="adm-2c"><div><label for="m-ps">${b("درجة نجاح الاختبار %", "Quiz pass mark %")}</label><input id="m-ps" type="number" min="1" max="100" placeholder="70" value="${esc(m.pass_score)}"></div><div><label>&nbsp;</label>${chk("m-sh", b("ترتيب أسئلة عشوائي", "Shuffle questions"), m.shuffle)}</div></div>
       <p id="m-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("حفظ", "Save")}</button></div></form>`);
     $("[data-close]", d).onclick = () => { if (isNew && !m.title) B().modules.splice(mi, 1); d.close(); paintB(); };
     $("#mf", d).onsubmit = (e) => { e.preventDefault(); const t = $("#m-t", d).value.trim(); if (!t) { $("#m-err", d).textContent = b("العنوان مطلوب.", "Title is required."); return; }
-      delete m._new; mut(b("تعديل وحدة: ", "Edit module: ") + t, () => { Object.assign(m, { title: t, description: $("#m-d", d).value, hidden: $("#m-h", d).checked, available_from: $("#m-av", d).value, pass_score: $("#m-ps", d).value ? Math.min(100, Math.max(1, +$("#m-ps", d).value)) : "", shuffle: $("#m-sh", d).checked }); }); d.close(); };
+      delete m._new; mut(b("تعديل وحدة: ", "Edit module: ") + t, () => { Object.assign(m, { title: t, description: $("#m-d", d).value, hidden: $("#m-h", d).checked, available_from: $("#m-av", d).value }); }); d.close(); };
   }
   function previewDlg(cid) {
     const c = course(cid), build = async () => {
@@ -494,6 +506,7 @@
     else if (k === "preview") previewDlg(a);
     else if (["publish", "unpublish", "archive", "restore", "duplicate", "delete"].includes(k)) act(k, a);
     else if (k === "quiz") quizDlg(a);
+    else if (k === "qset") quizSettingsDlg(a);
     else if (k === "addsub") { X.S.presetProgram = K.wc; X.subDlg(null); }
     else if (k === "opensub") { X.S.section = "subs"; X.S.ssel = a; X.S.stab = "overview"; X.draw(); }
     else if (k === "exportsub") { const c = course(K.wc); X.downloadCsv("learners-" + c.id + ".csv", [["name", "email", "subscription", "start", "expiry", "progress_pct", "lessons_done", "lessons_total", "last_activity", "completed"], ...studentRows(c)]); }
