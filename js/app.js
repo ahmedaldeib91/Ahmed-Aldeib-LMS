@@ -82,7 +82,7 @@
     const vnav = `<nav class="vnav no-print" aria-label="التنقل بين الدروس">${prevRef ? `<a class="btn alt" href="${href(prevRef)}">→ السابق</a>` : "<span></span>"}<a class="btn" href="${nextRef ? href(nextRef) : endHref}">${nextRef ? "التالي ←" : "إنهاء ←"}</a></nav>`;
     const unitStat = (u) => { const lf = leaves(u), dn = doneSet(u.id); return { done: lf.filter((x) => dn.has(x.idx)).length, total: lf.length }; };
     const all = units.reduce((a, u) => { const t = unitStat(u); return { done: a.done + t.done, total: a.total + t.total }; }, { done: 0, total: 0 }), allPct = all.total ? Math.round((all.done / all.total) * 100) : 0;
-    const side = `<div class="lsb-wrap no-print"><a class="btn alt lsb-back" href="${prog ? "#/dashboard/c/" + prog.id : "#/dashboard"}">→ رجوع إلى الدورة</a><button type="button" class="btn lsb-toggle" id="lsb-toggle" aria-expanded="false" aria-controls="lsb-list"><span>☰ قائمة الدروس</span><small>${N(all.done)}/${N(all.total)}</small></button><aside class="side panel lsb" id="lsb-list"><header class="lsb-h"><a class="lsb-prog-t" href="#/course/${id}">${esc(prog ? (prog.name && prog.name.ar) || prog.code : c.title)}</a><div class="lsb-pr"><div class="bar-p"><i style="width:${allPct}%"></i></div><small>${N(all.done)}/${N(all.total)} · ${N(allPct)}٪</small></div><ul class="lsb-facts"><li><b>${N(units.length)}</b><small>وحدات</small></li><li><b>${N(all.done)}</b><small>درس مكتمل</small></li><li><b>${N(all.total - all.done)}</b><small>متبقٍ</small></li>${prog && progHours(prog) ? `<li><b>${N(progHours(prog))}</b><small>ساعة</small></li>` : ""}</ul>${prog && all.done ? `<button type="button" class="lsb-restart" id="lsb-restart">↻ ابدأ من جديد</button>` : ""}<button type="button" class="lsb-all" id="lsb-all">طيّ/فتح كل الوحدات</button></header>
+    const side = `<div class="lsb-wrap no-print"><a class="btn alt lsb-back" id="lsb-back" href="${prog ? "#/dashboard/c/" + prog.id : "#/dashboard"}">→ رجوع</a><button type="button" class="btn lsb-toggle" id="lsb-toggle" aria-expanded="false" aria-controls="lsb-list"><span>☰ قائمة الدروس</span><small>${N(all.done)}/${N(all.total)}</small></button><aside class="side panel lsb" id="lsb-list"><header class="lsb-h"><a class="lsb-prog-t" href="#/course/${id}">${esc(prog ? (prog.name && prog.name.ar) || prog.code : c.title)}</a><div class="lsb-pr"><div class="bar-p"><i style="width:${allPct}%"></i></div><small>${N(all.done)}/${N(all.total)} · ${N(allPct)}٪</small></div><ul class="lsb-facts"><li><b>${N(units.length)}</b><small>وحدات</small></li><li><b>${N(all.done)}</b><small>درس مكتمل</small></li><li><b>${N(all.total - all.done)}</b><small>متبقٍ</small></li>${prog && progHours(prog) ? `<li><b>${N(progHours(prog))}</b><small>ساعة</small></li>` : ""}</ul>${prog && all.done ? `<button type="button" class="lsb-restart" id="lsb-restart">↻ ابدأ من جديد</button>` : ""}<button type="button" class="lsb-all" id="lsb-all">طيّ/فتح كل الوحدات</button></header>
         ${units.map((u, n) => { const t = unitStat(u); return `<details class="lsb-u ${u.id === id ? "lcur" : ""}" ${u.id === id ? "open" : ""}><summary><span class="lsb-n ${t.total && t.done === t.total ? "ok" : ""}">${t.total && t.done === t.total ? "✓" : N(n + 1)}</span><span class="lsb-t">${esc(u.title)}</span><small>${N(t.done)}/${N(t.total)}</small><i class="lsb-chev" aria-hidden="true"></i></summary><ul class="syl">${lessonList(u, doneSet(u.id), u.id === id ? idx : -1)}</ul></details>`; }).join("")}</aside></div>`;
     view.innerHTML = `<div class="wrap lesson-wrap">
       ${side}
@@ -100,6 +100,7 @@
     };
     const lt = $("#lsb-toggle"); if (lt) lt.onclick = () => { const w = lt.closest(".lsb-wrap"), o = w.classList.toggle("open"); lt.setAttribute("aria-expanded", String(o)); if (o) { const cur = w.querySelector("a[aria-current=page]"); if (cur) setTimeout(() => cur.scrollIntoView({ block: "center" }), 50); } };
     const lrs = $("#lsb-restart"); if (lrs) lrs.onclick = async () => { if (!confirm(RESTART_MSG)) return; await restartProgram(prog.id); location.hash = "#/lesson/" + units[0].id + "/" + (leaves(units[0])[0] || {}).idx; route(); };
+    const lbk = $("#lsb-back"); if (lbk) lbk.onclick = (e) => { e.preventDefault(); goBack(); };
     const lall = $("#lsb-all"); if (lall) lall.onclick = () => { const ds = [...document.querySelectorAll(".lsb-u")], open = ds.some((x) => !x.open); ds.forEach((x) => (x.open = open)); };
     const curEl = document.querySelector(".lsb a[aria-current=page]"); if (curEl && window.innerWidth > 900) setTimeout(() => curEl.scrollIntoView({ block: "center" }), 0);
     window.scrollTo(0, 0);
@@ -342,7 +343,7 @@
   const parentOf = (h) => { const p = h.replace(/^#[/]?/, "").split("?")[0].split("/"); const m = { program: "#/programs", knowledge: "#/knowledge", blog: "#/blog", article: "#/blog", course: "#/dashboard", certificate: "#/dashboard", exams: "#/dashboard", dashboard: "#/", login: "#/", register: "#/" }; return m[p[0]] || "#/"; };
   function goBack() { const cur = location.hash || "#/", st = hist(); st.pop(); while (st.length && st[st.length - 1] === cur) st.pop(); const prev = st.length ? st[st.length - 1] : parentOf(cur); setHist(st); location.hash = prev; }
   function addBack(p) {
-    const first = p[0] || ""; if (["", "home", "admin", "exam", "lesson"].includes(first) || view.querySelector(".pg-backbar")) return;
+    const first = p[0] || ""; if (["", "home", "admin", "lesson"].includes(first) || (first === "exam" && p[2] !== "review") || view.querySelector(".pg-backbar")) return;
     const ar = window.HOME && HOME.lang ? HOME.lang() === "ar" : true, bar = document.createElement("div"); bar.className = "pg-backbar no-print";
     bar.innerHTML = '<div class="wrap"><button type="button" class="pg-back">' + (ar ? "→ رجوع" : "← Back") + '</button></div>'; view.prepend(bar); bar.querySelector("button").onclick = goBack;
   }
@@ -366,15 +367,8 @@
     if (key === "exam") return [H, [t("الاختبارات", "Exams"), "#/exams"], [last || t("الاختبار", "Exam")]];
     return null;
   }
-  function addCrumbs(p, last) {
-    let it = crumbItems(p, last); const old = view.querySelector(".pg-crumbs"); if (old) old.remove(); if (!it) return;
-    const h = location.hash || "#/", T = titles(); T[h] = it[it.length - 1][0]; try { sessionStorage.setItem(TKEY, JSON.stringify(T)); } catch (e) {}
-    const st = hist();
-    if (st.length > 1 && st[st.length - 1] === h) { const ents = st.filter((x) => x !== "#/" && x !== "#" && T[x]).slice(-4); if (ents.length > 1) it = [it[0]].concat(ents.map((x, i) => [T[x], i < ents.length - 1 ? x : ""])); }
-    const nav = document.createElement("nav"); nav.className = "pg-crumbs no-print"; nav.setAttribute("aria-label", "breadcrumb");
-    nav.innerHTML = '<div class="wrap">' + window.BC.html(it.map((x, i) => ({ l: x[0], href: i < it.length - 1 ? x[1] : "" }))) + "</div>";
-    const bar = view.querySelector(".pg-backbar"); if (bar) bar.after(nav); else view.prepend(nav);
-  }
+  /* لا مسار تنقل: زر رجوع واحد دائمًا (addBack) يعيد المستخدم إلى الصفحة التي جاء منها */
+  function addCrumbs(p, last) { const old = view.querySelector(".pg-crumbs"); if (old) old.remove(); }
   function finish(p) {
     setTbh();
     view.classList.remove("page"); void view.offsetWidth; view.classList.add("page");

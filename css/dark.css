@@ -381,6 +381,9 @@ html[data-theme="dark"] .dc-res.no{background:hsl(0 46% 17%);color:hsl(0 66% 66%
 @media(max-width:640px){html[data-theme="dark"] .dc-rt tr{border:1px solid hsl(222 28% 24%)}
 html[data-theme="dark"] .dc-rt td[data-l]::before{color:hsl(222 20% 78%)}
 }
+@supports not (color:color-mix(in srgb,red,blue)){html[data-theme="dark"] .kc2-stats li,html[data-theme="dark"] .kc-tile,html[data-theme="dark"] .dc-chip.on{background:hsl(220 33% 17%);border:1px solid hsl(222 28% 24%)}
+html[data-theme="dark"] .dc-ct span,html[data-theme="dark"] [data-pid] .db-ex .db-pill{background:hsl(219 37% 17%)}
+}
 /* تعديلات يدوية ثابتة */
 html[data-theme="dark"] :is(.btn-gold,.btn.amber,.btn-gold:hover,.btn.amber:hover){color:#050B1A!important}
 html[data-theme="dark"] .theme-btn{color:#fff}

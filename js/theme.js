@@ -26,12 +26,14 @@
   }
   function bind() {
     const btn = document.getElementById("theme-btn"), menu = document.getElementById("theme-menu"); if (!btn || !menu) return;
-    const close = () => { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); };
-    btn.onclick = (e) => { e.stopPropagation(); const o = menu.hidden; menu.hidden = !o; btn.setAttribute("aria-expanded", o ? "true" : "false"); };
+    const wrap = btn.parentNode, home = () => { if (menu.parentNode !== wrap) wrap.appendChild(menu); };
+    const close = () => { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); home(); };
+    /* على الجوال تُنقل القائمة إلى body لتظهر كورقة سفلية فوق كل شيء (القائمة الجانبية تقصّ العناصر الثابتة بداخلها) */
+    btn.onclick = (e) => { e.stopPropagation(); const o = menu.hidden; if (o && window.innerWidth < 960) document.body.appendChild(menu); else home(); menu.hidden = !o; btn.setAttribute("aria-expanded", o ? "true" : "false"); };
     menu.querySelectorAll("[data-theme-opt]").forEach((o) => (o.onclick = (e) => { e.stopPropagation(); set(o.dataset.themeOpt); close(); }));
     apply(pref());
   }
-  document.addEventListener("click", (e) => { if (!e.target.closest(".theme-wrap")) { const m = document.getElementById("theme-menu"), b = document.getElementById("theme-btn"); if (m && !m.hidden) { m.hidden = true; b && b.setAttribute("aria-expanded", "false"); } } });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".theme-wrap, .theme-menu")) { const m = document.getElementById("theme-menu"), b = document.getElementById("theme-btn"); if (m && !m.hidden) { m.hidden = true; b && b.setAttribute("aria-expanded", "false"); if (b && m.parentNode !== b.parentNode) b.parentNode.appendChild(m); } } });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { const m = document.getElementById("theme-menu"); if (m && !m.hidden) { m.hidden = true; const b = document.getElementById("theme-btn"); b && (b.setAttribute("aria-expanded", "false"), b.focus()); } } });
   window.THEME = { get: pref, resolved, set, apply, html, bind };
 })();

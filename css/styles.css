@@ -1781,3 +1781,26 @@ a.dc-sum:hover{transform:translateY(-4px);box-shadow:0 18px 40px color-mix(in sr
 .dc-res{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:700;font-size:.8rem}
 .dc-res.ok{background:#e1f6ea;color:#0d6b3a}.dc-res.no{background:#fde8e8;color:#a32121}
 @media(max-width:640px){.dc-rt thead{display:none}.dc-rt,.dc-rt tbody,.dc-rt tr,.dc-rt td{display:block;width:100%}.dc-rt tr{border:1px solid #e3e9f4;border-radius:12px;margin-bottom:10px;padding:6px 4px}.dc-rt td{border:0;display:flex;justify-content:space-between;gap:10px;padding:5px 10px;white-space:normal}.dc-rt td[data-l]::before{content:attr(data-l);color:#51607a;font-weight:600}}
+/* ===== توافق الأجهزة القديمة (متصفحات هواوي/أندرويد القديمة بلا color-mix) ===== */
+@supports not (color:color-mix(in srgb,red,blue)){
+  [data-pid]{--cct:var(--cc)}
+  html[data-theme="dark"] [data-pid]{--cct:#dbe6ff}
+  .kc2-top,.kc-hero{background:var(--cc)}
+  .kc2::before{background:var(--cc)}
+  .kc2-stats li,.kc-tile,.dc-chip.on{background:#f3f6fc;border:1px solid #dfe7f5}
+  .dc-ct span,[data-pid] .db-ex .db-pill{background:#eaf0fb}
+  .soc-a{border-color:var(--c)!important}
+  .dc-ws .dc-wh{box-shadow:0 10px 24px rgba(11,31,74,.25)}
+}
+/* الهواتف: لا تمرير أفقي أبدًا وصور/جداول/فيديو تتكيّف مع الشاشة */
+html,body{max-width:100%;overflow-x:hidden}
+img,video,iframe,svg{max-width:100%}
+@media(max-width:480px){
+  .dc-xtab{padding:9px 10px;font-size:.88rem}.dc-xtabs{gap:4px}
+  .db-stats{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:959px){.theme-menu{z-index:3000;bottom:calc(16px + env(safe-area-inset-bottom));border-radius:18px}}
+html[data-theme="dark"] .theme-menu{background:#121a2c;border-color:#2a3550}
+html[data-theme="dark"] .theme-menu button{color:#e6ecf8}
+html[data-theme="dark"] .theme-menu button:hover{background:#1b2640}
+html[data-theme="dark"] .theme-menu button.on{background:#1d3566;color:#cfe0ff}
