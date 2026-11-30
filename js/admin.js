@@ -72,7 +72,7 @@
   }
 
   /* ---------- عناصر صغيرة ---------- */
-  const roleBadge = (u) => `<span class="abadge ${u.role === "admin" ? "is-admin" : ""}">${u.role === "admin" ? b("مدير", "Admin") : b("متعلم", "Learner")}</span>`;
+  const roleBadge = (u) => `<span class="abadge ${u.role === "admin" ? "is-admin" : ""}">${u.role === "admin" ? b("مدير", "Admin") : b("متدرب", "Learner")}</span>`;
   const statusBadge = (u) => `<span class="abadge st-${stOf(u)}"><i></i>${stOf(u) === "active" ? b("نشط", "Active") : b("موقوف", "Suspended")}</span>`;
   const avatar = (u, big) => `<span class="av ${big ? "lg" : ""}" aria-hidden="true">${esc(initials(u))}</span>`;
   const toast = (msg, bad) => { const t = $("#adm-toast"); if (!t) return; t.textContent = msg; t.className = "adm-toast show" + (bad ? " bad" : ""); clearTimeout(toast.t); toast.t = setTimeout(() => (t.className = "adm-toast"), 3200); };
@@ -98,7 +98,7 @@
       <div class="adm-stats">${st(S.users.length, b("إجمالي المستخدمين", "Total users"), "users")}${st(active, b("حسابات نشطة", "Active accounts"), "check")}${st(learning, b("يتعلمون الآن", "Learning"), "book")}${st(admins, b("مديرون", "Admins"), "shield")}${st(susp, b("موقوفون", "Suspended"), "ban")}</div>
       <div class="adm-split ${S.sel ? "has-sel" : ""}"><div class="adm-list">
         <div class="adm-tools"><label class="adm-search">${ic("search", 18)}<input id="q" type="search" autocomplete="off" value="${esc(S.q)}" placeholder="${b("ابحث بالاسم أو البريد", "Search by name or email")}" aria-label="${b("بحث", "Search")}"></label>
-          <select id="f-role" aria-label="${b("تصفية بالدور", "Filter by role")}">${opt("all", b("كل الأدوار", "All roles"), S.role)}${opt("learner", b("متعلم", "Learner"), S.role)}${opt("admin", b("مدير", "Admin"), S.role)}</select>
+          <select id="f-role" aria-label="${b("تصفية بالدور", "Filter by role")}">${opt("all", b("كل الأدوار", "All roles"), S.role)}${opt("learner", b("متدرب", "Learner"), S.role)}${opt("admin", b("مدير", "Admin"), S.role)}</select>
           <select id="f-status" aria-label="${b("تصفية بالحالة", "Filter by status")}">${opt("all", b("كل الحالات", "All statuses"), S.status)}${opt("active", b("نشط", "Active"), S.status)}${opt("suspended", b("موقوف", "Suspended"), S.status)}</select>
           <select id="f-sort" aria-label="${b("الترتيب", "Sort")}">${opt("new", b("الأحدث", "Newest"), S.sort)}${opt("old", b("الأقدم", "Oldest"), S.sort)}${opt("name", b("الاسم", "Name"), S.sort)}${opt("active", b("الأكثر نشاطًا", "Most active"), S.sort)}</select></div>
         <div id="adm-table"></div></div>${S.sel ? detailsPanel() : ""}</div>${S.sel ? '<div class="adm-backdrop" data-act="close"></div>' : ""}`;
@@ -108,14 +108,23 @@
     const list = visible(), pages = Math.max(1, Math.ceil(list.length / S.per)); if (S.page > pages) S.page = pages;
     const slice = list.slice((S.page - 1) * S.per, S.page * S.per);
     box.innerHTML = slice.length
-      ? `<div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("المستخدم", "User")}</th><th>${b("الدور", "Role")}</th><th>${b("الحالة", "Status")}</th><th class="hide-m">${b("التقدم", "Progress")}</th><th class="hide-m col-joined">${b("التسجيل", "Joined")}</th><th class="col-a"><span class="sr">${b("إجراءات", "Actions")}</span></th></tr></thead><tbody>${slice.map(rowHtml).join("")}</tbody></table></div>
+      ? `<div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("المستخدم", "User")}</th><th>${b("الدور", "Role")}</th><th>${b("حالة الحساب", "Account")}</th><th>${b("حالة الاشتراك", "Subscription")}</th><th class="hide-m">${b("انتهاء الاشتراك", "Sub. ends")}</th><th class="hide-m">${b("المدة المتبقية", "Time left")}</th><th class="hide-m">${b("التقدم", "Progress")}</th><th class="hide-m col-joined">${b("التسجيل", "Joined")}</th><th class="col-a"><span class="sr">${b("إجراءات", "Actions")}</span></th></tr></thead><tbody>${slice.map(rowHtml).join("")}</tbody></table></div>
         <div class="adm-pg"><span>${b("عرض", "Showing")} ${N((S.page - 1) * S.per + 1)}–${N(Math.min(S.page * S.per, list.length))} ${b("من", "of")} ${N(list.length)}</span><div><button type="button" class="btn btn-line sm" data-page="${S.page - 1}" ${S.page <= 1 ? "disabled" : ""}>${b("السابق", "Prev")}</button><button type="button" class="btn btn-line sm" data-page="${S.page + 1}" ${S.page >= pages ? "disabled" : ""}>${b("التالي", "Next")}</button></div></div>`
       : `<div class="adm-empty">${ic("users", 32)}<h3>${b("لا يوجد مستخدمون مطابقون", "No matching users")}</h3><p>${b("جرّب تغيير البحث أو التصفية.", "Try changing the search or filters.")}</p></div>`;
+  }
+  /* اشتراك المستخدم الأساسي: الفعّال ثم المعلّق ثم المنتهي ثم الملغى؛ وعند التساوي الأبعد انتهاءً */
+  const RANK = { active: 0, pending: 1, expired: 2, cancelled: 3 };
+  const subList = (uid) => S.subs.filter((s) => s.user_id === uid).sort((a, c) => RANK[eff(a)] - RANK[eff(c)] || (c.expires_at ? new Date(c.expires_at).getTime() : Infinity) - (a.expires_at ? new Date(a.expires_at).getTime() : Infinity));
+  function subCells(u) {
+    const l = u.role === "admin" ? [] : subList(u.id), s = l[0];
+    if (!s) return `<td><span class="adm-muted">${u.role === "admin" ? "—" : b("بدون اشتراك", "No subscription")}</span></td><td class="hide-m">—</td><td class="hide-m">—</td>`;
+    const p = progOf(s.program_id), e = eff(s), more = l.length > 1 ? ` <small>+${N(l.length - 1)}</small>` : "";
+    return `<td>${subBadge(e)}${more}<small class="adm-sub-prog">${esc(p ? p.code.replace(/[®™]/g, "") : s.program_id)}</small></td><td class="hide-m">${s.expires_at ? fmtD(s.expires_at) : b("مفتوح", "Open")}</td><td class="hide-m ${e === "active" && s.expires_at && new Date(s.expires_at) - Date.now() < 7 * 864e5 ? "adm-soon" : ""}">${remain(s)}</td>`;
   }
   function rowHtml(u) {
     const self = u.id === C.user.id;
     return `<tr data-id="${esc(u.id)}" class="${S.sel === u.id ? "sel" : ""}"><td><button type="button" class="adm-ucell" data-id="${esc(u.id)}">${avatar(u)}<span><b>${esc(uname(u))}${self ? ` <em class="you">${b("أنت", "You")}</em>` : ""}</b><small dir="ltr">${esc(u.email || "")}</small></span></button></td>
-      <td>${roleBadge(u)}</td><td>${statusBadge(u)}</td>
+      <td>${roleBadge(u)}</td><td>${statusBadge(u)}</td>${subCells(u)}
       <td class="hide-m"><span class="adm-prog">${ic("book", 15)} ${N(lessonsCount(u.id))} <small>${b("درس", "lessons")}</small> · ${ic("trophy", 15)} ${N(coursesCompleted(u.id))}</span></td>
       <td class="hide-m col-joined">${fmtD(u.created_at)}</td>
       <td class="col-a"><div class="kebab"><button type="button" class="kb" data-menu="${esc(u.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${b("إجراءات", "Actions")}">${ic("dots", 18)}</button>
@@ -159,7 +168,7 @@
       return `<div class="adm-courses">${courses().map((c) => { const s = courseStat(u.id, c), pct = Math.round(((s.done + (s.quiz && s.quiz.passed ? 1 : 0)) / (s.total + 1)) * 100); return `<div class="adm-course"><div class="ch"><b lang="ar">${esc(c.title)}</b>${s.complete ? `<span class="abadge is-ok">${ic("trophy", 13)} ${b("مكتملة", "Completed")}</span>` : ""}</div><div class="bar-p"><i style="width:${pct}%"></i></div><small>${N(s.done)}/${N(s.total)} ${b("دروس", "lessons")} · ${s.quiz ? b("الاختبار: ", "Quiz: ") + N(s.quiz.best_score) + "%" : b("لم يُجرَ اختبار", "No quiz yet")}</small></div>`; }).join("")}</div>`;
     }
     const lock = self ? `<p class="hint">${b("هذا حسابك، فبعض الإجراءات معطّلة حمايةً لك من فقدان الوصول.", "This is your account, so some actions are disabled to protect your access.")}</p>` : "";
-    return `<div class="adm-ctl"><section><h3>${b("الدور", "Role")}</h3><p>${b("المدير يصل إلى لوحة الإدارة ويدير المستخدمين والمقالات.", "Admins can access this workspace and manage users and articles.")}</p><div class="adm-row"><select id="ct-role" ${self ? "disabled" : ""}><option value="learner" ${u.role === "learner" ? "selected" : ""}>${b("متعلم", "Learner")}</option><option value="admin" ${u.role === "admin" ? "selected" : ""}>${b("مدير", "Admin")}</option></select><button type="button" class="btn btn-line sm" data-act="role" ${self ? "disabled" : ""}>${b("تطبيق", "Apply")}</button></div></section>
+    return `<div class="adm-ctl"><section><h3>${b("الدور", "Role")}</h3><p>${b("المدير يصل إلى لوحة الإدارة ويدير المستخدمين والمقالات.", "Admins can access this workspace and manage users and articles.")}</p><div class="adm-row"><select id="ct-role" ${self ? "disabled" : ""}><option value="learner" ${u.role === "learner" ? "selected" : ""}>${b("متدرب", "Learner")}</option><option value="admin" ${u.role === "admin" ? "selected" : ""}>${b("مدير", "Admin")}</option></select><button type="button" class="btn btn-line sm" data-act="role" ${self ? "disabled" : ""}>${b("تطبيق", "Apply")}</button></div></section>
       <section><h3>${b("حالة الحساب", "Account status")}</h3><p>${stOf(u) === "active" ? b("الحساب نشط. الإيقاف يمنع حفظ التقدم والنتائج.", "Account is active. Suspending blocks saving progress and results.") : b("الحساب موقوف حاليًا.", "Account is currently suspended.")}</p><button type="button" class="btn btn-line sm" data-act="status" ${self ? "disabled" : ""}>${stOf(u) === "active" ? b("إيقاف الحساب", "Suspend account") : b("تفعيل الحساب", "Activate account")}</button></section>
       <section class="danger"><h3>${b("منطقة الخطر", "Danger zone")}</h3><p>${b("حذف الحساب نهائي ويزيل تقدم المستخدم ونتائجه.", "Deleting is permanent and removes the user's progress and results.")}</p><button type="button" class="btn btn-danger sm" data-act="delete" ${self ? "disabled" : ""}>${ic("trash", 16)} ${b("حذف المستخدم", "Delete user")}</button></section>${lock}</div>`;
   }
@@ -181,7 +190,7 @@
       <label for="n-name">${b("الاسم الكامل", "Full name")}</label><input id="n-name" type="text" required maxlength="80" autocomplete="off">
       <label for="n-email">${b("البريد الإلكتروني", "Email")}</label><input id="n-email" type="email" required dir="ltr" autocomplete="off">
       <label for="n-pass">${b("كلمة المرور (8 أحرف فأكثر)", "Password (8+ characters)")}</label><input id="n-pass" type="password" required minlength="8" dir="ltr" autocomplete="new-password">
-      <label for="n-role">${b("الدور", "Role")}</label><select id="n-role"><option value="learner">${b("متعلم", "Learner")}</option><option value="admin">${b("مدير", "Admin")}</option></select>
+      <label for="n-role">${b("الدور", "Role")}</label><select id="n-role"><option value="learner">${b("متدرب", "Learner")}</option><option value="admin">${b("مدير", "Admin")}</option></select>
       <p id="n-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("إنشاء المستخدم", "Create user")}</button></div></form>`);
     $("[data-close]", d).onclick = () => d.close();
     $("#addf", d).onsubmit = async (e) => {
@@ -235,18 +244,18 @@
     const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500);
   };
   const today = () => new Date().toISOString().slice(0, 10);
-  const userRows = () => visible().map((u) => [u.full_name || "", u.email || "", u.role, stOf(u), u.created_at ? String(u.created_at).slice(0, 10) : "", lessonsCount(u.id), coursesCompleted(u.id)]);
+  const userRows = () => visible().map((u) => [u.full_name || "", u.email || "", u.role, stOf(u), u.created_at ? String(u.created_at).slice(0, 10) : "", lessonsCount(u.id), coursesCompleted(u.id), ...(() => { const s = u.role === "admin" ? null : subList(u.id)[0]; return s ? [eff(s), s.program_id, s.expires_at ? String(s.expires_at).slice(0, 10) : ""] : ["", "", ""]; })()]);
   function exportUsers() {
     const rows = userRows();
     if (!rows.length) return toast(b("لا يوجد مستخدمون للتصدير.", "No users to export."), true);
-    downloadCsv("users-" + today() + ".csv", [["full_name", "email", "role", "status", "joined", "lessons_completed", "units_completed"], ...rows]);
+    downloadCsv("users-" + today() + ".csv", [["full_name", "email", "role", "status", "joined", "lessons_completed", "units_completed", "subscription_status", "subscription_program", "subscription_ends"], ...rows]);
     toast(b("تم تصدير ", "Exported ") + N(rows.length) + b(" مستخدم (حسب التصفية الحالية).", " users (current filter)."));
   }
   function printUsers() {
     const rows = userRows();
     if (!rows.length) return toast(b("لا يوجد مستخدمون للطباعة.", "No users to print."), true);
     const box = document.createElement("div"); box.id = "adm-print";
-    const roleL = (r) => (r === "admin" ? b("مدير", "Admin") : b("متعلم", "Learner")), stL = (s) => (s === "active" ? b("نشط", "Active") : b("موقوف", "Suspended"));
+    const roleL = (r) => (r === "admin" ? b("مدير", "Admin") : b("متدرب", "Learner")), stL = (s) => (s === "active" ? b("نشط", "Active") : b("موقوف", "Suspended"));
     box.innerHTML = `<h1>${b("قائمة المستخدمين", "Users list")}</h1><p>${fmtD(new Date())} · ${N(rows.length)} ${b("مستخدم", "users")}</p>
       <table><thead><tr><th>#</th><th>${b("الاسم", "Name")}</th><th>${b("البريد", "Email")}</th><th>${b("الدور", "Role")}</th><th>${b("الحالة", "Status")}</th><th>${b("التسجيل", "Joined")}</th><th>${b("دروس", "Lessons")}</th></tr></thead>
       <tbody>${rows.map((r, i) => `<tr><td>${N(i + 1)}</td><td>${esc(r[0] || "—")}</td><td dir="ltr">${esc(r[1])}</td><td>${roleL(r[2])}</td><td>${stL(r[3])}</td><td>${esc(r[4])}</td><td>${N(r[5])}</td></tr>`).join("")}</tbody></table>`;
@@ -272,7 +281,7 @@
   const IMPORT_MAX = 200;
   function importDlg() {
     const d = dialog(`<form class="adm-dlgf" id="impf"><h3>${b("استيراد مستخدمين", "Import users")}</h3>
-      <p>${b("ارفع ملف CSV بالأعمدة: full_name, email, password. تُنشأ الحسابات بدور «متعلم»، وكلمة المرور 8 أحرف فأكثر. الحد الأقصى ", "Upload a CSV with columns: full_name, email, password. Accounts are created as learners; passwords need 8+ characters. Maximum ")}${N(IMPORT_MAX)}${b(" صفًا.", " rows.")}</p>
+      <p>${b("ارفع ملف CSV بالأعمدة: full_name, email, password. تُنشأ الحسابات بدور «متدرب»، وكلمة المرور 8 أحرف فأكثر. الحد الأقصى ", "Upload a CSV with columns: full_name, email, password. Accounts are created as learners; passwords need 8+ characters. Maximum ")}${N(IMPORT_MAX)}${b(" صفًا.", " rows.")}</p>
       <div class="adm-chips"><button type="button" class="btn btn-line sm" data-tpl>${ic("download", 16)} ${b("تحميل قالب CSV", "Download CSV template")}</button></div>
       <label for="i-file">${b("ملف CSV", "CSV file")}</label><input id="i-file" type="file" accept=".csv,text/csv">
       <div id="i-prev" class="adm-iprev" aria-live="polite"></div>
@@ -392,7 +401,7 @@
     const cnt = { active: 0, pending: 0, expired: 0, cancelled: 0 }; S.subs.forEach((s) => cnt[eff(s)]++);
     const st = (n, l, i) => `<div class="adm-stat"><span class="si">${ic(i, 18)}</span><div><b>${N(n)}</b><small>${l}</small></div></div>`;
     const opt = (v, l, cur) => `<option value="${v}" ${cur === v ? "selected" : ""}>${l}</option>`;
-    return `<header class="adm-head"><div><h1>${b("الاشتراكات", "Subscriptions")}</h1><p>${b("أدر اشتراكات المتعلمين في البرامج: التسجيل اليدوي والتجديد والإلغاء، ويُفرض الوصول من قاعدة البيانات.", "Manage learner subscriptions to programs: manual enrollment, renewal and cancellation. Access is enforced by the database.")}</p></div>
+    return `<header class="adm-head"><div><h1>${b("الاشتراكات", "Subscriptions")}</h1><p>${b("أدر اشتراكات المتدربين في البرامج: التسجيل اليدوي والتجديد والإلغاء، ويُفرض الوصول من قاعدة البيانات.", "Manage learner subscriptions to programs: manual enrollment, renewal and cancellation. Access is enforced by the database.")}</p></div>
       <div class="adm-hbtns"><button type="button" class="btn btn-line" data-sact="print">${ic("printer", 18)} ${b("طباعة", "Print")}</button><button type="button" class="btn btn-line" data-sact="access">${ic("shield", 18)} ${b("إعدادات الوصول", "Program access")}</button><button type="button" class="btn btn-gold" data-sact="add">${ic("plus", 18)} ${b("إضافة اشتراك", "Add Subscription")}</button></div></header>
       <div class="adm-stats">${st(S.subs.length, b("إجمالي الاشتراكات", "Total"), "users")}${st(cnt.active, b("نشطة", "Active"), "check")}${st(cnt.pending, b("معلّقة", "Pending"), "book")}${st(cnt.expired, b("منتهية", "Expired"), "lock")}${st(cnt.cancelled, b("ملغاة", "Cancelled"), "ban")}</div>
       <div class="adm-split ${S.ssel ? "has-sel" : ""}"><div class="adm-list">
@@ -411,7 +420,7 @@
     box.innerHTML = slice.length
       ? `<div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("المشترك", "Subscriber")}</th><th class="hide-m">${b("البريد", "Email")}</th><th>${b("البرنامج", "Program")}</th><th class="hide-m">${b("الخطة", "Plan")}</th><th>${b("الحالة", "Status")}</th><th class="hide-m col-joined">${b("البدء", "Start")}</th><th>${b("الانتهاء", "Expiry")}</th><th class="hide-m">${b("المتبقي", "Remaining")}</th><th class="col-a"><span class="sr">${b("إجراءات", "Actions")}</span></th></tr></thead><tbody>${slice.map(subRow).join("")}</tbody></table></div>
         <div class="adm-pg"><span>${b("عرض", "Showing")} ${N((S.spage - 1) * S.per + 1)}–${N(Math.min(S.spage * S.per, list.length))} ${b("من", "of")} ${N(list.length)}</span><div><button type="button" class="btn btn-line sm" data-spage="${S.spage - 1}" ${S.spage <= 1 ? "disabled" : ""}>${b("السابق", "Prev")}</button><button type="button" class="btn btn-line sm" data-spage="${S.spage + 1}" ${S.spage >= pages ? "disabled" : ""}>${b("التالي", "Next")}</button></div></div>`
-      : `<div class="adm-empty">${ic("lock", 32)}<h3>${S.subs.length ? b("لا توجد اشتراكات مطابقة", "No matching subscriptions") : b("لا توجد اشتراكات بعد", "No subscriptions yet")}</h3><p>${S.subs.length ? b("جرّب تغيير البحث أو التصفية.", "Try changing the search or filters.") : b("أضف أول اشتراك يدويًا لتسجيل متعلم في دورة.", "Add the first subscription to enroll a learner in a course.")}</p></div>`;
+      : `<div class="adm-empty">${ic("lock", 32)}<h3>${S.subs.length ? b("لا توجد اشتراكات مطابقة", "No matching subscriptions") : b("لا توجد اشتراكات بعد", "No subscriptions yet")}</h3><p>${S.subs.length ? b("جرّب تغيير البحث أو التصفية.", "Try changing the search or filters.") : b("أضف أول اشتراك يدويًا لتسجيل متدرب في دورة.", "Add the first subscription to enroll a learner in a course.")}</p></div>`;
   }
   function subRow(s) {
     const u = userOf(s.user_id), e = eff(s), id = esc(s.id), can = e !== "cancelled";
@@ -517,7 +526,7 @@
       <div class="adm-chips" role="group" aria-label="${b("تمديد سريع", "Quick extend")}">${[30, 90, 180, 365].map((n) => `<button type="button" class="btn btn-line sm" data-add="${n}">+${N(n)} ${b("يوم", "d")}</button>`).join("")}</div>
       <label for="x-exp">${b("تاريخ الانتهاء الجديد", "New expiry date")}</label><input id="x-exp" type="date" required min="${addDays(new Date(), 1)}">
       <p id="x-prev" class="adm-prev" aria-live="polite">${b("اختر تاريخًا لمعاينة النتيجة.", "Pick a date to preview.")}</p>
-      <p class="hint">${b("يُحدَّث السجل نفسه (بلا اشتراك مكرر) ويبقى تقدّم المتعلم كما هو.", "The same record is updated (no duplicate) and the learner's progress is kept.")}</p>
+      <p class="hint">${b("يُحدَّث السجل نفسه (بلا اشتراك مكرر) ويبقى تقدّم المتدرب كما هو.", "The same record is updated (no duplicate) and the learner's progress is kept.")}</p>
       <p id="x-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("تأكيد", "Confirm")}</button></div></form>`);
     const prev = () => { const v = $("#x-exp", d).value; $("#x-prev", d).textContent = v ? b("الانتهاء الجديد: ", "New expiry: ") + fmtD(endISO(v)) + " (" + (cur && !expired ? "+" + N(Math.round((new Date(endISO(v)) - cur) / 864e5)) + b(" يوم عن الحالي", " days vs current") : N(Math.ceil((new Date(endISO(v)) - Date.now()) / 864e5)) + b(" يوم من اليوم", " days from today")) + ")" : ""; };
     $$("[data-add]", d).forEach((x) => (x.onclick = () => { $("#x-exp", d).value = addDays(base, +x.dataset.add); prev(); }));
@@ -534,7 +543,7 @@
   }
   function accessDlg() {
     const d = dialog(`<form class="adm-dlgf" id="accf"><h3>${b("إعدادات وصول البرامج", "Program access settings")}</h3>
-      <p>${b("عند تفعيل «يتطلب اشتراكًا» لا يستطيع المتعلم حفظ تقدمه ونتائجه في البرنامج إلا باشتراك نشط، ويُقفل الدخول لها في الواجهة. المديرون مستثنون. البرامج غير المقيّدة مفتوحة للجميع كما هي الآن.", "When “Subscription required” is on, learners can't save progress or results in the course without an active subscription, and the course is locked in the UI. Admins are exempt. Ungated courses stay open to everyone as today.")}</p>
+      <p>${b("عند تفعيل «يتطلب اشتراكًا» لا يستطيع المتدرب حفظ تقدمه ونتائجه في البرنامج إلا باشتراك نشط، ويُقفل الدخول لها في الواجهة. المديرون مستثنون. البرامج غير المقيّدة مفتوحة للجميع كما هي الآن.", "When “Subscription required” is on, learners can't save progress or results in the course without an active subscription, and the course is locked in the UI. Admins are exempt. Ungated courses stay open to everyone as today.")}</p>
       <div class="adm-acc">${allProgs().map((c) => { const a = S.access.find((x) => x.program_id === c.id), n = S.subs.filter((x) => x.program_id === c.id && eff(x) === "active").length; return `<label class="chk"><input type="checkbox" data-cid="${c.id}" ${a && a.requires_subscription ? "checked" : ""}> <span>${esc(cTitle(c.id))}</span> <small>${N(n)} ${b("نشط", "active")}</small></label>`; }).join("")}</div>
       <p id="c-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("حفظ", "Save")}</button></div></form>`);
     $("[data-close]", d).onclick = () => d.close();
@@ -575,7 +584,7 @@
         await rpc("admin_delete_user", { target: u.id }); if (S.sel === u.id) S.sel = null; await refresh(); toast(b("تم حذف المستخدم.", "User deleted."));
       } else if (act === "role") {
         const role = $("#ct-role").value; if (role === u.role) return;
-        if (!(await confirmDlg(b("تغيير الدور؟", "Change role?"), esc(uname(u)) + b(" سيصبح ", " will become ") + (role === "admin" ? b("مديرًا", "an admin") : b("متعلمًا", "a learner")) + ".", b("تأكيد", "Confirm"), role === "admin"))) return;
+        if (!(await confirmDlg(b("تغيير الدور؟", "Change role?"), esc(uname(u)) + b(" سيصبح ", " will become ") + (role === "admin" ? b("مديرًا", "an admin") : b("متدربًا", "a learner")) + ".", b("تأكيد", "Confirm"), role === "admin"))) return;
         await rpc("admin_set_role", { target: u.id, new_role: role }); await refresh(); toast(b("تم تحديث الدور.", "Role updated."));
       }
     } catch (x) { toast(errMsg(x), true); }
