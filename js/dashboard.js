@@ -65,12 +65,13 @@
   }
 
   function examsTab(D) {
-        const kind = { full: "شامل", domain: "مجال" };
+        const kind = { full: "شامل", domain: "مجال", mistakes: "أخطائي" };
+    D.exams.sort((a, c) => (c.kind === "mistakes") - (a.kind === "mistakes"));
     const card = (e) => {
       const used = +e.attempts_used || 0, max = e.max_attempts, left = max ? Math.max(0, max - used) : null, best = e.best_pct, pass = +e.pass_pct || 70, now = Date.now();
       const closed = e.available_to && new Date(e.available_to) < now, notYet = e.available_from && new Date(e.available_from) > now, p = window.PROGRAMS.find((x) => x.id === e.program_id);
-      const act = e.in_progress ? `<a class="btn amber" href="#/exam/${esc(e.id)}">متابعة المحاولة</a>` : closed ? `<span class="db-warn">أُغلق</span>` : notYet ? `<span class="db-warn">يفتح ${fmt(e.available_from)}</span>` : left === 0 ? `<a class="btn alt" href="#/exam/${esc(e.id)}">عرض النتيجة</a>` : `<a class="btn" href="#/exam/${esc(e.id)}">${used ? "محاولة جديدة" : "ابدأ الاختبار"}</a>`;
-      return `<article class="db-ex"><div class="db-ex-h"><span class="db-pill">${kind[e.kind] || esc(e.kind)}</span><small>${esc(p ? p.code : "")}</small></div><h4>${esc(e.title)}</h4>
+      const act = e.in_progress ? `<a class="btn amber" href="#/exam/${esc(e.id)}">متابعة المحاولة</a>` : closed ? `<span class="db-warn">أُغلق</span>` : notYet ? `<span class="db-warn">يفتح ${fmt(e.available_from)}</span>` : left === 0 ? `<a class="btn alt" href="#/exam/${esc(e.id)}">عرض النتيجة</a>` : `<a class="btn" href="#/exam/${esc(e.id)}">${e.kind === "mistakes" ? "أعد الإجابة عن أخطائك" : used ? "محاولة جديدة" : "ابدأ الاختبار"}</a>`;
+      return `<article class="db-ex ${e.kind === "mistakes" ? "db-mist" : ""}"><div class="db-ex-h"><span class="db-pill ${e.kind === "mistakes" ? "mist" : ""}">${kind[e.kind] || esc(e.kind)}</span><small>${esc(p ? p.code : "")}</small></div><h4>${esc(e.title)}${e.kind === "mistakes" ? ` (${N(e.question_count)})` : ""}</h4>${e.kind === "mistakes" ? `<p class="db-muted">كل الأسئلة التي أخطأت فيها في اختبارات هذه الدورة. أجب عنها صحيحًا لتخرج من القائمة.</p>` : ""}
         <ul class="db-mini"><li>${N(e.question_count)} سؤال</li>${e.duration_min ? `<li>${N(e.duration_min)} دقيقة</li>` : ""}<li>النجاح ${N(pass)}٪</li><li>المحاولات ${N(used)}${max ? "/" + N(max) : ""}</li></ul>
         ${best != null ? `<div class="db-best"><div class="bar-p ${best >= pass ? "ok" : ""}"><i style="width:${Math.min(100, best)}%"></i></div><span>أفضل نتيجة <b>${N(Math.round(best))}٪</b> ${best >= pass ? "✓ ناجح" : ""}</span></div>` : `<p class="db-muted">لم تحاول بعد.</p>`}
         <div class="db-act">${act}${e.last_attempt ? `<a class="btn alt" href="#/exam/${esc(e.id)}">مراجعة آخر محاولة</a>` : ""}</div></article>`;

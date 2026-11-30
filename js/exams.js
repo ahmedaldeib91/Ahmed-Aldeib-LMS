@@ -12,22 +12,65 @@
   const toast = (m) => { let t = $("#ex-toast"); if (!t) { t = document.createElement("div"); t.id = "ex-toast"; t.className = "adm-toast"; t.setAttribute("role", "status"); document.body.appendChild(t); } t.textContent = m; t.className = "adm-toast show"; clearTimeout(toast.t); toast.t = setTimeout(() => (t.className = "adm-toast"), 3500); };
   const errMsg = (e) => { const m = String((e && e.message) || e); return ({ "no access": "لا تملك اشتراكًا فعّالًا في هذه الدورة.", "no attempts left": "استنفدت عدد المحاولات المسموحة.", "not open yet": "الاختبار لم يُفتح بعد.", closed: "أُغلق الاختبار.", "exam not available": "الاختبار غير متاح.", "exam has no questions": "الاختبار بلا أسئلة بعد.", "account suspended": "حسابك موقوف." })[m] || m; };
 
+  /* ---------- أدوات الاختبار: نافذة عائمة قابلة للسحب، الآلة الحاسبة، اللوحة البيضاء ---------- */
+  function toolWin(id, title, html, wire, btn, host) {
+    const w = document.createElement("div"); w.className = "ex-float ex-f-" + id; w.hidden = true; w.setAttribute("role", "dialog"); w.setAttribute("aria-label", title);
+    w.innerHTML = `<div class="ex-fh"><b>${title}</b><button type="button" class="ex-fx" aria-label="إغلاق">×</button></div><div class="ex-fb">${html}</div>`; host.appendChild(w); wire(w);
+    const show = (v) => { w.hidden = !v; btn.setAttribute("aria-pressed", String(v)); btn.classList.toggle("on", v); if (v) { w.style.zIndex = 70 + (++toolWin.z || (toolWin.z = 1)); } };
+    btn.onclick = () => show(w.hidden); $(".ex-fx", w).onclick = () => show(false);
+    let dx = 0, dy = 0, drag = false; const fh = $(".ex-fh", w);
+    fh.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; drag = true; const r = w.getBoundingClientRect(); dx = e.clientX - r.left; dy = e.clientY - r.top; fh.setPointerCapture(e.pointerId); });
+    fh.addEventListener("pointermove", (e) => { if (!drag) return; w.style.left = Math.max(0, Math.min(window.innerWidth - 80, e.clientX - dx)) + "px"; w.style.top = Math.max(0, Math.min(window.innerHeight - 40, e.clientY - dy)) + "px"; w.style.right = "auto"; w.style.insetInlineStart = "auto"; });
+    fh.addEventListener("pointerup", () => (drag = false));
+    w.addEventListener("pointerdown", () => { w.style.zIndex = 70 + (++toolWin.z || (toolWin.z = 1)); });
+  }
+  /* حاسبة: محلّل تعبيرات آمن (بلا eval): + - * / ^ وأقواس ودوال */
+  function calcEval(src) {
+    const t = src.replace(/×/g, "*").replace(/÷/g, "/").replace(/π/g, "(" + Math.PI + ")").replace(/√/g, "sqrt").replace(/\s+/g, ""); let p = 0;
+    const FN = { sqrt: Math.sqrt, sin: (x) => Math.sin((x * Math.PI) / 180), cos: (x) => Math.cos((x * Math.PI) / 180), tan: (x) => Math.tan((x * Math.PI) / 180), log: Math.log10, ln: Math.log };
+    const peek = () => t[p], num = () => { const m = /^\d*\.?\d+(e[+-]?\d+)?/i.exec(t.slice(p)); if (!m) throw new Error("x"); p += m[0].length; return parseFloat(m[0]); };
+    function prim() { let c = peek(); if (c === "(") { p++; const v = expr(); if (peek() !== ")") throw new Error("x"); p++; return v; } const m = /^(sqrt|sin|cos|tan|log|ln)/.exec(t.slice(p)); if (m) { p += m[0].length; const a = prim(); return FN[m[0]](a); } return num(); }
+    function unary() { if (peek() === "-") { p++; return -unary(); } if (peek() === "+") { p++; return unary(); } return pow(); }
+    function pow() { let b = prim(); while (peek() === "%") { p++; b /= 100; } if (peek() === "^") { p++; return Math.pow(b, unary()); } return b; }
+    function term() { let v = unary(); while (peek() === "*" || peek() === "/") { const o = t[p++], r = unary(); v = o === "*" ? v * r : v / r; } return v; }
+    function expr() { let v = term(); while (peek() === "+" || peek() === "-") { const o = t[p++], r = term(); v = o === "+" ? v + r : v - r; } return v; }
+    const v = expr(); if (p !== t.length || !isFinite(v)) throw new Error("x"); return v;
+  }
+  const calcHtml = (kind) => { const sci = kind === "scientific", keys = (sci ? ["sin(", "cos(", "tan(", "log(", "ln(", "√(", "π", "^", "(", ")"] : []).map((k) => `<button type="button" class="ck sc" data-k="${k}">${k.replace("(", "")}</button>`).join(""); return `<input class="cd" type="text" dir="ltr" readonly value="0" aria-live="polite"><div class="cg ${sci ? "sci" : ""}">${keys}${["C", "⌫", "%", "÷", "7", "8", "9", "×", "4", "5", "6", "-", "1", "2", "3", "+", "±", "0", ".", "="].map((k) => `<button type="button" class="ck ${/[÷×\-+=]/.test(k) ? "op" : ""} ${k === "=" ? "eq" : ""}" data-k="${k}">${k}</button>`).join("")}</div>`; };
+  const calcWire = () => (w) => { const d = $(".cd", w); let ex = "", done = false; const show = () => (d.value = ex || "0");
+    w.addEventListener("click", (e) => { const b = e.target.closest(".ck"); if (!b) return; const k = b.dataset.k;
+      if (k === "C") { ex = ""; done = false; } else if (k === "⌫") ex = ex.slice(0, -1); else if (k === "=") { try { const v = calcEval(ex || "0"); ex = String(Math.round(v * 1e10) / 1e10); done = true; } catch (z) { ex = ""; d.value = "خطأ"; return; } }
+      else if (k === "±") { ex = ex.startsWith("-") ? ex.slice(1) : "-" + ex; } else { if (done && /[0-9.π(]/.test(k)) ex = ""; done = false; ex += k; }
+      show(); }); show(); };
+  const wbHtml = () => `<div class="wt"><button type="button" class="wb on" data-c="#111827" style="--c:#111827" aria-label="أسود"></button><button type="button" class="wb" data-c="#dc2626" style="--c:#dc2626" aria-label="أحمر"></button><button type="button" class="wb" data-c="#2563eb" style="--c:#2563eb" aria-label="أزرق"></button><button type="button" class="wt-b" data-w="2">رفيع</button><button type="button" class="wt-b" data-w="5">سميك</button><button type="button" class="wt-b" data-e="1">ممحاة</button><button type="button" class="wt-b" data-clr="1">مسح الكل</button></div><canvas class="wc" width="720" height="440" aria-label="لوحة رسم"></canvas>`;
+  const wbWire = (w) => { const cv = $(".wc", w), g = cv.getContext("2d"); let col = "#111827", lw = 2, er = false, dn = false, lx = 0, ly = 0; g.lineCap = "round"; g.lineJoin = "round";
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * cv.width, ((e.clientY - r.top) / r.height) * cv.height]; };
+    cv.addEventListener("pointerdown", (e) => { dn = true; [lx, ly] = pos(e); cv.setPointerCapture(e.pointerId); g.beginPath(); g.arc(lx, ly, (er ? 12 : lw) / 2, 0, 7); g.fillStyle = er ? "#fff" : col; g.fill(); });
+    cv.addEventListener("pointermove", (e) => { if (!dn) return; const [x, y] = pos(e); g.strokeStyle = er ? "#fff" : col; g.lineWidth = er ? 18 : lw; g.beginPath(); g.moveTo(lx, ly); g.lineTo(x, y); g.stroke(); lx = x; ly = y; });
+    ["pointerup", "pointercancel"].forEach((n) => cv.addEventListener(n, () => (dn = false)));
+    w.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.c) { col = b.dataset.c; er = false; $$(".wb", w).forEach((x) => x.classList.toggle("on", x === b)); } else if (b.dataset.w) { lw = +b.dataset.w; er = false; } else if (b.dataset.e) { er = true; $$(".wb", w).forEach((x) => x.classList.remove("on")); } else if (b.dataset.clr) { g.clearRect(0, 0, cv.width, cv.height); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); } });
+    g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); };
+
   /* ---------- عرض السؤال (مشترك بين المتدرب والمعاينة) ---------- */
-  function qHtml(q, ans, i, reveal) {
+  const hasEn = (q) => !!((q.stem_en && String(q.stem_en).trim()) || (Array.isArray(q.options_en) && q.options_en.some((x) => x && String(x).trim())) || (q.options_en && !Array.isArray(q.options_en) && [...(q.options_en.left || []), ...(q.options_en.right || [])].some((x) => x && String(x).trim())));
+  function qHtml(q, ans, i, reveal, en) {
+    const E = !!en && hasEn(q), oAt = (k) => (E && Array.isArray(q.options_en) && q.options_en[k] && String(q.options_en[k]).trim()) || q.options[k];
+    const mAt = (side, k) => (E && q.options_en && !Array.isArray(q.options_en) && (q.options_en[side] || [])[k] && String(q.options_en[side][k]).trim()) || q.options[side][k];
     const sc = q.scenario ? `<div class="ex-scen"><h3>${esc(q.scenario.title)}</h3><div class="article">${C().cleanHtml(q.scenario.body || "")}</div>${q.scenario.image_url ? `<img src="${esc(q.scenario.image_url)}" alt="" class="ex-img">` : ""}</div>` : "";
     const img = q.image_url && q.qtype !== "hotspot" ? `<img src="${esc(q.image_url)}" alt="" class="ex-img">` : "";
     let body = "";
     if (q.qtype === "matching") {
-      const L = q.options.left, R = q.options.right, map = {}; (Array.isArray(ans) ? ans : []).forEach((p) => (map[p[0]] = p[1]));
-      body = `<p class="hint">اسحب كل خيار من الأسفل إلى العنصر المطابق له، أو اختره من القائمة.</p><ul class="ex-match">${L.map((l, k) => `<li><span>${esc(l)}</span><select data-ml="${k}" aria-label="${esc(l)}"><option value="-1">—</option>${R.map((r, j) => `<option value="${j}" ${map[k] === j ? "selected" : ""}>${esc(r)}</option>`).join("")}</select>${reveal ? `<b class="kc-ok">${esc(R[(q.correct.find((p) => p[0] === k) || [0, 0])[1]] || "")}</b>` : ""}</li>`).join("")}</ul>${reveal ? "" : `<div class="ex-pool" aria-label="الخيارات">${R.map((r, j) => `<span class="ex-chip" draggable="true" data-chip="${j}">${esc(r)}</span>`).join("")}</div>`}`;
+      const L = q.options.left.map((x, k) => mAt("left", k)), R = q.options.right.map((x, k) => mAt("right", k)), map = {}; (Array.isArray(ans) ? ans : []).forEach((p) => (map[p[0]] = p[1]));
+      body = `<p class="hint">${E ? "Drag each choice below onto its matching item, or pick it from the list." : "اسحب كل خيار من الأسفل إلى العنصر المطابق له، أو اختره من القائمة."}</p><ul class="ex-match">${L.map((l, k) => `<li><span>${esc(l)}</span><select data-ml="${k}" aria-label="${esc(l)}"><option value="-1">—</option>${R.map((r, j) => `<option value="${j}" ${map[k] === j ? "selected" : ""}>${esc(r)}</option>`).join("")}</select>${reveal ? `<b class="kc-ok">${esc(R[(q.correct.find((p) => p[0] === k) || [0, 0])[1]] || "")}</b>` : ""}</li>`).join("")}</ul>${reveal ? "" : `<div class="ex-pool" aria-label="الخيارات">${R.map((r, j) => `<span class="ex-chip" draggable="true" data-chip="${j}">${esc(r)}</span>`).join("")}</div>`}`;
     } else if (q.qtype === "hotspot") {
       const regs = reveal ? (q.correct || []).map((r) => (r.type === "rect" ? `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/>` : r.type === "circle" ? `<ellipse cx="${r.x}" cy="${r.y}" rx="${r.r}" ry="${r.r}"/>` : `<polygon points="${r.pts.map((p) => p.join(",")).join(" ")}"/>`)).join("") : "";
-      body = `<div class="x-hs ex-hs" data-hs><img src="${esc(q.image_url)}" alt="" draggable="false"><svg viewBox="0 0 1 1" preserveAspectRatio="none">${regs}</svg>${ans && ans.x != null ? `<i class="ex-pin" style="left:${ans.x * 100}%;top:${ans.y * 100}%"></i>` : ""}</div><small>انقر على الموضع الصحيح في الصورة.</small>`;
+      body = `<div class="x-hs ex-hs" data-hs><img src="${esc(q.image_url)}" alt="" draggable="false"><svg viewBox="0 0 1 1" preserveAspectRatio="none">${regs}</svg>${ans && ans.x != null ? `<i class="ex-pin" style="left:${ans.x * 100}%;top:${ans.y * 100}%"></i>` : ""}</div><small>${E ? "Click the correct position on the image." : "انقر على الموضع الصحيح في الصورة."}</small>`;
     } else {
       const multi = q.qtype === "mcq_multi", sel = new Set(Array.isArray(ans) ? ans : []);
-      body = (multi ? `<p class="hint">اختر كل الإجابات الصحيحة.</p>` : "") + q.options.map((o, k) => `<label class="opt ${reveal && (q.correct || []).includes(k) ? "right" : ""}"><input type="${multi ? "checkbox" : "radio"}" name="q${i}" value="${k}" ${sel.has(k) ? "checked" : ""}> <span>${esc(o)}</span></label>`).join("");
+      body = (multi ? `<p class="hint">${E ? "Select all correct answers." : "اختر كل الإجابات الصحيحة."}</p>` : "") + q.options.map((o, k) => `<label class="opt ${reveal && (q.correct || []).includes(k) ? "right" : ""}"><input type="${multi ? "checkbox" : "radio"}" name="q${i}" value="${k}" ${sel.has(k) ? "checked" : ""}> <span>${esc(oAt(k))}</span></label>`).join("");
     }
-    return `${sc}<div class="ex-q"><div class="crumbs">السؤال ${N(i + 1)} · ${N(q.points)} درجة${q.domain ? " · " + esc(q.domain) : ""}</div><h2 class="ex-stem">${esc(q.stem)}</h2>${img}${body}${reveal && q.explanation ? `<p class="hint">${esc(q.explanation)}</p>` : ""}</div>`;
+    const stem = E && q.stem_en && String(q.stem_en).trim() ? q.stem_en : q.stem, expl = E && q.explanation_en && String(q.explanation_en).trim() ? q.explanation_en : q.explanation;
+    return `${sc}<div class="ex-q" ${E ? 'dir="ltr" lang="en"' : ""}><div class="crumbs">${E ? "Question " + N(i + 1) + " · " + N(q.points) + (+q.points === 1 ? " point" : " points") : "السؤال " + N(i + 1) + " · " + N(q.points) + " درجة"}${q.domain ? " · " + esc(q.domain) : ""}</div><h2 class="ex-stem">${esc(stem)}</h2>${img}${body}${reveal && expl ? `<p class="hint">${esc(expl)}</p>` : ""}</div>`;
   }
   function readAnswer(q, root) {
     if (q.qtype === "matching") return $$("select[data-ml]", root).map((s) => [+s.dataset.ml, +s.value]).filter((p) => p[1] >= 0);
@@ -42,7 +85,9 @@
     const progs = (window.PROGRAMS || []).filter((p) => !p.soon), all = [];
     await Promise.all(progs.map(async (p) => { const { data } = await C().client.rpc("exams_for_course", { p_course: p.id }); (data || []).forEach((e) => all.push({ ...e, program: p })); }));
     if (!box.isConnected) return;
-    box.innerHTML = all.length ? `<ul class="clist">${all.map((e) => `<li><a href="#/exam/${e.id}"><span class="bico">✓</span><span><b>${esc(e.title)}</b><small>${esc(e.program.code)} · ${e.kind === "full" ? "اختبار شامل" : "اختبار مجال"} · ${N(e.question_count)} سؤال · ${e.duration_min ? N(e.duration_min) + " دقيقة" : "بلا مدة"}${e.attempts_used ? " · أفضل نتيجة " + N(e.best_pct || 0) + "%" : ""}${e.in_progress ? " · محاولة جارية" : ""}</small></span></a></li>`).join("")}</ul>` : `<p>لا توجد اختبارات محاكاة متاحة لك حاليًا. تتطلب الدورات المقيّدة اشتراكًا فعّالًا.</p>`;
+    all.sort((a, c) => (c.kind === "mistakes") - (a.kind === "mistakes"));
+    const KL = { full: "اختبار شامل", domain: "اختبار مجال", mistakes: "مراجعة أخطائك" };
+    box.innerHTML = all.length ? `<ul class="clist">${all.map((e) => `<li class="${e.kind === "mistakes" ? "ex-mist" : ""}"><a href="#/exam/${e.id}"><span class="bico">${e.kind === "mistakes" ? "↻" : "✓"}</span><span><b>${esc(e.title)}${e.kind === "mistakes" ? " (" + N(e.question_count) + ")" : ""}</b><small>${esc(e.program.code)} · ${KL[e.kind] || "اختبار"} · ${N(e.question_count)} سؤال · ${e.duration_min ? N(e.duration_min) + " دقيقة" : "بلا مدة"}${e.attempts_used ? " · أفضل نتيجة " + N(e.best_pct || 0) + "%" : ""}${e.in_progress ? " · محاولة جارية" : ""}</small></span></a></li>`).join("")}</ul>` : `<p>لا توجد اختبارات محاكاة متاحة لك حاليًا. تتطلب الدورات المقيّدة اشتراكًا فعّالًا.</p>`;
   }
   async function findExam(id) {
     const progs = (window.PROGRAMS || []).filter((p) => !p.soon); let found = null;
@@ -72,17 +117,17 @@
   }
   function run(view, P, ex) {
     const S = P.settings || {}, pr = S.protection || {}, qs = P.questions, offset = new Date(P.server_now).getTime() - Date.now(), deadline = P.deadline ? new Date(P.deadline).getTime() : null;
-    const ST = { i: 0, answers: P.answers || {}, events: [], dirty: false, submitted: false }; const timers = [], handlers = [];
+    const TL = S.tools || {}, ST = { i: 0, answers: P.answers || {}, events: [], dirty: false, submitted: false, en: {} }; const timers = [], handlers = [];
     const on = (t, ev, fn, o) => { t.addEventListener(ev, fn, o); handlers.push(() => t.removeEventListener(ev, fn, o)); };
-    view.innerHTML = `<div class="wrap exam-wrap ${pr.block_copy ? "ex-nocopy" : ""}" id="ex"><header class="ex-head"><h1>${esc(S.title || ex.title)}</h1><div class="ex-timer" id="ex-t" aria-live="off">${deadline ? "--:--" : "بلا مدة"}</div></header>
+    view.innerHTML = `<div class="wrap exam-wrap ${pr.block_copy ? "ex-nocopy" : ""}" id="ex"><header class="ex-head"><h1>${esc(S.title || ex.title)}</h1><div class="ex-tools no-print">${TL.calculator ? `<button type="button" class="ex-tb" id="ex-bcalc" aria-pressed="false">🧮 <span>الآلة الحاسبة</span></button>` : ""}${TL.whiteboard ? `<button type="button" class="ex-tb" id="ex-bwb" aria-pressed="false">✏️ <span>اللوحة البيضاء</span></button>` : ""}</div><div class="ex-timer" id="ex-t" aria-live="off">${deadline ? "--:--" : "بلا مدة"}</div></header>
       ${S.instructions ? `<details class="ex-ins"><summary>تعليمات الاختبار</summary><p>${esc(S.instructions)}</p></details>` : ""}<div class="ex-body"><aside class="ex-pal" id="ex-pal" aria-label="الأسئلة"></aside><section id="ex-qs" class="panel"></section></div>
       <div class="ex-foot"><button class="btn alt" id="ex-prev">→ السابق</button><button class="btn alt" id="ex-next">التالي ←</button><button class="btn amber" id="ex-sub">إنهاء وتسليم الاختبار</button></div>${pr.watermark ? `<div class="ex-wm" aria-hidden="true"></div>` : ""}</div>`;
     window.scrollTo(0, 0);
     if (pr.watermark) { const who = esc(((window.LMS && window.LMS.S && window.LMS.S.name) || "") + " · " + ((C().user && C().user.email) || "") + " · " + P.attempt_id.slice(0, 8)); const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='360' height='200'><text x='20' y='120' transform='rotate(-24 180 100)' font-size='15' fill='rgba(20,40,80,.13)' font-family='sans-serif'>${who}</text></svg>`; $(".ex-wm").style.backgroundImage = `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`; }
     const keep = () => { const q = qs[ST.i]; if (!q) return; const root = $("#ex-qs"); if (q.qtype !== "hotspot") { const a = readAnswer(q, root); if (a.length) ST.answers[q.id] = a; else delete ST.answers[q.id]; ST.dirty = true; } };
     const paintPal = () => { $("#ex-pal").innerHTML = qs.map((q, k) => `<button type="button" class="${k === ST.i ? "on" : ""} ${ST.answers[q.id] && (ST.answers[q.id].length || ST.answers[q.id].x != null) ? "done" : ""}" data-go="${k}">${N(k + 1)}</button>`).join(""); };
-    const paintQ = () => { const q = qs[ST.i]; $("#ex-qs").innerHTML = qHtml(q, ST.answers[q.id], ST.i, false); paintPal(); $("#ex-prev").disabled = ST.i === 0; $("#ex-next").disabled = ST.i === qs.length - 1; wireQ(); };
-    const wireQ = () => { const q = qs[ST.i], root = $("#ex-qs"); root.onchange = () => { keep(); paintPal(); }; let chip = null;
+    const paintQ = () => { const q = qs[ST.i], tr = TL.translate ? `<div class="ex-trrow"><button type="button" class="ex-tr ${ST.en[q.id] ? "on" : ""}" id="ex-tr" ${hasEn(q) ? "" : "disabled"} title="${hasEn(q) ? "" : "لا توجد ترجمة لهذا السؤال"}">🌐 ${ST.en[q.id] ? "عرض بالعربية" : hasEn(q) ? "Translate to English" : "لا توجد ترجمة إنجليزية لهذا السؤال"}</button></div>` : ""; $("#ex-qs").innerHTML = tr + qHtml(q, ST.answers[q.id], ST.i, false, ST.en[q.id]); paintPal(); $("#ex-prev").disabled = ST.i === 0; $("#ex-next").disabled = ST.i === qs.length - 1; wireQ(); };
+    const wireQ = () => { const q = qs[ST.i], root = $("#ex-qs"); root.onchange = () => { keep(); paintPal(); }; let chip = null; const trb = $("#ex-tr", root); if (trb) trb.onclick = () => { keep(); ST.en[q.id] = !ST.en[q.id]; ST.events.push({ t: "translate", q: q.id, at: Date.now() }); ST.dirty = true; paintQ(); };
       $$(".ex-chip", root).forEach((c) => {
         c.addEventListener("dragstart", (e) => { chip = c.dataset.chip; try { e.dataTransfer.setData("text/plain", chip); } catch (x) {} });
         c.addEventListener("click", () => { chip = c.dataset.chip; $$(".ex-chip", root).forEach((x) => x.classList.toggle("on", x === c)); });
@@ -107,6 +152,8 @@
     $("#ex-prev").onclick = () => { keep(); ST.i--; paintQ(); save(); }; $("#ex-next").onclick = () => { keep(); ST.i++; paintQ(); save(); }; $("#ex-sub").onclick = () => submit(false);
     if (pr.block_copy) { const warn = (e) => { e.preventDefault(); toast("نسخ محتوى الاختبار غير مسموح."); ST.events.push({ t: "copy", at: Date.now() }); ST.dirty = true; }; ["copy", "cut", "contextmenu", "selectstart", "dragstart"].forEach((ev) => on(document, ev, (e) => { if (e.target.closest && e.target.closest("#ex") && !e.target.closest("select,input,textarea")) warn(e); })); }
     if (pr.warn_leave) { on(document, "visibilitychange", () => { if (document.hidden) { ST.events.push({ t: "hidden", at: Date.now() }); ST.dirty = true; } else toast("تنبيه: غادرتَ صفحة الاختبار وسُجّل ذلك في المحاولة."); }); on(window, "blur", () => { ST.events.push({ t: "blur", at: Date.now() }); ST.dirty = true; }); window.onbeforeunload = (e) => { e.preventDefault(); e.returnValue = ""; }; }
+    if (TL.calculator) toolWin("calc", "الآلة الحاسبة", calcHtml(TL.calculator), calcWire(TL.calculator), $("#ex-bcalc"), $("#ex"));
+    if (TL.whiteboard) toolWin("wb", "اللوحة البيضاء", wbHtml(), wbWire, $("#ex-bwb"), $("#ex"));
     active = { cleanup }; paintQ();
   }
   function resultView(view, R, ex) {
@@ -117,8 +164,9 @@
     const rb = $("#ex-rev"); if (rb) rb.onclick = async () => { const { data, error } = await C().client.rpc("exam_review", { p_attempt: R.attempt_id }); if (error) return toast(errMsg(error)); reviewView(view, data, ex); };
   }
   function reviewView(view, items, ex) {
-    view.innerHTML = `<div class="wrap" style="max-width:820px;padding-block:32px"><div class="crumbs"><a href="#/exams">الاختبارات</a> / مراجعة</div><h1>${esc(ex.title)} — مراجعة</h1>${items.map((it, i) => `<div class="panel" style="margin-block:14px">${qHtml({ ...it, correct: it.correct || [], explanation: it.explanation || "" }, it.user_answer, i, !!it.correct)}<p>${it.got != null ? "درجتك: " + N(it.got) + " من " + N(it.points) : ""}</p></div>`).join("")}<a class="btn" href="#/exams">رجوع</a></div>`;
+    view.innerHTML = `<div class="wrap" style="max-width:820px;padding-block:32px"><div class="crumbs"><a href="#/exams">الاختبارات</a> / مراجعة</div><h1>${esc(ex.title)} — مراجعة</h1>${items.map((it, i) => `<div class="panel" style="margin-block:14px" data-rv="${i}">${hasEn(it) ? `<div class="ex-trrow"><button type="button" class="ex-tr" data-rtr="${i}">🌐 Translate to English</button></div>` : ""}${qHtml({ ...it, correct: it.correct || [], explanation: it.explanation || "" }, it.user_answer, i, !!it.correct, it._en)}<p>${it.got != null ? "درجتك: " + N(it.got) + " من " + N(it.points) : ""}</p></div>`).join("")}<a class="btn" href="#/exams">رجوع</a></div>`;
     $$("input,select", view).forEach((x) => (x.disabled = true));
+    view.onclick = (e) => { const b = e.target.closest("[data-rtr]"); if (!b) return; const i = +b.dataset.rtr, it = items[i], box = b.closest("[data-rv]"); it._en = !it._en; const trow = `<div class="ex-trrow"><button type="button" class="ex-tr ${it._en ? "on" : ""}" data-rtr="${i}">🌐 ${it._en ? "عرض بالعربية" : "Translate to English"}</button></div>`; box.innerHTML = trow + qHtml({ ...it, correct: it.correct || [], explanation: it.explanation || "" }, it.user_answer, i, !!it.correct, it._en) + `<p>${it.got != null ? "درجتك: " + N(it.got) + " من " + N(it.points) : ""}</p>`; $$("input,select", box).forEach((x) => (x.disabled = true)); };
   }
   /* معاينة المدير: عرض الأسئلة مع الإجابات الصحيحة بلا تسجيل أي محاولة */
   function preview(exam, qs, X) {
