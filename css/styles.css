@@ -1448,3 +1448,10 @@ input[type=tel]:focus,.db-box select:focus,#authf select:focus{border-color:var(
 .ex-match li:has(.m-mine.bad){border-color:#fca5a5}.ex-match li:has(.m-mine.ok){border-color:#86efac}
 
 .x-sec{padding:16px 0;border-bottom:1px solid var(--line,#e5e7eb)}.x-sec:last-of-type{border-bottom:0}.x-sec-h{margin:0 0 10px;font-size:1.05rem;color:#0b1f4a}
+
+/* زر الرجوع العام: بارز وواضح دائمًا */
+.pg-backbar{position:sticky;top:0;z-index:60;background:linear-gradient(180deg,#0b1f4a,#07122b);border-bottom:2px solid #d4a63a;box-shadow:0 4px 14px rgba(0,0,0,.25);padding:10px 0}
+.pg-backbar .wrap{display:flex;align-items:center}
+.pg-back{display:inline-flex;align-items:center;gap:8px;padding:11px 26px;min-height:44px;border:0;border-radius:999px;background:linear-gradient(135deg,#f0c04a,#d4a63a);color:#0b1f4a;font:inherit;font-weight:800;font-size:1.05rem;cursor:pointer;box-shadow:0 4px 14px rgba(212,166,58,.45);transition:transform .15s,box-shadow .15s}
+.pg-back:hover,.pg-back:focus-visible{transform:translateY(-2px);box-shadow:0 8px 20px rgba(212,166,58,.6);outline:3px solid #fff}
+@media(max-width:700px){.pg-backbar{padding:8px 0}.pg-back{width:100%;justify-content:center;font-size:1.1rem}}
