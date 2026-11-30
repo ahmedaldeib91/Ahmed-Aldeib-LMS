@@ -56,7 +56,7 @@
     const st = (n, l) => `<div class="adm-stat"><div><b>${N(n)}</b><small>${l}</small></div></div>`;
     const chips = (o, lf) => Object.entries(o).map(([k, v]) => `<span class="abadge ss-expired">${esc(lf ? lf(k) : k)}: ${N(v)}</span>`).join(" ");
     const list = bankFiltered(), per = 15, pages = Math.max(1, Math.ceil(list.length / per)); if (E.page > pages) E.page = pages; const slice = list.slice((E.page - 1) * per, E.page * per);
-    const opt = (v, l, cur) => `<option value="${v}" ${cur === v ? "selected" : ""}>${l}</option>`, f = E.f;
+    const opt = (v, l, cur) => `<option value="${esc(v)}" ${cur === v ? "selected" : ""}>${l}</option>`, f = E.f;
     return `${back()}<div class="adm-hbtns kc-tb"><button type="button" class="btn btn-gold sm" data-k="x_qnew">${ic("plus", 16)} ${b("إضافة سؤال", "Add question")}</button><button type="button" class="btn btn-line sm" data-k="x_import">${ic("upload", 16)} ${b("استيراد أسئلة", "Import questions")}</button><button type="button" class="btn btn-line sm" data-k="x_export">${ic("download", 16)} ${b("تصدير الأسئلة", "Export questions")}</button><button type="button" class="btn btn-line sm" data-k="x_scen">${b("السيناريوهات", "Scenarios")} (${N(E.scen.length)})</button></div>
       <div class="adm-stats kc-stats">${st(all.length, b("إجمالي الأسئلة", "Total"))}${st(all.filter((r) => r.source === "imported").length, b("مستوردة", "Imported"))}${st(all.filter((r) => r.source === "manual").length, b("يدوية", "Manual"))}${st(all.filter((r) => used.has(r.id)).length, b("مستخدمة في اختبارات", "Used in exams"))}${st(all.filter((r) => !used.has(r.id)).length, b("غير مستخدمة", "Unused"))}</div>
       <div class="x-chips"><div><small>${b("حسب النوع", "By type")}</small> ${chips(by("qtype"), typeLbl)}</div><div><small>${b("حسب المجال", "By domain")}</small> ${chips(by("domain"))}</div><div><small>${b("حسب الصعوبة", "By difficulty")}</small> ${chips(by("difficulty"), (k) => (DIFF[k] ? lang(DIFF[k]) : k))}</div></div>
@@ -192,7 +192,7 @@
   /* ---------- الاستيراد ---------- */
   const FORMATS = { aiken: "Aiken", gift: "GIFT", xml: "Moodle XML", csv: "CSV" };
   const UNSUPPORTED = ["Embedded answers (Cloze)", "Missing Word", "Blackboard", "ExamView", "WebCT", "XHTML"];
-  const strip = (h) => { const t = document.createElement("div"); t.innerHTML = h; return t.textContent.trim(); };
+  const strip = (h) => new DOMParser().parseFromString(String(h), "text/html").body.textContent.trim(); /* وثيقة خاملة: لا تُنفَّذ سكربتات ولا تُحمَّل صور من ملف مستورد */
   function parseAiken(t) {
     const out = [], bad = []; let cur = null;
     t.replace(/\r/g, "").split("\n").forEach((raw) => { const l = raw.trim(); if (!l) return; const o = l.match(/^([A-Fa-f])[\.\)]\s*(.+)$/), a = l.match(/^ANSWER\s*:\s*([A-Fa-f])/i);
