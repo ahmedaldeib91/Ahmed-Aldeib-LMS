@@ -1235,3 +1235,6 @@ html[dir=ltr] .topbar .mtn-bar{direction:ltr}
 @media(max-width:900px){.logout-btn{width:100%;margin:6px 0 0}}
 
 .adm-muted{color:#94a3b8;font-size:.84rem}.adm-sub-prog{display:block;color:#64748b;font-size:.72rem;margin-top:2px}.adm-soon{color:#b45309;font-weight:700}
+
+.outline-pub{margin:6px 0 10px;padding-inline-start:22px;display:grid;gap:7px;color:#334155}.outline-pub li{list-style:disc}
+.outline-pub .more{list-style:none;color:#94a3b8}
