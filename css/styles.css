@@ -1339,3 +1339,9 @@ input[type=tel]:focus,.db-box select:focus,#authf select:focus{border-color:var(
 .ex-prog{margin-bottom:28px}.ex-prog h3{margin:0 0 4px}.ex-prog h3 small{color:#64748b;font-weight:600}.ex-kh{margin:16px 0 8px;color:#334155;font-size:1rem}.clist li.ex-lockd>a{opacity:.7}
 
 .x-expg{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.x-expg .btn{flex:1;min-width:130px}
+
+.x-imp-dm{max-width:210px}.x-auto{display:block;margin-top:2px;color:#15803d;font-size:.72rem;font-weight:700}.x-auto.low{color:#b45309}
+.kc-act .danger{color:#b91c1c;border-color:#fecaca}
+
+.x-selbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.x-selbar small{color:#64748b;margin-inline-start:6px}
+.x-chipbtn{border:0;cursor:pointer;font:inherit;background:#eef2f8;color:#334155}.x-chipbtn:hover{background:#dbe7ff}.x-chipbtn.on{background:#1457d6;color:#fff}
