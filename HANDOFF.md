@@ -13,3 +13,8 @@
 - واجهة ثابتة (HTML/CSS/JS) على GitHub Pages (الفرع main) والنطاق ahmedaldeib.ly.
 - Supabase للمصادقة وقاعدة البيانات (RLS + دوال RPC)، وملفات SQL المرجعية في `supabase/`.
 - راجع قسم قواعد العمل في تقرير التطوير قبل تعديل أي شيء.
+
+## السمة الداكنة
+- الأنماط الداكنة في `css/dark.css` وهو **مُولَّد تلقائيًا** من `css/styles.css`. بعد أي تعديل على `styles.css` شغّل: `node tools/gen-dark.js` ثم ارفع الملفين.
+- التعديلات اليدوية الدائمة توضع في متغير EXTRA داخل `tools/gen-dark.js` (لا في dark.css مباشرة).
+- الاختيار (فاتح/داكن/تلقائي) في `js/theme.js` ويُحفظ في localStorage باسم `pmlms.theme`، ويُطبَّق قبل الرسم بسكربت في head.

@@ -183,6 +183,7 @@
         </nav>
         <div class="actions">
           <button class="lang" id="lang" type="button" lang="${lang === "ar" ? "en" : "ar"}" aria-label="${b("Switch to English", "التبديل إلى العربية")}">${ic("globe", 18)}${lang === "ar" ? "EN" : "ع"}</button>
+          ${window.THEME ? window.THEME.html(lang === "ar") : ""}
           ${S.name ? `${window.CLOUD && window.CLOUD.isAdmin && window.CLOUD.isAdmin() ? `<a class="btn btn-gold sm" href="#/admin">${ic("shield", 18)} ${b("لوحة الإدارة", "Admin")}</a>` : ""}<a class="btn btn-glass sm" href="#/dashboard">${ic("user", 18)} ${esc(S.name)}</a><button type="button" class="btn btn-glass sm logout-btn" id="logout">${ic("arrow", 16)} ${b("تسجيل الخروج", "Log out")}</button>` : `<a class="btn btn-gold sm auth-btn" href="#/login">${ic("user", 18)} ${b("دخول / إنشاء حساب", "Login / Sign up")}</a>`}
         </div>
       </div>
@@ -213,6 +214,7 @@
       t.addEventListener("mouseenter", on); t.addEventListener("focus", on); t.addEventListener("click", on);
     });
     const lo = $("#logout"); if (lo) lo.onclick = () => window.LMS.logout();
+    if (window.THEME) window.THEME.bind();
     $("#lang").onclick = () => { lang = lang === "ar" ? "en" : "ar"; try { localStorage.setItem("pmlms.lang", lang); } catch (e) {} renderShell(); window.LMS.route(); };
   }
   document.addEventListener("click", (e) => { if (!e.target.closest(".dd")) closeAll(); });
