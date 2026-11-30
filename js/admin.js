@@ -50,7 +50,7 @@
       db.from("profiles").select("id,full_name,email,phone,country,city,role,status,created_at"),
       db.from("lesson_progress").select("user_id,course_id,lesson_idx,completed_at"),
       db.from("quiz_results").select("user_id,course_id,best_score,passed,updated_at"),
-      db.from("articles").select("slug,category,title_ar,is_published,published_at")
+      db.from("articles").select("slug,category,title_ar,title_en,summary_ar,summary_en,image_url,is_published,published_at")
     ]);
     S.users = pr.data || []; S.lessons = lp.data || []; S.quizzes = qr.data || []; S.arts = ar.data || [];
     derive();
@@ -84,7 +84,7 @@
   const navOrder = () => { let sv = []; try { sv = JSON.parse(localStorage.getItem(NAVKEY) || "[]"); } catch (z) {} sv = Array.isArray(sv) ? sv.filter((k) => NAVDEF.includes(k)) : []; return [...new Set([...sv, ...NAVDEF])]; };
   const saveNav = (o) => { try { localStorage.setItem(NAVKEY, JSON.stringify(o)); } catch (z) {} };
   function sidebar() {
-    const all = { users: ["users", b("المستخدمون", "Users"), S.users.length], subs: ["lock", b("الاشتراكات", "Subscriptions"), S.subs.length], courses: ["book", b("إدارة الدورات", "Courses"), window.KADM ? KADM.count() : 0], articles: ["file", b("المقالات", "Articles"), S.arts.length] };
+    const all = { users: ["users", b("المستخدمون", "Users"), S.users.length], subs: ["lock", b("الاشتراكات", "Subscriptions"), S.subs.length], courses: ["book", b("إدارة الدورات", "Courses"), window.KADM ? KADM.count() : 0], articles: ["globe", b("مركز المعرفة", "Knowledge Center"), S.arts.length] };
     return `<aside class="adm-side"><h2 class="adm-brand"><span>${ic("shield", 22)}</span>${b("لوحة الإدارة", "Admin Panel")}</h2><div class="adm-sidecard"><nav aria-label="${b("أقسام الإدارة", "Admin sections")}">${navOrder().map((k) => { const [i, l, n] = all[k]; return `<button type="button" class="adm-nav ${S.section === k ? "on" : ""}" data-sec="${k}" draggable="true" ${S.section === k ? 'aria-current="page"' : ""} title="${b("اسحب لإعادة الترتيب", "Drag to reorder")}">${ic(i, 18)}<span>${l}</span><em>${N(n)}</em><i class="adm-grip" aria-hidden="true">⋮⋮</i></button>`; }).join("")}</nav><p class="adm-hintnav">${b("اسحب أي قسم لإعادة ترتيب اللوحة", "Drag a section to reorder")}</p><a class="adm-back" href="#/dashboard">${ic("arrow", 16, "flip")} ${b("لوحتي", "My dashboard")}</a></div></aside>`;
   }
   function draw() {
@@ -243,21 +243,27 @@
       } catch (x) { err.textContent = errMsg(x); btn.disabled = false; }
     };
   }
-  function articleDlg() {
-    const d = dialog(`<form class="adm-dlgf" id="artf"><h3>${b("إضافة مقال", "Add article")}</h3>
-      <label for="a-t">${b("العنوان (عربي)", "Title (Arabic)")}</label><input id="a-t" type="text" required maxlength="140">
-      <label for="a-s">${b("المعرّف (slug)", "Slug")}</label><input id="a-s" type="text" required pattern="[a-z0-9\\-]+" dir="ltr" placeholder="my-first-article">
-      <label for="a-c">${b("القسم", "Category")}</label><select id="a-c">${window.KCATS.filter((k) => !k.noArticles).map((k) => `<option value="${k.slug}">${esc(k.t[isAr() ? "ar" : "en"])}</option>`).join("")}</select>
-      <label for="a-m">${b("ملخص", "Summary")}</label><input id="a-m" type="text" maxlength="300">
-      <label for="a-i">${b("رابط الصورة (اختياري)", "Image URL (optional)")}</label><input id="a-i" type="text" dir="ltr" placeholder="https://…">
-      <label class="chk"><input id="a-p" type="checkbox"> ${b("نشر الآن", "Publish now")}</label>
-      <p id="a-e" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("إضافة", "Add")}</button></div></form>`);
+  function articleDlg(x) {
+    const ed = !!x, cats = window.KCATS.filter((k) => !k.noArticles), cur = ed ? x.category : (S.kf && S.kf !== "all" ? S.kf : "blog");
+    const d = dialog(`<form class="adm-dlgf" id="artf"><h3>${ed ? b("تعديل المحتوى", "Edit content") : b("إضافة محتوى", "Add content")}</h3>
+      <label for="a-c">${b("القسم", "Section")}</label><select id="a-c">${cats.map((k) => `<option value="${k.slug}" ${k.slug === cur ? "selected" : ""}>${esc(k.t[isAr() ? "ar" : "en"])}</option>`).join("")}</select>
+      <label for="a-t">${b("العنوان (عربي)", "Title (Arabic)")}</label><input id="a-t" type="text" required maxlength="140" value="${esc(ed ? x.title_ar : "")}">
+      <label for="a-te">${b("العنوان بالإنجليزية (اختياري)", "English title (optional)")}</label><input id="a-te" type="text" dir="ltr" maxlength="140" value="${esc(ed ? x.title_en || "" : "")}">
+      <label for="a-s">${b("المعرّف (slug)", "Slug")}</label><input id="a-s" type="text" required pattern="[a-z0-9\\-]+" dir="ltr" placeholder="my-first-article" value="${esc(ed ? x.slug : "")}" ${ed ? "readonly" : ""}>
+      <label for="a-m">${b("ملخص (عربي)", "Summary (Arabic)")}</label><textarea id="a-m" rows="2" maxlength="400">${esc(ed ? x.summary_ar || "" : "")}</textarea>
+      <label for="a-me">${b("ملخص بالإنجليزية (اختياري)", "English summary (optional)")}</label><textarea id="a-me" rows="2" dir="ltr" maxlength="400">${esc(ed ? x.summary_en || "" : "")}</textarea>
+      <label for="a-i">${b("رابط الصورة (اختياري)", "Image URL (optional)")}</label><input id="a-i" type="text" dir="ltr" placeholder="https://…" value="${esc(ed ? x.image_url || "" : "")}">
+      <label class="chk"><input id="a-p" type="checkbox" ${ed && x.is_published ? "checked" : ""}> ${ed ? b("منشور للزوار", "Published to visitors") : b("نشر الآن", "Publish now")}</label>
+      <p id="a-e" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${ed ? b("حفظ", "Save") : b("إضافة", "Add")}</button></div></form>`);
     $("[data-close]", d).onclick = () => d.close();
-    $("#artf", d).onsubmit = async (e) => {
-      e.preventDefault(); const pub = $("#a-p", d).checked, err = $("#a-e", d); err.textContent = "";
-      const { error } = await db.from("articles").insert({ slug: $("#a-s", d).value.trim(), category: $("#a-c", d).value, title_ar: $("#a-t", d).value.trim(), summary_ar: $("#a-m", d).value.trim() || null, image_url: $("#a-i", d).value.trim() || null, is_published: pub, published_at: pub ? new Date().toISOString() : null });
+    $("#artf", d).onsubmit = async (ev) => {
+      ev.preventDefault(); const pub = $("#a-p", d).checked, err = $("#a-e", d); err.textContent = "";
+      const img = $("#a-i", d).value.trim(); if (img && !/^(https:\/\/|assets\/)/.test(img)) { err.textContent = b("رابط الصورة يجب أن يبدأ بـ https.", "Image link must start with https."); return; }
+      const row = { category: $("#a-c", d).value, title_ar: $("#a-t", d).value.trim(), title_en: $("#a-te", d).value.trim() || null, summary_ar: $("#a-m", d).value.trim() || null, summary_en: $("#a-me", d).value.trim() || null, image_url: img || null, is_published: pub };
+      if (pub && !(ed && x.published_at)) row.published_at = new Date().toISOString(); if (!pub && !ed) row.published_at = null;
+      const { error } = ed ? await db.from("articles").update(row).eq("slug", x.slug) : await db.from("articles").insert({ ...row, slug: $("#a-s", d).value.trim() });
       if (error) { err.textContent = errMsg(error); return; }
-      d.close(); if (window.CLOUD.loadArticles) await window.CLOUD.loadArticles(); await refresh(); toast(b("تمت إضافة المقال.", "Article added."));
+      d.close(); if (window.CLOUD.loadArticles) await window.CLOUD.loadArticles(); await refresh(); toast(ed ? b("تم حفظ المحتوى.", "Content saved.") : b("تمت إضافة المحتوى.", "Content added."));
     };
   }
 
@@ -371,11 +377,16 @@
   }
 
   /* ---------- المقالات ---------- */
+  const kLabel = (slug) => { const k = window.KCATS.find((x) => x.slug === slug); return k ? k.t[isAr() ? "ar" : "en"] : slug; };
   function articlesView() {
-    const arts = [...S.arts].sort((a, c) => String(c.published_at || "9").localeCompare(String(a.published_at || "9")));
-    return `<header class="adm-head"><div><h1>${b("المقالات", "Articles")}</h1><p>${b("انشر محتوى مركز المعرفة وأدره.", "Publish and manage Knowledge Center content.")}</p></div><button type="button" class="btn btn-gold" data-act="add-art">${ic("plus", 18)} ${b("إضافة مقال", "Add article")}</button></header>
-      <div class="adm-list">${arts.length ? `<div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("العنوان", "Title")}</th><th class="hide-m">${b("القسم", "Category")}</th><th>${b("الحالة", "Status")}</th><th class="col-a"><span class="sr">${b("إجراءات", "Actions")}</span></th></tr></thead><tbody>${arts.map((x) => `<tr><td><b lang="ar">${esc(x.title_ar)}</b></td><td class="hide-m">${esc(x.category)}</td><td><span class="abadge ${x.is_published ? "st-active" : "st-suspended"}"><i></i>${x.is_published ? b("منشور", "Published") : b("مسودة", "Draft")}</span></td>
-        <td class="col-a"><div class="kebab"><button type="button" class="kb" data-menu="a-${esc(x.slug)}" aria-haspopup="menu" aria-expanded="false" aria-label="${b("إجراءات", "Actions")}">${ic("dots", 18)}</button><ul class="kmenu" role="menu" hidden><li><button type="button" role="menuitem" data-art="toggle" data-slug="${esc(x.slug)}" data-pub="${x.is_published ? 1 : 0}">${x.is_published ? b("إلغاء النشر", "Unpublish") : b("نشر", "Publish")}</button></li><li class="sep"></li><li><button type="button" role="menuitem" class="danger" data-art="del" data-slug="${esc(x.slug)}">${b("حذف", "Delete")}</button></li></ul></div></td></tr>`).join("")}</tbody></table></div>` : `<div class="adm-empty">${ic("file", 32)}<h3>${b("لا توجد مقالات بعد", "No articles yet")}</h3><p>${b("أضف أول مقال لمركز المعرفة.", "Add the first Knowledge Center article.")}</p></div>`}</div>`;
+    const cats = window.KCATS.filter((k) => !k.noArticles), f = S.kf || "all", cnt = { all: S.arts.length }; S.arts.forEach((x) => (cnt[x.category] = (cnt[x.category] || 0) + 1));
+    const arts = S.arts.filter((x) => f === "all" || x.category === f).sort((p, q) => String(q.published_at || "9").localeCompare(String(p.published_at || "9")));
+    const chip = (k, l) => `<button type="button" class="btn ${f === k ? "btn-gold" : "btn-line"} sm" data-akf="${esc(k)}">${l} (${N(cnt[k] || 0)})</button>`;
+    return `<header class="adm-head"><div><h1>${b("مركز المعرفة", "Knowledge Center")}</h1><p>${b("أدر محتوى مركز المعرفة الذي يراه كل زوار الموقع: المدونة والنماذج والقوالب ودراسات الحالة والمصطلحات المهنية. أضف المحتوى وعدّله وانشره أو احذفه من هنا.", "Manage the Knowledge Center content every site visitor sees: blog, templates, case studies and glossary. Add, edit, publish or delete it here.")}</p></div><button type="button" class="btn btn-gold" data-act="add-art">${ic("plus", 18)} ${b("إضافة محتوى", "Add content")}</button></header>
+      <div class="adm-hbtns kc-tb">${chip("all", b("الكل", "All"))}${cats.map((k) => chip(k.slug, esc(k.t[isAr() ? "ar" : "en"]))).join("")}</div>
+      <div class="adm-list">${arts.length ? `<div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("العنوان", "Title")}</th><th class="hide-m">${b("القسم", "Section")}</th><th class="hide-m">${b("تاريخ النشر", "Published")}</th><th>${b("الحالة", "Status")}</th><th class="col-a">${b("إجراءات", "Actions")}</th></tr></thead><tbody>${arts.map((x) => `<tr><td><b lang="ar">${esc(x.title_ar)}</b>${x.title_en ? `<small dir="ltr" class="adm-sub-prog">${esc(x.title_en)}</small>` : ""}</td><td class="hide-m"><span class="abadge">${esc(kLabel(x.category))}</span></td><td class="hide-m">${x.published_at ? fmtD(x.published_at) : "—"}</td><td><span class="abadge ${x.is_published ? "st-active" : "st-suspended"}"><i></i>${x.is_published ? b("منشور", "Published") : b("مسودة", "Draft")}</span></td>
+        <td class="col-a"><div class="adm-qa"><button type="button" class="btn btn-line sm" data-art="edit" data-slug="${esc(x.slug)}" title="${b("تعديل", "Edit")}" aria-label="${b("تعديل", "Edit")}">${ic("edit", 15)}</button><button type="button" class="btn btn-line sm ${x.is_published ? "warn" : "ok"}" data-art="toggle" data-slug="${esc(x.slug)}" data-pub="${x.is_published ? 1 : 0}" title="${x.is_published ? b("إلغاء النشر", "Unpublish") : b("نشر", "Publish")}" aria-label="${x.is_published ? b("إلغاء النشر", "Unpublish") : b("نشر", "Publish")}">${ic(x.is_published ? "ban" : "check", 15)}</button><button type="button" class="btn btn-line sm danger" data-art="del" data-slug="${esc(x.slug)}" title="${b("حذف", "Delete")}" aria-label="${b("حذف", "Delete")}">${ic("trash", 15)}</button></div></td></tr>`).join("")}</tbody></table></div>` : `<div class="adm-empty">${ic("file", 32)}<h3>${b("لا يوجد محتوى في هذا القسم بعد", "No content in this section yet")}</h3><p>${b("أضف أول محتوى ليظهر في مركز المعرفة بعد نشره.", "Add the first item; it appears in the Knowledge Center once published.")}</p></div>`}</div>
+      <p class="hint">${b("«الاختبارات التجريبية» قسم في مركز المعرفة تُدار اختباراته من إدارة الدورات (بنك الأسئلة والاختبارات).", "“Practice Exams” is a Knowledge Center section whose exams are managed from Courses (question bank and exams).")}</p>`;
   }
 
   /* ---------- الاشتراكات ---------- */
@@ -635,7 +646,8 @@
   function wire() {
     view.onclick = async (e) => {
       if (window.KADM && (KADM.click(e) || KADM.tabClick(e))) return;
-      const t = e.target.closest("[data-sec],[data-uact],[data-act],[data-id],[data-tab],[data-menu],[data-do],[data-page],[data-art],[data-ss],[data-sdo],[data-spage],[data-stab],[data-sact]"); if (!t) return;
+      const t = e.target.closest("[data-sec],[data-akf],[data-uact],[data-act],[data-id],[data-tab],[data-menu],[data-do],[data-page],[data-art],[data-ss],[data-sdo],[data-spage],[data-stab],[data-sact]"); if (!t) return;
+      if (t.dataset.akf) { S.kf = t.dataset.akf; return draw(); }
       if (t.dataset.uact) { if (t.dataset.uact === "sub-add") { S.presetUser = S.sel; return subDlg(null); } const ss = S.subs.find((x) => x.id === t.dataset.sid); if (ss) return subAction(t.dataset.uact.slice(4), ss); return; }
       if (t.dataset.sdo || t.dataset.ss || t.dataset.spage || t.dataset.stab || t.dataset.sact) {
         if (t.dataset.spage) { S.spage = +t.dataset.spage; return refreshSubs(); }
@@ -653,6 +665,7 @@
       }
       if (t.dataset.menu) { e.stopPropagation(); const m = t.nextElementSibling, open = m.hidden; closeMenus(); m.hidden = !open; t.setAttribute("aria-expanded", String(open)); return; }
       if (t.dataset.do) { closeMenus(); const u = S.users.find((x) => x.id === t.dataset.id); if (!u) return; if (t.dataset.do === "view") return select(u.id, "overview"); if (t.dataset.do === "edit") return select(u.id, "account"); if (t.dataset.do === "subs") return select(u.id, "subs"); if (t.dataset.do === "extend") { const ps = subList(u.id)[0]; if (!ps || eff(ps) === "cancelled") return select(u.id, "subs"); return extendDlg(ps, false); } return userAction(t.dataset.do, u); }
+      if (t.dataset.art === "edit") { closeMenus(); const ax = S.arts.find((y) => y.slug === t.dataset.slug); if (ax) articleDlg(ax); return; }
       if (t.dataset.art) { closeMenus(); const slug = t.dataset.slug; try { if (t.dataset.art === "del") { if (!(await confirmDlg(b("حذف المقال؟", "Delete article?"), b("سيُحذف المقال نهائيًا.", "The article will be deleted permanently."), b("حذف", "Delete"), true))) return; await db.from("articles").delete().eq("slug", slug); } else { const on = t.dataset.pub !== "1"; await db.from("articles").update({ is_published: on, published_at: on ? new Date().toISOString() : null }).eq("slug", slug); } if (window.CLOUD.loadArticles) await window.CLOUD.loadArticles(); await refresh(); } catch (x) { toast(errMsg(x), true); } return; }
       if (t.dataset.sec) { S.section = t.dataset.sec; S.sel = null; S.ssel = null; return draw(); }
       if (t.dataset.page) { S.page = +t.dataset.page; return refreshTable(); }
@@ -663,7 +676,7 @@
       if (act === "import") return importDlg();
       if (act === "export") return exportUsers();
       if (act === "print") return printUsers();
-      if (act === "add-art") return articleDlg();
+      if (act === "add-art") return articleDlg(null);
       if (act === "close") { S.sel = null; return draw(); }
       if (act === "reset") return draw();
       if (u && act === "pw-set") return passwordDlg(u);

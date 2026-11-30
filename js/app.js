@@ -61,26 +61,32 @@
     if (!c || pos < 0) return notFound();
     const l = c.lessons[pos], d = doneSet(id); idx = l.idx;
     setTitle(l.title);
-    const last = pos === c.lessons.length - 1, prevL = c.lessons[pos - 1], nextL = c.lessons[pos + 1];
-    const nextHref = nextL ? `#/lesson/${id}/${nextL.idx}` : c.quiz.length ? `#/quiz/${id}` : `#/course/${id}`;
-    const vnav = `<nav class="vnav no-print" aria-label="التنقل بين الدروس">${prevL ? `<a class="btn alt" href="#/lesson/${id}/${prevL.idx}">→ السابق</a>` : "<span></span>"}<a class="btn" href="${nextHref}">${nextL ? "التالي ←" : c.quiz.length ? "الاختبار ←" : "إنهاء ←"}</a></nav>`;
+    /* التنقل عبر كل وحدات البرنامج: السابق/التالي يعبران حدود الوحدات */
+    const prog = (window.PROGRAMS || []).find((p) => p.courses.includes(id)), units = prog ? prog.courses.map(course).filter(Boolean) : [c], ui = units.findIndex((u) => u.id === id);
+    const prevRef = c.lessons[pos - 1] ? { u: id, i: c.lessons[pos - 1].idx } : ui > 0 && units[ui - 1].lessons.length ? { u: units[ui - 1].id, i: units[ui - 1].lessons[units[ui - 1].lessons.length - 1].idx } : null;
+    const nextRef = c.lessons[pos + 1] ? { u: id, i: c.lessons[pos + 1].idx } : ui >= 0 && units[ui + 1] && units[ui + 1].lessons.length ? { u: units[ui + 1].id, i: units[ui + 1].lessons[0].idx } : null;
+    const last = !nextRef, href = (r) => `#/lesson/${r.u}/${r.i}`, endHref = `#/course/${id}`;
+    const vnav = `<nav class="vnav no-print" aria-label="التنقل بين الدروس">${prevRef ? `<a class="btn alt" href="${href(prevRef)}">→ السابق</a>` : "<span></span>"}<a class="btn" href="${nextRef ? href(nextRef) : endHref}">${nextRef ? "التالي ←" : "إنهاء ←"}</a></nav>`;
+    const unitStat = (u) => { const lf = leaves(u), dn = doneSet(u.id); return { done: lf.filter((x) => dn.has(x.idx)).length, total: lf.length }; };
+    const all = units.reduce((a, u) => { const t = unitStat(u); return { done: a.done + t.done, total: a.total + t.total }; }, { done: 0, total: 0 }), allPct = all.total ? Math.round((all.done / all.total) * 100) : 0;
+    const side = `<aside class="side panel no-print lsb"><header class="lsb-h"><a class="lsb-prog-t" href="#/course/${id}">${esc(prog ? (prog.name && prog.name.ar) || prog.code : c.title)}</a><div class="lsb-pr"><div class="bar-p"><i style="width:${allPct}%"></i></div><small>${N(all.done)}/${N(all.total)} · ${N(allPct)}٪</small></div><button type="button" class="lsb-all" id="lsb-all">طيّ/فتح كل الوحدات</button></header>
+        ${units.map((u, n) => { const t = unitStat(u); return `<details class="lsb-u ${u.id === id ? "lcur" : ""}" ${u.id === id ? "open" : ""}><summary><span class="lsb-n ${t.total && t.done === t.total ? "ok" : ""}">${t.total && t.done === t.total ? "✓" : N(n + 1)}</span><span class="lsb-t">${esc(u.title)}</span><small>${N(t.done)}/${N(t.total)}</small><i class="lsb-chev" aria-hidden="true"></i></summary><ul class="syl">${lessonList(u, doneSet(u.id), u.id === id ? idx : -1)}</ul></details>`; }).join("")}</aside>`;
     view.innerHTML = `<div class="wrap lesson-wrap">
-      <aside class="side panel no-print"><h3 style="font-size:1rem"><a href="#/course/${id}">${c.title}</a></h3>
-        <ul class="syl">${lessonList(c, d, idx)}
-        ${c.quiz.length ? `<li><a href="#/quiz/${id}"><span class="dot ${passed(id) ? "done" : ""}">${passed(id) ? "✓" : "؟"}</span><span class="t">الاختبار النهائي</span></a></li>` : ""}</ul>
-      </aside>
+      ${side}
       <article class="article">
         <div class="crumbs">الدرس ${N(pos + 1)} من ${N(c.lessons.length)} · ${l.type === "file" ? (l.pages ? N(l.pages) + " صفحة" : "ملف") : N(l.mins) + " دقيقة"}</div>
         <h1>${esc(l.title)}</h1>${l.video_url ? CLOUD.videoEmbed(l.video_url) + vnav : ""}${l.html || ""}${l.link_url && /^https?:\/\//.test(l.link_url) ? `<p><a class="btn alt" href="${esc(l.link_url)}" target="_blank" rel="noopener noreferrer">رابط مرتبط بالدرس ↗</a></p>` : ""}
         <div class="pager">
-          ${pos > 0 ? `<a class="btn alt" href="#/lesson/${id}/${c.lessons[pos - 1].idx}">→ الدرس السابق</a>` : "<span></span>"}
-          <button class="btn" id="mark">${l.group ? "التالي" : d.has(idx) ? "تم إكماله ✓" : last ? (c.quiz.length ? "أكمل الدرس وانتقل للاختبار" : "أكمل الدرس") : "أكمل الدرس والتالي"}</button>
+          ${prevRef ? `<a class="btn alt" href="${href(prevRef)}">→ الدرس السابق</a>` : "<span></span>"}
+          <button class="btn" id="mark">${l.group ? "التالي" : d.has(idx) ? "تم إكماله ✓" : last ? "أكمل الدرس" : "أكمل الدرس والتالي"}</button>
         </div>
       </article></div>`;
     $("#mark").onclick = () => {
       if (!l.group) { const s = doneSet(id); s.add(idx); S.done[id] = [...s]; save(); if (window.CLOUD && CLOUD.user) CLOUD.pushLesson(id, idx); }
-      location.hash = last ? (c.quiz.length ? `#/quiz/${id}` : `#/course/${id}`) : `#/lesson/${id}/${c.lessons[pos + 1].idx}`;
+      location.hash = nextRef ? href(nextRef) : endHref;
     };
+    const lall = $("#lsb-all"); if (lall) lall.onclick = () => { const ds = [...document.querySelectorAll(".lsb-u")], open = ds.some((x) => !x.open); ds.forEach((x) => (x.open = open)); };
+    const curEl = document.querySelector(".lsb a[aria-current=page]"); if (curEl) setTimeout(() => curEl.scrollIntoView({ block: "center" }), 0);
     window.scrollTo(0, 0);
   }
 
