@@ -17,6 +17,11 @@
   const reqLessons = (c) => leaves(c).filter((l) => l.required !== false);
   const pct = (c) => { const d = doneSet(c.id), lf = leaves(c), n = lf.length + (c.quiz.length ? 1 : 0); return n ? Math.round(((lf.filter((l) => d.has(l.idx)).length + (c.quiz.length && passed(c.id) ? 1 : 0)) / n) * 100) : 0; };
   const complete = (c) => reqLessons(c).length > 0 && reqLessons(c).every((l) => doneSet(c.id).has(l.idx)) && (!c.quiz.length || passed(c.id));
+  /* شهادة واحدة لكل دورة (برنامج): تُمنح عند إتمام كل دروس كل وحداتها الإلزامية */
+  const progOfUnit = (uid) => (window.PROGRAMS || []).find((p) => p.courses.includes(uid));
+  const progUnits = (p) => p.courses.map(course).filter(Boolean);
+  const progComplete = (p) => { const us = progUnits(p); return us.length > 0 && us.every(complete); };
+  const progHours = (p) => (+p.hours > 0 ? +p.hours : progUnits(p).reduce((a, u) => a + (+u.hours || 0), 0));
   const nextLesson = (c) => { const d = doneSet(c.id), l = leaves(c).find((x) => !d.has(x.idx)); return l ? l.idx : -1; };
   /* قائمة الدروس: الأقسام (lvl 0 ذات فصول) عناوين، والفصول (lvl 1) متداخلة تحتها */
   const lessonList = (c, d, cur) => { let n = 0; return c.lessons.map((l) => {
@@ -35,7 +40,7 @@
     setTitle(c.title);
     const d = doneSet(id), p = pct(c), nx = nextLesson(c), nxPos = leaves(c).findIndex((l) => l.idx === nx);
     const cta = nx >= 0 ? `<a class="btn" href="#/lesson/${id}/${nx}">${d.size ? "تابع من الدرس " + N(nxPos + 1) : "ابدأ الدرس الأول"}</a>`
-      : `<a class="btn amber" href="#/certificate/${id}">عرض الشهادة</a>`;
+      : (() => { const pg = progOfUnit(id), nu = pg ? progUnits(pg).find((u) => !complete(u)) : null; return pg && progComplete(pg) ? `<a class="btn amber" href="#/certificate/${pg.id}">عرض شهادة الدورة</a>` : nu ? `<a class="btn" href="#/course/${nu.id}">انتقل إلى الوحدة التالية</a>` : ""; })();
     view.innerHTML = `
     <div class="page-head" style="border-top:6px solid ${c.color}"><div class="wrap">
       <div class="crumbs"><a href="#/programs">البرامج</a> / ${c.title}</div>
@@ -51,7 +56,7 @@
       </ul></div>
       <aside class="panel"><h3>ستتعلم</h3><ul class="ticks">${c.outcomes.map((o) => `<li>${o}</li>`).join("")}</ul>
         <h3 style="margin-top:20px">تقدمك</h3><div class="bar-p"><i style="width:${p}%"></i></div><small>${N(p)}٪ مكتمل</small>
-        ${complete(c) ? `<p style="margin-top:14px"><a class="btn amber" href="#/certificate/${id}">احصل على الشهادة</a></p>` : ""}
+        ${(() => { const pg = progOfUnit(id); if (!pg) return ""; return progComplete(pg) ? `<p style="margin-top:14px"><a class="btn amber" href="#/certificate/${pg.id}">احصل على شهادة الدورة</a></p>` : `<p class="muted" style="margin-top:14px"><small>تُمنح شهادة واحدة عند إتمام كل وحدات الدورة.</small></p>`; })()}
       </aside>
     </div>`;
   }
@@ -128,7 +133,7 @@
       $("#res").innerHTML = `<div class="panel result"><div class="score ${pass ? "pass" : "fail"}">${N(score)}٪</div>
         <p>${pass ? "أحسنت! اجتزت الاختبار." : "لم تبلغ درجة النجاح بعد، راجع الدروس وأعد المحاولة."} (${N(ok)} من ${N(qs.length)})</p>
         <div class="row" style="justify-content:center">
-          ${pass && complete(c) ? `<a class="btn amber" href="#/certificate/${id}">احصل على الشهادة</a>` : ""}
+          ${pass && progOfUnit(id) && progComplete(progOfUnit(id)) ? `<a class="btn amber" href="#/certificate/${progOfUnit(id).id}">احصل على شهادة الدورة</a>` : ""}
           ${pass && !complete(c) ? `<a class="btn" href="#/course/${id}">أكمل بقية الدروس للحصول على الشهادة</a>` : ""}
           ${!pass ? `<a class="btn" href="#/quiz/${id}" onclick="setTimeout(()=>location.reload(),0)">أعد المحاولة</a><a class="btn alt" href="#/lesson/${id}/${c.lessons.length ? c.lessons[0].idx : 0}">راجع الدروس</a>` : ""}
         </div></div>`;
@@ -168,18 +173,24 @@
   }
 
   function certificate(id) {
-    const c = course(id); if (!c) return notFound();
-    if (!complete(c)) { view.innerHTML = `<div class="welcome panel"><h2>الشهادة غير متاحة بعد</h2><p>أكمل جميع دروس الوحدة.</p><a class="btn" href="#/course/${id}">العودة للوحدة</a></div>`; return; }
-    if (!S.name) return welcome("#/certificate/" + id);
-    setTitle("شهادة " + c.title);
+    /* المعرّف هو معرّف الدورة (البرنامج)؛ ويُقبل معرّف وحدة قديم فيُحوَّل إلى دورته */
+    const pg = (window.PROGRAMS || []).find((p) => p.id === id) || progOfUnit(id); if (!pg) return notFound();
+    const us = progUnits(pg), pname = (pg.name && pg.name.ar) || pg.code;
+    if (CLOUD.enabled && !us.every((u) => CLOUD.hasAccess(u.id))) return lockedPage(us[0] ? us[0].id : id);
+    if (!progComplete(pg)) {
+      const lf = us.flatMap((u) => leaves(u).map((l) => ({ u, l }))), dn = lf.filter((x) => doneSet(x.u.id).has(x.l.idx)).length, pc = lf.length ? Math.round((dn / lf.length) * 100) : 0;
+      view.innerHTML = `<div class="welcome panel"><h2>الشهادة غير متاحة بعد</h2><p>تُمنح شهادة واحدة لدورة <b>${esc(pname)}</b> عند إتمام كل دروسها. تقدمك الآن ${N(pc)}٪ (${N(dn)} من ${N(lf.length)} درسًا).</p><div class="bar-p"><i style="width:${pc}%"></i></div><p></p><a class="btn" href="#/course/${us[0] ? us[0].id : id}">متابعة التعلّم</a></div>`; return;
+    }
+    if (!S.name) return welcome("#/certificate/" + pg.id);
+    setTitle("شهادة " + pname);
     const date = new Date().toLocaleDateString("ar-u-nu-latn", { year: "numeric", month: "long", day: "numeric" });
     view.innerHTML = `<div class="wrap cert-page">
       <div class="row no-print" style="justify-content:center;margin-bottom:20px"><button class="btn" onclick="window.print()">طباعة / حفظ PDF</button><a class="btn alt" href="#/dashboard">لوحتي</a></div>
       <div class="cert"><div class="logo" aria-hidden="true">AD</div><small>${esc(window.SITE.name)}</small>
         <h1>شهادة إتمام</h1><p style="margin:0">تشهد ${esc(window.SITE.name)} بأن</p>
         <div><span class="name">${esc(S.name)}</span></div>
-        <p style="margin:0">قد أتمّ بنجاح دورة</p><div class="course">${c.title}</div>
-        <p style="margin:0">بإجمالي ${N(c.hours)} ساعات تعلم</p><small>${date}</small></div></div>`;
+        <p style="margin:0">قد أتمّ بنجاح دورة</p><div class="course">${esc(pname)}</div>
+        <p style="margin:0">بإجمالي ${N(progHours(pg))} ساعات تعلم</p><small>${date}</small></div></div>`;
   }
 
   function tools() {
@@ -283,7 +294,7 @@
   }
 
   window.LMS = {
-    S, course, doneSet, pct, N, complete, nextLesson, logout, COURSES: window.COURSES, route,
+    S, course, doneSet, pct, N, complete, nextLesson, logout, progComplete, progUnits, progHours, COURSES: window.COURSES, route,
     setName(v) { S.name = v; save(); HOME.renderShell(); location.hash = "#/dashboard"; }
   };
   async function adopt(user) {
