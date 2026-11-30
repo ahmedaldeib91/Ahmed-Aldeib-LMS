@@ -398,7 +398,7 @@
         title = p.code + " · " + L(p.name);
         const m = pmeta(p), cs = p.courses.map((id) => LMS.course(id)).filter(Boolean);
         const skills = [...new Set(cs.flatMap((c) => c.outcomes))];
-        const feats = [b("دروس منظمة بالعربية بأمثلة وجداول ومعادلات", "Structured Arabic lessons with examples, tables and formulas"), b("اختبارات تفاعلية بنتيجة فورية وشرح لكل إجابة", "Interactive quizzes with instant results and explanations"), b("أدوات حساب: القيمة المكتسبة وPERT ودرجة الخطر", "Calculators: earned value, PERT and risk score"), b("تتبّع التقدم وشهادة إتمام لكل دورة", "Progress tracking and a completion certificate per course")];
+        const feats = [b("دروس منظمة بالعربية بأمثلة وجداول ومعادلات", "Structured Arabic lessons with examples, tables and formulas"), b("اختبارات مجالات واختبارات شاملة واختبر أخطاءك لتركّز على نقاط ضعفك", "Domain exams, full-length exams and Test Your Mistakes to focus on your weak points"), b("أدوات حساب: القيمة المكتسبة وPERT ودرجة الخطر", "Calculators: earned value, PERT and risk score"), b("تتبّع التقدم وشهادة إتمام لكل دورة", "Progress tracking and a completion certificate per course")];
         const first = cs[0], soon = !!p.soon;
         html = `<section class="phead dark pdhero"><div class="wrap"><nav class="crumbs" aria-label="breadcrumb"><a href="#/">${b("الرئيسية", "Home")}</a><span>/</span><a href="#/programs">${b("البرامج", "Programs")}</a><span>/</span><span>${p.code}</span></nav>
           <div class="pd"><div><div class="tags"><span class="code">${p.code}</span><span class="lvl">${LEVEL(m.level)}</span></div><h1>${L(p.name)}</h1><p class="lead">${L(p.desc)}</p>${atpChip()}
@@ -420,7 +420,7 @@
       }
       case "exams":
         title = b("الاختبارات التجريبية", "Practice Exams");
-        html = pageHead(title, b("اختبارات تفاعلية بنتيجة فورية وشرح لكل إجابة. اختبارات محاكاة الشهادات الكاملة قيد الإعداد.", "Interactive quizzes with instant results and explanations. Full certification simulations are in development.")) + `<section class="sec"><div class="wrap narrow"><ul class="clist">${LMS.COURSES.map((c) => { const q = S.quiz[c.id]; return `<li><a href="#/quiz/${c.id}"><span class="bico">${ic("check", 22)}</span><span><b>${c.title}</b><small lang="ar" dir="rtl">${c.quiz.length} أسئلة${q ? " · أفضل نتيجة " + LMS.N(q.score) + "٪" : ""}</small></span>${arrow()}</a></li>`; }).join("")}</ul></div></section>`;
+        html = pageHead(title, b("لكل دورة ثلاثة أنواع من الاختبارات: اختبارات المجالات، والاختبارات الشاملة (تُفتح بعد اجتياز اختبارات المجالات)، واختبر أخطاءك الذي يجمع كل الأسئلة التي أخطأت فيها لتعيد الإجابة عنها.", "Each course has three kinds of exams: domain exams, full-length exams (unlocked after passing the domain exams), and Test Your Mistakes, which gathers every question you missed so you can retry them."));
         break;
       case "knowledge": {
         const cat = window.KCATS.find((c) => c.slug === arg);

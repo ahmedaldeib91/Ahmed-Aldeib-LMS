@@ -1335,3 +1335,5 @@ input[type=tel]:focus,.db-box select:focus,#authf select:focus{border-color:var(
 .x-al{display:inline-block;padding:2px 9px;border-radius:999px;background:#fff1d6;color:#9a5b00;font-size:.74rem;font-weight:700;white-space:nowrap}
 .x-lcourse{margin-top:16px;padding:14px 16px;border:1px solid #e3e9f3;border-radius:18px;background:#fafcff}.x-lcourse h4{margin:0 0 8px;display:flex;align-items:center;gap:8px;color:#0b2a66}.x-lkind h5{margin:12px 0 6px;color:#475569}
 .x-lex{margin-bottom:10px}.x-lex-h{display:flex;justify-content:space-between;gap:8px;padding:6px 2px;font-size:.92rem}.x-lex-h span{color:#15803d;font-weight:700}
+
+.ex-prog{margin-bottom:28px}.ex-prog h3{margin:0 0 4px}.ex-prog h3 small{color:#64748b;font-weight:600}.ex-kh{margin:16px 0 8px;color:#334155;font-size:1rem}.clist li.ex-lockd>a{opacity:.7}

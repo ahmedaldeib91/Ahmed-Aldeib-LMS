@@ -80,14 +80,15 @@
 
   /* ---------- قائمة الاختبارات للمتدرب ---------- */
   async function mountList(view) {
-    const host = document.createElement("section"); host.className = "sec"; host.innerHTML = `<div class="wrap narrow"><h2>اختبارات المحاكاة</h2><div id="ex-list"><p aria-busy="true">جارٍ التحميل…</p></div></div>`; view.appendChild(host); const box = $("#ex-list", host);
-    if (!C() || !C().enabled || !C().user) { box.innerHTML = `<p>سجّل الدخول لعرض اختبارات المحاكاة المتاحة لك.</p><a class="btn btn-gold" href="#/login">تسجيل الدخول</a>`; return; }
+    const host = document.createElement("section"); host.className = "sec"; host.innerHTML = `<div class="wrap narrow"><h2>اختبارات دوراتي</h2><div id="ex-list"><p aria-busy="true">جارٍ التحميل…</p></div></div>`; view.appendChild(host); const box = $("#ex-list", host);
+    if (!C() || !C().enabled || !C().user) { box.innerHTML = `<p>سجّل الدخول لعرض اختبارات دوراتك.</p><a class="btn btn-gold" href="#/login">تسجيل الدخول</a>`; return; }
     const progs = (window.PROGRAMS || []).filter((p) => !p.soon), all = [];
     await Promise.all(progs.map(async (p) => { const { data } = await C().client.rpc("exams_for_course", { p_course: p.id }); (data || []).forEach((e) => all.push({ ...e, program: p })); }));
     if (!box.isConnected) return;
-    all.sort((a, c) => (c.kind === "mistakes") - (a.kind === "mistakes"));
-    const KL = { full: "اختبار شامل", domain: "اختبار مجال", mistakes: "مراجعة أخطائك" };
-    box.innerHTML = all.length ? `<ul class="clist">${all.map((e) => `<li class="${e.kind === "mistakes" ? "ex-mist" : ""}"><a href="#/exam/${e.id}"><span class="bico">${e.locked ? "🔒" : e.kind === "mistakes" ? "↻" : "✓"}</span><span><b>${esc(e.title)}${e.kind === "mistakes" ? " (" + N(e.question_count) + ")" : ""}</b><small>${esc(e.program.code)} · ${KL[e.kind] || "اختبار"} · ${N(e.question_count)} سؤال · ${e.duration_min ? N(e.duration_min) + " دقيقة" : "بلا مدة"}${e.attempts_used ? " · أفضل نتيجة " + N(e.best_pct || 0) + "%" : ""}${e.in_progress ? " · محاولة جارية" : ""}</small></span></a></li>`).join("")}</ul>` : `<p>لا توجد اختبارات محاكاة متاحة لك حاليًا. تتطلب الدورات المقيّدة اشتراكًا فعّالًا.</p>`;
+    const KO = [["mistakes", "اختبر أخطاءك", "↻"], ["domain", "اختبارات المجالات", "✓"], ["full", "الاختبارات الشاملة", "★"]];
+    const item = (e) => `<li class="${e.kind === "mistakes" ? "ex-mist" : ""}${e.locked ? " ex-lockd" : ""}"><a href="#/exam/${e.id}"><span class="bico">${e.locked ? "🔒" : KO.find((k) => k[0] === e.kind)[2]}</span><span><b>${esc(e.title)}${e.kind === "mistakes" ? " (" + N(e.question_count) + ")" : ""}</b><small>${N(e.question_count)} سؤال · ${e.duration_min ? N(e.duration_min) + " دقيقة" : "بلا مدة"}${e.locked ? " · تُفتح بعد اجتياز اختبارات المجالات (" + N(e.domain_passed || 0) + "/" + N(e.domain_total || 0) + ")" : e.attempts_used ? " · أفضل نتيجة " + N(e.best_pct || 0) + "%" : ""}${e.in_progress ? " · محاولة جارية" : ""}</small></span></a></li>`;
+    const byProg = progs.map((p) => ({ p, es: all.filter((e) => e.program.id === p.id) })).filter((x) => x.es.length);
+    box.innerHTML = byProg.length ? byProg.map(({ p, es }) => `<section class="ex-prog"><h3>${esc((p.name && p.name.ar) || p.code)} <small>${esc(p.code || "")}</small></h3>${KO.map(([k, t]) => { const l = es.filter((e) => e.kind === k); return l.length ? `<h4 class="ex-kh">${t}</h4><ul class="clist">${l.map(item).join("")}</ul>` : ""; }).join("")}</section>`).join("") : `<p>لا توجد اختبارات متاحة لك حاليًا. تتطلب الدورات المقيّدة اشتراكًا فعّالًا.</p>`;
   }
   async function findExam(id) {
     const progs = (window.PROGRAMS || []).filter((p) => !p.soon); let found = null;
