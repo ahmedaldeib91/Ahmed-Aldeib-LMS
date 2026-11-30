@@ -47,7 +47,7 @@
     S.subs = sb.data || []; S.events = ev.data || []; S.access = ac.data || [];
     if (window.KADM) await KADM.load();
     const [pr, lp, qr, ar] = await Promise.all([
-      db.from("profiles").select("id,full_name,email,role,status,created_at"),
+      db.from("profiles").select("id,full_name,email,phone,role,status,created_at"),
       db.from("lesson_progress").select("user_id,course_id,lesson_idx,completed_at"),
       db.from("quiz_results").select("user_id,course_id,best_score,passed,updated_at"),
       db.from("articles").select("slug,category,title_ar,is_published,published_at")
@@ -61,7 +61,7 @@
   /* ---------- التصفية والترتيب ---------- */
   function visible() {
     const q = S.q.trim().toLowerCase();
-    const r = S.users.filter((u) => (S.course === "all" || (S.course === "none" ? u.role !== "admin" && !S.subs.some((x) => x.user_id === u.id && x.status !== "cancelled") : S.subs.some((x) => x.user_id === u.id && x.program_id === S.course && x.status !== "cancelled"))) && (S.role === "all" || u.role === S.role) && (S.status === "all" || stOf(u) === S.status) && (!q || ((u.full_name || "") + " " + (u.email || "")).toLowerCase().includes(q)));
+    const r = S.users.filter((u) => (S.course === "all" || (S.course === "none" ? u.role !== "admin" && !S.subs.some((x) => x.user_id === u.id && x.status !== "cancelled") : S.subs.some((x) => x.user_id === u.id && x.program_id === S.course && x.status !== "cancelled"))) && (S.role === "all" || u.role === S.role) && (S.status === "all" || stOf(u) === S.status) && (!q || ((u.full_name || "") + " " + (u.email || "") + " " + (u.phone || "")).toLowerCase().includes(q)));
     const cmp = {
       new: (a, c) => String(c.created_at).localeCompare(String(a.created_at)),
       old: (a, c) => String(a.created_at).localeCompare(String(c.created_at)),
@@ -97,7 +97,7 @@
       <div class="adm-hbtns"><button type="button" class="btn btn-line" data-act="import">${ic("upload", 18)} ${b("استيراد", "Import")}</button><button type="button" class="btn btn-line" data-act="export">${ic("download", 18)} ${b("تصدير", "Export")}</button><button type="button" class="btn btn-line" data-act="print">${ic("printer", 18)} ${b("طباعة", "Print")}</button><button type="button" class="btn btn-gold" data-act="add">${ic("userplus", 18)} ${b("إضافة مستخدم", "Add User")}</button></div></header>
       <div class="adm-stats">${st(S.users.length, b("إجمالي المستخدمين", "Total users"), "users")}${st(active, b("حسابات نشطة", "Active accounts"), "check")}${st(learning, b("يتعلمون الآن", "Learning"), "book")}${st(admins, b("مديرون", "Admins"), "shield")}${st(susp, b("موقوفون", "Suspended"), "ban")}</div>
       <div class="adm-split ${S.sel ? "has-sel" : ""}"><div class="adm-list">
-        <div class="adm-tools"><label class="adm-search">${ic("search", 18)}<input id="q" type="search" autocomplete="off" value="${esc(S.q)}" placeholder="${b("ابحث بالاسم أو البريد", "Search by name or email")}" aria-label="${b("بحث", "Search")}"></label>
+        <div class="adm-tools"><label class="adm-search">${ic("search", 18)}<input id="q" type="search" autocomplete="off" value="${esc(S.q)}" placeholder="${b("ابحث بالاسم أو البريد أو الهاتف", "Search by name, email or phone")}" aria-label="${b("بحث", "Search")}"></label>
           <select id="f-course" aria-label="${b("تصفية بالدورة", "Filter by course")}">${opt("all", b("كل الدورات", "All courses"), S.course)}${allProgs().map((p) => opt(p.id, esc(cTitle(p.id)), S.course)).join("")}${opt("none", b("بدون اشتراك", "No subscription"), S.course)}</select>
           <select id="f-role" aria-label="${b("تصفية بالدور", "Filter by role")}">${opt("all", b("كل الأدوار", "All roles"), S.role)}${opt("learner", b("متدرب", "Learner"), S.role)}${opt("admin", b("مدير", "Admin"), S.role)}</select>
           <select id="f-status" aria-label="${b("تصفية بالحالة", "Filter by status")}">${opt("all", b("كل الحالات", "All statuses"), S.status)}${opt("active", b("نشط", "Active"), S.status)}${opt("suspended", b("موقوف", "Suspended"), S.status)}</select>
@@ -109,7 +109,7 @@
     const list = visible(), pages = Math.max(1, Math.ceil(list.length / S.per)); if (S.page > pages) S.page = pages;
     const slice = list.slice((S.page - 1) * S.per, S.page * S.per);
     box.innerHTML = slice.length
-      ? `<div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("المستخدم", "User")}</th><th>${b("الدور", "Role")}</th><th>${b("حالة الحساب", "Account")}</th><th>${b("حالة الاشتراك", "Subscription")}</th><th class="hide-m">${b("انتهاء الاشتراك", "Sub. ends")}</th><th class="hide-m">${b("المدة المتبقية", "Time left")}</th><th class="hide-m">${b("التقدم", "Progress")}</th><th class="hide-m col-joined">${b("التسجيل", "Joined")}</th><th class="col-a"><span class="sr">${b("إجراءات", "Actions")}</span></th></tr></thead><tbody>${slice.map(rowHtml).join("")}</tbody></table></div>
+      ? `<div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("المستخدم", "User")}</th><th class="hide-m">${b("الهاتف", "Phone")}</th><th>${b("الدور", "Role")}</th><th>${b("حالة الحساب", "Account")}</th><th>${b("حالة الاشتراك", "Subscription")}</th><th class="hide-m">${b("انتهاء الاشتراك", "Sub. ends")}</th><th class="hide-m">${b("المدة المتبقية", "Time left")}</th><th class="hide-m col-joined">${b("تاريخ التسجيل", "Registered")}</th><th class="col-a">${b("إجراءات", "Actions")}</th></tr></thead><tbody>${slice.map(rowHtml).join("")}</tbody></table></div>
         <div class="adm-pg"><span>${b("عرض", "Showing")} ${N((S.page - 1) * S.per + 1)}–${N(Math.min(S.page * S.per, list.length))} ${b("من", "of")} ${N(list.length)}</span><div><button type="button" class="btn btn-line sm" data-page="${S.page - 1}" ${S.page <= 1 ? "disabled" : ""}>${b("السابق", "Prev")}</button><button type="button" class="btn btn-line sm" data-page="${S.page + 1}" ${S.page >= pages ? "disabled" : ""}>${b("التالي", "Next")}</button></div></div>`
       : `<div class="adm-empty">${ic("users", 32)}<h3>${b("لا يوجد مستخدمون مطابقون", "No matching users")}</h3><p>${b("جرّب تغيير البحث أو التصفية.", "Try changing the search or filters.")}</p></div>`;
   }
@@ -125,10 +125,9 @@
   function rowHtml(u) {
     const self = u.id === C.user.id;
     return `<tr data-id="${esc(u.id)}" class="${S.sel === u.id ? "sel" : ""}"><td><button type="button" class="adm-ucell" data-id="${esc(u.id)}">${avatar(u)}<span><b>${esc(uname(u))}${self ? ` <em class="you">${b("أنت", "You")}</em>` : ""}</b><small dir="ltr">${esc(u.email || "")}</small></span></button></td>
-      <td>${roleBadge(u)}</td><td>${statusBadge(u)}</td>${subCells(u)}
-      <td class="hide-m"><span class="adm-prog">${ic("book", 15)} ${N(lessonsCount(u.id))} <small>${b("درس", "lessons")}</small> · ${ic("trophy", 15)} ${N(coursesCompleted(u.id))}</span></td>
+      <td class="hide-m"><span dir="ltr" class="adm-phone">${u.phone ? esc(u.phone) : `<span class="adm-muted">—</span>`}</span></td><td>${roleBadge(u)}</td><td>${statusBadge(u)}</td>${subCells(u)}
       <td class="hide-m col-joined">${fmtD(u.created_at)}</td>
-      <td class="col-a"><div class="kebab"><button type="button" class="kb" data-menu="${esc(u.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${b("إجراءات", "Actions")}">${ic("dots", 18)}</button>
+      <td class="col-a"><div class="adm-qa"><button type="button" class="btn btn-line sm" data-do="view" data-id="${esc(u.id)}" title="${b("عرض التفاصيل", "View details")}" aria-label="${b("عرض التفاصيل", "View details")}">${ic("user", 15)}</button>${self ? "" : `<button type="button" class="btn btn-line sm ${stOf(u) === "active" ? "warn" : "ok"}" data-do="status" data-id="${esc(u.id)}" title="${stOf(u) === "active" ? b("إيقاف الحساب", "Suspend") : b("تفعيل الحساب", "Activate")}" aria-label="${stOf(u) === "active" ? b("إيقاف الحساب", "Suspend") : b("تفعيل الحساب", "Activate")}">${ic(stOf(u) === "active" ? "ban" : "check", 15)}</button><button type="button" class="btn btn-line sm danger" data-do="delete" data-id="${esc(u.id)}" title="${b("حذف المستخدم", "Delete user")}" aria-label="${b("حذف المستخدم", "Delete user")}">${ic("trash", 15)}</button>`}</div><div class="kebab"><button type="button" class="kb" data-menu="${esc(u.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${b("إجراءات", "Actions")}">${ic("dots", 18)}</button>
         <ul class="kmenu" role="menu" hidden>
           <li><button type="button" role="menuitem" data-do="view" data-id="${esc(u.id)}">${ic("user", 16)} ${b("عرض التفاصيل", "View details")}</button></li>
           <li><button type="button" role="menuitem" data-do="edit" data-id="${esc(u.id)}">${ic("edit", 16)} ${b("تعديل", "Edit")}</button></li>
@@ -152,10 +151,11 @@
     if (S.tab === "overview") {
       const k = (n, l, i) => `<div class="adm-k"><span>${ic(i, 18)}</span><b>${N(n)}</b><small>${l}</small></div>`;
       return `<div class="adm-ks">${k(lessonsCount(u.id), b("دروس مكتملة", "Lessons done"), "book")}${k(quizzesPassed(u.id), b("اختبارات ناجحة", "Quizzes passed"), "check")}${k(coursesCompleted(u.id), b("وحدات مكتملة", "Units completed"), "trophy")}</div>
-        <dl class="adm-dl"><div><dt>${b("تاريخ التسجيل", "Joined")}</dt><dd>${fmtD(u.created_at)}</dd></div><div><dt>${b("آخر نشاط", "Last activity")}</dt><dd>${fmtD(S.d.last[u.id])}</dd></div><div><dt>${b("الدور", "Role")}</dt><dd>${roleBadge(u)}</dd></div><div><dt>${b("الحالة", "Status")}</dt><dd>${statusBadge(u)}</dd></div></dl>`;
+        <dl class="adm-dl"><div><dt>${b("البريد", "Email")}</dt><dd dir="ltr">${esc(u.email || "—")}</dd></div><div><dt>${b("الهاتف", "Phone")}</dt><dd dir="ltr">${esc(u.phone || "—")}</dd></div><div><dt>${b("تاريخ التسجيل", "Joined")}</dt><dd>${fmtD(u.created_at)}</dd></div><div><dt>${b("آخر نشاط", "Last activity")}</dt><dd>${fmtD(S.d.last[u.id])}</dd></div><div><dt>${b("الدور", "Role")}</dt><dd>${roleBadge(u)}</dd></div><div><dt>${b("الحالة", "Status")}</dt><dd>${statusBadge(u)}</dd></div></dl>`;
     }
     if (S.tab === "account") {
       return `<form id="acct" class="adm-form"><label for="ac-n">${b("الاسم الكامل", "Full name")}</label><input id="ac-n" type="text" maxlength="80" value="${esc(u.full_name || "")}">
+        <label for="ac-p">${b("رقم الهاتف", "Phone number")}</label><input id="ac-p" type="tel" dir="ltr" maxlength="25" placeholder="+218…" value="${esc(u.phone || "")}">
         <label for="ac-e">${b("البريد الإلكتروني", "Email")}</label><input id="ac-e" type="text" dir="ltr" value="${esc(u.email || "")}" readonly><p class="hint">${b("البريد للقراءة فقط.", "Email is read-only.")}</p>
         <label for="ac-d">${b("تاريخ التسجيل", "Registration date")}</label><input id="ac-d" type="date" max="${ymd(new Date())}" value="${u.created_at ? ymd(u.created_at) : ""}"><p class="hint">${b("يمكنك تعديل تاريخ تسجيل المتدرب (للتسجيل اليدوي أو التصحيح).", "You can edit the registration date (for manual registration or corrections).")}</p>
         <label>${b("معرّف الحساب", "Account ID")}</label><input type="text" dir="ltr" value="${esc(u.id)}" readonly>
@@ -199,6 +199,7 @@
     const d = dialog(`<form class="adm-dlgf" id="addf"><h3>${b("إضافة مستخدم", "Add User")}</h3><p>${b("يُنشأ الحساب فورًا ويستطيع صاحبه الدخول بالبريد وكلمة المرور.", "The account is created immediately and can log in with this email and password.")}</p>
       <label for="n-name">${b("الاسم الكامل", "Full name")}</label><input id="n-name" type="text" required maxlength="80" autocomplete="off">
       <label for="n-email">${b("البريد الإلكتروني", "Email")}</label><input id="n-email" type="email" required dir="ltr" autocomplete="off">
+      <label for="n-phone">${b("رقم الهاتف (اختياري)", "Phone (optional)")}</label><input id="n-phone" type="tel" dir="ltr" maxlength="25" autocomplete="off" placeholder="+218…">
       <label for="n-pass">${b("كلمة المرور (8 أحرف فأكثر)", "Password (8+ characters)")}</label><input id="n-pass" type="password" required minlength="8" dir="ltr" autocomplete="new-password">
       <label for="n-role">${b("الدور", "Role")}</label><select id="n-role"><option value="learner">${b("متدرب", "Learner")}</option><option value="admin">${b("مدير", "Admin")}</option></select>
       <label for="n-reg">${b("تاريخ التسجيل (اختياري؛ الافتراضي اليوم)", "Registration date (optional; defaults to today)")}</label><input id="n-reg" type="date" max="${ymd(new Date())}">
@@ -213,7 +214,7 @@
       try {
         const cfg = window.SUPABASE_CFG;
         const tmp = window.supabase.createClient(cfg.url, cfg.anonKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "adm-tmp-" + Date.now() } });
-        const { data, error } = await tmp.auth.signUp({ email: $("#n-email", d).value.trim(), password: $("#n-pass", d).value, options: { data: { full_name: $("#n-name", d).value.trim() } } });
+        const { data, error } = await tmp.auth.signUp({ email: $("#n-email", d).value.trim(), password: $("#n-pass", d).value, options: { data: { full_name: $("#n-name", d).value.trim(), phone: /^[0-9+() -]{5,25}$/.test($("#n-phone", d).value.trim()) ? $("#n-phone", d).value.trim() : "" } } });
         if (error) throw error;
         if (!data.user || (data.user.identities && !data.user.identities.length)) throw new Error("already registered");
         if ($("#n-role", d).value === "admin") await rpc("admin_set_role", { target: data.user.id, new_role: "admin" });
@@ -262,11 +263,11 @@
     const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500);
   };
   const today = () => new Date().toISOString().slice(0, 10);
-  const userRows = () => visible().map((u) => [u.full_name || "", u.email || "", u.role, stOf(u), u.created_at ? String(u.created_at).slice(0, 10) : "", lessonsCount(u.id), coursesCompleted(u.id), ...(() => { const s = u.role === "admin" ? null : subList(u.id)[0]; return s ? [eff(s), s.program_id, s.expires_at ? String(s.expires_at).slice(0, 10) : ""] : ["", "", ""]; })()]);
+  const userRows = () => visible().map((u) => [u.full_name || "", u.email || "", u.phone || "", u.role, stOf(u), u.created_at ? String(u.created_at).slice(0, 10) : "", lessonsCount(u.id), coursesCompleted(u.id), ...(() => { const s = u.role === "admin" ? null : subList(u.id)[0]; return s ? [eff(s), s.program_id, s.expires_at ? String(s.expires_at).slice(0, 10) : ""] : ["", "", ""]; })()]);
   function exportUsers() {
     const rows = userRows();
     if (!rows.length) return toast(b("لا يوجد مستخدمون للتصدير.", "No users to export."), true);
-    downloadCsv("users-" + today() + ".csv", [["full_name", "email", "role", "status", "joined", "lessons_completed", "units_completed", "subscription_status", "subscription_program", "subscription_ends"], ...rows]);
+    downloadCsv("users-" + today() + ".csv", [["full_name", "email", "phone", "role", "status", "joined", "lessons_completed", "units_completed", "subscription_status", "subscription_program", "subscription_ends"], ...rows]);
     toast(b("تم تصدير ", "Exported ") + N(rows.length) + b(" مستخدم (حسب التصفية الحالية).", " users (current filter)."));
   }
   function printUsers() {
@@ -275,8 +276,8 @@
     const box = document.createElement("div"); box.id = "adm-print";
     const roleL = (r) => (r === "admin" ? b("مدير", "Admin") : b("متدرب", "Learner")), stL = (s) => (s === "active" ? b("نشط", "Active") : b("موقوف", "Suspended"));
     box.innerHTML = `<h1>${b("قائمة المستخدمين", "Users list")}</h1><p>${fmtD(new Date())} · ${N(rows.length)} ${b("مستخدم", "users")}</p>
-      <table><thead><tr><th>#</th><th>${b("الاسم", "Name")}</th><th>${b("البريد", "Email")}</th><th>${b("الدور", "Role")}</th><th>${b("الحالة", "Status")}</th><th>${b("التسجيل", "Joined")}</th><th>${b("دروس", "Lessons")}</th></tr></thead>
-      <tbody>${rows.map((r, i) => `<tr><td>${N(i + 1)}</td><td>${esc(r[0] || "—")}</td><td dir="ltr">${esc(r[1])}</td><td>${roleL(r[2])}</td><td>${stL(r[3])}</td><td>${esc(r[4])}</td><td>${N(r[5])}</td></tr>`).join("")}</tbody></table>`;
+      <table><thead><tr><th>#</th><th>${b("الاسم", "Name")}</th><th>${b("البريد", "Email")}</th><th>${b("الهاتف", "Phone")}</th><th>${b("الدور", "Role")}</th><th>${b("الحالة", "Status")}</th><th>${b("التسجيل", "Joined")}</th><th>${b("دروس", "Lessons")}</th></tr></thead>
+      <tbody>${rows.map((r, i) => `<tr><td>${N(i + 1)}</td><td>${esc(r[0] || "—")}</td><td dir="ltr">${esc(r[1])}</td><td dir="ltr">${esc(r[2])}</td><td>${roleL(r[3])}</td><td>${stL(r[4])}</td><td>${esc(r[5])}</td><td>${N(r[6])}</td></tr>`).join("")}</tbody></table>`;
     document.body.appendChild(box);
     const done = () => { box.remove(); window.removeEventListener("afterprint", done); };
     window.addEventListener("afterprint", done); window.print();
@@ -659,7 +660,7 @@
       if (window.KADM && KADM.submit(e)) return;
       if (e.target.id !== "acct") return; e.preventDefault();
       const u = S.users.find((x) => x.id === S.sel), err = $("#ac-err"); err.textContent = "";
-      try { await rpc("admin_update_profile", { target: u.id, new_name: $("#ac-n").value }); const dv = $("#ac-d").value; if (dv && dv !== (u.created_at ? ymd(u.created_at) : "")) await rpc("admin_set_registration_date", { target: u.id, new_date: startISO(dv) }); await refresh(); toast(b("تم حفظ التغييرات.", "Changes saved.")); } catch (x) { err.textContent = errMsg(x); }
+      try { await rpc("admin_update_profile", { target: u.id, new_name: $("#ac-n").value }); const phV = $("#ac-p").value.trim(); if (phV !== (u.phone || "")) { if (phV && !/^[0-9+() -]{5,25}$/.test(phV)) throw new Error(b("رقم الهاتف غير صالح (أرقام و + و - فقط).", "Invalid phone number.")); await rpc("admin_set_phone", { target: u.id, new_phone: phV }); } const dv = $("#ac-d").value; if (dv && dv !== (u.created_at ? ymd(u.created_at) : "")) await rpc("admin_set_registration_date", { target: u.id, new_date: startISO(dv) }); await refresh(); toast(b("تم حفظ التغييرات.", "Changes saved.")); } catch (x) { err.textContent = errMsg(x); }
     };
   }
 

@@ -1240,3 +1240,7 @@ html[dir=ltr] .topbar .mtn-bar{direction:ltr}
 .outline-pub .more{list-style:none;color:#94a3b8}
 .adm-subf{border:1px solid #dbe4f2;border-radius:14px;padding:10px 14px 12px;margin:10px 0;background:#f8fafd}.adm-subf legend{padding:0 8px;font-weight:700;color:#334155}
 .adm-subc{border:1px solid #e3e9f3;border-radius:16px;padding:12px 14px;margin-top:12px;background:#fff;display:grid;gap:8px}.adm-subc header{display:flex;justify-content:space-between;align-items:center;gap:8px}.adm-subc .adm-fa{justify-content:flex-start;flex-wrap:wrap}
+.adm-qa{display:inline-flex;gap:6px;vertical-align:middle;margin-inline-end:4px}.adm-qa .btn{padding:7px 10px;min-width:36px}
+.adm-qa .btn.danger{color:#b91c1c;border-color:#fecaca}.adm-qa .btn.danger:hover{background:#b91c1c;color:#fff}
+.adm-qa .btn.warn{color:#b45309;border-color:#fde1a8}.adm-qa .btn.ok{color:#15803d;border-color:#b6e5c6}
+.adm-phone{white-space:nowrap;color:#334155}

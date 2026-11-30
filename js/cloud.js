@@ -16,7 +16,7 @@
       document.head.appendChild(s);
     });
   }
-  C.signUp = (email, password, name) => C.client.auth.signUp({ email, password, options: { data: { full_name: name } } });
+  C.signUp = (email, password, name, phone) => C.client.auth.signUp({ email, password, options: { data: { full_name: name, phone: phone || "" } } });
   C.signIn = (email, password) => C.client.auth.signInWithPassword({ email, password });
   /* منظّف HTML بقائمة سماح (tags/attributes/URL schemes)؛ ما عداها يُحذف أو يُفكّ غلافه */
   const OK_TAGS = new Set("p br b strong i em u s del h1 h2 h3 h4 h5 h6 ul ol li blockquote a img table thead tbody tfoot tr th td div span code pre hr small sub sup figure figcaption".split(" "));
@@ -116,7 +116,7 @@
   C.profile = null;
   C.loadProfile = async () => {
     if (!C.user) { C.profile = null; return null; }
-    const { data } = await C.client.from("profiles").select("role,full_name,email").eq("id", C.user.id).maybeSingle();
+    const { data } = await C.client.from("profiles").select("role,full_name,email,phone").eq("id", C.user.id).maybeSingle();
     C.profile = data || null; return C.profile;
   };
   C.isAdmin = () => !!(C.profile && C.profile.role === "admin");

@@ -95,9 +95,10 @@
     const rows = D.subs.map((s) => { const p = window.PROGRAMS.find((x) => x.id === s.program_id), st = subState(s), m = SUBST[st] || [st, "ss-pending"]; return `<tr><td>${esc(p ? p.name.ar : s.program_id)}</td><td>${esc(s.plan || "—")}</td><td><span class="abadge ${m[1]}"><i></i>${m[0]}</span></td><td>${fmt(s.starts_at)}</td><td>${s.expires_at ? fmt(s.expires_at) : "مفتوح"}</td></tr>`; }).join("");
     return `<div class="db-two"><section class="db-box"><h3>بياناتي</h3>
         <form id="db-pf"><label for="db-nm">الاسم (كما يظهر على الشهادة)</label><input id="db-nm" type="text" maxlength="60" required value="${esc(name)}">
+        <label for="db-ph">رقم الهاتف</label><input id="db-ph" type="tel" dir="ltr" maxlength="25" placeholder="+218…" value="${esc(pr.phone || "")}">
         <label for="db-em">البريد الإلكتروني</label><input id="db-em" type="email" dir="ltr" value="${esc((u && u.email) || pr.email || "")}" readonly>
         ${u ? `<p class="db-muted">عضو منذ ${fmt(u.created_at)}</p>` : `<p class="db-muted">أنت تتصفح بدون حساب؛ التقدم محفوظ على جهازك فقط.</p>`}
-        <p class="db-msg" id="db-pm" role="status"></p><button class="btn" type="submit">حفظ الاسم</button></form></section>
+        <p class="db-msg" id="db-pm" role="status"></p><button class="btn" type="submit">حفظ البيانات</button></form></section>
       ${u ? `<section class="db-box"><h3>تغيير كلمة المرور</h3><form id="db-pw"><label for="db-p1">كلمة المرور الجديدة</label><input id="db-p1" type="password" minlength="8" autocomplete="new-password" required><label for="db-p2">تأكيد كلمة المرور</label><input id="db-p2" type="password" minlength="8" autocomplete="new-password" required><p class="db-msg" id="db-wm" role="status"></p><button class="btn alt" type="submit">تحديث كلمة المرور</button></form></section>` : ""}</div>
       <section class="db-box"><h3>اشتراكاتي</h3>${rows ? `<div class="db-tw"><table class="db-t"><thead><tr><th>البرنامج</th><th>الخطة</th><th>الحالة</th><th>البداية</th><th>الانتهاء</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="db-muted">لا توجد اشتراكات مسجلة على حسابك.</p>`}
         <p class="db-muted">لتجديد اشتراك أو تفعيل برنامج جديد، تواصل معنا عبر واتساب من صفحة البرنامج.</p></section>
@@ -123,8 +124,8 @@
       if (pf) pf.onsubmit = async (e) => {
         e.preventDefault(); const v = view.querySelector("#db-nm").value.trim(), msg = view.querySelector("#db-pm"); if (!v) return;
         S.name = v; try { localStorage.setItem("pmlms.v1", JSON.stringify(S)); } catch (x) {}
-        if (c && c.user) { const r1 = await c.client.from("profiles").update({ full_name: v }).eq("id", c.user.id), r2 = await c.client.auth.updateUser({ data: { full_name: v } }); if (r1.error || r2.error) { msg.textContent = "تم الحفظ على الجهاز، لكن تعذّر تحديث الحساب."; msg.className = "db-msg bad"; return; } if (c.profile) c.profile.full_name = v; }
-        msg.textContent = "تم حفظ الاسم."; msg.className = "db-msg ok"; window.HOME && HOME.renderShell();
+        if (c && c.user) { const ph = view.querySelector("#db-ph").value.trim(); if (ph && !/^[0-9+() -]{5,25}$/.test(ph)) { msg.textContent = "رقم الهاتف غير صالح (أرقام و + و - فقط)."; msg.className = "db-msg bad"; return; } const r1 = await c.client.from("profiles").update({ full_name: v, phone: ph || null }).eq("id", c.user.id), r2 = await c.client.auth.updateUser({ data: { full_name: v } }); if (r1.error || r2.error) { msg.textContent = "تم الحفظ على الجهاز، لكن تعذّر تحديث الحساب."; msg.className = "db-msg bad"; return; } if (c.profile) { c.profile.full_name = v; c.profile.phone = ph || null; } }
+        msg.textContent = "تم حفظ البيانات."; msg.className = "db-msg ok"; window.HOME && HOME.renderShell();
       };
       const pw = view.querySelector("#db-pw");
       if (pw) pw.onsubmit = async (e) => {

@@ -367,7 +367,7 @@
   /* ---------- مكوّن النموذج ---------- */
   function cloudForm(reg, title) {
     const on = window.CLOUD && window.CLOUD.enabled;
-    return `<form id="authf" data-cloud="${on ? 1 : 0}" data-reg="${reg ? 1 : 0}">${reg || !on ? `<label for="an">${b("الاسم الكامل", "Full name")}</label><input id="an" type="text" maxlength="60" required autocomplete="name">` : ""}${on ? `<label for="ae">${b("البريد الإلكتروني", "Email")}</label><input id="ae" type="email" required autocomplete="email" dir="ltr"><label for="ap">${b("كلمة المرور", "Password")}</label><input id="ap" type="password" minlength="8" required autocomplete="${reg ? "new-password" : "current-password"}" dir="ltr">` : ""}<p class="muted" id="aerr" role="alert"></p><button class="btn btn-gold" type="submit">${title}</button></form>`;
+    return `<form id="authf" data-cloud="${on ? 1 : 0}" data-reg="${reg ? 1 : 0}">${reg || !on ? `<label for="an">${b("الاسم الكامل", "Full name")}</label><input id="an" type="text" maxlength="60" required autocomplete="name">` : ""}${on ? `<label for="ae">${b("البريد الإلكتروني", "Email")}</label><input id="ae" type="email" required autocomplete="email" dir="ltr">${reg ? `<label for="aph">${b("رقم الهاتف (اختياري)", "Phone number (optional)")}</label><input id="aph" type="tel" maxlength="25" autocomplete="tel" dir="ltr" placeholder="+218…">` : ""}<label for="ap">${b("كلمة المرور", "Password")}</label><input id="ap" type="password" minlength="8" required autocomplete="${reg ? "new-password" : "current-password"}" dir="ltr">` : ""}<p class="muted" id="aerr" role="alert"></p><button class="btn btn-gold" type="submit">${title}</button></form>`;
   }
 
   /* ---------- الصفحات ---------- */
@@ -476,7 +476,7 @@
         const err = $("#aerr"), btn = f.querySelector("button"); err.textContent = ""; btn.disabled = true;
         try {
           const em = $("#ae").value.trim(), pw = $("#ap").value;
-          const r = f.dataset.reg === "1" ? await window.CLOUD.signUp(em, pw, nm) : await window.CLOUD.signIn(em, pw);
+          const r = f.dataset.reg === "1" ? await window.CLOUD.signUp(em, pw, nm, ($("#aph") ? $("#aph").value.trim() : "").replace(/[^0-9+() -]/g, "")) : await window.CLOUD.signIn(em, pw);
           if (r.error) throw r.error;
           if (!r.data.session) { err.textContent = b("تحقق من بريدك لتأكيد الحساب ثم سجّل الدخول.", "Check your email to confirm your account, then log in."); btn.disabled = false; return; }
           await LMS.afterAuth(r.data.session.user);
