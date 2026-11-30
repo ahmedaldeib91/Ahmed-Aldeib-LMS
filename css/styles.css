@@ -362,7 +362,7 @@ ul.ticks li::before{content:"✓";position:absolute;inset-inline-start:0;color:v
 .syl small{color:var(--muted)}
 
 /* lesson */
-.lesson-wrap{display:grid;grid-template-columns:300px 1fr;gap:28px;padding-block:28px;align-items:start}
+.lesson-wrap{display:grid;grid-template-columns:420px minmax(0,1fr);gap:28px;padding-block:28px;align-items:start}
 .side{position:sticky;top:84px}
 .side .syl a{padding:10px 12px;font-size:.92rem}
 .article{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:clamp(20px,4vw,40px);box-shadow:var(--shadow)}
@@ -1275,3 +1275,6 @@ html[dir=ltr] .topbar .mtn-bar{direction:ltr}
 .lsb-u .syl a[aria-current=page]{border-color:#1457d6!important;background:#eef4ff!important;box-shadow:0 4px 14px rgba(20,87,214,.15)}
 @media(max-width:900px){.side.lsb{max-height:none;overflow:visible}.lsb-h{position:static}}
 .lsb-u .syl a{flex-wrap:nowrap}.lsb-u .syl small{white-space:nowrap;font-size:.74rem}
+.wrap.lesson-wrap{max-width:1480px}
+@media(max-width:1280px){.lesson-wrap{grid-template-columns:360px minmax(0,1fr)}}
+.lsb-u .syl .t{-webkit-line-clamp:3}.lsb-t{font-size:.96rem}
