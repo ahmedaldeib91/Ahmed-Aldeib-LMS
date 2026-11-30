@@ -1495,3 +1495,27 @@ input[type=tel]:focus,.db-box select:focus,#authf select:focus{border-color:var(
 @media(max-width:700px){.ex-stamp::after{background-size:110px 110px}}
 
 .x-sech{margin:16px 0 6px;font-size:1rem;color:#0b1f4a;border-inline-start:4px solid #d4a63a;padding-inline-start:8px}
+
+/* ===== ملاءمة الجوال (آيفون وأندرويد) v2 ===== */
+body{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+html{-webkit-tap-highlight-color:transparent}
+button,a,summary,label,select,[role=button]{touch-action:manipulation}
+@media(max-width:700px){
+  /* iOS يكبّر الصفحة عند التركيز على حقل خطه أقل من 16px */
+  input,select,textarea{font-size:16px!important}
+  /* شريط الصيانة والتواصل يختفي عند التمرير ويبقى صف الشعار والقائمة فقط ثابتًا لتوفير مساحة الشاشة */
+  .top{top:calc(-1 * var(--tbh,0px))}
+  .menu{height:calc(100vh - 72px - var(--tbh,0px));height:calc(100dvh - 72px - var(--tbh,0px));padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+  /* زر الرجوع ثابت أسفل الشريط العلوي مباشرة بحجم مدمج */
+  .pg-backbar{top:72px;padding:6px 0;box-shadow:0 3px 10px rgba(0,0,0,.2)}
+  .pg-back{min-height:42px;padding:8px 18px;font-size:1rem}
+  .wa-float{inset-block-end:calc(16px + env(safe-area-inset-bottom));width:50px;height:50px}
+  /* لوحة المتدرب والدروس */
+  .lesson-wrap,.db-grid,.db-stats{gap:12px}
+  .wrap{padding-inline:max(14px,env(safe-area-inset-left))}
+  img,video,iframe,table,pre{max-width:100%}
+  .article{overflow-wrap:anywhere;word-break:normal}
+  .article table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .btn{min-height:44px}
+}
+@media(max-width:380px){h1{font-size:1.45rem}.db-hero h1{font-size:1.15rem}.db-stats{grid-template-columns:repeat(3,1fr)}.db-stat{padding:12px 4px}.db-stat b{font-size:1.2rem}}

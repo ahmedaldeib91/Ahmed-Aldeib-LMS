@@ -298,7 +298,11 @@
     const ar = window.HOME && HOME.lang ? HOME.lang() === "ar" : true, bar = document.createElement("div"); bar.className = "pg-backbar no-print";
     bar.innerHTML = '<div class="wrap"><button type="button" class="pg-back">' + (ar ? "→ رجوع" : "← Back") + '</button></div>'; view.prepend(bar); bar.querySelector("button").onclick = goBack;
   }
+  /* ارتفاع شريط الصيانة/التواصل (يختفي عند التمرير على الجوال) */
+  const setTbh = () => { const t = document.querySelector(".topbar"); document.documentElement.style.setProperty("--tbh", (t ? t.offsetHeight : 0) + "px"); };
+  window.addEventListener("resize", setTbh); window.addEventListener("load", setTbh);
   function finish(p) {
+    setTbh();
     view.classList.remove("page"); void view.offsetWidth; view.classList.add("page");
     if (p[0] !== "lesson") window.scrollTo(0, 0);
     trackNav(); addBack(p);
