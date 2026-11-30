@@ -370,6 +370,17 @@ html[data-theme="dark"] .dc-uc{background:hsl(222 38% 14.5%);border:1px solid hs
 html[data-theme="dark"] .dc-ls{border-top:1px dashed hsl(222 28% 24%)}
 html[data-theme="dark"] .dc-ls li:hover{background:hsl(218 50% 17%)}
 html[data-theme="dark"] .dc-ck{border:2px solid hsl(222 28% 24%)}
+html[data-theme="dark"] .dc-xtabs{border-bottom:2px solid var(--line,hsl(222 28% 24%))}
+html[data-theme="dark"] .dc-xtab{color:var(--ink-2,hsl(222 20% 78%))}
+html[data-theme="dark"] .dc-xtab small{background:hsl(220 30% 17%);color:hsl(218 41% 66%)}
+html[data-theme="dark"] .dc-xtab:hover{background:hsl(220 38% 17%)}
+html[data-theme="dark"] .dc-rt th{color:hsl(222 20% 78%);border-bottom:2px solid hsl(222 28% 24%)}
+html[data-theme="dark"] .dc-rt td{border-bottom:1px solid hsl(222 28% 24%)}
+html[data-theme="dark"] .dc-res.ok{background:hsl(146 30% 17%);color:hsl(149 78% 66%)}
+html[data-theme="dark"] .dc-res.no{background:hsl(0 46% 17%);color:hsl(0 66% 66%)}
+@media(max-width:640px){html[data-theme="dark"] .dc-rt tr{border:1px solid hsl(222 28% 24%)}
+html[data-theme="dark"] .dc-rt td[data-l]::before{color:hsl(222 20% 78%)}
+}
 /* تعديلات يدوية ثابتة */
 html[data-theme="dark"] :is(.btn-gold,.btn.amber,.btn-gold:hover,.btn.amber:hover){color:#050B1A!important}
 html[data-theme="dark"] .theme-btn{color:#fff}

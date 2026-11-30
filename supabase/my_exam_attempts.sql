@@ -1,0 +1,3 @@
+-- my_exam_attempts(p_course): نتائج محاولات المتدرب المنتهية في دورة (للوحة «اختبارات الدورة › النتائج»). طُبّقت عبر migration my_exam_attempts.
+-- ترجع مصفوفة jsonb: id, exam_id, exam_title, kind, started_at, submitted_at, status, score, max_score, pct, passed, pass_pct, q_count, answered, domain_scores, can_review
+-- security definer، تقرأ محاولات auth.uid() فقط وتتطلب has_program_access.

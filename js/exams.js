@@ -216,5 +216,14 @@
     const d = X.dialog(`<div class="adm-dlgf wide ex-prev"><h3>${esc(exam.title)} <small>(معاينة — لا تُسجَّل نتيجة)</small></h3><p>${N(qs.length)} سؤال · ${exam.duration_min ? N(exam.duration_min) + " دقيقة" : "بلا مدة"} · نجاح ${N(exam.pass_pct)}٪ · ${exam.mode === "cbt" ? "CBT" : exam.mode === "practice" ? "تدريب" : "اختبار"}</p>
       ${qs.filter((q) => exam.mode === "cbt" || q.qtype !== "hotspot").map((q, i) => `<div class="panel" style="margin-block:10px">${qHtml(q, null, i, true)}</div>`).join("") || "<p>لا أسئلة.</p>"}${qs.some((q) => exam.mode !== "cbt" && q.qtype === "hotspot") ? `<p class="hint">استُبعدت أسئلة النقر والتحديد لأن نمط الاختبار ليس CBT.</p>` : ""}<div class="adm-fa"><form method="dialog"><button class="btn btn-gold sm">إغلاق</button></form></div></div>`); d.classList.add("wide");
   }
-  window.EXAMS = { mountList, take, preview, flush: () => (active && active.flush ? active.flush() : Promise.resolve()) };
+  async function review(attemptId, examId) {
+    stop(); const view = $("#view"); view.dir = "rtl"; view.lang = "ar";
+    if (!C() || !C().enabled || !C().user) { view.innerHTML = `<div class="welcome panel"><h2>سجّل الدخول لمراجعة الاختبار</h2><a class="btn" href="#/login">تسجيل الدخول</a></div>`; return; }
+    view.innerHTML = `<div class="welcome panel"><p aria-busy="true">جارٍ التحميل…</p></div>`;
+    const ex = (await findExam(examId)) || { title: "الاختبار" }; const { data, error } = await C().client.rpc("exam_review", { p_attempt: attemptId });
+    if (error || !data) { view.innerHTML = `<div class="welcome panel"><h2>المراجعة غير متاحة</h2><p>لا تتيح إعدادات هذا الاختبار مراجعة الإجابات.</p><a class="btn" href="#/dashboard">لوحتي</a></div>`; return; }
+    document.title = ex.title + " | " + (window.SITE ? window.SITE.name : ""); if (window.COURSE_COLOR && ex.program) window.COURSE_COLOR.apply(view, ex.program.id);
+    reviewView(view, data, ex); if (window.LMS && LMS.addCrumbs) setTimeout(() => LMS.addCrumbs(["exam", examId], ex.title + " — مراجعة"), 0);
+  }
+  window.EXAMS = { mountList, take, review, preview, flush: () => (active && active.flush ? active.flush() : Promise.resolve()) };
 })();

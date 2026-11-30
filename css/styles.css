@@ -1766,3 +1766,18 @@ a.dc-sum:hover{transform:translateY(-4px);box-shadow:0 18px 40px color-mix(in sr
 .lsb-restart{margin-top:10px;width:100%;background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:10px;padding:7px 10px;font:inherit;font-size:.82rem;cursor:pointer}
 .lsb-restart:hover{background:rgba(255,255,255,.14)}
 #view[data-pid] .lsb-h a.lsb-prog-t,#view[data-pid] .lsb-h a.lsb-prog-t:hover{color:#fff}
+
+/* ===== اختبارات الدورة: 4 تبويبات وبطاقة مفصولة لكل اختبار ===== */
+.dc-xtabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px;border-bottom:2px solid var(--line,#e3e9f4);padding-bottom:0}
+.dc-xtab{font:inherit;font-weight:700;background:none;border:0;border-bottom:4px solid transparent;margin-bottom:-2px;padding:10px 14px;color:var(--ink-2,#51607a);cursor:pointer;border-radius:10px 10px 0 0}
+.dc-xtab small{display:inline-block;min-width:22px;padding:1px 7px;border-radius:99px;background:#eef2fa;color:#35507f;font-size:.74rem;margin-inline-start:4px;text-align:center}
+.dc-xtab:hover{background:#f4f7fd}.dc-xtab.on{color:var(--cct,var(--cc,#1457d6));border-bottom-color:var(--cc,#1457d6)}
+.dc-xtab.on small{background:var(--cc,#1457d6);color:#fff}
+.dc-xlist{display:flex;flex-direction:column;gap:20px}.dc-xlist .db-ex{margin:0}
+.dc-xnote{margin:0 0 14px}
+.dc-rtw{overflow-x:auto;margin-top:12px}.dc-rt{width:100%;border-collapse:collapse;font-size:.88rem}
+.dc-rt th{text-align:start;font-weight:700;color:#51607a;padding:8px 10px;border-bottom:2px solid #e3e9f4;white-space:nowrap}
+.dc-rt td{padding:9px 10px;border-bottom:1px solid #eef2fa;white-space:nowrap}
+.dc-res{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:700;font-size:.8rem}
+.dc-res.ok{background:#e1f6ea;color:#0d6b3a}.dc-res.no{background:#fde8e8;color:#a32121}
+@media(max-width:640px){.dc-rt thead{display:none}.dc-rt,.dc-rt tbody,.dc-rt tr,.dc-rt td{display:block;width:100%}.dc-rt tr{border:1px solid #e3e9f4;border-radius:12px;margin-bottom:10px;padding:6px 4px}.dc-rt td{border:0;display:flex;justify-content:space-between;gap:10px;padding:5px 10px;white-space:normal}.dc-rt td[data-l]::before{content:attr(data-l);color:#51607a;font-weight:600}}

@@ -316,7 +316,7 @@
       case "course": coursePage(p[1]); break;
       case "lesson": lessonPage(p[1], p[2]); break;
       case "quiz": location.replace("#/course/" + (p[1] || "")); break;
-      case "exam": window.EXAMS ? window.EXAMS.take(p[1]) : notFound(); break;
+      case "exam": window.EXAMS ? (p[2] === "review" && p[3] ? window.EXAMS.review(p[3], p[1]) : window.EXAMS.take(p[1])) : notFound(); break;
       case "dashboard": dashboard(p); break;
       case "certificate": certificate(p[1]); break;
       case "verify": verifyPage(p[1] ? decodeURIComponent(p[1]) : ""); break;
@@ -330,7 +330,15 @@
   const HKEY = "pmlms.hist";
   const hist = () => { try { return JSON.parse(sessionStorage.getItem(HKEY) || "[]"); } catch (e) { return []; } };
   const setHist = (a) => { try { sessionStorage.setItem(HKEY, JSON.stringify(a.slice(-40))); } catch (e) {} };
-  function trackNav() { const h = location.hash || "#/", st = hist(); if (st[st.length - 1] !== h) { st.push(h); setHist(st); } }
+  const TKEY = "pmlms.histt", titles = () => { try { return JSON.parse(sessionStorage.getItem(TKEY) || "{}"); } catch (e) { return {}; } };
+  const kindOf = (h) => { const q = h.replace(/^#[/]?/, "").split("?")[0].split("/"); return q[0] === "lesson" ? "lesson/" + q[1] : null; };
+  function trackNav() {
+    const h = location.hash || "#/", st = hist(), top = st[st.length - 1]; if (top === h) return;
+    const i = st.lastIndexOf(h);
+    if (i >= 0) st.length = i + 1; /* رجوع لصفحة زرتها سابقًا: نقطع المسار عندها */
+    else { const k = kindOf(h); if (k && top && kindOf(top) === k) st.pop(); /* دروس الوحدة الواحدة تحتل خانة واحدة */ st.push(h); }
+    setHist(st);
+  }
   const parentOf = (h) => { const p = h.replace(/^#[/]?/, "").split("?")[0].split("/"); const m = { program: "#/programs", knowledge: "#/knowledge", blog: "#/blog", article: "#/blog", course: "#/dashboard", certificate: "#/dashboard", exams: "#/dashboard", dashboard: "#/", login: "#/", register: "#/" }; return m[p[0]] || "#/"; };
   function goBack() { const cur = location.hash || "#/", st = hist(); st.pop(); while (st.length && st[st.length - 1] === cur) st.pop(); const prev = st.length ? st[st.length - 1] : parentOf(cur); setHist(st); location.hash = prev; }
   function addBack(p) {
@@ -359,7 +367,10 @@
     return null;
   }
   function addCrumbs(p, last) {
-    const it = crumbItems(p, last); const old = view.querySelector(".pg-crumbs"); if (old) old.remove(); if (!it) return;
+    let it = crumbItems(p, last); const old = view.querySelector(".pg-crumbs"); if (old) old.remove(); if (!it) return;
+    const h = location.hash || "#/", T = titles(); T[h] = it[it.length - 1][0]; try { sessionStorage.setItem(TKEY, JSON.stringify(T)); } catch (e) {}
+    const st = hist();
+    if (st.length > 1 && st[st.length - 1] === h) { const ents = st.filter((x) => x !== "#/" && x !== "#" && T[x]).slice(-4); if (ents.length > 1) it = [it[0]].concat(ents.map((x, i) => [T[x], i < ents.length - 1 ? x : ""])); }
     const nav = document.createElement("nav"); nav.className = "pg-crumbs no-print"; nav.setAttribute("aria-label", "breadcrumb");
     nav.innerHTML = '<div class="wrap">' + window.BC.html(it.map((x, i) => ({ l: x[0], href: i < it.length - 1 ? x[1] : "" }))) + "</div>";
     const bar = view.querySelector(".pg-backbar"); if (bar) bar.after(nav); else view.prepend(nav);
