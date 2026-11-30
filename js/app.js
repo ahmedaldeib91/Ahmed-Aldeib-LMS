@@ -13,10 +13,15 @@
   const course = (id) => window.COURSES.find((c) => c.id === id);
   const doneSet = (id) => new Set(S.done[id] || []);
   const passed = (id) => !!(S.quiz[id] && S.quiz[id].passed);
-  const reqLessons = (c) => c.lessons.filter((l) => l.required !== false);
-  const pct = (c) => { const d = doneSet(c.id), n = c.lessons.length + (c.quiz.length ? 1 : 0); return n ? Math.round(((c.lessons.filter((l) => d.has(l.idx)).length + (c.quiz.length && passed(c.id) ? 1 : 0)) / n) * 100) : 0; };
-  const complete = (c) => c.lessons.length > 0 && reqLessons(c).every((l) => doneSet(c.id).has(l.idx)) && (!c.quiz.length || passed(c.id));
-  const nextLesson = (c) => { const d = doneSet(c.id), l = c.lessons.find((x) => !d.has(x.idx)); return l ? l.idx : -1; };
+  const leaves = (c) => c.lessons.filter((l) => !l.group);
+  const reqLessons = (c) => leaves(c).filter((l) => l.required !== false);
+  const pct = (c) => { const d = doneSet(c.id), lf = leaves(c), n = lf.length + (c.quiz.length ? 1 : 0); return n ? Math.round(((lf.filter((l) => d.has(l.idx)).length + (c.quiz.length && passed(c.id) ? 1 : 0)) / n) * 100) : 0; };
+  const complete = (c) => reqLessons(c).length > 0 && reqLessons(c).every((l) => doneSet(c.id).has(l.idx)) && (!c.quiz.length || passed(c.id));
+  const nextLesson = (c) => { const d = doneSet(c.id), l = leaves(c).find((x) => !d.has(x.idx)); return l ? l.idx : -1; };
+  /* قائمة الدروس: الأقسام (lvl 0 ذات فصول) عناوين، والفصول (lvl 1) متداخلة تحتها */
+  const lessonList = (c, d, cur) => { let n = 0; return c.lessons.map((l) => {
+    const cls = l.group ? "grp" : l.lvl === 1 ? "sub" : "", num = l.group ? "" : ++n, on = cur === l.idx ? ' aria-current="page" style="border-color:var(--teal);background:#eefaf8"' : "";
+    return `<li class="${cls}"><a href="#/lesson/${c.id}/${l.idx}"${on}>${l.group ? "" : `<span class="dot ${d.has(l.idx) ? "done" : ""}">${d.has(l.idx) ? "✓" : N(num)}</span>`}<span class="t">${esc(l.title)}</span>${l.group ? "" : `<small>${l.type === "file" ? (l.pages ? N(l.pages) + " صفحة" : "ملف") : N(l.mins) + " دقيقة"}</small>`}</a></li>`; }).join(""); };
 
   /* ---------- shared pieces ---------- */
   function setTitle(t) { document.title = (t ? t + " | " : "") + window.SITE.name; }
@@ -28,7 +33,7 @@
   function coursePage(id) {
     const c = course(id); if (!c) return notFound();
     setTitle(c.title);
-    const d = doneSet(id), p = pct(c), nx = nextLesson(c), nxPos = c.lessons.findIndex((l) => l.idx === nx);
+    const d = doneSet(id), p = pct(c), nx = nextLesson(c), nxPos = leaves(c).findIndex((l) => l.idx === nx);
     const cta = nx >= 0 ? `<a class="btn" href="#/lesson/${id}/${nx}">${d.size ? "تابع من الدرس " + N(nxPos + 1) : "ابدأ الدرس الأول"}</a>`
       : passed(id) ? `<a class="btn amber" href="#/certificate/${id}">عرض الشهادة</a>` : `<a class="btn" href="#/quiz/${id}">ابدأ الاختبار النهائي</a>`;
     view.innerHTML = `
@@ -41,7 +46,7 @@
     </div></div>
     <div class="wrap two">
       <div><h2>محتوى الوحدة</h2><ul class="syl">
-        ${c.lessons.map((l, i) => `<li><a href="#/lesson/${id}/${l.idx}"><span class="dot ${d.has(l.idx) ? "done" : ""}">${d.has(l.idx) ? "✓" : N(i + 1)}</span><span class="t">${esc(l.title)}</span><small>${N(l.mins)} دقيقة</small></a></li>`).join("")}
+        ${lessonList(c, d, -1)}
         ${c.quiz.length ? `<li><a href="#/quiz/${id}"><span class="dot ${passed(id) ? "done" : ""}">${passed(id) ? "✓" : "؟"}</span><span class="t">الاختبار النهائي</span><small>${N(c.quiz.length)} أسئلة</small></a></li>` : ""}
       </ul></div>
       <aside class="panel"><h3>ستتعلم</h3><ul class="ticks">${c.outcomes.map((o) => `<li>${o}</li>`).join("")}</ul>
@@ -56,22 +61,24 @@
     if (!c || pos < 0) return notFound();
     const l = c.lessons[pos], d = doneSet(id); idx = l.idx;
     setTitle(l.title);
-    const last = pos === c.lessons.length - 1;
+    const last = pos === c.lessons.length - 1, prevL = c.lessons[pos - 1], nextL = c.lessons[pos + 1];
+    const nextHref = nextL ? `#/lesson/${id}/${nextL.idx}` : c.quiz.length ? `#/quiz/${id}` : `#/course/${id}`;
+    const vnav = `<nav class="vnav no-print" aria-label="التنقل بين الدروس">${prevL ? `<a class="btn alt" href="#/lesson/${id}/${prevL.idx}">→ السابق</a>` : "<span></span>"}<a class="btn" href="${nextHref}">${nextL ? "التالي ←" : c.quiz.length ? "الاختبار ←" : "إنهاء ←"}</a></nav>`;
     view.innerHTML = `<div class="wrap lesson-wrap">
       <aside class="side panel no-print"><h3 style="font-size:1rem"><a href="#/course/${id}">${c.title}</a></h3>
-        <ul class="syl">${c.lessons.map((x, i) => `<li><a href="#/lesson/${id}/${x.idx}" ${i === pos ? 'aria-current="page" style="border-color:var(--teal);background:#eefaf8"' : ""}><span class="dot ${d.has(x.idx) ? "done" : ""}">${d.has(x.idx) ? "✓" : N(i + 1)}</span><span class="t">${esc(x.title)}</span></a></li>`).join("")}
+        <ul class="syl">${lessonList(c, d, idx)}
         ${c.quiz.length ? `<li><a href="#/quiz/${id}"><span class="dot ${passed(id) ? "done" : ""}">${passed(id) ? "✓" : "؟"}</span><span class="t">الاختبار النهائي</span></a></li>` : ""}</ul>
       </aside>
       <article class="article">
-        <div class="crumbs">الدرس ${N(pos + 1)} من ${N(c.lessons.length)} · ${N(l.mins)} دقيقة</div>
-        <h1>${esc(l.title)}</h1>${l.video_url ? CLOUD.videoEmbed(l.video_url) : ""}${l.html || ""}${l.link_url && /^https?:\/\//.test(l.link_url) ? `<p><a class="btn alt" href="${esc(l.link_url)}" target="_blank" rel="noopener noreferrer">رابط مرتبط بالدرس ↗</a></p>` : ""}
+        <div class="crumbs">الدرس ${N(pos + 1)} من ${N(c.lessons.length)} · ${l.type === "file" ? (l.pages ? N(l.pages) + " صفحة" : "ملف") : N(l.mins) + " دقيقة"}</div>
+        <h1>${esc(l.title)}</h1>${l.video_url ? CLOUD.videoEmbed(l.video_url) + vnav : ""}${l.html || ""}${l.link_url && /^https?:\/\//.test(l.link_url) ? `<p><a class="btn alt" href="${esc(l.link_url)}" target="_blank" rel="noopener noreferrer">رابط مرتبط بالدرس ↗</a></p>` : ""}
         <div class="pager">
           ${pos > 0 ? `<a class="btn alt" href="#/lesson/${id}/${c.lessons[pos - 1].idx}">→ الدرس السابق</a>` : "<span></span>"}
-          <button class="btn" id="mark">${d.has(idx) ? "تم إكماله ✓" : last ? (c.quiz.length ? "أكمل الدرس وانتقل للاختبار" : "أكمل الدرس") : "أكمل الدرس والتالي"}</button>
+          <button class="btn" id="mark">${l.group ? "التالي" : d.has(idx) ? "تم إكماله ✓" : last ? (c.quiz.length ? "أكمل الدرس وانتقل للاختبار" : "أكمل الدرس") : "أكمل الدرس والتالي"}</button>
         </div>
       </article></div>`;
     $("#mark").onclick = () => {
-      const s = doneSet(id); s.add(idx); S.done[id] = [...s]; save(); if (window.CLOUD && CLOUD.user) CLOUD.pushLesson(id, idx);
+      if (!l.group) { const s = doneSet(id); s.add(idx); S.done[id] = [...s]; save(); if (window.CLOUD && CLOUD.user) CLOUD.pushLesson(id, idx); }
       location.hash = last ? (c.quiz.length ? `#/quiz/${id}` : `#/course/${id}`) : `#/lesson/${id}/${c.lessons[pos + 1].idx}`;
     };
     window.scrollTo(0, 0);

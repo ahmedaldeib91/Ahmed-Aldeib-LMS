@@ -84,9 +84,10 @@
     const units = u.data.filter((r) => unitIds.has(r.course_id) && !r.hidden).map((r) => ({
       id: r.course_id, title: r.title, level: r.level, hours: Number(r.hours), color: r.color, summary: r.summary, outcomes: r.outcomes || [],
       passScore: r.pass_score || null, shuffle: !!r.shuffle, _loaded: false,
-      lessons: o.data.filter((x) => x.course_id === r.course_id && x.status === "published" && !x.hidden).map((x) => ({ idx: x.lesson_idx, title: x.title, mins: x.mins, type: x.lesson_type, required: x.required })),
+      lessons: o.data.filter((x) => x.course_id === r.course_id && x.status === "published" && !x.hidden).map((x) => ({ idx: x.lesson_idx, title: x.title, mins: x.mins, type: x.lesson_type, required: x.required, lvl: x.lvl || 0, pages: x.pages || 0 })),
       quiz: Array.from({ length: qn[r.course_id] || 0 }, () => ({}))
     }));
+    units.forEach((u) => u.lessons.forEach((l, i) => { l.group = l.lvl === 0 && !!u.lessons[i + 1] && u.lessons[i + 1].lvl === 1; }));
     const have = new Set(units.map((x) => x.id));
     const old = window.COURSES || []; old.splice(0, old.length, ...units);
     const prog = window.PROGRAMS || [], order = prog.map((p) => p.id);

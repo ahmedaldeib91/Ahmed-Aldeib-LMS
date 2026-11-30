@@ -149,11 +149,11 @@
   const progAct = (p, cls) => (p.soon ? waBtn(b("أبدِ اهتمامك", "Register interest"), cls) : !progAccess(p) && p.regOpen === false ? `<span class="btn btn-line ${cls} is-soon" aria-disabled="true">${b("التسجيل مغلق", "Registration closed")}</span>` : progAccess(p) ? `<a class="btn btn-gold ${cls}" href="#/course/${p.courses[0]}">${b("ابدأ الدورة", "Start the course")} ${arrow()}</a>` : waBtn(b("اشترك الآن", "Subscribe now"), cls));
   const unitBody = (c) => {
     const ok = !!(window.CLOUD && window.CLOUD.user && window.CLOUD.hasAccess(c.id)), N = (n) => window.LMS.N(n);
-    return `<div class="cur-b" lang="ar" dir="rtl"><p>${esc(c.summary)}</p><ol class="outline">${c.lessons.map((l, i) => ok ? `<li><a href="#/lesson/${c.id}/${l.idx}">${esc(l.title)}<small>${N(l.mins)} دقيقة</small></a></li>` : `<li><span>${esc(l.title)}<small>${N(l.mins)} دقيقة</small></span></li>`).join("")}${ok && c.quiz.length ? `<li><a href="#/quiz/${c.id}">الاختبار النهائي<small>${c.quiz.length} أسئلة</small></a></li>` : ""}</ol>${ok ? "" : `<p class="lock-note">${ic("lock", 16)} ${b("عناوين المنهج مفتوحة للجميع، أما محتوى الدروس والاختبارات فللمشتركين فقط.", "Curriculum headings are public; lesson content and quizzes are for subscribers only.")}</p>`}</div>`;
+    return `<div class="cur-b" lang="ar" dir="rtl"><p>${esc(c.summary)}</p><ol class="outline">${c.lessons.map((l) => { const cls = l.group ? "grp" : l.lvl === 1 ? "sub" : ""; const meta = l.group ? "" : `<small>${l.type === "file" ? (l.pages ? N(l.pages) + " صفحة" : "ملف") : N(l.mins) + " دقيقة"}</small>`; return ok ? `<li class="${cls}"><a href="#/lesson/${c.id}/${l.idx}">${esc(l.title)}${meta}</a></li>` : `<li class="${cls}"><span>${esc(l.title)}${meta}</span></li>`; }).join("")}${ok && c.quiz.length ? `<li><a href="#/quiz/${c.id}">الاختبار النهائي<small>${c.quiz.length} أسئلة</small></a></li>` : ""}</ol>${ok ? "" : `<p class="lock-note">${ic("lock", 16)} ${b("عناوين المنهج مفتوحة للجميع، أما محتوى الدروس والاختبارات فللمشتركين فقط.", "Curriculum headings are public; lesson content and quizzes are for subscribers only.")}</p>`}</div>`;
   };
   const availProgs = () => window.PROGRAMS.filter((p) => !p.soon);
   const progCourses = (p) => p.courses.map((id) => window.LMS.course(id)).filter(Boolean);
-  const progLessons = (p) => progCourses(p).reduce((a, c) => a + c.lessons.length, 0);
+  const progLessons = (p) => progCourses(p).reduce((a, c) => a + c.lessons.filter((l) => !l.group).length, 0);
   const progQuestions = (p) => progCourses(p).reduce((a, c) => a + c.quiz.length, 0);
   const progByTrack = (t) => window.PROGRAMS.filter((p) => pmeta(p).track === t);
   const navModel = () => [
@@ -263,7 +263,7 @@
 
   /* ---------- أقسام الرئيسية ---------- */
   const sHero = () => {
-    const AP = availProgs(), seen = new Set(), CC = AP.flatMap((p) => progCourses(p)).filter((c) => !seen.has(c.id) && seen.add(c.id)), lessons = CC.reduce((a, c) => a + c.lessons.length, 0), qn = CC.reduce((a, c) => a + c.quiz.length, 0);
+    const AP = availProgs(), seen = new Set(), CC = AP.flatMap((p) => progCourses(p)).filter((c) => !seen.has(c.id) && seen.add(c.id)), lessons = CC.reduce((a, c) => a + c.lessons.filter((l) => !l.group).length, 0), qn = CC.reduce((a, c) => a + c.quiz.length, 0);
     const stat = (n, t) => `<li><b class="cnt" data-count="${n}">0</b><span>${t}</span></li>`;
     return `<section class="hero2" aria-labelledby="h-title">
       <img class="hero2-img" src="assets/hero-5.webp" alt="${esc(L(CFG.trainer.name))}" width="1706" height="922" fetchpriority="high" decoding="async">
