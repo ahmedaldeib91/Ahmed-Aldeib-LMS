@@ -5,3 +5,5 @@
 --   claim_certificate(p_course, p_name) يطلبها المتدرب ويتحقق الخادم من الاشتراك والإتمام وإعدادات الدورة،
 --   verify_certificate(p_serial) للتحقق العام (متاح للزوار)، admin_certificate_candidates(p_course) للمدير.
 -- للنص الكامل: Supabase ← Database ← Migrations ← certificates_system (أو pg_get_functiondef للدوال).
+-- تحديث: رقم الشهادة/رمز التحقق التلقائي AD-<رمز الدورة>-NNN عبر المشغّل _cert_set_no (قفل استشاري لكل دورة)، وأعمدة certificate_settings.fonts (jsonb)
+-- (migration: certificate_serial_per_course_and_fonts)

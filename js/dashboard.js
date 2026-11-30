@@ -124,7 +124,7 @@
       ${u ? `<section class="db-box"><h3>تغيير كلمة المرور</h3><form id="db-pw"><label for="db-p1">كلمة المرور الجديدة</label><input id="db-p1" type="password" minlength="8" autocomplete="new-password" required><label for="db-p2">تأكيد كلمة المرور</label><input id="db-p2" type="password" minlength="8" autocomplete="new-password" required><p class="db-msg" id="db-wm" role="status"></p><button class="btn alt" type="submit">تحديث كلمة المرور</button></form></section>` : ""}</div>
       <section class="db-box"><h3>اشتراكاتي</h3>${rows ? `<div class="db-tw"><table class="db-t"><thead><tr><th>البرنامج</th><th>الخطة</th><th>الحالة</th><th>البداية</th><th>الانتهاء</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="db-muted">لا توجد اشتراكات مسجلة على حسابك.</p>`}
         <p class="db-muted">لتجديد اشتراك أو تفعيل برنامج جديد، تواصل معنا عبر واتساب من صفحة البرنامج.</p></section>
-      <section class="db-box db-danger"><h3>بيانات هذا الجهاز</h3><p class="db-muted">يمسح الاسم والتقدم والنتائج المحفوظة على هذا الجهاز ويسجّل خروجك. بياناتك على الخادم لا تُحذف.</p><button class="btn alt" id="db-reset" type="button">مسح بيانات هذا الجهاز</button></section>`;
+`;
   }
 
   /* ---------- التركيب ---------- */
@@ -163,7 +163,6 @@
       view.querySelectorAll("[data-exc]").forEach((b2) => (b2.onclick = () => { D.exCourse = b2.dataset.exc; draw(); window.scrollTo(0, 0); }));
       const eb = view.querySelector("[data-exback]"); if (eb) eb.onclick = () => { D.exCourse = null; draw(); };
       view.querySelectorAll("[data-restart]").forEach((b3) => (b3.onclick = async () => { if (!confirm("سيُمسح تقدمك في كل دروس هذه الدورة لتبدأ من جديد، وستحتاج إلى إكمالها مرة أخرى للحصول على الشهادة. تبقى الدروس متاحة دائمًا للمراجعة. هل تريد المتابعة؟")) return; await L().restartProgram(b3.dataset.restart); draw(); }));
-      const rs = view.querySelector("#db-reset"); if (rs) rs.onclick = o.onReset;
     };
     draw(); fetchData(D).then(() => { if (view.querySelector(".db")) draw(); });
   }

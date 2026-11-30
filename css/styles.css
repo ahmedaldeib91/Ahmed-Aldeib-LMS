@@ -1600,3 +1600,14 @@ button,a,summary,label,select,[role=button]{touch-action:manipulation}
 .seb-lvl{padding:12px 16px;border-radius:12px;font-weight:700;margin:12px 0}.seb-off{background:#f1f5f9;color:#475569}.seb-basic{background:#fff4db;color:#92400e}.seb-strong{background:#e8f8ee;color:#15803d}
 .seb-dlg{border:0;border-radius:16px;padding:20px 24px;max-width:min(560px,92vw);width:100%;box-shadow:0 20px 60px rgba(0,0,0,.35)}.seb-dlg::backdrop{background:rgba(5,11,26,.6)}
 .seb-tbl{width:100%;border-collapse:collapse;margin:10px 0}.seb-tbl th{text-align:start;font-weight:700;padding:6px 8px;border-bottom:1px solid #e3e9f4;width:42%;vertical-align:top}.seb-tbl td{padding:6px 8px;border-bottom:1px solid #e3e9f4;word-break:break-word}
+
+/* خطوط الشهادة القابلة للاختيار */
+.c2-title{font-family:var(--f-title,"Bebas Neue",Oswald,Impact,sans-serif)}
+.c2-intro{font-family:var(--f-intro,Lora,serif)}
+.c2-name{font-family:var(--f-name,Syne,Rubik,"Arial Black",sans-serif)}
+.c2-body{font-family:var(--f-body,Lora,serif)}.c2-course{font-family:var(--f-course,Lora,serif)}
+.c2-on{font-family:var(--f-on,Lora,serif)}.c2-no{font-family:var(--f-no,Lora,serif)}
+.ct-fx{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:8px;align-items:start}@media(max-width:600px){.ct-fx{grid-template-columns:1fr}}
+.ct-fx select{height:44px}
+.ct-flab{font-size:.74rem;color:#64748b;margin:0 0 2px;display:block}
+.ct-1c{display:grid;grid-template-columns:1fr;gap:14px}
