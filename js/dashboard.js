@@ -7,7 +7,7 @@
   const ic = (n, s) => (window.ic ? window.ic(n, s) : "");
   const C = () => window.CLOUD, L = () => window.LMS;
   const fmt = (d) => { if (!d) return "—"; const x = new Date(d); return isNaN(x) ? "—" : x.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long", year: "numeric" }); };
-  const TABS = [["courses", "دوراتي", "book"], ["exams", "اختباراتي ونتائجي", "check"], ["certs", "شهاداتي وإحصاءاتي", "award"], ["profile", "الملف والاشتراكات", "user"]];
+  const TABS = [["courses", "دوراتي", "book"], ["profile", "الملف والاشتراكات", "user"]];
   const SUBST = { active: ["فعّال", "ss-active"], pending: ["قيد الانتظار", "ss-pending"], expired: ["منتهٍ", "ss-expired"], cancelled: ["ملغى", "ss-cancelled"] };
   let tab = "courses";
 
@@ -53,6 +53,15 @@
   /* لون مميز لكل دورة (نفس لون إطار شهادتها) حتى لا تختلط الدورات على من اشترك في أكثر من دورة */
   const colorOf = (pid) => (window.COURSE_COLOR ? window.COURSE_COLOR.of(pid) : "#1457d6");
   const pkgOf = (s) => (s.scope === "exams" ? { ex: true, label: "📝 اختبارات فقط", sub: "اختبارات المجالات والاختبارات الشاملة واختبر أخطاءك، دون الدروس." } : { ex: false, label: "📚 دورة كاملة", sub: "الدروس + الاختبارات + الشهادة." });
+  /* اختبارات دورة واحدة: اختبر أخطاءك، اختبارات المجالات، والاختبارات الشاملة (تُفتح بعد اجتياز كل المجالات) */
+  function courseExams(D, pid) {
+    const es = D.exams.filter((e) => e.program_id === pid), dom = es.filter((e) => e.kind === "domain"), full = es.filter((e) => e.kind === "full"), mis = es.filter((e) => e.kind === "mistakes");
+    if (!es.length) return `<p class="db-muted">لا توجد اختبارات منشورة في هذه الدورة حاليًا.</p>`;
+    const dp = (es[0] || {}).domain_passed || 0, dt = (es[0] || {}).domain_total || dom.length, lockedFull = full.some((e) => e.locked);
+    return `${mis.length ? `<h5 class="dc-sub">اختبر أخطاءك</h5><div class="db-grid">${mis.map(examCard).join("")}</div>` : ""}
+      <h5 class="dc-sub">اختبارات المجالات <small class="db-sub">اجتزت ${N(dp)} من ${N(dt)}</small></h5>${dom.length ? `<div class="db-grid">${dom.map(examCard).join("")}</div>` : `<div class="db-empty sm"><p>لا توجد اختبارات مجالات في هذه الدورة بعد.</p></div>`}
+      <h5 class="dc-sub">الاختبارات الشاملة${lockedFull ? ' <small class="db-sub">🔒 مقفلة</small>' : ""}</h5>${lockedFull ? `<div class="db-lockbox">🔒 تُفتح الاختبارات الشاملة بعد اجتياز <b>كل اختبارات المجالات</b> بدرجة النجاح (أنجزت ${N(dp)} من ${N(dt)}).<div class="bar-p"><i style="width:${dt ? Math.round((dp / dt) * 100) : 0}%"></i></div></div>` : ""}${full.length ? `<div class="db-grid">${full.map(examCard).join("")}</div>` : `<div class="db-empty sm"><p>لا توجد اختبارات شاملة في هذه الدورة بعد.</p></div>`}`;
+  }
   function ownCourses(D) {
     const subs = D.subs.filter((s) => subState(s) === "active");
     if (!subs.length) return `<div class="db-empty">${ic("book", 40)}<h3>${C() && C().user ? "لا توجد دورات فعّالة بعد" : "سجّل الدخول لعرض دوراتك"}</h3><p>${C() && C().user ? "بعد تفعيل اشتراكك في أحد البرامج ستظهر دورته هنا مع تقدمك." : "ستظهر دوراتك واشتراكاتك بعد تسجيل الدخول."}</p><a class="btn amber" href="#/programs">تصفّح البرامج</a></div>`;
@@ -64,18 +73,23 @@
     }).join("");
     const s = subs.find((x) => x.program_id === D.selCourse), p = window.PROGRAMS.find((x) => x.id === s.program_id), units = unitsOf(p), pr = progOf(units), nx = nextOf(units), dl = daysLeft(s), pk = pkgOf(s), color = colorOf(s.program_id);
     const done = !pk.ex && pr.total > 0 && pr.done === pr.total, name = p ? p.name.ar : s.program_id;
-    const es = D.exams.filter((e) => e.program_id === s.program_id), dom = es.filter((e) => e.kind === "domain"), full = es.filter((e) => e.kind === "full"), mis = es.filter((e) => e.kind === "mistakes");
-    const dp = (es[0] || {}).domain_passed || 0, dt = (es[0] || {}).domain_total || dom.length, unlocked = full.length && !full.some((e) => e.locked), attempts = es.reduce((a2, e) => a2 + (+e.attempts_used || 0), 0);
+    const es = D.exams.filter((e) => e.program_id === s.program_id), attempts = es.reduce((a2, e) => a2 + (+e.attempts_used || 0), 0), eb = es.filter((e) => e.best_pct != null).map((e) => +e.best_pct), eavg = eb.length ? Math.round(eb.reduce((a2, x) => a2 + x, 0) / eb.length) : null;
+    const lessonsDone = units.reduce((a2, u) => a2 + leaves(u).filter((l) => L().doneSet(u.id).has(l.idx)).length, 0), mins = units.reduce((a2, u) => a2 + leaves(u).filter((l) => L().doneSet(u.id).has(l.idx)).reduce((m, l) => m + (+l.mins || 0), 0), 0);
+    const st = (n, l, i) => `<div class="db-stat"><span>${ic(i, 20)}</span><b>${n}</b><small>${l}</small></div>`;
     const unitRows = units.map((u, i) => { const d = L().doneSet(u.id), lf = leaves(u), dn = lf.filter((l) => d.has(l.idx)).length, pc = lf.length ? Math.round((dn / lf.length) * 100) : 0, nl = lf.find((l) => !d.has(l.idx));
       return `<li class="dc-unit"><span class="dc-n">${N(i + 1)}</span><div class="dc-ut"><b>${esc(u.title)}</b><small>${N(dn)} / ${N(lf.length)} درسًا</small><div class="bar-p"><i style="width:${pc}%"></i></div></div><a class="btn ${pc === 100 ? "alt" : ""}" href="${nl ? "#/lesson/" + esc(u.id) + "/" + nl.idx : "#/course/" + esc(u.id)}">${pc === 100 ? "مراجعة" : dn ? "تابع" : "ابدأ"}</a></li>`; }).join("");
     const cert = cmap[s.program_id] ? (cmap[s.program_id].status === "valid" ? `<a class="btn" href="#/certificate/${esc(s.program_id)}">🎓 عرض الشهادة <small dir="ltr">${esc(cmap[s.program_id].serial)}</small></a>` : `<p class="db-warn">هذه الشهادة ملغاة. تواصل مع الإدارة.</p>`) : done ? `<a class="btn" href="#/certificate/${esc(s.program_id)}">🎓 احصل على شهادة الدورة</a>` : `<p class="db-muted">تُمنح الشهادة عند إتمام كل دروس الدورة. تقدمك الآن ${N(pr.pct)}٪.</p>`;
+    const hasCert = !!(cmap[s.program_id] && cmap[s.program_id].status === "valid");
     return `<h3 class="db-h">اشتراكاتي <small class="db-sub">${N(subs.length)} ${subs.length > 1 ? "دورات — اختر الدورة لعرض محتواها" : "دورة"}</small></h3><div class="dc-strip" role="tablist" aria-label="اشتراكاتي">${chips}</div>
-      <section class="dc-ws" data-pid="${esc(s.program_id)}" style="--cc:${color}" aria-label="${esc(name)}"><header class="dc-wh">${p && p.badge ? `<img class="dc-badge" src="${esc(p.badge)}" alt="">` : ""}<div><small>${esc(p ? p.code : "")}</small><h2>${esc(name)}</h2></div><span class="dc-pkgb">${pk.label}</span></header>
-        <div class="dc-wb"><p class="dc-pkgsub"><b>${pk.label.replace(/^[^ ]+ /, "")}:</b> ${pk.sub}${s.expires_at ? " · " + (dl > 0 ? "متبقٍ " + N(dl) + " يوم" : "ينتهي اليوم") : " · اشتراك مفتوح"}</p>${dl != null && dl <= 14 && dl > 0 ? `<p class="db-warn">⏳ ينتهي اشتراكك خلال ${N(dl)} يومًا</p>` : ""}
-          ${pk.ex ? "" : `<div class="dc-sec"><h4>محتوى الدورة</h4><div class="db-prog"><div class="bar-p"><i style="width:${pr.pct}%"></i></div><span><b>${N(pr.pct)}٪</b> · ${N(pr.done)}/${N(pr.total)} عنصر مكتمل</span></div><ul class="dc-units">${unitRows || '<li class="db-muted">لا وحدات بعد.</li>'}</ul>
-            <div class="db-act">${nx && !done ? `<a class="btn" href="${esc(nx.href)}">${nx.label}</a><small class="db-muted">${esc(nx.title)}</small>` : done ? `<a class="btn alt" href="#/course/${esc(units[0] ? units[0].id : s.program_id)}">مراجعة الدروس</a><button type="button" class="btn alt" data-restart="${esc(s.program_id)}">↻ ابدأ من جديد</button>` : ""}</div></div>`}
-          <div class="dc-sec"><h4>اختبارات الدورة</h4>${es.length ? `<ul class="db-mini"><li>${N(dom.length)} اختبار مجال</li><li>${N(full.length)} اختبار شامل</li><li>${N(attempts)} محاولة</li></ul><div class="db-prog"><div class="bar-p"><i style="width:${dt ? Math.round((dp / dt) * 100) : 0}%"></i></div><span>اختبارات المجالات المجتازة: <b>${N(dp)}/${N(dt)}</b></span></div>${full.length ? `<p class="db-muted">${unlocked ? "✓ الاختبارات الشاملة مفتوحة" : "🔒 الاختبارات الشاملة تُفتح بعد اجتياز اختبارات المجالات"}</p>` : ""}${mis.length ? `<p class="db-warn">↻ لديك ${N(mis[0].question_count)} سؤالًا للمراجعة في «اختبر أخطاءك»</p>` : ""}<button type="button" class="btn" data-extab="${esc(s.program_id)}">فتح اختبارات الدورة</button>` : `<p class="db-muted">لا توجد اختبارات منشورة في هذه الدورة حاليًا.</p>`}</div>
-          ${pk.ex ? `<div class="dc-sec"><h4>الشهادة والدروس</h4><p class="db-muted">اشتراكك الحالي في هذه الدورة للاختبارات فقط، فلا تشمل الدروس ولا الشهادة. للترقية إلى الدورة الكاملة تواصل معنا.</p></div>` : `<div class="dc-sec"><h4>الشهادة</h4>${cert}</div>`}
+      <section class="dc-ws" data-pid="${esc(s.program_id)}" style="--cc:${color}" aria-label="${esc(name)}"><header class="dc-wh">${p && p.badge ? `<img class="dc-badge" src="${esc(p.badge)}" alt="">` : ""}<div><small>${esc(p ? p.code : "")}</small><h2>${esc(name)}</h2><p class="dc-pkgsub"><b>${pk.label.replace(/^[^ ]+ /, "")}:</b> ${pk.sub} ${s.expires_at ? (dl > 0 ? "· متبقٍ " + N(dl) + " يوم" : "· ينتهي اليوم") : "· اشتراك مفتوح"}</p></div><span class="dc-pkgb">${pk.label}</span></header>
+        ${dl != null && dl <= 14 && dl > 0 ? `<p class="db-warn" style="margin:12px 0 0">⏳ ينتهي اشتراكك خلال ${N(dl)} يومًا</p>` : ""}
+        <div class="dc-stack">
+          ${pk.ex ? "" : `<article class="dc-card"><h4 class="dc-ct"><span>${ic("book", 20)}</span> محتوى الدورة</h4><div class="db-prog"><div class="bar-p"><i style="width:${pr.pct}%"></i></div><span><b>${N(pr.pct)}٪</b> · ${N(pr.done)}/${N(pr.total)} عنصر مكتمل</span></div><ul class="dc-units">${unitRows || '<li class="db-muted">لا وحدات بعد.</li>'}</ul>
+            <div class="db-act">${nx && !done ? `<a class="btn" href="${esc(nx.href)}">${nx.label}</a><small class="db-muted">${esc(nx.title)}</small>` : done ? `<a class="btn alt" href="#/course/${esc(units[0] ? units[0].id : s.program_id)}">مراجعة الدروس</a><button type="button" class="btn alt" data-restart="${esc(s.program_id)}">↻ ابدأ من جديد</button>` : ""}</div></article>`}
+          <article class="dc-card"><h4 class="dc-ct"><span>${ic("check", 20)}</span> اختبارات الدورة ونتائجي</h4>${courseExams(D, s.program_id)}</article>
+          <article class="dc-card"><h4 class="dc-ct"><span>${ic("award", 20)}</span> ${pk.ex ? "الشهادة وإحصاءاتي" : "الشهادة وإحصاءاتي"}</h4>
+            <div class="db-stats">${pk.ex ? "" : st(N(lessonsDone), "درس مكتمل", "play") + st(N(Math.round((mins / 60) * 10) / 10), "ساعة تعلّم", "calendar")}${st(eavg == null ? "—" : N(eavg) + "٪", "متوسط الاختبارات", "chart")}${st(N(attempts), "محاولة اختبار", "clipboard")}${pk.ex ? "" : st(N(hasCert ? 1 : 0), "شهادة", "award")}</div>
+            ${pk.ex ? `<p class="db-muted" style="margin-top:14px">اشتراكك الحالي في هذه الدورة للاختبارات فقط، فلا تشمل الدروس ولا الشهادة. للترقية إلى الدورة الكاملة تواصل معنا.</p>` : `<div class="dc-certrow">${cert}</div>`}</article>
         </div></section>`;
   }
 

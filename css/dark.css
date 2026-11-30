@@ -364,6 +364,7 @@ html[data-theme="dark"] .x-pendnote{background:hsl(41 50% 17%);border:1px solid 
 html[data-theme="dark"] .bc-i{background:hsl(222 38% 18%);color:hsl(222 0% 78%)}
 html[data-theme="dark"] .bc-s{background:hsl(222 38% 18%)}
 html[data-theme="dark"] .bc-i:focus-visible{outline:3px solid hsl(222 28% 24%)}
+html[data-theme="dark"] .dc-card{background:hsl(222 38% 14.5%);border:1px solid hsl(222 28% 24%)}
 /* تعديلات يدوية ثابتة */
 html[data-theme="dark"] :is(.btn-gold,.btn.amber,.btn-gold:hover,.btn.amber:hover){color:#050B1A!important}
 html[data-theme="dark"] .theme-btn{color:#fff}
