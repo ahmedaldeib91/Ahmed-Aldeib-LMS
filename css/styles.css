@@ -1446,3 +1446,5 @@ input[type=tel]:focus,.db-box select:focus,#authf select:focus{border-color:var(
 .opt-tag.ok{background:#dcfce7;color:#15803d}
 .m-mine{display:block;color:#475569;margin-top:4px}.m-mine.ok{color:#15803d;font-weight:700}.m-mine.bad{color:#b91c1c;font-weight:700}
 .ex-match li:has(.m-mine.bad){border-color:#fca5a5}.ex-match li:has(.m-mine.ok){border-color:#86efac}
+
+.x-sec{padding:16px 0;border-bottom:1px solid var(--line,#e5e7eb)}.x-sec:last-of-type{border-bottom:0}.x-sec-h{margin:0 0 10px;font-size:1.05rem;color:#0b1f4a}
