@@ -259,7 +259,7 @@
   const atpImg = (w, cls = "") => `<img class="atp-badge ${cls}" src="${esc(CFG.partner.badge)}" width="${w}" height="${Math.round(w * 0.992)}" alt="${b("شارة شريك تدريب معتمد من PMI لعام ", "PMI Authorized Training Partner badge ")}${CFG.partner.year}" loading="lazy" decoding="async">`;
   const atpChip = () => atpOn() ? `<div class="atp-chip">${atpImg(68)}<span><b>${b("شريك تدريب معتمد", "Authorized Training Partner")}</b><small>${b("معهد إدارة المشاريع ", "Project Management Institute ")}<bdi dir="ltr">PMI® · ${CFG.partner.year}</bdi></small></span></div>` : "";
   const sPartner = () => atpOn() ? `<section class="partner" aria-labelledby="atp-t"><div class="wrap partner-in"><div class="pbadge rv">${atpImg(210)}</div>
-    <div class="ptext rv" style="--d:.1s"><p class="eyebrow">${b("الاعتماد", "Accreditation")}</p><h2 id="atp-t">${L(CFG.partner.name).replace("PMI®", '<bdi dir="ltr">PMI®</bdi>')}</h2>
+    <div class="ptext rv" style="--d:.1s"><p class="eyebrow">${b("الشراكة والاعتماد", "Partnership & Accreditation")}</p><h2 id="atp-t">${L(CFG.partner.name).replace("PMI®", '<bdi dir="ltr">PMI®</bdi>')}</h2>
     <p class="lead">${b("نقدّم برامجنا التدريبية بصفتنا شريك تدريب معتمدًا من معهد إدارة المشاريع لعام " + CFG.partner.year + ".", "We deliver our training programs as an authorized training partner of the Project Management Institute for " + CFG.partner.year + ".")}</p>
     <div class="btn-row"><a class="btn btn-blue" href="#/programs">${b("استكشف البرامج", "Explore programs")} ${arrow()}</a></div></div></div></section>` : "";
 
@@ -289,16 +289,16 @@
       ${progAct(p, "sm block")}<a class="btn btn-line sm block" href="#/program/${p.id}" aria-label="${b("عرض البرنامج", "View program")} ${p.code}">${soon ? b("التفاصيل", "Details") : b("عرض البرنامج", "View Program")} ${arrow()}</a></div></article>`;
   }
   const pills = () => `<div class="pills" role="group" aria-label="${b("تصفية البرامج", "Filter programs")}"><button type="button" class="pill on" data-f="all">${b("الكل", "All")}</button>${TRACKS().map((t) => `<button type="button" class="pill" data-f="${t.id}">${t.t}</button>`).join("")}</div>`;
-  const sPrograms = () => `<section class="sec dk" id="programs"><div class="wrap">${secHead(b("البرامج التدريبية", "Training Programs"), b("استكشف برامجنا الأبرز", "Explore our top programs"), b("اختر البرنامج الأقرب لهدفك المهني وتعرّف على تفاصيله.", "Choose the program closest to your career goal and explore its details."))}
+  const sPrograms = () => `<section class="sec dk" id="programs"><div class="wrap">${secHead(b("برامجنا التدريبية", "Our Training Programs"), b("استكشف برامجنا الأبرز", "Explore our top programs"), b("اختر البرنامج الأقرب لهدفك المهني وتعرّف على تفاصيله.", "Choose the program closest to your career goal and explore its details."))}
     ${pills()}<div class="grid3" id="pgrid">${window.PROGRAMS.map(programCard).join("")}</div>${trademark()}</div></section>`;
   const sCourses = () => {
     const AP = availProgs(), soonN = window.PROGRAMS.length - AP.length;
     return `<section class="sec"><div class="wrap">${secHead(b("ابدأ الآن", "Start Now"), b("الدورات المتاحة اليوم", "Courses available today"), b("ابدأ الآن بدورتَي " + AP.map((p) => p.code.replace(/[®™]/g, "")).join(" و") + (soonN ? "، والبقية قريبًا." : "."), "Start now with " + AP.map((p) => p.code.replace(/[®™]/g, "")).join(" and ") + (soonN ? "; the rest are coming soon." : ".")))}
     <div class="grid3 two">${AP.map(programCard).join("")}</div></div></section>`;
   };
-  const sBenefits = () => `<section class="sec"><div class="wrap">${secHead(b("لماذا تختارنا", "Why Choose Us"), b("تعلّم منظّم يخدم هدفك المهني", "Structured learning that serves your career goal"))}
+  const sBenefits = () => `<section class="sec"><div class="wrap">${secHead(b("لماذا تختارنا؟", "Why Choose Us?"), b("تعلّم منظّم يخدم هدفك المهني", "Structured learning that serves your career goal"))}
     <div class="bento">${window.BENEFITS.map((x, i) => `<article class="benefit spot rv" style="--d:${(i % 3) * 0.08}s"><span class="bn">0${i + 1}</span><span class="bico">${ic(x.icon, 28)}</span><h3>${L(x.t)}</h3><p>${L(x.d)}</p></article>`).join("")}</div></div></section>`;
-  const sJourney = () => `<section class="sec dk journey"><div class="wrap">${secHead(b("رحلة التعلم", "Learning Journey"), b("أربع خطوات نحو التميّز", "Four steps to excellence"), b("من التسجيل إلى التأهيل المهني، رحلة واضحة تساعدك على الاستعداد للحصول على شهادتك الدولية.", "From registration to professional preparation — a clear journey that helps you get ready for your international certification."))}
+  const sJourney = () => `<section class="sec dk journey"><div class="wrap">${secHead(b("رحلة التعلّم", "Learning Journey"), b("أربع خطوات نحو التميّز", "Four steps to excellence"), b("من التسجيل إلى التأهيل المهني، رحلة واضحة تساعدك على الاستعداد للحصول على شهادتك الدولية.", "From registration to professional preparation — a clear journey that helps you get ready for your international certification."))}
     <ol class="steps4 rv">${window.STEPS.map((x, i) => `<li><span class="sico">${ic(x.icon, 28)}<em>${i + 1}</em></span><h3>${L(x.t)}</h3><p>${L(x.d)}</p></li>`).join("")}</ol></div></section>`;
   function trainerBlock() {
     const T = CFG.trainer, nm = L(T.name);
