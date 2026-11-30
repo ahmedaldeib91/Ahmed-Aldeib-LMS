@@ -1282,3 +1282,8 @@ html[dir=ltr] .topbar .mtn-bar{direction:ltr}
 .lsb-back{justify-content:flex-start;border-radius:14px;font-weight:700;box-shadow:0 4px 14px rgba(15,35,80,.08)}
 .lsb-wrap .side.lsb{position:static;max-height:calc(100vh - 170px)}
 @media(max-width:900px){.lsb-wrap{position:static}.lsb-wrap .side.lsb{max-height:none}}
+/* phone + country fields styled like the other form fields */
+input[type=tel],.db-box select,#authf select,.auth-2c select{font:inherit;width:100%;padding:10px 14px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+input[type=tel]:focus,.db-box select:focus,#authf select:focus{border-color:var(--teal);outline:none;box-shadow:0 0 0 3px rgba(15,118,110,.18)}
+.adm-dlgf input[type=tel],.adm-dlgf input[type=date]{font:inherit;width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--ink)}
+.db-2c select,.db-2c input{min-height:44px}
