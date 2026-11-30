@@ -131,6 +131,8 @@
         <ul class="kmenu" role="menu" hidden>
           <li><button type="button" role="menuitem" data-do="view" data-id="${esc(u.id)}">${ic("user", 16)} ${b("عرض التفاصيل", "View details")}</button></li>
           <li><button type="button" role="menuitem" data-do="edit" data-id="${esc(u.id)}">${ic("edit", 16)} ${b("تعديل", "Edit")}</button></li>
+          <li><button type="button" role="menuitem" data-do="subs" data-id="${esc(u.id)}">${ic("lock", 16)} ${b("إدارة الاشتراك", "Manage subscription")}</button></li>
+          ${u.role === "admin" ? "" : `<li><button type="button" role="menuitem" data-do="extend" data-id="${esc(u.id)}">${ic("calendar", 16)} ${b("تمديد الاشتراك", "Extend subscription")}</button></li>`}
           ${self ? "" : `<li><button type="button" role="menuitem" data-do="status" data-id="${esc(u.id)}">${ic("ban", 16)} ${stOf(u) === "active" ? b("إيقاف الحساب", "Suspend") : b("تفعيل الحساب", "Activate")}</button></li>
           <li class="sep"></li><li><button type="button" role="menuitem" class="danger" data-do="delete" data-id="${esc(u.id)}">${ic("trash", 16)} ${b("حذف", "Delete")}</button></li>`}
         </ul></div></td></tr>`;
@@ -139,7 +141,7 @@
   /* ---------- لوحة التفاصيل ---------- */
   function detailsPanel() {
     const u = S.users.find((x) => x.id === S.sel); if (!u) return "";
-    const tabs = [["overview", b("نظرة عامة", "Overview")], ["account", b("بيانات الحساب", "Account")], ["activity", b("نشاط التعلم", "Activity")], ["courses", b("الدورات", "Courses")], ["controls", b("التحكم", "Controls")]];
+    const tabs = [["overview", b("نظرة عامة", "Overview")], ["account", b("بيانات الحساب", "Account")], ["activity", b("نشاط التعلم", "Activity")], ["courses", b("الدورات", "Courses")], ["subs", b("الاشتراكات", "Subscriptions")], ["controls", b("التحكم", "Controls")]];
     return `<aside class="adm-panel" aria-label="${b("تفاصيل المستخدم", "User details")}"><header class="adm-ph">${avatar(u, true)}<div class="adm-pt"><h2>${esc(uname(u))}</h2><p dir="ltr">${esc(u.email || "")}</p><div class="badges">${roleBadge(u)}${statusBadge(u)}</div></div><button type="button" class="adm-x" data-act="close" aria-label="${b("إغلاق", "Close")}">${ic("close", 20)}</button></header>
       <div class="adm-tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" class="${S.tab === k ? "on" : ""}" aria-selected="${S.tab === k}" data-tab="${k}">${l}</button>`).join("")}</div>
       <div class="adm-pbody">${panelBody(u)}</div></aside>`;
@@ -154,6 +156,7 @@
     if (S.tab === "account") {
       return `<form id="acct" class="adm-form"><label for="ac-n">${b("الاسم الكامل", "Full name")}</label><input id="ac-n" type="text" maxlength="80" value="${esc(u.full_name || "")}">
         <label for="ac-e">${b("البريد الإلكتروني", "Email")}</label><input id="ac-e" type="text" dir="ltr" value="${esc(u.email || "")}" readonly><p class="hint">${b("البريد للقراءة فقط.", "Email is read-only.")}</p>
+        <label for="ac-d">${b("تاريخ التسجيل", "Registration date")}</label><input id="ac-d" type="date" max="${ymd(new Date())}" value="${u.created_at ? ymd(u.created_at) : ""}"><p class="hint">${b("يمكنك تعديل تاريخ تسجيل المتدرب (للتسجيل اليدوي أو التصحيح).", "You can edit the registration date (for manual registration or corrections).")}</p>
         <label>${b("معرّف الحساب", "Account ID")}</label><input type="text" dir="ltr" value="${esc(u.id)}" readonly>
         <p id="ac-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-act="reset">${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("حفظ التغييرات", "Save changes")}</button></div></form>`;
     }
@@ -166,6 +169,12 @@
     }
     if (S.tab === "courses") {
       return `<div class="adm-courses">${courses().map((c) => { const s = courseStat(u.id, c), pct = Math.round(((s.done + (s.quiz && s.quiz.passed ? 1 : 0)) / (s.total + 1)) * 100); return `<div class="adm-course"><div class="ch"><b lang="ar">${esc(c.title)}</b>${s.complete ? `<span class="abadge is-ok">${ic("trophy", 13)} ${b("مكتملة", "Completed")}</span>` : ""}</div><div class="bar-p"><i style="width:${pct}%"></i></div><small>${N(s.done)}/${N(s.total)} ${b("دروس", "lessons")} · ${s.quiz ? b("الاختبار: ", "Quiz: ") + N(s.quiz.best_score) + "%" : b("لم يُجرَ اختبار", "No quiz yet")}</small></div>`; }).join("")}</div>`;
+    }
+    if (S.tab === "subs") {
+      const list = subList(u.id);
+      return `<div class="adm-hbtns kc-tb"><button type="button" class="btn btn-gold sm" data-uact="sub-add">${ic("plus", 16)} ${b("إضافة اشتراك", "Add subscription")}</button></div>${list.length ? list.map((s) => { const e = eff(s); return `<article class="adm-subc"><header><b lang="ar">${esc(cTitle(s.program_id))}</b>${subBadge(e)}</header>
+        <dl class="adm-dl"><div><dt>${b("الخطة", "Plan")}</dt><dd>${planLbl(s.plan)}</dd></div><div><dt>${b("البدء", "Start")}</dt><dd>${fmtD(s.starts_at)}</dd></div><div><dt>${b("الانتهاء", "Expiry")}</dt><dd>${s.expires_at ? fmtD(s.expires_at) : b("مفتوح", "Open")}</dd></div><div><dt>${b("المتبقي", "Time left")}</dt><dd>${remain(s)}</dd></div></dl>
+        <div class="adm-fa"><button type="button" class="btn btn-line sm" data-uact="sub-edit" data-sid="${esc(s.id)}">${ic("edit", 15)} ${b("تعديل", "Edit")}</button>${e === "cancelled" ? `<button type="button" class="btn btn-gold sm" data-uact="sub-reactivate" data-sid="${esc(s.id)}">${b("إعادة التفعيل", "Reactivate")}</button>` : `<button type="button" class="btn btn-gold sm" data-uact="sub-extend" data-sid="${esc(s.id)}">${e === "expired" ? b("تجديد", "Renew") : b("تمديد", "Extend")}</button><button type="button" class="btn btn-line sm" data-uact="sub-cancel" data-sid="${esc(s.id)}">${b("إلغاء", "Cancel")}</button>`}</div></article>`; }).join("") : `<div class="adm-empty sm">${ic("lock", 28)}<p>${b("لا اشتراكات لهذا المستخدم.", "No subscriptions for this user.")}</p></div>`}`;
     }
     const lock = self ? `<p class="hint">${b("هذا حسابك، فبعض الإجراءات معطّلة حمايةً لك من فقدان الوصول.", "This is your account, so some actions are disabled to protect your access.")}</p>` : "";
     return `<div class="adm-ctl"><section><h3>${b("الدور", "Role")}</h3><p>${b("المدير يصل إلى لوحة الإدارة ويدير المستخدمين والمقالات.", "Admins can access this workspace and manage users and articles.")}</p><div class="adm-row"><select id="ct-role" ${self ? "disabled" : ""}><option value="learner" ${u.role === "learner" ? "selected" : ""}>${b("متدرب", "Learner")}</option><option value="admin" ${u.role === "admin" ? "selected" : ""}>${b("مدير", "Admin")}</option></select><button type="button" class="btn btn-line sm" data-act="role" ${self ? "disabled" : ""}>${b("تطبيق", "Apply")}</button></div></section>
@@ -191,6 +200,11 @@
       <label for="n-email">${b("البريد الإلكتروني", "Email")}</label><input id="n-email" type="email" required dir="ltr" autocomplete="off">
       <label for="n-pass">${b("كلمة المرور (8 أحرف فأكثر)", "Password (8+ characters)")}</label><input id="n-pass" type="password" required minlength="8" dir="ltr" autocomplete="new-password">
       <label for="n-role">${b("الدور", "Role")}</label><select id="n-role"><option value="learner">${b("متدرب", "Learner")}</option><option value="admin">${b("مدير", "Admin")}</option></select>
+      <label for="n-reg">${b("تاريخ التسجيل (اختياري؛ الافتراضي اليوم)", "Registration date (optional; defaults to today)")}</label><input id="n-reg" type="date" max="${ymd(new Date())}">
+      <fieldset class="adm-subf"><legend>${b("اشتراك في برنامج (اختياري)", "Subscription (optional)")}</legend>
+        <label for="n-prog">${b("البرنامج", "Program")}</label><select id="n-prog"><option value="">${b("— بدون اشتراك —", "— No subscription —")}</option>${allProgs().map((p) => `<option value="${esc(p.id)}">${esc(cTitle(p.id))}</option>`).join("")}</select>
+        <div class="adm-2c"><div><label for="n-ss">${b("تاريخ بدء الاشتراك", "Start date")}</label><input id="n-ss" type="date"></div><div><label for="n-se">${b("تاريخ انتهاء الاشتراك", "Expiry date")}</label><input id="n-se" type="date"></div></div>
+        <p class="hint">${b("اترك تاريخ الانتهاء فارغًا لاشتراك بلا انتهاء. يمكنك تعديله أو تمديده لاحقًا من تبويب «الاشتراكات».", "Leave expiry empty for no expiry. You can edit or extend it later from the Subscriptions tab.")}</p></fieldset>
       <p id="n-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("إنشاء المستخدم", "Create user")}</button></div></form>`);
     $("[data-close]", d).onclick = () => d.close();
     $("#addf", d).onsubmit = async (e) => {
@@ -202,7 +216,10 @@
         if (error) throw error;
         if (!data.user || (data.user.identities && !data.user.identities.length)) throw new Error("already registered");
         if ($("#n-role", d).value === "admin") await rpc("admin_set_role", { target: data.user.id, new_role: "admin" });
-        d.close(); await refresh(); toast(b("تم إنشاء المستخدم.", "User created."));
+        const regV = $("#n-reg", d).value, progV = $("#n-prog", d).value, ssV = $("#n-ss", d).value || regV || ymd(new Date()), seV = $("#n-se", d).value; let warn = "";
+        if (regV) { try { await rpc("admin_set_registration_date", { target: data.user.id, new_date: startISO(regV) }); } catch (z) { warn = errMsg(z); } }
+        if (progV && !(seV && seV < ssV)) { try { await rpc("admin_add_subscription", { p_user: data.user.id, p_program: progV, p_plan: seV ? "custom" : "manual", p_starts: startISO(ssV), p_expires: seV ? endISO(seV) : null, p_status: "active", p_notes: "" }); } catch (z) { warn = errMsg(z); } } else if (progV) warn = b("تاريخ الانتهاء قبل البدء؛ لم يُنشأ الاشتراك.", "Expiry is before start; the subscription was not created.");
+        d.close(); await refresh(); toast(warn ? b("تم إنشاء المستخدم لكن: ", "User created, but: ") + warn : b("تم إنشاء المستخدم.", "User created."), !!warn);
       } catch (x) { err.textContent = errMsg(x); btn.disabled = false; }
     };
   }
@@ -497,6 +514,7 @@
         sel.innerHTML = S.users.filter((u) => !q || ((u.full_name || "") + " " + (u.email || "")).toLowerCase().includes(q)).sort((a, c) => uname(a).localeCompare(uname(c))).map((u) => `<option value="${esc(u.id)}">${esc(uname(u))} — ${esc(u.email || "")}</option>`).join("");
         if (cur && sel.querySelector(`option[value="${cur}"]`)) sel.value = cur; else if (sel.options.length === 1) sel.selectedIndex = 0; };
       $("#s-uq", d).oninput = fill; fill(); syncExp();
+      if (S.presetUser) { const su = $("#s-user", d); if (su.querySelector('option[value="' + S.presetUser + '"]')) su.value = S.presetUser; S.presetUser = null; }
     }
     $("[data-close]", d).onclick = () => d.close();
     $("#subf", d).onsubmit = async (e) => {
@@ -597,7 +615,8 @@
   function wire() {
     view.onclick = async (e) => {
       if (window.KADM && (KADM.click(e) || KADM.tabClick(e))) return;
-      const t = e.target.closest("[data-sec],[data-act],[data-id],[data-tab],[data-menu],[data-do],[data-page],[data-art],[data-ss],[data-sdo],[data-spage],[data-stab],[data-sact]"); if (!t) return;
+      const t = e.target.closest("[data-sec],[data-uact],[data-act],[data-id],[data-tab],[data-menu],[data-do],[data-page],[data-art],[data-ss],[data-sdo],[data-spage],[data-stab],[data-sact]"); if (!t) return;
+      if (t.dataset.uact) { if (t.dataset.uact === "sub-add") { S.presetUser = S.sel; return subDlg(null); } const ss = S.subs.find((x) => x.id === t.dataset.sid); if (ss) return subAction(t.dataset.uact.slice(4), ss); return; }
       if (t.dataset.sdo || t.dataset.ss || t.dataset.spage || t.dataset.stab || t.dataset.sact) {
         if (t.dataset.spage) { S.spage = +t.dataset.spage; return refreshSubs(); }
         if (t.dataset.stab) { S.stab = t.dataset.stab; return draw(); }
@@ -613,7 +632,7 @@
         return;
       }
       if (t.dataset.menu) { e.stopPropagation(); const m = t.nextElementSibling, open = m.hidden; closeMenus(); m.hidden = !open; t.setAttribute("aria-expanded", String(open)); return; }
-      if (t.dataset.do) { closeMenus(); const u = S.users.find((x) => x.id === t.dataset.id); if (!u) return; if (t.dataset.do === "view") return select(u.id, "overview"); if (t.dataset.do === "edit") return select(u.id, "account"); return userAction(t.dataset.do, u); }
+      if (t.dataset.do) { closeMenus(); const u = S.users.find((x) => x.id === t.dataset.id); if (!u) return; if (t.dataset.do === "view") return select(u.id, "overview"); if (t.dataset.do === "edit") return select(u.id, "account"); if (t.dataset.do === "subs") return select(u.id, "subs"); if (t.dataset.do === "extend") { const ps = subList(u.id)[0]; if (!ps || eff(ps) === "cancelled") return select(u.id, "subs"); return extendDlg(ps, false); } return userAction(t.dataset.do, u); }
       if (t.dataset.art) { closeMenus(); const slug = t.dataset.slug; try { if (t.dataset.art === "del") { if (!(await confirmDlg(b("حذف المقال؟", "Delete article?"), b("سيُحذف المقال نهائيًا.", "The article will be deleted permanently."), b("حذف", "Delete"), true))) return; await db.from("articles").delete().eq("slug", slug); } else { const on = t.dataset.pub !== "1"; await db.from("articles").update({ is_published: on, published_at: on ? new Date().toISOString() : null }).eq("slug", slug); } if (window.CLOUD.loadArticles) await window.CLOUD.loadArticles(); await refresh(); } catch (x) { toast(errMsg(x), true); } return; }
       if (t.dataset.sec) { S.section = t.dataset.sec; S.sel = null; S.ssel = null; return draw(); }
       if (t.dataset.page) { S.page = +t.dataset.page; return refreshTable(); }
@@ -639,7 +658,7 @@
       if (window.KADM && KADM.submit(e)) return;
       if (e.target.id !== "acct") return; e.preventDefault();
       const u = S.users.find((x) => x.id === S.sel), err = $("#ac-err"); err.textContent = "";
-      try { await rpc("admin_update_profile", { target: u.id, new_name: $("#ac-n").value }); await refresh(); toast(b("تم حفظ التغييرات.", "Changes saved.")); } catch (x) { err.textContent = errMsg(x); }
+      try { await rpc("admin_update_profile", { target: u.id, new_name: $("#ac-n").value }); const dv = $("#ac-d").value; if (dv && dv !== (u.created_at ? ymd(u.created_at) : "")) await rpc("admin_set_registration_date", { target: u.id, new_date: startISO(dv) }); await refresh(); toast(b("تم حفظ التغييرات.", "Changes saved.")); } catch (x) { err.textContent = errMsg(x); }
     };
   }
 
