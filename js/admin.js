@@ -79,9 +79,13 @@
   const errMsg = (e) => { const m = String((e && e.message) || e), l = m.toLowerCase(); return l.includes("already registered") || l.includes("already been registered") ? b("هذا البريد مسجَّل مسبقًا.", "This email is already registered.") : l.includes("rate limit") ? b("تم تجاوز الحد المؤقت للمحاولات. أعد المحاولة بعد قليل.", "Temporary limit reached. Try again shortly.") : l.includes("demote the admin first") ? b("أزل صلاحية المدير أولًا قبل الحذف.", "Remove admin rights before deleting.") : l.includes("yourself") || l.includes("your own") ? b("لا يمكنك تنفيذ هذا الإجراء على حسابك.", "You can't do this on your own account.") : m; };
 
   /* ---------- الهيكل العام ---------- */
+  /* ترتيب أقسام اللوحة: قابل للسحب والإفلات (Alt+↑/↓ بلوحة المفاتيح) ويُحفظ على هذا الجهاز */
+  const NAVKEY = "adm.nav.v1", NAVDEF = ["users", "subs", "courses", "articles"];
+  const navOrder = () => { let sv = []; try { sv = JSON.parse(localStorage.getItem(NAVKEY) || "[]"); } catch (z) {} sv = Array.isArray(sv) ? sv.filter((k) => NAVDEF.includes(k)) : []; return [...new Set([...sv, ...NAVDEF])]; };
+  const saveNav = (o) => { try { localStorage.setItem(NAVKEY, JSON.stringify(o)); } catch (z) {} };
   function sidebar() {
-    const items = [["users", "users", b("المستخدمون", "Users"), S.users.length], ["courses", "book", b("إدارة الدورات", "Courses"), window.KADM ? KADM.count() : 0], ["subs", "lock", b("الاشتراكات", "Subscriptions"), S.subs.length], ["articles", "file", b("المقالات", "Articles"), S.arts.length]];
-    return `<aside class="adm-side"><p class="adm-brand">${b("لوحة الإدارة", "Admin")}</p><nav aria-label="${b("أقسام الإدارة", "Admin sections")}">${items.map(([k, i, l, n]) => `<button type="button" class="adm-nav ${S.section === k ? "on" : ""}" data-sec="${k}" ${S.section === k ? 'aria-current="page"' : ""}>${ic(i, 18)}<span>${l}</span><em>${N(n)}</em></button>`).join("")}</nav><a class="adm-back" href="#/dashboard">${ic("arrow", 16, "flip")} ${b("لوحتي", "My dashboard")}</a></aside>`;
+    const all = { users: ["users", b("المستخدمون", "Users"), S.users.length], subs: ["lock", b("الاشتراكات", "Subscriptions"), S.subs.length], courses: ["book", b("إدارة الدورات", "Courses"), window.KADM ? KADM.count() : 0], articles: ["file", b("المقالات", "Articles"), S.arts.length] };
+    return `<aside class="adm-side"><h2 class="adm-brand"><span>${ic("shield", 22)}</span>${b("لوحة الإدارة", "Admin Panel")}</h2><div class="adm-sidecard"><nav aria-label="${b("أقسام الإدارة", "Admin sections")}">${navOrder().map((k) => { const [i, l, n] = all[k]; return `<button type="button" class="adm-nav ${S.section === k ? "on" : ""}" data-sec="${k}" draggable="true" ${S.section === k ? 'aria-current="page"' : ""} title="${b("اسحب لإعادة الترتيب", "Drag to reorder")}">${ic(i, 18)}<span>${l}</span><em>${N(n)}</em><i class="adm-grip" aria-hidden="true">⋮⋮</i></button>`; }).join("")}</nav><p class="adm-hintnav">${b("اسحب أي قسم لإعادة ترتيب اللوحة", "Drag a section to reorder")}</p><a class="adm-back" href="#/dashboard">${ic("arrow", 16, "flip")} ${b("لوحتي", "My dashboard")}</a></div></aside>`;
   }
   function draw() {
     view.innerHTML = `<section class="adm-wrap"><div class="wrap wide"><div class="adm">${sidebar()}<div class="adm-main">${S.section === "users" ? usersView() : S.section === "subs" ? subsView() : S.section === "courses" ? window.KADM.view() : articlesView()}</div></div></div></section><div id="adm-toast" class="adm-toast" role="status" aria-live="polite"></div>`;
@@ -650,6 +654,13 @@
       if (act === "reset") return draw();
       if (u && ["status", "delete", "role"].includes(act)) return userAction(act, u);
     };
+    const clearDrag = () => { S.dragNav = null; $$(".adm-nav").forEach((x) => x.classList.remove("drag", "over-b", "over-a")); };
+    const moveNav = (key, target, after) => { if (!key || !target || key === target) return; const o = navOrder().filter((k) => k !== key), i = o.indexOf(target); o.splice(i + (after ? 1 : 0), 0, key); saveNav(o); draw(); };
+    view.ondragstart = (e) => { const n = e.target.closest && e.target.closest(".adm-nav"); if (!n) return; S.dragNav = n.dataset.sec; try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", S.dragNav); } catch (z) {} n.classList.add("drag"); };
+    view.ondragover = (e) => { if (!S.dragNav) return; const n = e.target.closest(".adm-nav"); if (!n || n.dataset.sec === S.dragNav) return; e.preventDefault(); const r = n.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2; $$(".adm-nav").forEach((x) => x.classList.remove("over-b", "over-a")); n.classList.add(after ? "over-a" : "over-b"); };
+    view.ondrop = (e) => { if (!S.dragNav) return; const n = e.target.closest(".adm-nav"); if (!n) return clearDrag(); e.preventDefault(); const r = n.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2, key = S.dragNav; clearDrag(); moveNav(key, n.dataset.sec, after); };
+    view.ondragend = clearDrag;
+    view.onkeydown = (e) => { const n = e.target.closest && e.target.closest(".adm-nav"); if (!n || !e.altKey || !["ArrowUp", "ArrowDown"].includes(e.key)) return; e.preventDefault(); const o = navOrder(), i = o.indexOf(n.dataset.sec), j = e.key === "ArrowUp" ? i - 1 : i + 1; if (j < 0 || j >= o.length) return; moveNav(n.dataset.sec, o[j], e.key === "ArrowDown"); const nb = $('.adm-nav[data-sec="' + n.dataset.sec + '"]'); if (nb) nb.focus(); };
     view.oninput = (e) => { if (window.KADM && KADM.input(e)) return; if (e.target.id === "q") { S.q = e.target.value; S.page = 1; refreshTable(); } if (e.target.id === "sq") { S.sq = e.target.value; S.spage = 1; refreshSubs(); } };
     view.onchange = (e) => {
       if (window.KADM && KADM.change(e)) return;
