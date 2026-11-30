@@ -133,16 +133,8 @@
   function dashboard() {
     setTitle("لوحتي");
     if (!S.name) return welcome("#/dashboard");
-    const done = window.COURSES.filter(complete);
-    view.innerHTML = `<div class="page-head"><div class="wrap"><h1 style="font-size:2rem;margin:0">مرحبًا، ${esc(S.name)}</h1>
-      <p style="margin:0;color:var(--muted)">تابع رحلتك التعليمية من البرامج التدريبية.</p></div></div>
-      <section class="block" style="padding-top:32px"><div class="wrap">
-        <div class="sec-head"><h2>شهاداتي</h2></div>
-        ${done.length ? `<div class="grid">${done.map((c) => `<div class="panel"><h3>${c.title}</h3><p>النتيجة: ${N(S.quiz[c.id].score)}٪</p><a class="btn amber" href="#/certificate/${c.id}">عرض الشهادة</a></div>`).join("")}</div>`
-          : `<p style="color:var(--muted)">أكمل وحدة واجتز اختبارها لتظهر شهادتك هنا.</p>`}
-        <p style="margin-top:36px"><button class="btn alt" id="reset">مسح بيانات تقدمي</button></p>
-      </div></section>`;
-    $("#reset").onclick = () => { if (confirm("سيتم حذف الاسم والتقدم والنتائج من هذا الجهاز وتسجيل خروجك. هل أنت متأكد؟")) { if (window.CLOUD && CLOUD.user) CLOUD.signOut(); Object.keys(S).forEach((k) => delete S[k]); Object.assign(S, { name: "", done: {}, quiz: {} }); save(); HOME.renderShell(); location.hash = "#/"; } };
+    const onReset = () => { if (confirm("سيتم حذف الاسم والتقدم والنتائج من هذا الجهاز وتسجيل خروجك. هل أنت متأكد؟")) { if (window.CLOUD && CLOUD.user) CLOUD.signOut(); Object.keys(S).forEach((k) => delete S[k]); Object.assign(S, { name: "", done: {}, quiz: {} }); save(); HOME.renderShell(); location.hash = "#/"; } };
+    window.DASH.mount(view, { onReset });
   }
 
   function welcome(back) {
@@ -258,7 +250,7 @@
   }
 
   window.LMS = {
-    S, course, doneSet, pct, N, COURSES: window.COURSES, route,
+    S, course, doneSet, pct, N, complete, nextLesson, COURSES: window.COURSES, route,
     setName(v) { S.name = v; save(); HOME.renderShell(); location.hash = "#/dashboard"; }
   };
   async function adopt(user) {

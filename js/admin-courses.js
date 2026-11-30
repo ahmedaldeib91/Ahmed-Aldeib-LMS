@@ -181,7 +181,7 @@
     const s = eff(c);
     const st = statsOf(c.id), col = CCOLOR[c.category] || "#1d4ed8", cat = c.category in CATS ? lang(CATS[c.category]) : esc(c.category), cv = c.cover_url ? `style="--cc:${col};background-image:linear-gradient(100deg,rgba(5,11,26,.88),rgba(5,11,26,.55)),url('${esc(c.cover_url)}')"` : `style="--cc:${col}"`;
     const chip = (t) => (t ? `<span class="kc-chip">${t}</span>` : "");
-    return `<section class="kc-hero" ${cv}><div class="kc-hero-in">${c.badge ? `<img class="kc-hero-badge" src="${esc(c.badge)}" alt="">` : ""}<div class="kc-hero-t"><button type="button" class="btn btn-line sm kc-back" data-k="back">${ic("arrow", 16, "flip")} ${b("كل الدورات", "All courses")}</button>
+    return `<div class="kc-backrow"><button type="button" class="btn btn-line sm" data-k="back">${ic("arrow", 16, "flip")} ${b("كل الدورات", "All courses")}</button></div><section class="kc-hero" ${cv}><div class="kc-hero-in">${c.badge ? `<img class="kc-hero-badge" src="${esc(c.badge)}" alt="">` : ""}<div class="kc-hero-t">
       <small class="kc-hero-cat">${cat}${c.code ? " · " + esc(c.code) : ""}</small><h1>${esc(title(c))}</h1>
       <div class="kc-chips">${stBadge(s)}${chip(c.level in LEVELS ? lang(LEVELS[c.level]) : "")}${chip(lang(TYPES[c.course_type] || ["", ""]))}${chip(c.instructor ? ic("user", 13) + " " + esc(c.instructor) : "")}${chip(st.hours ? ic("calendar", 13) + " " + N(st.hours) + " " + b("ساعة", "h") : "")}${chip(ic("users", 13) + " " + N(st.learners) + " " + b("متدرب", "learners"))}</div></div>
       <div class="adm-hbtns kc-hero-b"><button type="button" class="btn btn-line" data-k="preview" data-a="${esc(c.id)}">${ic("search", 18)} ${b("معاينة", "Preview")}</button>

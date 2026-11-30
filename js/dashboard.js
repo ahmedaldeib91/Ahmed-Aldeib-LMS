@@ -1,0 +1,136 @@
+/* لوحة المتدرب: دوراتي والتقدم، اختباراتي ونتائجي، شهاداتي وإحصاءاتي، الملف الشخصي والاشتراكات.
+   كل البيانات من حساب المتدرب نفسه (سياسات RLS + دوال الخادم)؛ لا شيء مصطنع. */
+(function () {
+  "use strict";
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const N = (n) => Number(n || 0).toLocaleString("en-US");
+  const ic = (n, s) => (window.ic ? window.ic(n, s) : "");
+  const C = () => window.CLOUD, L = () => window.LMS;
+  const fmt = (d) => { if (!d) return "—"; const x = new Date(d); return isNaN(x) ? "—" : x.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long", year: "numeric" }); };
+  const TABS = [["courses", "دوراتي", "book"], ["exams", "اختباراتي ونتائجي", "check"], ["certs", "شهاداتي وإحصاءاتي", "award"], ["profile", "الملف والاشتراكات", "user"]];
+  const SUBST = { active: ["فعّال", "ss-active"], pending: ["قيد الانتظار", "ss-pending"], expired: ["منتهٍ", "ss-expired"], cancelled: ["ملغى", "ss-cancelled"] };
+  let tab = "courses";
+
+  const unitsOf = (p) => (p ? p.courses.map((id) => L().course(id)).filter(Boolean) : []);
+  const leaves = (u) => u.lessons.filter((l) => !l.group);
+  const progOf = (units) => {
+    let total = 0, done = 0;
+    units.forEach((u) => { const d = L().doneSet(u.id), lf = leaves(u); total += lf.length + (u.quiz.length ? 1 : 0); done += lf.filter((l) => d.has(l.idx)).length + (u.quiz.length && L().S.quiz[u.id] && L().S.quiz[u.id].passed ? 1 : 0); });
+    return { total, done, pct: total ? Math.round((done / total) * 100) : 0 };
+  };
+  const nextOf = (units) => {
+    for (const u of units) { const d = L().doneSet(u.id), l = leaves(u).find((x) => !d.has(x.idx)); if (l) return { href: "#/lesson/" + u.id + "/" + l.idx, label: L().doneSet(u.id).size || units.indexOf(u) ? "تابع من حيث توقفت" : "ابدأ التعلم", title: u.title + " · " + l.title }; }
+    for (const u of units) if (u.quiz.length && !(L().S.quiz[u.id] && L().S.quiz[u.id].passed)) return { href: "#/quiz/" + u.id, label: "ابدأ الاختبار النهائي", title: u.title };
+    return null;
+  };
+  const subState = (s) => { if (s.status === "active" && s.expires_at && new Date(s.expires_at) < new Date()) return "expired"; return s.status; };
+  const daysLeft = (s) => (s.expires_at ? Math.ceil((new Date(s.expires_at) - Date.now()) / 864e5) : null);
+
+  async function fetchData(D) {
+    const c = C(); D.subs = []; D.exams = []; D.err = "";
+    if (!c || !c.enabled || !c.user) { D.loaded = true; return; }
+    try {
+      const { data, error } = await c.client.from("subscriptions").select("id,program_id,plan,status,starts_at,expires_at,created_at").eq("user_id", c.user.id).order("created_at", { ascending: false });
+      if (error) throw error; D.subs = data || [];
+      const ids = [...new Set(D.subs.filter((s) => subState(s) === "active").map((s) => s.program_id))];
+      await Promise.all(ids.map(async (pid) => { const { data: ex } = await c.client.rpc("exams_for_course", { p_course: pid }); (ex || []).forEach((e) => D.exams.push({ ...e, program_id: pid })); }));
+    } catch (e) { D.err = "تعذّر تحميل بياناتك الآن. حدّث الصفحة وحاول مجددًا."; }
+    D.loaded = true;
+  }
+
+  /* ---------- الأقسام ---------- */
+  function coursesTab(D) {
+    const subs = D.subs.filter((s) => subState(s) === "active");
+    if (!subs.length) return `<div class="db-empty">${ic("book", 40)}<h3>${C() && C().user ? "لا توجد دورات فعّالة بعد" : "سجّل الدخول لعرض دوراتك"}</h3><p>${C() && C().user ? "بعد تفعيل اشتراكك في أحد البرامج ستظهر دورته هنا مع تقدمك." : "ستظهر دوراتك واشتراكاتك بعد تسجيل الدخول."}</p><a class="btn amber" href="#/programs">تصفّح البرامج</a></div>`;
+    return `<div class="db-grid">${subs.map((s) => {
+      const p = window.PROGRAMS.find((x) => x.id === s.program_id), units = unitsOf(p), pr = progOf(units), nx = nextOf(units), dl = daysLeft(s), name = p ? p.name.ar : s.program_id;
+      const done = pr.total > 0 && pr.done === pr.total;
+      return `<article class="db-card"><div class="db-card-top" ${p && p.cover ? `style="background-image:linear-gradient(180deg,rgba(5,11,26,.1),rgba(5,11,26,.7)),url('${esc(p.cover)}')"` : ""}>${p && p.badge ? `<img class="db-badge" src="${esc(p.badge)}" alt="" loading="lazy">` : `<span class="db-glyph">${ic("book", 34)}</span>`}<span class="db-code">${esc(p ? p.code : "")}</span></div>
+        <div class="db-card-b"><h3>${esc(name)}</h3>
+          <div class="db-prog"><div class="bar-p"><i style="width:${pr.pct}%"></i></div><span><b>${N(pr.pct)}٪</b> · ${N(pr.done)}/${N(pr.total)} ${"عنصر مكتمل"}</span></div>
+          <ul class="db-mini"><li>${ic("layers", 15)} ${N(units.length)} وحدات</li><li>${ic("calendar", 15)} ${s.expires_at ? (dl > 0 ? "متبقٍ " + N(dl) + " يوم" : "ينتهي اليوم") : "اشتراك مفتوح"}</li></ul>
+          ${nx && !done ? `<p class="db-next"><small>${esc(nx.title)}</small></p><a class="btn" href="${esc(nx.href)}">${nx.label}</a>` : `<a class="btn alt" href="#/program/${esc(s.program_id)}">${done ? "مراجعة الدورة" : "عرض الدورة"}</a>`}
+          ${dl != null && dl <= 14 && dl > 0 ? `<p class="db-warn">⏳ ينتهي اشتراكك خلال ${N(dl)} يومًا</p>` : ""}</div></article>`;
+    }).join("")}</div>`;
+  }
+
+  function examsTab(D) {
+    const S = L().S, qrows = Object.keys(S.quiz || {}).map((id) => ({ u: L().course(id), q: S.quiz[id] })).filter((x) => x.u);
+    const kind = { full: "شامل", domain: "مجال" };
+    const card = (e) => {
+      const used = +e.attempts_used || 0, max = e.max_attempts, left = max ? Math.max(0, max - used) : null, best = e.best_pct, pass = +e.pass_pct || 70, now = Date.now();
+      const closed = e.available_to && new Date(e.available_to) < now, notYet = e.available_from && new Date(e.available_from) > now, p = window.PROGRAMS.find((x) => x.id === e.program_id);
+      const act = e.in_progress ? `<a class="btn amber" href="#/exam/${esc(e.id)}">متابعة المحاولة</a>` : closed ? `<span class="db-warn">أُغلق</span>` : notYet ? `<span class="db-warn">يفتح ${fmt(e.available_from)}</span>` : left === 0 ? `<a class="btn alt" href="#/exam/${esc(e.id)}">عرض النتيجة</a>` : `<a class="btn" href="#/exam/${esc(e.id)}">${used ? "محاولة جديدة" : "ابدأ الاختبار"}</a>`;
+      return `<article class="db-ex"><div class="db-ex-h"><span class="db-pill">${kind[e.kind] || esc(e.kind)}</span><small>${esc(p ? p.code : "")}</small></div><h4>${esc(e.title)}</h4>
+        <ul class="db-mini"><li>${N(e.question_count)} سؤال</li>${e.duration_min ? `<li>${N(e.duration_min)} دقيقة</li>` : ""}<li>النجاح ${N(pass)}٪</li><li>المحاولات ${N(used)}${max ? "/" + N(max) : ""}</li></ul>
+        ${best != null ? `<div class="db-best"><div class="bar-p ${best >= pass ? "ok" : ""}"><i style="width:${Math.min(100, best)}%"></i></div><span>أفضل نتيجة <b>${N(Math.round(best))}٪</b> ${best >= pass ? "✓ ناجح" : ""}</span></div>` : `<p class="db-muted">لم تحاول بعد.</p>`}
+        <div class="db-act">${act}${e.last_attempt ? `<a class="btn alt" href="#/exam/${esc(e.id)}">مراجعة آخر محاولة</a>` : ""}</div></article>`;
+    };
+    return `<h3 class="db-h">اختبارات دوراتي</h3>${D.exams.length ? `<div class="db-grid">${D.exams.map(card).join("")}</div>` : `<div class="db-empty sm"><p>لا توجد اختبارات منشورة في دوراتك الفعّالة حاليًا.</p></div>`}
+      <h3 class="db-h">اختبارات الوحدات</h3>${qrows.length ? `<div class="db-tw"><table class="db-t"><thead><tr><th>الوحدة</th><th>أفضل نتيجة</th><th>الحالة</th></tr></thead><tbody>${qrows.map((x) => `<tr><td>${esc(x.u.title)}</td><td>${N(x.q.score)}٪</td><td>${x.q.passed ? `<span class="abadge ss-active"><i></i>ناجح</span>` : `<span class="abadge ss-pending"><i></i>لم يجتز بعد</span>`}</td></tr>`).join("")}</tbody></table></div>` : `<div class="db-empty sm"><p>لم تجرِ اختبار وحدة بعد.</p></div>`}`;
+  }
+
+  function certsTab(D) {
+    const S = L().S, all = window.COURSES, lessonsDone = all.reduce((a, u) => a + leaves(u).filter((l) => L().doneSet(u.id).has(l.idx)).length, 0);
+    const mins = all.reduce((a, u) => a + leaves(u).filter((l) => L().doneSet(u.id).has(l.idx)).reduce((m, l) => m + (+l.mins || 0), 0), 0);
+    const comp = all.filter((u) => { const lf = leaves(u).filter((l) => l.required !== false); return lf.length > 0 && lf.every((l) => L().doneSet(u.id).has(l.idx)) && (!u.quiz.length || (S.quiz[u.id] && S.quiz[u.id].passed)); });
+    const qs = Object.values(S.quiz || {}).map((x) => +x.score || 0), qavg = qs.length ? Math.round(qs.reduce((a, x) => a + x, 0) / qs.length) : null;
+    const eb = D.exams.filter((e) => e.best_pct != null).map((e) => +e.best_pct), eavg = eb.length ? Math.round(eb.reduce((a, x) => a + x, 0) / eb.length) : null, att = D.exams.reduce((a, e) => a + (+e.attempts_used || 0), 0);
+    const st = (n, l, i) => `<div class="db-stat"><span>${ic(i, 20)}</span><b>${n}</b><small>${l}</small></div>`;
+    const todo = all.filter((u) => !comp.includes(u) && (L().doneSet(u.id).size || (S.quiz[u.id] || {}).score));
+    return `<div class="db-stats">${st(N(lessonsDone), "درس مكتمل", "play")}${st(N(Math.round((mins / 60) * 10) / 10), "ساعة تعلّم", "calendar")}${st(N(comp.length), "شهادة", "award")}${st(qavg == null ? "—" : N(qavg) + "٪", "متوسط اختبارات الوحدات", "check")}${st(eavg == null ? "—" : N(eavg) + "٪", "متوسط اختبارات المحاكاة", "chart")}${st(N(att), "محاولة اختبار", "clipboard")}</div>
+      <h3 class="db-h">شهاداتي</h3>${comp.length ? `<div class="db-grid">${comp.map((u) => `<article class="db-cert"><span class="db-cert-i">${ic("award", 30)}</span><h4>${esc(u.title)}</h4><p class="db-muted">النتيجة: ${u.quiz.length ? N((S.quiz[u.id] || {}).score) + "٪" : "—"}</p><a class="btn amber" href="#/certificate/${esc(u.id)}">عرض الشهادة</a></article>`).join("")}</div>` : `<div class="db-empty sm"><p>أكمل وحدة دراسية واجتز اختبارها لتظهر شهادتك هنا.</p></div>`}
+      ${todo.length ? `<h3 class="db-h">قيد الإنجاز</h3><ul class="db-todo">${todo.map((u) => `<li><a href="#/course/${esc(u.id)}"><span>${esc(u.title)}</span><div class="bar-p"><i style="width:${L().pct(u)}%"></i></div><small>${N(L().pct(u))}٪</small></a></li>`).join("")}</ul>` : ""}`;
+  }
+
+  function profileTab(D, o) {
+    const c = C(), u = c && c.user, pr = (c && c.profile) || {}, name = L().S.name || pr.full_name || "";
+    const rows = D.subs.map((s) => { const p = window.PROGRAMS.find((x) => x.id === s.program_id), st = subState(s), m = SUBST[st] || [st, "ss-pending"]; return `<tr><td>${esc(p ? p.name.ar : s.program_id)}</td><td>${esc(s.plan || "—")}</td><td><span class="abadge ${m[1]}"><i></i>${m[0]}</span></td><td>${fmt(s.starts_at)}</td><td>${s.expires_at ? fmt(s.expires_at) : "مفتوح"}</td></tr>`; }).join("");
+    return `<div class="db-two"><section class="db-box"><h3>بياناتي</h3>
+        <form id="db-pf"><label for="db-nm">الاسم (كما يظهر على الشهادة)</label><input id="db-nm" type="text" maxlength="60" required value="${esc(name)}">
+        <label for="db-em">البريد الإلكتروني</label><input id="db-em" type="email" dir="ltr" value="${esc((u && u.email) || pr.email || "")}" readonly>
+        ${u ? `<p class="db-muted">عضو منذ ${fmt(u.created_at)}</p>` : `<p class="db-muted">أنت تتصفح بدون حساب؛ التقدم محفوظ على جهازك فقط.</p>`}
+        <p class="db-msg" id="db-pm" role="status"></p><button class="btn" type="submit">حفظ الاسم</button></form></section>
+      ${u ? `<section class="db-box"><h3>تغيير كلمة المرور</h3><form id="db-pw"><label for="db-p1">كلمة المرور الجديدة</label><input id="db-p1" type="password" minlength="8" autocomplete="new-password" required><label for="db-p2">تأكيد كلمة المرور</label><input id="db-p2" type="password" minlength="8" autocomplete="new-password" required><p class="db-msg" id="db-wm" role="status"></p><button class="btn alt" type="submit">تحديث كلمة المرور</button></form></section>` : ""}</div>
+      <section class="db-box"><h3>اشتراكاتي</h3>${rows ? `<div class="db-tw"><table class="db-t"><thead><tr><th>البرنامج</th><th>الخطة</th><th>الحالة</th><th>البداية</th><th>الانتهاء</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="db-muted">لا توجد اشتراكات مسجلة على حسابك.</p>`}
+        <p class="db-muted">لتجديد اشتراك أو تفعيل برنامج جديد، تواصل معنا عبر واتساب من صفحة البرنامج.</p></section>
+      <section class="db-box db-danger"><h3>بيانات هذا الجهاز</h3><p class="db-muted">يمسح الاسم والتقدم والنتائج المحفوظة على هذا الجهاز ويسجّل خروجك. بياناتك على الخادم لا تُحذف.</p><button class="btn alt" id="db-reset" type="button">مسح بيانات هذا الجهاز</button></section>`;
+  }
+
+  /* ---------- التركيب ---------- */
+  function mount(view, o) {
+    const D = { subs: [], exams: [], loaded: false, err: "" }, S = L().S, c = C();
+    const name = S.name || (c && c.profile && c.profile.full_name) || "";
+    const draw = () => {
+      const body = { courses: coursesTab, exams: examsTab, certs: certsTab, profile: (d) => profileTab(d, o) }[tab](D);
+      const subsActive = D.subs.filter((s) => subState(s) === "active").length, comp = window.COURSES.filter((u) => { const lf = leaves(u).filter((l) => l.required !== false); return lf.length > 0 && lf.every((l) => L().doneSet(u.id).has(l.idx)) && (!u.quiz.length || (S.quiz[u.id] && S.quiz[u.id].passed)); }).length;
+      view.innerHTML = `<div class="db"><section class="db-hero"><div class="wrap db-hero-in"><span class="db-av" aria-hidden="true">${esc((name.trim()[0] || "؟").toUpperCase())}</span><div><small>لوحة المتدرب</small><h1>مرحبًا، ${esc(name)}</h1><p>تابع دوراتك واختباراتك وشهاداتك من مكان واحد.</p></div>
+        <ul class="db-hero-s"><li><b>${N(subsActive)}</b><small>دورات فعّالة</small></li><li><b>${N(comp)}</b><small>شهادات</small></li><li><b>${N(D.exams.reduce((a, e) => a + (+e.attempts_used || 0), 0))}</b><small>محاولات اختبار</small></li></ul></div></section>
+        <div class="wrap"><div class="db-tabs" role="tablist">${TABS.map((t) => `<button type="button" role="tab" class="${tab === t[0] ? "on" : ""}" aria-selected="${tab === t[0]}" data-t="${t[0]}">${ic(t[2], 16)} ${t[1]}</button>`).join("")}</div>
+        ${D.err ? `<p class="db-warn" role="alert">${esc(D.err)}</p>` : ""}<div class="db-body" id="db-body">${D.loaded ? body : `<p class="db-muted" aria-busy="true">جارٍ التحميل…</p>`}</div></div></div>`;
+      bind();
+    };
+    const bind = () => {
+      view.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => { tab = b.dataset.t; draw(); }));
+      const pf = view.querySelector("#db-pf");
+      if (pf) pf.onsubmit = async (e) => {
+        e.preventDefault(); const v = view.querySelector("#db-nm").value.trim(), msg = view.querySelector("#db-pm"); if (!v) return;
+        S.name = v; try { localStorage.setItem("pmlms.v1", JSON.stringify(S)); } catch (x) {}
+        if (c && c.user) { const r1 = await c.client.from("profiles").update({ full_name: v }).eq("id", c.user.id), r2 = await c.client.auth.updateUser({ data: { full_name: v } }); if (r1.error || r2.error) { msg.textContent = "تم الحفظ على الجهاز، لكن تعذّر تحديث الحساب."; msg.className = "db-msg bad"; return; } if (c.profile) c.profile.full_name = v; }
+        msg.textContent = "تم حفظ الاسم."; msg.className = "db-msg ok"; window.HOME && HOME.renderShell();
+      };
+      const pw = view.querySelector("#db-pw");
+      if (pw) pw.onsubmit = async (e) => {
+        e.preventDefault(); const a = view.querySelector("#db-p1").value, b = view.querySelector("#db-p2").value, msg = view.querySelector("#db-wm");
+        if (a.length < 8) { msg.textContent = "كلمة المرور 8 أحرف على الأقل."; msg.className = "db-msg bad"; return; }
+        if (a !== b) { msg.textContent = "كلمتا المرور غير متطابقتين."; msg.className = "db-msg bad"; return; }
+        const { error } = await c.client.auth.updateUser({ password: a });
+        if (error) { msg.textContent = "تعذّر تحديث كلمة المرور. سجّل الدخول من جديد وحاول مرة أخرى."; msg.className = "db-msg bad"; return; }
+        pw.reset(); msg.textContent = "تم تحديث كلمة المرور."; msg.className = "db-msg ok";
+      };
+      const rs = view.querySelector("#db-reset"); if (rs) rs.onclick = o.onReset;
+    };
+    draw(); fetchData(D).then(() => { if (view.querySelector(".db")) draw(); });
+  }
+  window.DASH = { mount };
+})();
