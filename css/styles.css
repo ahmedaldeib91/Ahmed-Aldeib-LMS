@@ -1493,3 +1493,5 @@ input[type=tel]:focus,.db-box select:focus,#authf select:focus{border-color:var(
 .ex-stamp::before{inset:0;background:url(../assets/exam-stamp.webp) center/min(460px,78vw) no-repeat;opacity:.15;transform:rotate(-14deg)}
 .ex-stamp::after{inset:-25%;background:url(../assets/exam-stamp.webp) 0 0/150px 150px space;opacity:.045;transform:rotate(-24deg)}
 @media(max-width:700px){.ex-stamp::after{background-size:110px 110px}}
+
+.x-sech{margin:16px 0 6px;font-size:1rem;color:#0b1f4a;border-inline-start:4px solid #d4a63a;padding-inline-start:8px}
