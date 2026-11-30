@@ -182,6 +182,8 @@
     const lock = self ? `<p class="hint">${b("هذا حسابك، فبعض الإجراءات معطّلة حمايةً لك من فقدان الوصول.", "This is your account, so some actions are disabled to protect your access.")}</p>` : "";
     return `<div class="adm-ctl"><section><h3>${b("الدور", "Role")}</h3><p>${b("المدير يصل إلى لوحة الإدارة ويدير المستخدمين والمقالات.", "Admins can access this workspace and manage users and articles.")}</p><div class="adm-row"><select id="ct-role" ${self ? "disabled" : ""}><option value="learner" ${u.role === "learner" ? "selected" : ""}>${b("متدرب", "Learner")}</option><option value="admin" ${u.role === "admin" ? "selected" : ""}>${b("مدير", "Admin")}</option></select><button type="button" class="btn btn-line sm" data-act="role" ${self ? "disabled" : ""}>${b("تطبيق", "Apply")}</button></div></section>
       <section><h3>${b("حالة الحساب", "Account status")}</h3><p>${stOf(u) === "active" ? b("الحساب نشط. الإيقاف يمنع حفظ التقدم والنتائج.", "Account is active. Suspending blocks saving progress and results.") : b("الحساب موقوف حاليًا.", "Account is currently suspended.")}</p><button type="button" class="btn btn-line sm" data-act="status" ${self ? "disabled" : ""}>${stOf(u) === "active" ? b("إيقاف الحساب", "Suspend account") : b("تفعيل الحساب", "Activate account")}</button></section>
+      <section><h3>${b("كلمة المرور", "Password")}</h3><p>${b("لا يمكن عرض كلمة مرور أي مستخدم: تُخزَّن مشفّرة بطريقة أحادية الاتجاه ولا يعرفها أحد، ولا نحتفظ بنسخة قابلة للقراءة. يمكنك إرسال رابط استعادة إلى بريده، أو تعيين كلمة مرور جديدة له وتسليمها إليه.", "A user's password can't be viewed: it is stored as a one-way hash and nobody, including you, can read it. You can email a reset link, or set a new password and hand it over.")}</p>
+        <div class="adm-row"><button type="button" class="btn btn-line sm" data-act="pw-reset" ${!u.email ? "disabled" : ""}>${ic("mail", 16)} ${b("إرسال رابط استعادة", "Send reset link")}</button><button type="button" class="btn btn-gold sm" data-act="pw-set" ${u.role === "admin" && !self ? "disabled" : ""}>${ic("lock", 16)} ${b("تعيين كلمة مرور جديدة", "Set new password")}</button></div>${u.role === "admin" && !self ? `<p class="hint">${b("لا يمكن تغيير كلمة مرور مدير آخر من هنا.", "You can't change another admin's password here.")}</p>` : ""}</section>
       <section class="danger"><h3>${b("منطقة الخطر", "Danger zone")}</h3><p>${b("حذف الحساب نهائي ويزيل تقدم المستخدم ونتائجه.", "Deleting is permanent and removes the user's progress and results.")}</p><button type="button" class="btn btn-danger sm" data-act="delete" ${self ? "disabled" : ""}>${ic("trash", 16)} ${b("حذف المستخدم", "Delete user")}</button></section>${lock}</div>`;
   }
 
@@ -220,6 +222,24 @@
         const regV = $("#n-reg", d).value; let warn = "";
         if (regV) { try { await rpc("admin_set_registration_date", { target: data.user.id, new_date: startISO(regV) }); } catch (z) { warn = errMsg(z); } }
         d.close(); await refresh(); toast(warn ? b("تم إنشاء المستخدم لكن: ", "User created, but: ") + warn : b("تم إنشاء المستخدم.", "User created."), !!warn);
+      } catch (x) { err.textContent = errMsg(x); btn.disabled = false; }
+    };
+  }
+  const genPass = () => { const al = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789", a = new Uint32Array(12); crypto.getRandomValues(a); return Array.from(a, (x) => al[x % al.length]).join(""); };
+  function passwordDlg(u) {
+    const d = dialog(`<form class="adm-dlgf" id="pwf"><h3>${b("تعيين كلمة مرور جديدة", "Set a new password")}</h3><p><b>${esc(uname(u))}</b> · <span dir="ltr">${esc(u.email || "")}</span></p>
+      <label for="pw-v">${b("كلمة المرور الجديدة (8 أحرف فأكثر)", "New password (8+ characters)")}</label><div class="adm-row"><input id="pw-v" type="text" dir="ltr" minlength="8" maxlength="72" required autocomplete="off" value="${esc(genPass())}"><button type="button" class="btn btn-line sm" id="pw-gen">${b("توليد", "Generate")}</button></div>
+      <p class="hint">${b("سيُنهى تسجيل دخول المستخدم الحالي في أجهزته ويحتاج الدخول بالكلمة الجديدة. سلّمها له بقناة آمنة؛ لن تظهر لك مرة أخرى بعد الحفظ.", "The user's current sessions end and they must log in with the new password. Hand it over securely; it won't be shown again after saving.")}</p>
+      <p id="pw-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("حفظ كلمة المرور", "Save password")}</button></div></form>`);
+    $("[data-close]", d).onclick = () => d.close(); $("#pw-gen", d).onclick = () => { $("#pw-v", d).value = genPass(); };
+    $("#pwf", d).onsubmit = async (e) => {
+      e.preventDefault(); const v = $("#pw-v", d).value, err = $("#pw-err", d), btn = $("[type=submit]", d); err.textContent = "";
+      if (v.length < 8) { err.textContent = b("كلمة المرور 8 أحرف على الأقل.", "At least 8 characters."); return; }
+      btn.disabled = true;
+      try {
+        await rpc("admin_set_user_password", { target: u.id, new_password: v });
+        $("#pwf", d).innerHTML = `<h3>${b("تم تعيين كلمة المرور", "Password set")}</h3><p>${b("سلّم هذه الكلمة للمستخدم الآن؛ لن تظهر مرة أخرى:", "Hand this to the user now; it won't be shown again:")}</p><div class="adm-row"><input id="pw-show" type="text" dir="ltr" readonly value="${esc(v)}"><button type="button" class="btn btn-line sm" id="pw-copy">${b("نسخ", "Copy")}</button></div><div class="adm-fa"><button type="button" class="btn btn-gold sm" data-close>${b("تم", "Done")}</button></div>`;
+        $("[data-close]", d).onclick = () => d.close(); $("#pw-copy", d).onclick = () => { try { navigator.clipboard.writeText(v); toast(b("تم النسخ.", "Copied.")); } catch (z) { $("#pw-show", d).select(); } };
       } catch (x) { err.textContent = errMsg(x); btn.disabled = false; }
     };
   }
@@ -646,6 +666,8 @@
       if (act === "add-art") return articleDlg();
       if (act === "close") { S.sel = null; return draw(); }
       if (act === "reset") return draw();
+      if (u && act === "pw-set") return passwordDlg(u);
+      if (u && act === "pw-reset") { try { const r = await C.resetPassword(u.email); if (r.error) throw r.error; toast(b("أُرسل رابط الاستعادة إلى ", "Reset link sent to ") + u.email); } catch (x) { toast(errMsg(x), true); } return; }
       if (u && ["status", "delete", "role"].includes(act)) return userAction(act, u);
     };
     const clearDrag = () => { S.dragNav = null; $$(".adm-nav").forEach((x) => x.classList.remove("drag", "over-b", "over-a")); };
