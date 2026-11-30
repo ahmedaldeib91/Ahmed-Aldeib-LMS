@@ -124,7 +124,7 @@
     const KO = [["mistakes", "اختبر أخطاءك", "↻"], ["domain", "اختبارات المجالات", "✓"], ["full", "الاختبارات الشاملة", "★"]];
     const item = (e) => `<li class="${e.kind === "mistakes" ? "ex-mist" : ""}${e.locked ? " ex-lockd" : ""}"><a href="#/exam/${e.id}"><span class="bico">${e.locked ? "🔒" : KO.find((k) => k[0] === e.kind)[2]}</span><span><b>${esc(e.title)}${e.kind === "mistakes" ? " (" + N(e.question_count) + ")" : ""}</b><small>${N(e.question_count)} سؤال · ${e.duration_min ? N(e.duration_min) + " دقيقة" : e.seconds_per_question ? N(e.seconds_per_question) + " ث/سؤال" : "بلا مدة"}${e.locked ? " · تُفتح بعد اجتياز اختبارات المجالات (" + N(e.domain_passed || 0) + "/" + N(e.domain_total || 0) + ")" : e.attempts_used ? " · أفضل نتيجة " + N(e.best_pct || 0) + "%" : ""}${e.in_progress ? " · محاولة جارية" : ""}</small></span></a></li>`;
     const byProg = progs.map((p) => ({ p, es: all.filter((e) => e.program.id === p.id) })).filter((x) => x.es.length);
-    box.innerHTML = byProg.length ? byProg.map(({ p, es }) => `<section class="ex-prog"><h3>${esc((p.name && p.name.ar) || p.code)} <small>${esc(p.code || "")}</small></h3>${KO.map(([k, t]) => { const l = es.filter((e) => e.kind === k); return l.length ? `<h4 class="ex-kh">${t}</h4><ul class="clist">${l.map(item).join("")}</ul>` : ""; }).join("")}</section>`).join("") : `<p>لا توجد اختبارات متاحة لك حاليًا. تتطلب الدورات المقيّدة اشتراكًا فعّالًا.</p>`;
+    box.innerHTML = byProg.length ? byProg.map(({ p, es }) => `<section class="ex-prog" data-pid="${esc(p.id)}"><h3>${esc((p.name && p.name.ar) || p.code)} <small>${esc(p.code || "")}</small></h3>${KO.map(([k, t]) => { const l = es.filter((e) => e.kind === k); return l.length ? `<h4 class="ex-kh">${t}</h4><ul class="clist">${l.map(item).join("")}</ul>` : ""; }).join("")}</section>`).join("") : `<p>لا توجد اختبارات متاحة لك حاليًا. تتطلب الدورات المقيّدة اشتراكًا فعّالًا.</p>`;
   }
   async function findExam(id) {
     const progs = (window.PROGRAMS || []).filter((p) => !p.soon); let found = null;
@@ -138,7 +138,7 @@
     view.innerHTML = `<div class="welcome panel"><p aria-busy="true">جارٍ التحميل…</p></div>`;
     const ex = await findExam(id);
     if (!ex) { view.innerHTML = `<div class="welcome panel"><h2>الاختبار غير متاح</h2><p>قد لا يكون منشورًا أو لا تملك اشتراكًا فعّالًا في دورته.</p><a class="btn" href="#/exams">كل الاختبارات</a></div>`; return; }
-    document.title = ex.title + " | " + (window.SITE ? window.SITE.name : "");
+    document.title = ex.title + " | " + (window.SITE ? window.SITE.name : ""); if (window.COURSE_COLOR && ex.program) window.COURSE_COLOR.apply(view, ex.program.id);
     const left = ex.max_attempts ? ex.max_attempts - ex.attempts_used : null;
     view.innerHTML = `<div class="wrap" style="max-width:820px;padding-block:32px"><div class="crumbs"><a href="#/exams">الاختبارات</a> / ${esc(ex.program.code)}</div><h1>${esc(ex.title)}</h1><p>${esc(ex.description || "")}</p>
       <ul class="facts"><li>${N(ex.question_count)} سؤال</li><li>${ex.duration_min ? N(ex.duration_min) + " دقيقة (يُحتسب الوقت في الخادم)" : ex.seconds_per_question ? N(ex.seconds_per_question) + " ثانية لكل سؤال (المجموع " + N(Math.ceil((ex.seconds_per_question * ex.question_count) / 60)) + " دقيقة تقريبًا)" : "بلا مدة"}</li><li>درجة النجاح ${N(ex.pass_pct)}٪</li>${left !== null ? `<li>المحاولات المتبقية: ${N(Math.max(0, left))}</li>` : ""}</ul>

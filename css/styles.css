@@ -1627,7 +1627,7 @@ button,a,summary,label,select,[role=button]{touch-action:manipulation}
 .dc-pkgb{margin-inline-start:auto;background:#fff;color:#0b1f4a;font-weight:800;padding:6px 16px;border-radius:999px}
 .dc-wb{padding:18px 22px}.dc-pkgsub{margin:0 0 12px;color:#475569}
 .dc-sec{border-top:1px dashed #d6deec;padding:14px 0}.dc-sec:first-of-type{border-top:0}
-.dc-sec h4{margin:0 0 10px;font-size:1.05rem;color:var(--cc);border-inline-start:5px solid var(--cc);padding-inline-start:10px}
+.dc-sec h4{margin:0 0 10px;font-size:1.05rem;color:var(--cct,var(--cc));border-inline-start:5px solid var(--cc);padding-inline-start:10px}
 .dc-units{list-style:none;margin:10px 0;padding:0;display:grid;gap:8px}
 .dc-unit{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid #e3e9f4;border-radius:12px;background:#fafcff}
 .dc-n{width:34px;height:34px;border-radius:50%;background:var(--cc);color:#fff;display:grid;place-items:center;font-weight:800;flex:none}
@@ -1669,3 +1669,26 @@ button,a,summary,label,select,[role=button]{touch-action:manipulation}
 .theme-menu button.on::after{content:"✓";margin-inline-start:auto;font-weight:800}
 @media(max-width:959px){.theme-menu{position:fixed;inset-inline:16px;top:auto;bottom:16px;min-width:0;box-shadow:0 -10px 40px rgba(5,11,26,.4);padding:10px}.theme-menu button{padding:14px 14px}}
 html.theme-anim,html.theme-anim *,html.theme-anim *::before,html.theme-anim *::after{transition:background-color .35s ease,color .35s ease,border-color .35s ease,box-shadow .35s ease!important}
+
+/* ===== لون الدورة (--cc) على كل ما يخصها ===== */
+[data-pid]{--cct:var(--cc)}
+html[data-theme="dark"] [data-pid]{--cct:color-mix(in srgb,var(--cc) 52%,#fff)}
+.pcard[data-pid]{border-top:5px solid var(--cc)}
+.pcard[data-pid] .code{background:var(--cc);color:#fff;border-radius:8px;padding:3px 10px}
+.pcard[data-pid]:hover{box-shadow:0 18px 40px color-mix(in srgb,var(--cc) 34%,transparent)}
+.db-card[data-pid]{border-top:5px solid var(--cc)}
+.ex-prog[data-pid]{border-inline-start:6px solid var(--cc);padding-inline-start:14px}
+.ex-prog[data-pid] h3,.ex-prog[data-pid] h3 small{color:var(--cct)}
+#view[data-pid] .bar-p i{background:var(--cc)}
+#view[data-pid] .btn:not(.alt):not(.btn-gold):not(.btn-ghost):not(.btn-glass):not(.btn-line):not(.amber):not(.btn-blue):not(.btn-g){background:var(--cc);border-color:var(--cc);color:#fff}
+#view[data-pid] .phead{border-bottom:4px solid var(--cc)}
+#view[data-pid] .pdhero{box-shadow:inset 0 -6px 0 var(--cc)}
+#view[data-pid] .crumbs a{color:var(--cct)}
+#view[data-pid] .lsb-u.lcur>summary{border-inline-start:4px solid var(--cc)}
+#view[data-pid] .facts li::marker,#view[data-pid] .lesson-wrap a:not(.btn){color:var(--cct)}
+/* الترويسة: شريط الصيانة/التواصل يختفي عند التمرير في كل المقاسات، وشريط الرجوع يلتصق تحت صف الشعار مباشرة */
+.top{top:calc(-1 * var(--tbh,0px))}
+.pg-backbar{top:var(--hdrh,72px)}
+.db-ex{border-top:4px solid var(--cc,transparent)}
+[data-pid] .db-ex .btn:not(.alt):not(.amber){background:var(--cc);border-color:var(--cc);color:#fff}
+[data-pid] .db-ex .db-pill{background:color-mix(in srgb,var(--cc) 14%,transparent);color:var(--cct)}

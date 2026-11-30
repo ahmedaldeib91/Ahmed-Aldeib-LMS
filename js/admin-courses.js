@@ -90,7 +90,7 @@
   }
   const gridHtml = (list) => (list.length ? `<div class="kc-grid kc2-grid">${list.map(card).join("")}</div>` : `<div class="adm-empty">${ic("book", 32)}<h3>${K.courses.length ? b("لا توجد دورات مطابقة", "No matching courses") : b("لا توجد دورات بعد", "No courses yet")}</h3><p>${b("أنشئ دورة جديدة أو غيّر التصفية.", "Create a course or change the filters.")}</p></div>`);
   function card(c) {
-    const s = eff(c), st = statsOf(c.id), p = completeness(c), id = esc(c.id), col = CCOLOR[c.category] || "#1d4ed8";
+    const s = eff(c), st = statsOf(c.id), p = completeness(c), id = esc(c.id), col = (window.COURSE_COLOR ? window.COURSE_COLOR.of(c.id) : CCOLOR[c.category] || "#1d4ed8");
     const cover = c.cover_url ? `style="background-image:linear-gradient(180deg,rgba(5,11,26,.05),rgba(5,11,26,.65)),url('${esc(c.cover_url)}')"` : "";
     const tile = (n, l, i) => `<li><span class="kc2-ic">${ic(i, 16)}</span><b>${N(n)}</b><small>${l}</small></li>`;
     return `<article class="kc2" style="--cc:${col}"><button type="button" class="kc2-top ${c.cover_url || c.badge ? "" : "kc2-nocover"}" ${cover} data-k="open" data-a="${id}" aria-label="${b("فتح", "Open")}">${c.cover_url || c.badge ? "" : `<span class="kc2-glyph">${ic("book", 44)}</span>`}${c.badge ? `<img class="kc2-badge" src="${esc(c.badge)}" alt="" loading="lazy">` : ""}<span class="kc-st">${stBadge(s)}</span><span class="kc2-lv">${c.level in LEVELS ? lang(LEVELS[c.level]) : ""}</span></button>
@@ -179,7 +179,7 @@
   function workspaceView() {
     const c = course(K.wc); if (!c) { K.wc = null; return listView(); }
     const s = eff(c);
-    const st = statsOf(c.id), col = CCOLOR[c.category] || "#1d4ed8", cat = c.category in CATS ? lang(CATS[c.category]) : esc(c.category), cv = c.cover_url ? `style="--cc:${col};background-image:linear-gradient(100deg,rgba(5,11,26,.88),rgba(5,11,26,.55)),url('${esc(c.cover_url)}')"` : `style="--cc:${col}"`;
+    const st = statsOf(c.id), col = (window.COURSE_COLOR ? window.COURSE_COLOR.of(c.id) : CCOLOR[c.category] || "#1d4ed8"), cat = c.category in CATS ? lang(CATS[c.category]) : esc(c.category), cv = c.cover_url ? `style="--cc:${col};background-image:linear-gradient(100deg,rgba(5,11,26,.88),rgba(5,11,26,.55)),url('${esc(c.cover_url)}')"` : `style="--cc:${col}"`;
     const chip = (t) => (t ? `<span class="kc-chip">${t}</span>` : "");
     return `<div class="kc-backrow"><button type="button" class="btn btn-line sm" data-k="back">${ic("arrow", 16, "flip")} ${b("كل الدورات", "All courses")}</button></div><section class="kc-hero" ${cv}><div class="kc-hero-in">${c.badge ? `<img class="kc-hero-badge" src="${esc(c.badge)}" alt="">` : ""}<div class="kc-hero-t">
       <small class="kc-hero-cat">${cat}${c.code ? " · " + esc(c.code) : ""}</small><h1>${esc(title(c))}</h1>
@@ -194,7 +194,7 @@
   function overviewTab(c) {
     const us = unitsOf(c.id), ls = lessonsOf(c.id), pub = ls.filter((l) => l.status === "published" && !l.hidden), subs = subsOf(c.id);
     setTimeout(loadIssues, 0);
-    const st = statsOf(c.id), col = CCOLOR[c.category] || "#1d4ed8", p = completeness(c);
+    const st = statsOf(c.id), col = (window.COURSE_COLOR ? window.COURSE_COLOR.of(c.id) : CCOLOR[c.category] || "#1d4ed8"), p = completeness(c);
     const tile = (n, l, i) => `<div class="kc-tile"><span class="kc-tile-i">${ic(i, 20)}</span><b>${N(n)}</b><small>${l}</small></div>`;
     return `<div class="kc-ov" style="--cc:${col}"><div class="kc-tiles">${tile(st.units, b("وحدات دراسية", "Modules"), "layers")}${tile(st.lessons, b("دروس", "Lessons"), "play")}${tile(st.files, b("ملفات", "Files"), "file")}${tile(st.questions, b("أسئلة", "Questions"), "check")}${tile(st.hours, b("ساعات تدريبية", "Training hours"), "calendar")}${tile(st.learners, b("متدربون", "Learners"), "users")}${tile(subs.filter((x) => x.status === "active").length, b("اشتراكات فعّالة", "Active subs"), "shield")}</div>
       <div class="kc-two"><section class="kc-card"><h3>${b("جاهزية النشر", "Publish readiness")}</h3><div class="kc-ring"><div class="kc-bar"><i style="width:${p}%"></i></div><span>${N(p)}% ${b("اكتمال الإعداد", "setup")}</span></div><div id="k-issues" aria-live="polite">${b("جارٍ الفحص…", "Checking…")}</div>

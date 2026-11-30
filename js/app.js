@@ -338,13 +338,15 @@
     bar.innerHTML = '<div class="wrap"><button type="button" class="pg-back">' + (ar ? "→ رجوع" : "← Back") + '</button></div>'; view.prepend(bar); bar.querySelector("button").onclick = goBack;
   }
   /* ارتفاع شريط الصيانة/التواصل (يختفي عند التمرير على الجوال) */
-  const setTbh = () => { const t = document.querySelector(".topbar"); document.documentElement.style.setProperty("--tbh", (t ? t.offsetHeight : 0) + "px"); };
+  const setTbh = () => { const t = document.querySelector(".topbar"), h = document.querySelector("#top .hdr"), st = document.documentElement.style; st.setProperty("--tbh", (t ? t.offsetHeight : 0) + "px"); st.setProperty("--hdrh", (h ? h.offsetHeight + 1 : 72) + "px"); };
   window.addEventListener("resize", setTbh); window.addEventListener("load", setTbh);
   function finish(p) {
     setTbh();
     view.classList.remove("page"); void view.offsetWidth; view.classList.add("page");
     if (p[0] !== "lesson") window.scrollTo(0, 0);
     trackNav(); addBack(p);
+    /* لون الدورة على صفحات الدورة (برنامج/دورة/درس/اختبار قصير/شهادة) */
+    if (window.COURSE_COLOR) window.COURSE_COLOR.apply(view, ["program", "course", "lesson", "quiz", "certificate"].includes(p[0]) ? p[1] : "");
     view.focus({ preventScroll: true });
   }
 

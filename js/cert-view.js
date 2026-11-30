@@ -27,7 +27,7 @@
   const merge = (st) => { const o = Object.assign({}, DEF); Object.keys(st || {}).forEach((k) => { if (st[k] !== null && st[k] !== undefined && st[k] !== "") o[k] = st[k]; }); return o; };
   const url = (serial) => location.origin + location.pathname + "#/verify/" + encodeURIComponent(serial);
   const hashColor = (id) => { let h = 0; String(id).split("").forEach((c) => (h = (h * 31 + c.charCodeAt(0)) >>> 0)); return PALETTE[h % PALETTE.length]; };
-  const colorOf = (id, st) => (st && st.border_color) || COLORS[id] || hashColor(id);
+  const colorOf = (id, st) => (st && st.border_color) || (window.COURSE_COLOR ? window.COURSE_COLOR.of(id) : COLORS[id] || hashColor(id));
   const MON = ["Jan.", "Feb.", "Mar.", "Apr.", "May", "Jun.", "Jul.", "Aug.", "Sep.", "Oct.", "Nov.", "Dec."];
   const enDate = (d) => { d = new Date(d || Date.now()); const n = d.getDate(), sfx = n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"; return n + sfx + " " + MON[d.getMonth()] + " " + d.getFullYear(); };
   const defCourseLabel = (prog) => { const code = String((prog && (prog.code || prog.id)) || "").replace(/[®™]/g, "").toUpperCase(); return code + "® Preparation Course" + (prog && prog.id === "pmp" ? "- Earn " + (prog.hours || 35) + " PDUs" : ""); };
