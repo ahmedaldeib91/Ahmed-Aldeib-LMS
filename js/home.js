@@ -298,7 +298,7 @@
   };
   const sBenefits = () => `<section class="sec"><div class="wrap">${secHead(b("لماذا تختارنا", "Why Choose Us"), b("تعلّم منظّم يخدم هدفك المهني", "Structured learning that serves your career goal"))}
     <div class="bento">${window.BENEFITS.map((x, i) => `<article class="benefit spot rv" style="--d:${(i % 3) * 0.08}s"><span class="bn">0${i + 1}</span><span class="bico">${ic(x.icon, 28)}</span><h3>${L(x.t)}</h3><p>${L(x.d)}</p></article>`).join("")}</div></div></section>`;
-  const sJourney = () => `<section class="sec dk journey"><div class="wrap">${secHead(b("رحلة التعلم", "Learning Journey"), b("أربع خطوات نحو التميّز", "Four steps to excellence"))}
+  const sJourney = () => `<section class="sec dk journey"><div class="wrap">${secHead(b("رحلة التعلم", "Learning Journey"), b("أربع خطوات نحو التميّز", "Four steps to excellence"), b("من التسجيل إلى التأهيل المهني، رحلة واضحة تساعدك على الاستعداد للحصول على شهادتك الدولية.", "From registration to professional preparation — a clear journey that helps you get ready for your international certification."))}
     <ol class="steps4 rv">${window.STEPS.map((x, i) => `<li><span class="sico">${ic(x.icon, 28)}<em>${i + 1}</em></span><h3>${L(x.t)}</h3><p>${L(x.d)}</p></li>`).join("")}</ol></div></section>`;
   function trainerBlock() {
     const T = CFG.trainer, nm = L(T.name);

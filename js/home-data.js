@@ -73,10 +73,10 @@ window.BENEFITS = [
 ];
 
 window.STEPS = [
-  { icon: "user", t: { ar: "أنشئ حسابك", en: "Create Your Account" }, d: { ar: "سجّل اسمك لتبدأ وتُحفظ نتائجك.", en: "Register your name to begin and keep your results." } },
-  { icon: "layers", t: { ar: "اختر برنامجك", en: "Choose Your Program" }, d: { ar: "تصفّح البرامج واختر ما يناسب هدفك المهني.", en: "Browse programs and choose what fits your career goal." } },
-  { icon: "play", t: { ar: "ابدأ التعلم", en: "Start Learning" }, d: { ar: "تابع الدروس بالترتيب وأكملها بوتيرتك.", en: "Follow the lessons in order at your own pace." } },
-  { icon: "chart", t: { ar: "قيّم تقدمك", en: "Assess Your Progress" }, d: { ar: "اختبر فهمك واحصل على شهادة إتمام الدورة.", en: "Test your understanding and earn a course completion certificate." } }
+  { icon: "user", t: { ar: "أنشئ حسابك", en: "Create Your Account" }, d: { ar: "أنشئ حسابك على المنصة لتتمكن من التسجيل، والوصول إلى محتواك التعليمي، ومتابعة تقدمك ونتائجك.", en: "Create your account on the platform so you can enroll, access your learning content, and track your progress and results." } },
+  { icon: "layers", t: { ar: "اختر برنامجك واشترك", en: "Choose & Enroll" }, d: { ar: "تصفّح البرامج التدريبية، واختر الدورة المناسبة لأهدافك المهنية، ثم اضغط على «اشترك الآن» وتواصل معنا لاستكمال إجراءات الاشتراك وتحديد طريقة التدريب.", en: "Browse the training programs, choose the course that fits your professional goals, then press “Subscribe Now” and contact us to complete enrollment and choose your training method." } },
+  { icon: "play", t: { ar: "تعلّم وتدرّب", en: "Learn & Practice" }, d: { ar: "بحسب البرنامج الذي اخترته، ستلتحق بالتدريب الحضوري أو الافتراضي. ومن خلال حسابك على المنصة، يمكنك متابعة الدروس التعليمية، والاستفادة من المحتوى المنظم، والتدرب عبر الاختبارات المحاكية للامتحان الدولي.", en: "Depending on the program you chose, you will join in-person or virtual training. Through your platform account you can follow the lessons, use the structured content, and practice with exams that simulate the international exam." } },
+  { icon: "chart", t: { ar: "أكمل تأهيلك", en: "Complete Your Preparation" }, d: { ar: "أكمل متطلبات الدورة التحضيرية، وقيّم مستواك من خلال الاختبارات المحاكية. عند إتمام البرنامج، تحصل على شهادة إتمام الدورة التحضيرية التي تؤكد إتمامك البرنامج التدريبي وتساهم في استيفاء متطلبات الأهلية للتقدم إلى الشهادة الدولية، وفق متطلبات الجهة المانحة.", en: "Complete the preparation course requirements and assess your level through the simulated exams. When you finish the program, you receive a preparation-course completion certificate that confirms you completed the training and helps you meet the eligibility requirements to apply for the international certification, according to the awarding body's requirements." } }
 ];
 
 window.KCATS = [
