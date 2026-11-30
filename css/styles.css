@@ -1427,3 +1427,7 @@ input[type=tel]:focus,.db-box select:focus,#authf select:focus{border-color:var(
 @media(max-width:900px){.two,.lesson-wrap{grid-template-columns:minmax(0,1fr)!important}}
 @media(max-width:700px){body:has(.lesson-wrap) .wa-float{display:none}}
 .article th,.article td{overflow-wrap:normal;word-break:normal;min-width:96px}
+
+.adm-scope{display:block;color:#b45309;font-size:.72rem;font-weight:700;margin-top:2px}.db-tag{display:inline-block;margin:0;padding:3px 10px;border-radius:999px;background:#fff1d6;color:#9a5b00;font-size:.78rem;font-weight:700}
+
+.ex-exit{border-color:#16a34a;color:#15803d}.ex-exit:hover{background:#effaf3}

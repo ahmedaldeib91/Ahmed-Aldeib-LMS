@@ -120,7 +120,7 @@
     const S = P.settings || {}, pr = S.protection || {}, qs = P.questions, offset = new Date(P.server_now).getTime() - Date.now(), deadline = P.deadline ? new Date(P.deadline).getTime() : null;
     const TL = S.tools || {}, ST = { i: 0, answers: P.answers || {}, events: [], dirty: false, submitted: false, en: {} }; const timers = [], handlers = [];
     const on = (t, ev, fn, o) => { t.addEventListener(ev, fn, o); handlers.push(() => t.removeEventListener(ev, fn, o)); };
-    view.innerHTML = `<div class="wrap exam-wrap ${pr.block_copy ? "ex-nocopy" : ""}" id="ex"><header class="ex-head"><h1>${esc(S.title || ex.title)}</h1><div class="ex-tools no-print">${TL.calculator ? `<button type="button" class="ex-tb" id="ex-bcalc" aria-pressed="false">🧮 <span>الآلة الحاسبة</span></button>` : ""}${TL.whiteboard ? `<button type="button" class="ex-tb" id="ex-bwb" aria-pressed="false">✏️ <span>اللوحة البيضاء</span></button>` : ""}</div><div class="ex-timer" id="ex-t" aria-live="off">${deadline ? "--:--" : "بلا مدة"}</div></header>
+    view.innerHTML = `<div class="wrap exam-wrap ${pr.block_copy ? "ex-nocopy" : ""}" id="ex"><header class="ex-head"><h1>${esc(S.title || ex.title)}</h1><div class="ex-tools no-print"><button type="button" class="ex-tb ex-exit" id="ex-exit">💾 <span>حفظ والخروج</span></button>${TL.calculator ? `<button type="button" class="ex-tb" id="ex-bcalc" aria-pressed="false">🧮 <span>الآلة الحاسبة</span></button>` : ""}${TL.whiteboard ? `<button type="button" class="ex-tb" id="ex-bwb" aria-pressed="false">✏️ <span>اللوحة البيضاء</span></button>` : ""}</div><div class="ex-timer" id="ex-t" aria-live="off">${deadline ? "--:--" : "بلا مدة"}</div></header>
       ${S.instructions ? `<details class="ex-ins"><summary>تعليمات الاختبار</summary><p>${esc(S.instructions)}</p></details>` : ""}<div class="ex-body"><aside class="ex-pal" id="ex-pal" aria-label="الأسئلة"></aside><section id="ex-qs" class="panel"></section></div>
       <div class="ex-foot"><span class="ex-t2" id="ex-t2" aria-hidden="true"></span><button class="btn alt" id="ex-prev">→ السابق</button><button class="btn alt" id="ex-next">التالي ←</button><button class="btn amber" id="ex-sub">إنهاء وتسليم الاختبار</button></div><div class="ex-stamp" aria-hidden="true"></div>${pr.watermark ? `<div class="ex-wm" aria-hidden="true"></div>` : ""}</div>`;
     window.scrollTo(0, 0);
@@ -156,6 +156,7 @@
     if (TL.calculator) toolWin("calc", "الآلة الحاسبة", calcHtml(TL.calculator), calcWire(TL.calculator), $("#ex-bcalc"), $("#ex"));
     if (TL.whiteboard) toolWin("wb", "اللوحة البيضاء", wbHtml(), wbWire, $("#ex-bwb"), $("#ex"));
     on(document, "visibilitychange", () => { if (document.hidden) { keep(); ST.dirty = true; save(); } });
+    $("#ex-exit").onclick = async () => { if (!confirm("سيُحفظ تقدمك في هذا الاختبار ويمكنك العودة لمتابعته" + (deadline ? "، لكن المؤقت يستمر ويُسلَّم الاختبار تلقائيًا عند انتهاء الوقت." : ".") + " هل تريد الخروج الآن؟")) return; keep(); ST.dirty = true; await save(); if (ST.submitted) return; cleanup(); toast("تم حفظ تقدمك. تابع الاختبار من قائمة اختباراتك."); location.hash = "#/exams"; };
     active = { cleanup, flush: async () => { if (ST.submitted) return; keep(); ST.dirty = true; await save(); } }; paintQ();
   }
   function resultView(view, R, ex) {

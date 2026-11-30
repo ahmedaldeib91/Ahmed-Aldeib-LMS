@@ -29,7 +29,7 @@
     const c = C(); D.subs = []; D.exams = []; D.err = "";
     if (!c || !c.enabled || !c.user) { D.loaded = true; return; }
     try {
-      const { data, error } = await c.client.from("subscriptions").select("id,program_id,plan,status,starts_at,expires_at,created_at").eq("user_id", c.user.id).order("created_at", { ascending: false });
+      const { data, error } = await c.client.from("subscriptions").select("id,program_id,plan,status,scope,starts_at,expires_at,created_at").eq("user_id", c.user.id).order("created_at", { ascending: false });
       if (error) throw error; D.subs = data || [];
       const ids = [...new Set(D.subs.filter((s) => subState(s) === "active").map((s) => s.program_id))];
       await Promise.all(ids.map(async (pid) => { const { data: ex } = await c.client.rpc("exams_for_course", { p_course: pid }); (ex || []).forEach((e) => D.exams.push({ ...e, program_id: pid })); }));
@@ -54,12 +54,12 @@
     if (!subs.length) return `<div class="db-empty">${ic("book", 40)}<h3>${C() && C().user ? "لا توجد دورات فعّالة بعد" : "سجّل الدخول لعرض دوراتك"}</h3><p>${C() && C().user ? "بعد تفعيل اشتراكك في أحد البرامج ستظهر دورته هنا مع تقدمك." : "ستظهر دوراتك واشتراكاتك بعد تسجيل الدخول."}</p><a class="btn amber" href="#/programs">تصفّح البرامج</a></div>`;
     return `<div class="db-grid">${subs.map((s) => {
       const p = window.PROGRAMS.find((x) => x.id === s.program_id), units = unitsOf(p), pr = progOf(units), nx = nextOf(units), dl = daysLeft(s), name = p ? p.name.ar : s.program_id;
-      const done = pr.total > 0 && pr.done === pr.total;
+      const exOnly = s.scope === "exams", done = !exOnly && pr.total > 0 && pr.done === pr.total;
       return `<article class="db-card"><div class="db-card-top" ${p && p.cover ? `style="background-image:linear-gradient(180deg,rgba(5,11,26,.1),rgba(5,11,26,.7)),url('${esc(p.cover)}')"` : ""}>${p && p.badge ? `<img class="db-badge" src="${esc(p.badge)}" alt="" loading="lazy">` : `<span class="db-glyph">${ic("book", 34)}</span>`}<span class="db-code">${esc(p ? p.code : "")}</span></div>
         <div class="db-card-b"><h3>${esc(name)}</h3>
-          <div class="db-prog"><div class="bar-p"><i style="width:${pr.pct}%"></i></div><span><b>${N(pr.pct)}٪</b> · ${N(pr.done)}/${N(pr.total)} ${"عنصر مكتمل"}</span></div>
+          ${exOnly ? `<p class="db-tag">📝 اشتراك الاختبارات فقط</p>` : `<div class="db-prog"><div class="bar-p"><i style="width:${pr.pct}%"></i></div><span><b>${N(pr.pct)}٪</b> · ${N(pr.done)}/${N(pr.total)} ${"عنصر مكتمل"}</span></div>`}
           <ul class="db-mini"><li>${ic("layers", 15)} ${N(units.length)} وحدات</li><li>${ic("calendar", 15)} ${s.expires_at ? (dl > 0 ? "متبقٍ " + N(dl) + " يوم" : "ينتهي اليوم") : "اشتراك مفتوح"}</li></ul>
-          ${nx && !done ? `<p class="db-next"><small>${esc(nx.title)}</small></p><a class="btn" href="${esc(nx.href)}">${nx.label}</a>` : (done ? `<div class="db-act"><a class="btn alt" href="#/course/${esc(units[0] ? units[0].id : s.program_id)}">مراجعة الدروس</a><button type="button" class="btn alt" data-restart="${esc(s.program_id)}">↻ ابدأ من جديد</button></div>` : `<a class="btn alt" href="#/program/${esc(s.program_id)}">عرض الدورة</a>`)}
+          ${exOnly ? `<button type="button" class="btn" data-extab="${esc(s.program_id)}">الذهاب إلى اختبارات الدورة</button>` : nx && !done ? `<p class="db-next"><small>${esc(nx.title)}</small></p><a class="btn" href="${esc(nx.href)}">${nx.label}</a>` : (done ? `<div class="db-act"><a class="btn alt" href="#/course/${esc(units[0] ? units[0].id : s.program_id)}">مراجعة الدروس</a><button type="button" class="btn alt" data-restart="${esc(s.program_id)}">↻ ابدأ من جديد</button></div>` : `<a class="btn alt" href="#/program/${esc(s.program_id)}">عرض الدورة</a>`)}
           ${dl != null && dl <= 14 && dl > 0 ? `<p class="db-warn">⏳ ينتهي اشتراكك خلال ${N(dl)} يومًا</p>` : ""}</div></article>`;
     }).join("")}</div>`;
   }
@@ -112,7 +112,7 @@
 
   function profileTab(D, o) {
     const c = C(), u = c && c.user, pr = (c && c.profile) || {}, name = L().S.name || pr.full_name || "";
-    const rows = D.subs.map((s) => { const p = window.PROGRAMS.find((x) => x.id === s.program_id), st = subState(s), m = SUBST[st] || [st, "ss-pending"]; return `<tr><td>${esc(p ? p.name.ar : s.program_id)}</td><td>${esc(s.plan || "—")}</td><td><span class="abadge ${m[1]}"><i></i>${m[0]}</span></td><td>${fmt(s.starts_at)}</td><td>${s.expires_at ? fmt(s.expires_at) : "مفتوح"}</td></tr>`; }).join("");
+    const rows = D.subs.map((s) => { const p = window.PROGRAMS.find((x) => x.id === s.program_id), st = subState(s), m = SUBST[st] || [st, "ss-pending"]; return `<tr><td>${esc(p ? p.name.ar : s.program_id)}${s.scope === "exams" ? ` <small class="db-tag">اختبارات فقط</small>` : ""}</td><td>${esc(s.plan || "—")}</td><td><span class="abadge ${m[1]}"><i></i>${m[0]}</span></td><td>${fmt(s.starts_at)}</td><td>${s.expires_at ? fmt(s.expires_at) : "مفتوح"}</td></tr>`; }).join("");
     return `<div class="db-two"><section class="db-box"><h3>بياناتي</h3>
         <form id="db-pf"><label for="db-nm">الاسم (كما يظهر على الشهادة)</label><input id="db-nm" type="text" maxlength="60" required value="${esc(name)}">
         <label for="db-ph">رقم الهاتف</label><input id="db-ph" type="tel" dir="ltr" maxlength="25" placeholder="+218…" value="${esc(pr.phone || "")}">
@@ -158,6 +158,7 @@
         pw.reset(); msg.textContent = "تم تحديث كلمة المرور."; msg.className = "db-msg ok";
       };
       const lo = view.querySelector("#db-logout"); if (lo) lo.onclick = () => L().logout();
+      view.querySelectorAll("[data-extab]").forEach((b4) => (b4.onclick = () => { tab = "exams"; D.exCourse = b4.dataset.extab; draw(); window.scrollTo(0, 0); }));
       view.querySelectorAll("[data-exc]").forEach((b2) => (b2.onclick = () => { D.exCourse = b2.dataset.exc; draw(); window.scrollTo(0, 0); }));
       const eb = view.querySelector("[data-exback]"); if (eb) eb.onclick = () => { D.exCourse = null; draw(); };
       view.querySelectorAll("[data-restart]").forEach((b3) => (b3.onclick = async () => { if (!confirm("سيُمسح تقدمك في كل دروس هذه الدورة لتبدأ من جديد، وستحتاج إلى إكمالها مرة أخرى للحصول على الشهادة. تبقى الدروس متاحة دائمًا للمراجعة. هل تريد المتابعة؟")) return; await L().restartProgram(b3.dataset.restart); draw(); }));
