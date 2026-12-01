@@ -376,7 +376,7 @@
       if (kind === "archive") { if (!(await X.confirmDlg(b("أرشفة الدورة؟", "Archive course?"), b("تُحفظ كل سجلات المتدربين والنتائج والاشتراكات، ويُمنع التسجيل الجديد، ويمكن استعادتها.", "All learner records, results and subscriptions are preserved; new enrollment stops; it can be restored."), b("أرشفة", "Archive"), true))) return; await X.rpc("admin_set_course_status", { p_id: id, p_status: "archived" }); await X.reload(); X.draw(); return X.toast(b("تمت الأرشفة.", "Archived.")); }
       if (kind === "restore") { await X.rpc("admin_set_course_status", { p_id: id, p_status: "draft" }); await X.reload(); X.draw(); return X.toast(b("تمت الاستعادة كمسودة.", "Restored as a draft.")); }
       if (kind === "duplicate") { if (!(await X.confirmDlg(b("نسخ الدورة؟", "Duplicate course?"), b("تُنشأ دورة جديدة مسودة بنفس المنهج والاختبارات، دون المتدربين أو النتائج أو الاشتراكات.", "A new draft course is created with the same curriculum and quizzes, without learners, results or subscriptions."), b("نسخ", "Duplicate")))) return; const nid = await X.rpcv("admin_duplicate_course", { p_id: id }); await X.reload(); K.wc = nid; K.wtab = "overview"; X.draw(); return X.toast(b("تم النسخ كمسودة.", "Duplicated as a draft.")); }
-      if (kind === "delete") { if (!(await X.confirmDlg(b("حذف الدورة نهائيًا؟", "Delete course permanently?"), esc(title(c)) + b(" — لا يمكن التراجع. إن كان لها اشتراكات أو تقدّم متدربين فلن يُسمح بالحذف.", " — cannot be undone. Not allowed if it has subscriptions or learner data."), b("حذف نهائي", "Delete permanently"), true))) return; await X.rpc("admin_delete_course", { p_id: id }); K.wc = null; await X.reload(); X.draw(); return X.toast(b("تم حذف الدورة.", "Course deleted.")); }
+      if (kind === "delete") { if (!(await X.confirmDlg(b("حذف الدورة نهائيًا؟", "Delete course permanently?"), esc(title(c)) + b(" — لا يمكن التراجع. إن كان لها اشتراكات أو تقدّم متدربين فلن يُسمح بالحذف.", " — cannot be undone. Not allowed if it has subscriptions or learner data."), b("حذف نهائي", "Delete permanently"), true))) return; await X.rpc("admin_delete_course", { p_id: id }); purgeOrphans(); K.wc = null; await X.reload(); X.draw(); return X.toast(b("تم حذف الدورة.", "Course deleted.")); }
     } catch (x) { X.toast(errText(x), true); }
   }
 
@@ -385,11 +385,13 @@
   const snap = () => JSON.stringify(K.B.modules.map((m) => ({ ...m, open: undefined })));
   async function openBuilder(cid) {
     const ids = unitIds(cid);
-    const [lc, qc] = ids.length ? await Promise.all([X.db.from("lesson_content").select("course_id,lesson_idx,html,video_url,link_url,notes").in("course_id", ids), X.db.from("quiz_content").select("course_id").in("course_id", ids)]) : [{ data: [] }, { data: [] }];
+    const [lc, qc, lfc] = ids.length ? await Promise.all([X.db.from("lesson_content").select("course_id,lesson_idx,html,video_url,link_url,notes").in("course_id", ids), X.db.from("quiz_content").select("course_id").in("course_id", ids), X.db.from("lesson_files").select("unit,lesson_idx").in("unit", ids)]) : [{ data: [] }, { data: [] }, { data: [] }];
+    const nf = {}; (lfc.data || []).forEach((r) => { const k = r.unit + "|" + r.lesson_idx; nf[k] = (nf[k] || 0) + 1; });
+    purgeOrphans();
     K.qcount = K.qcount || {}; ids.forEach((id) => (K.qcount[id] = 0)); (qc.data || []).forEach((r) => (K.qcount[r.course_id] = (K.qcount[r.course_id] || 0) + 1));
     K.B = { cid, removed: [], ver: (course(cid) || {}).cur_ver || 0, undo: [], redo: [], dirty: false, saving: false, state: "saved", savedAt: null, log: [], timer: null, again: false,
       modules: unitsOf(cid).map((u) => ({ key: uidk(), id: u.course_id, title: u.title, description: u.summary || "", hidden: !!u.hidden, available_from: u.available_from ? ymd(u.available_from) : "", pass_score: u.pass_score || "", shuffle: !!u.shuffle, open: true,
-        lessons: K.outline.filter((o) => o.course_id === u.course_id).sort((a, d) => a.sort - d.sort).map((o) => { const r = (lc.data || []).find((x) => x.course_id === o.course_id && x.lesson_idx === o.lesson_idx) || {}; return { key: uidk(), ref: { u: o.course_id, i: o.lesson_idx }, title: o.title, mins: o.mins, type: o.lesson_type, lvl: o.lvl || 0, pages: o.pages || "", status: o.status, hidden: o.hidden, required: o.required, description: o.description || "", objectives: o.objectives || "", available_from: o.available_from ? ymd(o.available_from) : "", html: r.html || "", video_url: r.video_url || "", link_url: r.link_url || "", notes: r.notes || "", htmlDirty: false }; }) })) };
+        lessons: K.outline.filter((o) => o.course_id === u.course_id).sort((a, d) => a.sort - d.sort).map((o) => { const r = (lc.data || []).find((x) => x.course_id === o.course_id && x.lesson_idx === o.lesson_idx) || {}; return { key: uidk(), ref: { u: o.course_id, i: o.lesson_idx }, title: o.title, mins: o.mins, type: o.lesson_type, lvl: o.lvl || 0, pages: o.pages || "", status: o.status, hidden: o.hidden, required: o.required, description: o.description || "", objectives: o.objectives || "", available_from: o.available_from ? ymd(o.available_from) : "", html: r.html || "", video_url: r.video_url || "", link_url: r.link_url || "", notes: r.notes || "", nfiles: nf[o.course_id + "|" + o.lesson_idx] || 0, htmlDirty: false }; }) })) };
   }
   const B = () => K.B;
   /* مستويان: قسم (0) وفصل فرعي (1)؛ أول درس في الوحدة دائمًا مستوى 0 */
@@ -424,6 +426,7 @@
       bb.undo = bb.undo.map(patch); bb.redo = bb.redo.map(patch);
       if (same) bb.dirty = false; else bb.again = true;
       bb.savedAt = new Date(); setState(bb.dirty ? "dirty" : "saved");
+      purgeOrphans();
       await X.reloadQuiet();
     } catch (x) {
       setState("error");
@@ -435,7 +438,7 @@
   const lessonRow = (l, mi, li, nM) => {
     const grp = hasKids(B().modules[mi], li), t = LTYPES[l.type] || LTYPES.text, flags = [grp ? `<span class="abadge ss-active">${b("قسم", "Section")}</span>` : "", l.lvl === 1 ? `<span class="abadge ss-pending">${b("فصل", "Chapter")}</span>` : "", l.status === "draft" ? `<span class="abadge ss-expired">${b("مسودة", "Draft")}</span>` : "", l.hidden ? `<span class="abadge ss-cancelled">${b("مخفي", "Hidden")}</span>` : "", !l.required ? `<span class="abadge ss-pending">${b("اختياري", "Optional")}</span>` : ""].join("");
     return `<li class="b-lesson ${l.lvl === 1 ? "b-sub" : ""} ${grp ? "b-grp" : ""}" data-kdrop="l:${mi}:${li}"><span class="b-grip" draggable="true" data-kdrag="l:${mi}:${li}" title="${b("اسحب لإعادة الترتيب", "Drag to reorder")}">⠿</span><span class="b-ic" title="${lang(t)}">${ic(t[2], 16)}</span>
-      <button type="button" class="b-title" data-k="ledit" data-a="${mi}:${li}">${esc(l.title || b("(بدون عنوان)", "(untitled)"))}</button>${flags}<small>${l.type === "file" ? (l.pages ? N(l.pages) + " " + b("صفحة", "pages") : b("ملف", "file")) : N(l.mins) + " " + b("د", "min")}${l.html || l.video_url || l.link_url ? "" : " · " + b("بلا محتوى", "no content")}</small>
+      <button type="button" class="b-title" data-k="ledit" data-a="${mi}:${li}">${esc(l.title || b("(بدون عنوان)", "(untitled)"))}</button>${flags}<small>${l.type === "file" ? (l.pages ? N(l.pages) + " " + b("صفحة", "pages") : b("ملف", "file")) : N(l.mins) + " " + b("د", "min")}${l.nfiles ? " · 📎 " + N(l.nfiles) : ""}${l.html || l.video_url || l.link_url || l.nfiles ? "" : " · " + b("بلا محتوى", "no content")}</small>
       <div class="kebab"><button type="button" class="kb" data-menu="bl-${mi}-${li}" aria-haspopup="menu" aria-expanded="false" aria-label="${b("إجراءات", "Actions")}">${ic("dots", 16)}</button><ul class="kmenu" role="menu" hidden>
         <li><button type="button" role="menuitem" data-k="ledit" data-a="${mi}:${li}">${ic("edit", 16)} ${b("تعديل الدرس", "Edit lesson")}</button></li><li><button type="button" role="menuitem" data-k="lprev" data-a="${mi}:${li}">${ic("search", 16)} ${b("معاينة", "Preview")}</button></li>
         <li><button type="button" role="menuitem" data-k="ldup" data-a="${mi}:${li}">${ic("file", 16)} ${b("نسخ", "Duplicate")}</button></li><li><button type="button" role="menuitem" data-k="lpub" data-a="${mi}:${li}">${l.status === "published" ? b("تحويل لمسودة", "Set as draft") : b("نشر الدرس", "Publish lesson")}</button></li>
@@ -463,9 +466,105 @@
     const bb = B(), l = bb.modules[from[0]].lessons.splice(from[1], 1)[0]; let ti = to[1]; if (from[0] === to[0] && from[1] < ti) ti--;
     bb.modules[to[0]].lessons.splice(Math.max(0, ti), 0, l);
   }
+  /* ---------- ملفات الدرس (جدول lesson_files + حاوية lesson-files الخاصة) ----------
+     مستقلة عن حفظ المنهج: كل رفع/حذف/ترتيب يُحفظ فورًا. مفتاح الدرس (ref) مطلوب، فالدرس الجديد يُحفظ أولًا. */
+  const FB = () => C().FILE_BUCKET;
+  /* اسم آمن لمفتاح التخزين (ASCII فقط لأن مفاتيح Supabase Storage لا تقبل الحروف العربية)؛ الاسم العربي الأصلي يُحفظ في file_name */
+  const keyName = (name) => { const e = C().fileExt(name), base = String(name).replace(/\.[^.]*$/, "").normalize("NFKD").replace(/[^A-Za-z0-9_-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "file"; return base + (e ? "." + e : ""); };
+  /* اسم العرض: يحذف مسارات ومحارف تحكم، ويُبقي الحروف العربية */
+  const showName = (name) => String(name || "").split(/[\\/]/).pop().replace(/[\u0000-\u001f\u007f<>:"|?*]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 200) || "file";
+  const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => { const r = (crypto.getRandomValues(new Uint8Array(1))[0] & 15); return (c === "x" ? r : (r & 3) | 8).toString(16); }));
+  async function purgeOrphans() {
+    try {
+      const { data } = await X.db.from("lesson_files_orphans").select("storage_path").limit(200);
+      const paths = (data || []).map((r) => r.storage_path); if (!paths.length) return;
+      const { error } = await X.db.storage.from(FB()).remove(paths);
+      if (!error) await X.db.from("lesson_files_orphans").delete().in("storage_path", paths);
+    } catch (x) { /* يُعاد المحاولة لاحقًا */ }
+  }
+  function filesPane(l) {
+    if (!l.ref) return `<div class="lf-drop is-off" aria-disabled="true">${ic("file", 28)}<b>${b("إرفاق ملفات", "Attach files")}</b><p class="hint">${b("احفظ الدرس أولًا (زر «حفظ الدرس» ثم انتظر «تم الحفظ»)، ثم أعد فتحه لإرفاق الملفات.", "Save the lesson first (“Save lesson”, then wait for “Saved”), then reopen it to attach files.")}</p></div>`;
+    return `<div class="lf-drop" tabindex="0" role="button" aria-describedby="lf-help">${ic("file", 28)}<b>${b("إرفاق ملفات", "Attach files")}</b><span>${b("اسحب الملفات وأفلتها هنا أو اضغط للاختيار", "Drag & drop files here or click to choose")}</span><input type="file" id="lf-in" multiple hidden accept="${Object.keys(C().FILE_TYPES).map((e) => "." + e).join(",")}"></div>
+      <p class="hint" id="lf-help">${b("المسموح: PDF، Word، PowerPoint، Excel، CSV، TXT، ZIP، PNG، JPG، WEBP — حتى 25 ميجابايت للملف. تُحفظ الملفات فورًا ويراها المشتركون فقط.", "Allowed: PDF, Word, PowerPoint, Excel, CSV, TXT, ZIP, PNG, JPG, WEBP — up to 25 MB each. Files save immediately and only subscribers can see them.")}</p>
+      <ul class="lf-up" id="lf-up" aria-live="polite"></ul><ul class="lf-items lf-admin" id="lf-list"><li class="hint">${b("جارٍ التحميل…", "Loading…")}</li></ul>`;
+  }
+  function wireFiles(d, l) {
+    const drop = $(".lf-drop:not(.is-off)", d); if (!drop) return;
+    const inp = $("#lf-in", d), list = $("#lf-list", d), up = $("#lf-up", d); let rows = [];
+    const syncCount = () => { l.nfiles = rows.length; const t = $('[data-lt="files"]', d); if (t) t.textContent = b("الملفات", "Files") + (rows.length ? ` (${N(rows.length)})` : ""); paintB(); };
+    const paint = () => {
+      list.innerHTML = rows.length ? rows.map((f, i) => `<li class="lf-item"><span class="lf-ic lf-${C().fileKind(f.file_name, f.mime_type)}" aria-hidden="true">${esc(C().fileTag(f.file_name, f.mime_type))}</span><span class="lf-meta"><b dir="auto">${esc(f.file_name)}</b><small>${esc(C().fileTag(f.file_name, f.mime_type))} · <span dir="ltr">${esc(C().fmtSize(f.size_bytes, X.isAr()))}</span></small></span>
+        <span class="lf-acts"><button type="button" class="btn btn-line sm" data-lf="up" data-i="${i}" ${i ? "" : "disabled"} aria-label="${b("أعلى", "Move up")}">↑</button><button type="button" class="btn btn-line sm" data-lf="down" data-i="${i}" ${i < rows.length - 1 ? "" : "disabled"} aria-label="${b("أسفل", "Move down")}">↓</button><button type="button" class="btn btn-line sm" data-lf="ren" data-i="${i}" aria-label="${b("إعادة تسمية", "Rename")}">${ic("edit", 14)}</button><button type="button" class="btn btn-line sm" data-lf="dl" data-i="${i}" aria-label="${b("تنزيل", "Download")}">⬇</button><button type="button" class="btn btn-line sm lf-del" data-lf="del" data-i="${i}" aria-label="${b("حذف", "Delete")}">${ic("trash", 14)}</button></span></li>`).join("")
+        : `<li class="hint">${b("لا توجد ملفات مرفقة بهذا الدرس.", "No files attached to this lesson.")}</li>`;
+    };
+    const load = async () => {
+      const { data, error } = await X.db.from("lesson_files").select("id,file_name,mime_type,size_bytes,storage_path,sort_order").eq("unit", l.ref.u).eq("lesson_idx", l.ref.i).order("sort_order").order("created_at");
+      if (error) { list.innerHTML = `<li class="adm-err">${esc(errText(error))}</li>`; return; }
+      rows = data || []; paint(); syncCount();
+    };
+    /* رفع بـ XHR لإظهار نسبة التقدم (مكتبة supabase-js لا توفرها) */
+    const putObject = (path, file, mime, onp) => new Promise(async (res, rej) => {
+      const { data: s } = await X.db.auth.getSession(), tok = s && s.session && s.session.access_token, cfg = window.SUPABASE_CFG || {};
+      if (!tok) return rej(new Error(b("انتهت الجلسة، سجّل الدخول من جديد.", "Session expired, sign in again.")));
+      const x = new XMLHttpRequest(); x.open("POST", cfg.url.replace(/\/$/, "") + "/storage/v1/object/" + FB() + "/" + path.split("/").map(encodeURIComponent).join("/"));
+      x.setRequestHeader("Authorization", "Bearer " + tok); x.setRequestHeader("apikey", cfg.anonKey); x.setRequestHeader("Content-Type", mime); x.setRequestHeader("x-upsert", "false"); x.setRequestHeader("cache-control", "max-age=3600");
+      x.upload.onprogress = (e) => e.lengthComputable && onp(Math.round((e.loaded / e.total) * 100));
+      x.onload = () => { if (x.status >= 200 && x.status < 300) res(); else { let m = x.statusText; try { const j = JSON.parse(x.responseText); m = j.message || j.error || m; } catch (z) {} rej(new Error(m || "upload failed")); } };
+      x.onerror = () => rej(new Error(b("انقطع الاتصال أثناء الرفع.", "Connection lost during upload."))); x.send(file);
+    });
+    const uploadAll = async (files) => {
+      for (const file of [...files]) {
+        const ref = l.ref, ext = C().fileExt(file.name), mime = C().FILE_TYPES[ext], name = showName(file.name);
+        const li = document.createElement("li"); li.className = "lf-uprow"; li.innerHTML = `<span dir="auto">${esc(name)}</span><progress max="100" value="0"></progress><small></small>`; up.appendChild(li);
+        const msg = (t, bad) => { li.querySelector("small").textContent = t; li.classList.toggle("bad", !!bad); };
+        if (!mime) { msg(b("نوع غير مسموح", "File type not allowed"), true); continue; }
+        if (file.size > C().FILE_MAX) { msg(b("أكبر من 25 ميجابايت", "Larger than 25 MB"), true); continue; }
+        if (!file.size) { msg(b("ملف فارغ", "Empty file"), true); continue; }
+        const path = ref.u + "/" + ref.i + "/" + uuid() + "-" + keyName(name), pg = li.querySelector("progress");
+        try {
+          await putObject(path, file, mime, (p) => { pg.value = p; msg(N(p) + "%"); });
+          const so = rows.length ? Math.max(...rows.map((r) => r.sort_order)) + 1 : 0;
+          const { data, error } = await X.db.from("lesson_files").insert({ unit: ref.u, lesson_idx: ref.i, storage_path: path, file_name: name, mime_type: mime, size_bytes: file.size, sort_order: so }).select("id,file_name,mime_type,size_bytes,storage_path,sort_order").single();
+          if (error) { await X.db.storage.from(FB()).remove([path]); throw error; }
+          rows.push(data); paint(); syncCount(); msg(b("تم الرفع ✓", "Uploaded ✓")); setTimeout(() => li.remove(), 2500);
+        } catch (x) { msg(errText(x), true); }
+      }
+    };
+    /* إفلات ملف خارج المنطقة لا يجب أن يفتحه المتصفح ويغادر الصفحة */
+    d.addEventListener("dragover", (e) => e.preventDefault()); d.addEventListener("drop", (e) => e.preventDefault());
+    drop.onclick = (e) => { if (e.target !== inp) inp.click(); };
+    drop.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inp.click(); } };
+    inp.onchange = () => { if (inp.files.length) uploadAll(inp.files); inp.value = ""; };
+    drop.ondragover = (e) => { e.preventDefault(); e.stopPropagation(); drop.classList.add("over"); };
+    drop.ondragleave = () => drop.classList.remove("over");
+    drop.ondrop = (e) => { e.preventDefault(); e.stopPropagation(); drop.classList.remove("over"); if (e.dataTransfer && e.dataTransfer.files.length) uploadAll(e.dataTransfer.files); };
+    const reorder = async (i, j) => {
+      const a = rows[i]; rows[i] = rows[j]; rows[j] = a; paint();
+      const res = await Promise.all(rows.map((r, k) => (r.sort_order === k ? null : X.db.from("lesson_files").update({ sort_order: k }).eq("id", r.id))).filter(Boolean));
+      rows.forEach((r, k) => (r.sort_order = k)); if (res.some((r) => r && r.error)) { X.toast(b("تعذّر حفظ الترتيب.", "Could not save the order."), true); load(); }
+    };
+    list.onclick = async (e) => {
+      const t = e.target.closest("[data-lf]"); if (!t) return; const i = +t.dataset.i, f = rows[i]; if (!f) return; const k = t.dataset.lf;
+      if (k === "up" && i > 0) return reorder(i, i - 1);
+      if (k === "down" && i < rows.length - 1) return reorder(i, i + 1);
+      if (k === "dl") { try { const a = document.createElement("a"); a.href = await C().fileUrl(f.storage_path, f.file_name); a.rel = "noopener"; a.setAttribute("download", f.file_name); document.body.appendChild(a); a.click(); a.remove(); } catch (x) { X.toast(errText(x), true); } return; }
+      if (k === "ren") {
+        const v = prompt(b("الاسم الذي يظهر للمتدرب:", "Name shown to learners:"), f.file_name); if (v == null) return;
+        let n = showName(v); const e0 = C().fileExt(f.file_name); if (e0 && C().fileExt(n) !== e0) n = (n + "." + e0).slice(0, 200);
+        const { error } = await X.db.from("lesson_files").update({ file_name: n }).eq("id", f.id); if (error) return X.toast(errText(error), true);
+        f.file_name = n; paint(); return;
+      }
+      if (k === "del") {
+        if (!(await X.confirmDlg(b("حذف الملف؟", "Delete file?"), esc(f.file_name) + b(" — يُحذف نهائيًا من المنصة ولن يظهر للمتدربين. لا يمكن التراجع.", " — it is permanently removed and learners will no longer see it. This cannot be undone."), b("حذف", "Delete"), true))) return;
+        const { error } = await X.db.from("lesson_files").delete().eq("id", f.id); if (error) return X.toast(errText(error), true);
+        rows.splice(i, 1); paint(); syncCount(); await purgeOrphans(); X.toast(b("تم حذف الملف.", "File deleted."));
+      }
+    };
+    load();
+  }
   function lessonDlg(mi, li) {
     const m = B().modules[mi], l = m.lessons[li]; const isNew = !!l._new;
-    const d = X.dialog(`<form class="adm-dlgf wide" id="lf"><h3>${b("تعديل الدرس", "Edit lesson")}</h3><div class="adm-tabs" role="tablist"><button type="button" class="on" data-lt="main">${b("المحتوى", "Content")}</button><button type="button" data-lt="settings">${b("الإعدادات", "Settings")}</button><button type="button" data-lt="media">${b("فيديو ورابط", "Video & link")}</button></div>
+    const d = X.dialog(`<form class="adm-dlgf wide" id="lf"><h3>${b("تعديل الدرس", "Edit lesson")}</h3><div class="adm-tabs" role="tablist"><button type="button" class="on" data-lt="main">${b("المحتوى", "Content")}</button><button type="button" data-lt="settings">${b("الإعدادات", "Settings")}</button><button type="button" data-lt="media">${b("فيديو ورابط", "Video & link")}</button><button type="button" data-lt="files">${b("الملفات", "Files")}${l.nfiles ? ` (${N(l.nfiles)})` : ""}</button></div>
       <div class="kc-pane" data-lp="main"><label for="l-t">${b("عنوان الدرس *", "Lesson title *")}</label><input id="l-t" type="text" maxlength="200" value="${esc(l.title)}"><div class="rte-bar" role="toolbar">${[["bold", "B"], ["italic", "I"], ["underline", "U"], ["h2", "H2"], ["h3", "H3"], ["insertUnorderedList", "•"], ["insertOrderedList", "1."], ["blockquote", "❝"], ["createLink", "🔗"], ["image", "🖼"], ["table", "▦"], ["removeFormat", "Tx"], ["dir", "⇄"], ["source", "&lt;/&gt;"]].map((x) => `<button type="button" class="btn btn-line sm" data-rc="${x[0]}">${x[1]}</button>`).join("")}</div>
         <div id="l-rte" class="rte" contenteditable="true" dir="auto" role="textbox" aria-multiline="true">${C().cleanHtml(l.html)}</div><textarea id="l-src" class="rte-src" rows="10" dir="ltr" hidden></textarea></div>
       <div class="kc-pane" data-lp="settings" hidden><div class="adm-2c"><div><label for="l-ty">${b("نوع الدرس", "Lesson type")}</label><select id="l-ty">${Object.keys(LTYPES).map((k) => `<option value="${k}" ${l.type === k ? "selected" : ""}>${lang(LTYPES[k])}</option>`).join("")}</select></div><div id="l-minsw" ${l.type === "file" ? "hidden" : ""}><label for="l-m">${b("المدة (دقائق)", "Duration (min)")}</label><input id="l-m" type="number" min="1" max="600" value="${l.mins}"></div><div id="l-pagesw" ${l.type === "file" ? "" : "hidden"}><label for="l-pg">${b("عدد الصفحات", "Number of pages")}</label><input id="l-pg" type="number" min="1" max="100000" value="${esc(l.pages || "")}"></div></div>
@@ -474,9 +573,10 @@
         <label for="l-av">${b("تاريخ الإتاحة (اختياري)", "Available from (optional)")}</label><input id="l-av" type="date" value="${esc(l.available_from)}"><p class="hint">${b("تاريخ الإتاحة محفوظ للمرجع ولا يُطبَّق على المتدربين بعد.", "The availability date is stored for reference; it is not enforced for learners yet.")}</p>
         <label for="l-ds">${b("وصف مختصر", "Short description")}</label><input id="l-ds" type="text" maxlength="1000" value="${esc(l.description)}"><label for="l-ob">${b("أهداف الدرس", "Lesson objectives")}</label><textarea id="l-ob" rows="2" maxlength="2000">${esc(l.objectives)}</textarea><label for="l-nt">${b("ملاحظات المدرب (لا تظهر للمتدربين)", "Instructor notes (not shown to learners)")}</label><textarea id="l-nt" rows="2" maxlength="5000">${esc(l.notes)}</textarea></div>
       <div class="kc-pane" data-lp="media" hidden><label for="l-v">${b("رابط الفيديو (YouTube أو Vimeo أو رابط مباشر)", "Video link (YouTube, Vimeo or direct link)")}</label><input id="l-v" type="text" dir="ltr" placeholder="https://…" value="${esc(l.video_url)}"><label for="l-u">${b("رابط خارجي أو ملف (PDF/Word/…)", "External link or file (PDF/Word/…)")}</label><input id="l-u" type="text" dir="ltr" placeholder="https://…" value="${esc(l.link_url)}">
-        <p class="hint">${b("رفع الفيديوهات والملفات إلى مكتبة المنصة غير متوفر بعد؛ استخدم روابط الاستضافة (يوتيوب، فيميو، درايف…).", "Uploading videos and files to the platform is not available yet; use hosting links (YouTube, Vimeo, Drive…).")}</p></div>
+        <p class="hint">${b("الفيديو يُضاف كرابط استضافة (يوتيوب، فيميو…). لإرفاق ملفات (PDF، Word، PowerPoint، Excel، صور…) يُنزّلها المتدرب، استخدم تبويب «الملفات».", "Video is added as a hosting link (YouTube, Vimeo…). To attach downloadable files (PDF, Word, PowerPoint, Excel, images…), use the “Files” tab.")}</p></div>
+      <div class="kc-pane" data-lp="files" hidden>${filesPane(l)}</div>
       <p id="l-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="button" class="btn btn-line sm" data-lt-prev>${b("معاينة", "Preview")}</button><button type="submit" class="btn btn-gold sm">${b("حفظ الدرس", "Save lesson")}</button></div></form>`);
-    d.classList.add("wide"); const rte = $("#l-rte", d), src = $("#l-src", d); let srcMode = false;
+    d.classList.add("wide"); const rte = $("#l-rte", d), src = $("#l-src", d); let srcMode = false; wireFiles(d, l);
     $("[data-close]", d).onclick = () => { if (isNew && !l.title) { B().modules[mi].lessons.splice(li, 1); } d.close(); paintB(); };
     $$("[data-lt]", d).forEach((t) => (t.onclick = () => { $$("[data-lt]", d).forEach((x) => x.classList.toggle("on", x === t)); $$("[data-lp]", d).forEach((p) => (p.hidden = p.dataset.lp !== t.dataset.lt)); }));
     $("#l-ty", d).onchange = () => { const f = $("#l-ty", d).value === "file"; $("#l-minsw", d).hidden = f; $("#l-pagesw", d).hidden = !f; };
@@ -549,12 +649,12 @@
     else if (k === "madd") mut(b("إضافة وحدة", "Add module"), () => { B().modules.push({ key: uidk(), id: null, title: "", description: "", hidden: false, available_from: "", pass_score: "", shuffle: false, open: true, lessons: [], _new: true }); }), moduleDlg(B().modules.length - 1);
     else if (k === "medit") moduleDlg(+a);
     else if (k === "mup" || k === "mdown") { const i = +a, j = k === "mup" ? i - 1 : i + 1; if (j >= 0 && j < B().modules.length) mut(b("نقل وحدة", "Move module"), () => { const mm = B().modules; [mm[i], mm[j]] = [mm[j], mm[i]]; }); }
-    else if (k === "mdup") mut(b("نسخ وحدة", "Duplicate module"), () => { const m = B().modules[+a], cp = JSON.parse(JSON.stringify(m)); cp.key = uidk(); cp.id = null; cp.title += b(" (نسخة)", " (copy)"); cp.lessons.forEach((l) => { l.key = uidk(); l.ref = null; l.htmlDirty = true; }); B().modules.splice(+a + 1, 0, cp); });
+    else if (k === "mdup") mut(b("نسخ وحدة", "Duplicate module"), () => { const m = B().modules[+a], cp = JSON.parse(JSON.stringify(m)); cp.key = uidk(); cp.id = null; cp.title += b(" (نسخة)", " (copy)"); cp.lessons.forEach((l) => { l.key = uidk(); l.ref = null; l.htmlDirty = true; l.nfiles = 0; }); B().modules.splice(+a + 1, 0, cp); });
     else if (k === "mdel") { const m = B().modules[+a]; X.confirmDlg(b("حذف الوحدة؟", "Delete module?"), esc(m.title) + b(` — تُحذف دروسها (${m.lessons.length}) من هذه الدورة. بيانات تقدّم المتدربين محفوظة.`, ` — its ${m.lessons.length} lessons are removed from this course. Learner progress data is kept.`), b("حذف", "Delete"), true).then((ok) => ok && mut(b("حذف وحدة", "Delete module"), () => { const [mm] = B().modules.splice(+a, 1); if (mm && mm.id) B().removed.push(mm.id); })); }
     else if (k === "ladd") { const mi = +a; mut(b("إضافة درس", "Add lesson"), () => { B().modules[mi].lessons.push({ key: uidk(), ref: null, title: "", mins: 10, type: "text", status: "draft", hidden: false, required: true, description: "", objectives: "", available_from: "", html: "", video_url: "", link_url: "", notes: "", htmlDirty: true, _new: true }); }); lessonDlg(mi, B().modules[mi].lessons.length - 1); }
     else if (k === "ledit") { const [mi, li] = pos(a); lessonDlg(mi, li); }
     else if (k === "lprev") { const [mi, li] = pos(a), l = B().modules[mi].lessons[li]; lessonPreview(l); }
-    else if (k === "ldup") { const [mi, li] = pos(a); mut(b("نسخ درس", "Duplicate lesson"), () => { const cp = JSON.parse(JSON.stringify(B().modules[mi].lessons[li])); cp.key = uidk(); cp.ref = null; cp.htmlDirty = true; cp.title += b(" (نسخة)", " (copy)"); B().modules[mi].lessons.splice(li + 1, 0, cp); }); }
+    else if (k === "ldup") { const [mi, li] = pos(a); mut(b("نسخ درس", "Duplicate lesson"), () => { const cp = JSON.parse(JSON.stringify(B().modules[mi].lessons[li])); cp.key = uidk(); cp.ref = null; cp.htmlDirty = true; cp.nfiles = 0; cp.title += b(" (نسخة)", " (copy)"); B().modules[mi].lessons.splice(li + 1, 0, cp); }); }
     else if (k === "ladds") { const [mi, li] = pos(a); let at = li + 1; const ls = B().modules[mi].lessons; while (ls[at] && ls[at].lvl === 1) at++; mut(b("إضافة فصل", "Add chapter"), () => { ls.splice(at, 0, { key: uidk(), ref: null, title: "", mins: 10, type: "text", lvl: 1, status: "draft", hidden: false, required: true, description: "", objectives: "", available_from: "", html: "", video_url: "", link_url: "", notes: "", htmlDirty: true, _new: true }); }); lessonDlg(mi, at); }
     else if (k === "lind" || k === "lout") { const [mi, li] = pos(a); mut(k === "lind" ? b("تحويل إلى فصل فرعي", "Make chapter") : b("رفع إلى قسم", "Promote to section"), () => { B().modules[mi].lessons[li].lvl = k === "lind" ? 1 : 0; }); }
     else if (k === "lpub") { const [mi, li] = pos(a); mut(b("نشر/مسودة درس", "Toggle lesson publish"), () => { const l = B().modules[mi].lessons[li]; l.status = l.status === "published" ? "draft" : "published"; }); }

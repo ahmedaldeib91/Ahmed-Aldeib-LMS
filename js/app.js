@@ -89,6 +89,7 @@
       <article class="article">
         <div class="crumbs">الدرس ${N(pos + 1)} من ${N(c.lessons.length)} · ${l.type === "file" ? (l.pages ? N(l.pages) + " صفحة" : "ملف") : N(l.mins) + " دقيقة"}</div>
         <h1>${esc(l.title)}</h1>${l.video_url ? CLOUD.videoEmbed(l.video_url) + vnav : ""}${l.html || ""}${l.link_url && /^https?:\/\//.test(l.link_url) ? `<p><a class="btn alt" href="${esc(l.link_url)}" target="_blank" rel="noopener noreferrer">رابط مرتبط بالدرس ↗</a></p>` : ""}
+        <section class="lfiles" id="lfiles" data-u="${esc(id)}" data-i="${idx}" aria-labelledby="lfiles-h" hidden></section>
         <div class="pager">
           ${prevRef ? `<a class="btn alt" href="${href(prevRef)}">→ الدرس السابق</a>` : "<span></span>"}
           <button class="btn" id="mark">${l.group ? "التالي" : d.has(idx) ? "تم إكماله ✓" : last ? "أكمل الدرس" : "أكمل الدرس والتالي"}</button>
@@ -103,7 +104,28 @@
     const lbk = $("#lsb-back"); if (lbk) lbk.onclick = (e) => { e.preventDefault(); goBack(); };
     const lall = $("#lsb-all"); if (lall) lall.onclick = () => { const ds = [...document.querySelectorAll(".lsb-u")], open = ds.some((x) => !x.open); ds.forEach((x) => (x.open = open)); };
     const curEl = document.querySelector(".lsb a[aria-current=page]"); if (curEl && window.innerWidth > 900) setTimeout(() => curEl.scrollIntoView({ block: "center" }), 0);
+    lessonFilesCard(id, idx);
     window.scrollTo(0, 0);
+  }
+
+  /* بطاقة «ملفات الدرس»: تُجلب بعد الرسم (RLS تحدد من يراها) وتُخفى إن لم توجد ملفات */
+  async function lessonFilesCard(unit, idx) {
+    if (!window.CLOUD || !CLOUD.enabled || !CLOUD.user || !CLOUD.lessonFiles) return;
+    let files = [];
+    try { files = await CLOUD.lessonFiles(unit, idx); } catch (x) { return; }
+    const box = $("#lfiles");
+    if (!box || box.dataset.u !== String(unit) || box.dataset.i !== String(idx) || !files.length) return;
+    box.innerHTML = `<h2 id="lfiles-h">ملفات الدرس <small>(${N(files.length)})</small></h2><ul class="lf-items">${files.map((f) => `<li class="lf-item"><span class="lf-ic lf-${CLOUD.fileKind(f.file_name, f.mime_type)}" aria-hidden="true">${esc(CLOUD.fileTag(f.file_name, f.mime_type))}</span><span class="lf-meta"><b dir="auto">${esc(f.file_name)}</b><small>${esc(CLOUD.fileTag(f.file_name, f.mime_type))} · <span dir="ltr">${esc(CLOUD.fmtSize(f.size_bytes))}</span></small></span><button type="button" class="btn alt sm lf-dl" data-path="${esc(f.storage_path)}" data-name="${esc(f.file_name)}" aria-label="تنزيل ${esc(f.file_name)}">⬇ تنزيل</button></li>`).join("")}</ul>`;
+    box.hidden = false;
+    box.onclick = async (e) => {
+      const btn = e.target.closest(".lf-dl"); if (!btn || btn.disabled) return;
+      const label = btn.textContent; btn.disabled = true; btn.textContent = "جارٍ التحضير…";
+      try {
+        const url = await CLOUD.fileUrl(btn.dataset.path, btn.dataset.name);
+        const a = document.createElement("a"); a.href = url; a.rel = "noopener"; a.setAttribute("download", btn.dataset.name); document.body.appendChild(a); a.click(); a.remove();
+      } catch (x) { alert("تعذّر تنزيل الملف. تأكد من اتصالك أو من صلاحية اشتراكك ثم حاول مجددًا."); }
+      btn.disabled = false; btn.textContent = label;
+    };
   }
 
   function quizPage(id) {

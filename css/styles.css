@@ -1813,3 +1813,35 @@ html[data-theme="dark"] .theme-menu button.on{background:#1d3566;color:#cfe0ff}
   .cert-page{padding:0!important;margin:0!important;max-width:none!important}
   .pg-backbar,.pg-crumbs,.wa-float,.topbar,.toast,#toast{display:none!important}
 }
+
+/* ملفات الدرس (المتدرب + محرر الدرس في الإدارة) */
+.lfiles{margin-top:26px;padding:18px 20px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);box-shadow:var(--shadow)}
+.lfiles h2{font-size:1.15rem;margin:0 0 10px}.lfiles h2 small{color:var(--muted);font-weight:500;font-size:.85rem}
+.lf-items{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.lf-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-width:0}
+.lf-ic{flex:none;width:44px;height:44px;border-radius:10px;display:grid;place-items:center;font:800 .68rem/1 Manrope,system-ui,sans-serif;letter-spacing:.02em;background:rgba(100,116,139,.14);color:#334155}
+.lf-pdf{background:rgba(220,38,38,.12);color:#b91c1c}.lf-doc{background:rgba(37,99,235,.12);color:#1d4ed8}.lf-ppt{background:rgba(234,88,12,.13);color:#c2410c}
+.lf-xls{background:rgba(22,163,74,.13);color:#15803d}.lf-img{background:rgba(147,51,234,.12);color:#7e22ce}.lf-zip{background:rgba(161,98,7,.14);color:#a16207}
+.lf-meta{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.4}
+.lf-meta b{font-weight:600;overflow-wrap:anywhere;color:var(--text)}.lf-meta small{color:var(--muted);font-size:.8rem}
+.lf-item .lf-dl{flex:none;white-space:nowrap}
+.lf-acts{display:flex;gap:4px;flex-wrap:wrap;flex:none}.lf-acts .btn.sm{padding:6px 10px;min-width:36px}
+.lf-acts .lf-del{color:var(--bad);border-color:var(--bad)}
+.lf-drop{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:22px 14px;border:2px dashed var(--line);border-radius:12px;background:var(--bg);color:var(--muted);cursor:pointer;transition:border-color .15s,background .15s}
+.lf-drop b{color:var(--text)}.lf-drop:hover,.lf-drop:focus-visible,.lf-drop.over{border-color:var(--blue);background:rgba(31,123,255,.07)}
+.lf-drop.is-off{cursor:not-allowed;opacity:.75}
+.lf-up{list-style:none;margin:6px 0;padding:0;display:grid;gap:6px}
+.lf-uprow{display:grid;grid-template-columns:minmax(0,1fr) 120px auto;align-items:center;gap:8px;font-size:.85rem}
+.lf-uprow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lf-uprow progress{width:100%;height:8px}
+.lf-uprow.bad small{color:var(--bad)}
+.lf-admin{margin-top:8px}
+@media (max-width:560px){
+  .lfiles{padding:14px}
+  .lf-item{flex-wrap:wrap}.lf-item .lf-dl{width:100%}
+  .lf-acts{width:100%;justify-content:flex-end}
+  .lf-uprow{grid-template-columns:minmax(0,1fr) 80px}.lf-uprow small{grid-column:1/-1}
+}
+@media print{.lf-dl,.lf-acts{display:none!important}}
+html[data-theme="dark"] .lf-ic{color:#cbd5e1}html[data-theme="dark"] .lf-pdf{color:#fca5a5}html[data-theme="dark"] .lf-doc{color:#93c5fd}html[data-theme="dark"] .lf-ppt{color:#fdba74}
+html[data-theme="dark"] .lf-xls{color:#86efac}html[data-theme="dark"] .lf-img{color:#d8b4fe}html[data-theme="dark"] .lf-zip{color:#fcd34d}
+html[data-theme="dark"] .lf-acts .lf-del{color:#fca5a5;border-color:currentColor}

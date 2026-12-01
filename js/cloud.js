@@ -6,7 +6,11 @@
   if (C.enabled) {
     C.ready = new Promise((res) => {
       const s = document.createElement("script");
+      /* نسخة مثبّتة + Subresource Integrity: إن تغيّر الملف على الـCDN يرفض المتصفح تشغيله.
+         عند الترقية: نزّل الملف الجديد بالضبط واحسب sha384 (openssl dgst -sha384 -binary | openssl base64 -A) */
       s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
+      s.integrity = "sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug";
+      s.crossOrigin = "anonymous";
       s.onerror = () => { C.enabled = false; res(); };
       s.onload = () => {
         C.client = window.supabase.createClient(cfg.url, cfg.anonKey);
@@ -69,6 +73,25 @@
     c.lessons.forEach((x) => { const r = l.data.find((y) => y.lesson_idx === x.idx); x.html = r ? C.cleanHtml(r.html) : ""; x.video_url = r ? r.video_url : ""; x.link_url = r ? r.link_url : ""; });
     c.quiz = [];
     c._loaded = true; return true;
+  };
+  /* ملفات الدروس: حاوية تخزين خاصة (lesson-files). القائمة تخضع لنفس صلاحية نص الدرس (RLS)،
+     والتنزيل عبر رابط موقّع مؤقت (ساعة) يُطلب عند الضغط فقط — لا روابط عامة. */
+  C.FILE_BUCKET = "lesson-files";
+  C.FILE_MAX = 25 * 1024 * 1024;
+  C.FILE_TYPES = { pdf: "application/pdf", doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", ppt: "application/vnd.ms-powerpoint", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", xls: "application/vnd.ms-excel", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", csv: "text/csv", txt: "text/plain", zip: "application/zip", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" };
+  C.fileExt = (name) => { const m = String(name || "").toLowerCase().match(/\.([a-z0-9]{1,5})$/); return m ? m[1] : ""; };
+  C.fileTag = (name, mime) => { const e = C.fileExt(name); if (e) return e === "jpeg" ? "JPG" : e.toUpperCase(); const k = Object.keys(C.FILE_TYPES).find((x) => C.FILE_TYPES[x] === mime); return k ? k.toUpperCase() : "FILE"; };
+  C.fileKind = (name, mime) => { const e = C.fileExt(name) || (Object.keys(C.FILE_TYPES).find((x) => C.FILE_TYPES[x] === mime) || ""); return /^(pdf)$/.test(e) ? "pdf" : /^(docx?|txt)$/.test(e) ? "doc" : /^(pptx?)$/.test(e) ? "ppt" : /^(xlsx?|csv)$/.test(e) ? "xls" : /^(png|jpe?g|webp)$/.test(e) ? "img" : /^zip$/.test(e) ? "zip" : "other"; };
+  C.fmtSize = (n, ar) => { n = Number(n) || 0; const u = ar === false ? ["B", "KB", "MB"] : ["بايت", "ك.ب", "م.ب"]; if (n < 1024) return n + " " + u[0]; if (n < 1048576) return (n / 1024).toFixed(n < 10240 ? 1 : 0) + " " + u[1]; return (n / 1048576).toFixed(1) + " " + u[2]; };
+  C.lessonFiles = async (unit, idx) => {
+    if (!C.enabled || !C.client || !C.user) return [];
+    const { data, error } = await C.client.from("lesson_files").select("id,file_name,mime_type,size_bytes,storage_path,sort_order").eq("unit", unit).eq("lesson_idx", idx).order("sort_order").order("created_at");
+    return error || !data ? [] : data;
+  };
+  C.fileUrl = async (path, name) => {
+    const { data, error } = await C.client.storage.from(C.FILE_BUCKET).createSignedUrl(path, 3600, { download: name || true });
+    if (error || !data) throw error || new Error("sign failed");
+    return data.signedUrl;
   };
   /* الدورات (البرامج) والمنهج تُدار من لوحة الإدارة وتُقرأ هنا؛ المنشور فقط يظهر للزوار */
   C.loadCatalog = async () => {
