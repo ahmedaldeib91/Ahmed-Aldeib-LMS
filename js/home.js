@@ -369,7 +369,7 @@
   /* ---------- مكوّن النموذج ---------- */
   function cloudForm(reg, title) {
     const on = window.CLOUD && window.CLOUD.enabled;
-    return `<form id="authf" data-cloud="${on ? 1 : 0}" data-reg="${reg ? 1 : 0}">${reg || !on ? `<label for="an">${b("الاسم الكامل", "Full name")}</label><input id="an" type="text" maxlength="60" required autocomplete="name">` : ""}${on ? `<label for="ae">${b("البريد الإلكتروني", "Email")}</label><input id="ae" type="email" required autocomplete="email" dir="ltr">${reg ? `<label for="aph">${b("رقم الهاتف", "Phone number")}</label><input id="aph" type="tel" required minlength="5" maxlength="25" autocomplete="tel" dir="ltr" placeholder="+218 9X XXX XXXX"><div class="auth-2c"><div><label for="aco">${b("الدولة", "Country")}</label><select id="aco" required autocomplete="country-name">${window.countryOptions("", lang === "ar")}</select></div><div><label for="aci">${b("المدينة", "City")}</label><input id="aci" type="text" required maxlength="60" autocomplete="address-level2"></div></div>` : ""}<label for="ap">${b("كلمة المرور", "Password")}</label><input id="ap" type="password" minlength="8" required autocomplete="${reg ? "new-password" : "current-password"}" dir="ltr">` : ""}<p class="muted" id="aerr" role="alert"></p><button class="btn btn-gold" type="submit">${title}</button>${on && !reg ? `<p class="auth-forgot"><a href="#" id="forgot">${b("نسيت كلمة المرور؟", "Forgot your password?")}</a></p>` : ""}</form>`;
+    return `<form id="authf" data-cloud="${on ? 1 : 0}" data-reg="${reg ? 1 : 0}">${reg || !on ? `<label for="an">${b("الاسم الكامل", "Full name")}</label><input id="an" type="text" maxlength="60" required autocomplete="name">` : ""}${on ? `<label for="ae">${b("البريد الإلكتروني", "Email")}</label><input id="ae" type="email" required autocomplete="email" dir="ltr">${reg ? `<label for="aph">${b("رقم الهاتف", "Phone number")}</label><input id="aph" type="tel" required minlength="5" maxlength="25" autocomplete="tel" dir="ltr" placeholder="+218 9X XXX XXXX"><div class="auth-2c"><div><label for="aco">${b("الدولة", "Country")}</label><select id="aco" required autocomplete="country-name">${window.countryOptions("", lang === "ar")}</select></div><div><label for="aci">${b("المدينة", "City")}</label><input id="aci" type="text" required maxlength="60" autocomplete="address-level2"></div></div>` : ""}<label for="ap">${b("كلمة المرور", "Password")}</label><input id="ap" type="password" minlength="8" required autocomplete="${reg ? "new-password" : "current-password"}" dir="ltr"><div id="ats" class="ts-box"></div>` : ""}<p class="muted" id="aerr" role="alert"></p><button class="btn btn-gold" type="submit">${title}</button>${on && !reg ? `<p class="auth-forgot"><a href="#" id="forgot">${b("نسيت كلمة المرور؟", "Forgot your password?")}</a></p>` : ""}</form>`;
   }
 
   /* ---------- الصفحات ---------- */
@@ -468,18 +468,26 @@
     setMeta(title, desc);
     faqLd(name === "" || name === "home");
     bindPage(view);
+    /* التحقق الأمني (Turnstile، js/turnstile.js): يُحمَّل عند ظهور نموذج سحابي فقط؛ الرمز لمحاولة واحدة فيُعاد ضبطه بعد كل محاولة */
+    const tsMount = (id) => (window.TS && $(id, view) ? window.TS.mount($(id, view), { lang }) : null);
+    const tsToken = async (h) => (h ? await h.getToken() : null);
+    let ts = tsMount("#ats");
     const fg = $("#forgot", view);
     if (fg) fg.onclick = (ev) => {
       ev.preventDefault(); const form = $("#authf", view); if (!form) return;
-      form.innerHTML = `<p class="muted">${b("اكتب بريدك الإلكتروني وسنرسل لك رابطًا لتعيين كلمة مرور جديدة.", "Enter your email and we will send you a link to set a new password.")}</p><label for="fe">${b("البريد الإلكتروني", "Email")}</label><input id="fe" type="email" required autocomplete="email" dir="ltr" value="${esc(($("#ae", view) || {}).value || "")}"><p class="muted" id="ferr" role="status" aria-live="polite"></p><button class="btn btn-gold" type="submit">${b("إرسال رابط الاستعادة", "Send reset link")}</button><p class="auth-forgot"><a href="#/login">${b("العودة لتسجيل الدخول", "Back to login")}</a></p>`;
+      if (ts) ts.remove();
+      form.innerHTML = `<p class="muted">${b("اكتب بريدك الإلكتروني وسنرسل لك رابطًا لتعيين كلمة مرور جديدة.", "Enter your email and we will send you a link to set a new password.")}</p><label for="fe">${b("البريد الإلكتروني", "Email")}</label><input id="fe" type="email" required autocomplete="email" dir="ltr" value="${esc(($("#ae", view) || {}).value || "")}"><div id="fts" class="ts-box"></div><p class="muted" id="ferr" role="status" aria-live="polite"></p><button class="btn btn-gold" type="submit">${b("إرسال رابط الاستعادة", "Send reset link")}</button><p class="auth-forgot"><a href="#/login">${b("العودة لتسجيل الدخول", "Back to login")}</a></p>`;
       form.dataset.mode = "forgot"; $("#fe", view).focus(); const bk = form.querySelector(".auth-forgot a"); if (bk) bk.onclick = (e3) => { e3.preventDefault(); window.LMS.route(); };
+      ts = tsMount("#fts");
       form.onsubmit = async (e2) => {
         e2.preventDefault(); const msg = $("#ferr", view), btn = form.querySelector("button"); btn.disabled = true; msg.textContent = "";
         try {
-          const r = await window.CLOUD.resetPassword($("#fe", view).value.trim());
+          const r = await window.CLOUD.resetPassword($("#fe", view).value.trim(), await tsToken(ts));
+          if (ts) ts.reset();
+          if (r.error && window.TS && window.TS.isCaptchaError(r.error)) { msg.textContent = window.TS.msg(); btn.disabled = false; return; }
           if (r.error && /rate limit/i.test(r.error.message || "")) { msg.textContent = b("تم تجاوز الحد المؤقت للرسائل. انتظر قليلًا ثم أعد المحاولة.", "Temporary email limit reached. Please wait and try again."); btn.disabled = false; return; }
           msg.textContent = b("إن كان البريد مسجّلًا لدينا فسيصلك رابط الاستعادة خلال دقائق. تفقّد البريد المزعج أيضًا.", "If this email is registered, a reset link will arrive within minutes. Check your spam folder too.");
-        } catch (x) { msg.textContent = b("تعذّر الإرسال الآن. حاول لاحقًا.", "Could not send now. Please try later."); btn.disabled = false; }
+        } catch (x) { if (ts) ts.reset(); msg.textContent = window.TS && window.TS.isCaptchaError(x) ? window.TS.msg() : b("تعذّر الإرسال الآن. حاول لاحقًا.", "Could not send now. Please try later."); btn.disabled = false; }
       };
     };
     const f = $("#authf", view);
@@ -493,13 +501,18 @@
         try {
           const em = $("#ae").value.trim(), pw = $("#ap").value;
           if (f.dataset.reg === "1" && !/^[0-9+() -]{5,25}$/.test($("#aph").value.trim())) { err.textContent = b("رقم الهاتف غير صالح (أرقام و + و - فقط).", "Invalid phone number (digits, + and - only)."); btn.disabled = false; return; }
-          const r = f.dataset.reg === "1" ? await window.CLOUD.signUp(em, pw, nm, ($("#aph") ? $("#aph").value.trim() : "").replace(/[^0-9+() -]/g, ""), $("#aco") ? $("#aco").value : "", $("#aci") ? $("#aci").value.trim() : "") : await window.CLOUD.signIn(em, pw);
+          if (f.dataset.reg === "1" && window.pwnedCount && (await window.pwnedCount(pw)) > 0) { err.textContent = window.pwnedMsg(); btn.disabled = false; return; }
+          const tok = await tsToken(ts);
+          const r = f.dataset.reg === "1" ? await window.CLOUD.signUp(em, pw, nm, ($("#aph") ? $("#aph").value.trim() : "").replace(/[^0-9+() -]/g, ""), $("#aco") ? $("#aco").value : "", $("#aci") ? $("#aci").value.trim() : "", tok) : await window.CLOUD.signIn(em, pw, tok);
+          if (ts) ts.reset();
           if (r.error) throw r.error;
           if (!r.data.session) { err.textContent = b("تحقق من بريدك لتأكيد الحساب ثم سجّل الدخول.", "Check your email to confirm your account, then log in."); btn.disabled = false; return; }
           await LMS.afterAuth(r.data.session.user);
         } catch (x) {
           const m = String((x && x.message) || x), low = m.toLowerCase();
-          err.textContent = low.includes("rate limit") ? b("تم تجاوز الحد المؤقت لرسائل التأكيد. انتظر قليلًا ثم أعد المحاولة، أو تواصل معنا عبر واتساب.", "The temporary limit for confirmation emails was reached. Please wait a bit and try again, or contact us on WhatsApp.")
+          if (ts) ts.reset();
+          err.textContent = low.includes("captcha") ? (window.TS ? window.TS.msg() : b("تعذّر التحقق الأمني، أعد المحاولة.", "Security check failed, please try again."))
+            : low.includes("rate limit") ? b("تم تجاوز الحد المؤقت لرسائل التأكيد. انتظر قليلًا ثم أعد المحاولة، أو تواصل معنا عبر واتساب.", "The temporary limit for confirmation emails was reached. Please wait a bit and try again, or contact us on WhatsApp.")
             : low.includes("already registered") ? b("هذا البريد مسجَّل مسبقًا. جرّب تبويب تسجيل الدخول.", "This email is already registered. Try the Login tab.")
             : low.includes("invalid login") ? b("البريد أو كلمة المرور غير صحيحة.", "Incorrect email or password.")
             : low.includes("email not confirmed") ? b("لم يتم تأكيد بريدك بعد. افتح رسالة التأكيد في بريدك.", "Your email is not confirmed yet. Open the confirmation message in your inbox.")

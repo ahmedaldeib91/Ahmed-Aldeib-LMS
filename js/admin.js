@@ -76,7 +76,7 @@
   const statusBadge = (u) => `<span class="abadge st-${stOf(u)}"><i></i>${stOf(u) === "active" ? b("نشط", "Active") : b("موقوف", "Suspended")}</span>`;
   const avatar = (u, big) => `<span class="av ${big ? "lg" : ""}" aria-hidden="true">${esc(initials(u))}</span>`;
   const toast = (msg, bad) => { const t = $("#adm-toast"); if (!t) return; t.textContent = msg; t.className = "adm-toast show" + (bad ? " bad" : ""); clearTimeout(toast.t); toast.t = setTimeout(() => (t.className = "adm-toast"), 3200); };
-  const errMsg = (e) => { const m = String((e && e.message) || e), l = m.toLowerCase(); return l.includes("already registered") || l.includes("already been registered") ? b("هذا البريد مسجَّل مسبقًا.", "This email is already registered.") : l.includes("rate limit") ? b("تم تجاوز الحد المؤقت للمحاولات. أعد المحاولة بعد قليل.", "Temporary limit reached. Try again shortly.") : l.includes("demote the admin first") ? b("أزل صلاحية المدير أولًا قبل الحذف.", "Remove admin rights before deleting.") : l.includes("yourself") || l.includes("your own") ? b("لا يمكنك تنفيذ هذا الإجراء على حسابك.", "You can't do this on your own account.") : m; };
+  const errMsg = (e) => { const m = String((e && e.message) || e), l = m.toLowerCase(); return l.includes("captcha") ? b("تعذّر التحقق الأمني، أعد المحاولة.", "Security check failed, please try again.") : l.includes("already registered") || l.includes("already been registered") ? b("هذا البريد مسجَّل مسبقًا.", "This email is already registered.") : l.includes("rate limit") ? b("تم تجاوز الحد المؤقت للمحاولات. أعد المحاولة بعد قليل.", "Temporary limit reached. Try again shortly.") : l.includes("demote the admin first") ? b("أزل صلاحية المدير أولًا قبل الحذف.", "Remove admin rights before deleting.") : l.includes("yourself") || l.includes("your own") ? b("لا يمكنك تنفيذ هذا الإجراء على حسابك.", "You can't do this on your own account.") : m; };
 
   /* ---------- الهيكل العام ---------- */
   /* ترتيب أقسام اللوحة: قابل للسحب والإفلات (Alt+↑/↓ بلوحة المفاتيح) ويُحفظ على هذا الجهاز */
@@ -210,6 +210,27 @@
       d.addEventListener("close", () => res(d.returnValue === "yes"));
     });
   }
+  /* فحص كلمة المرور في التسريبات المعروفة (js/pwned.js): في الإدارة تنبيه فقط ولا يمنع أي إجراء؛ لا يرمي أبدًا */
+  const leakCheck = (pw) => (window.pwnedCount ? window.pwnedCount(pw) : Promise.resolve(0));
+  /* إنشاء حساب على الخادم عبر Edge Function «admin-create-user» (service role بعد التحقق من أن المستدعي مدير).
+     لا يمر بـsignUp من المتصفح، فيبقى يعمل عند تفعيل حماية CAPTCHA في Supabase Auth. يُرجع معرّف المستخدم الجديد. */
+  async function createUserFn(body) {
+    const cfg = window.SUPABASE_CFG, expired = () => new Error(b("انتهت الجلسة. سجّل الدخول مجددًا.", "Your session expired. Please log in again."));
+    const { data: sd } = await db.auth.getSession(); const tok = sd && sd.session && sd.session.access_token;
+    if (!tok) throw expired();
+    let res;
+    try { res = await fetch(cfg.url + "/functions/v1/admin-create-user", { method: "POST", headers: { "Content-Type": "application/json", apikey: cfg.anonKey, Authorization: "Bearer " + tok }, body: JSON.stringify(body) }); }
+    catch (z) { throw new Error(b("تعذّر الاتصال بالخادم. تحقق من الاتصال وأعد المحاولة.", "Could not reach the server. Check your connection and try again.")); }
+    let j = {}; try { j = await res.json(); } catch (z) { /* ignore */ }
+    if (res.ok && j && j.id) return j.id;
+    if (res.status === 409) throw new Error("already registered");
+    if (res.status === 401) throw expired();
+    if (res.status === 403) throw new Error(b("هذا الإجراء متاح للمدير فقط.", "Only admins can do this."));
+    if (res.status === 429) throw new Error("rate limit");
+    if (res.status === 400 && j.error === "invalid email") throw new Error(b("بريد غير صالح.", "Invalid email."));
+    if (res.status === 400 && j.error === "invalid password") throw new Error(b("كلمة المرور يجب أن تكون من 8 إلى 72 حرفًا.", "The password must be 8 to 72 characters."));
+    throw new Error(b("تعذّر إنشاء المستخدم", "Could not create the user") + " (" + (j.error || "HTTP " + res.status) + ")");
+  }
   function addUserDlg() {
     const d = dialog(`<form class="adm-dlgf" id="addf"><h3>${b("إضافة مستخدم", "Add User")}</h3><p>${b("يُنشأ الحساب فورًا ويستطيع صاحبه الدخول بالبريد وكلمة المرور.", "The account is created immediately and can log in with this email and password.")}</p>
       <label for="n-name">${b("الاسم الكامل", "Full name")}</label><input id="n-name" type="text" required maxlength="80" autocomplete="off">
@@ -224,15 +245,14 @@
     $("#addf", d).onsubmit = async (e) => {
       e.preventDefault(); const btn = $("[type=submit]", d), err = $("#n-err", d); err.textContent = ""; btn.disabled = true;
       try {
-        const cfg = window.SUPABASE_CFG;
-        const tmp = window.supabase.createClient(cfg.url, cfg.anonKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "adm-tmp-" + Date.now() } });
-        const { data, error } = await tmp.auth.signUp({ email: $("#n-email", d).value.trim(), password: $("#n-pass", d).value, options: { data: { full_name: $("#n-name", d).value.trim(), phone: /^[0-9+() -]{5,25}$/.test($("#n-phone", d).value.trim()) ? $("#n-phone", d).value.trim() : "", country: $("#n-co", d).value, city: $("#n-ci", d).value.trim() } } });
-        if (error) throw error;
-        if (!data.user || (data.user.identities && !data.user.identities.length)) throw new Error("already registered");
-        if ($("#n-role", d).value === "admin") await rpc("admin_set_role", { target: data.user.id, new_role: "admin" });
+        const leak = leakCheck($("#n-pass", d).value); /* يعمل بالتوازي مع إنشاء الحساب ولا يؤخّره */
+        const uid = await createUserFn({ email: $("#n-email", d).value.trim(), password: $("#n-pass", d).value, full_name: $("#n-name", d).value.trim(), phone: /^[0-9+() -]{5,25}$/.test($("#n-phone", d).value.trim()) ? $("#n-phone", d).value.trim() : "", country: $("#n-co", d).value, city: $("#n-ci", d).value.trim() });
+        if ($("#n-role", d).value === "admin") await rpc("admin_set_role", { target: uid, new_role: "admin" });
         const regV = $("#n-reg", d).value; let warn = "";
-        if (regV) { try { await rpc("admin_set_registration_date", { target: data.user.id, new_date: startISO(regV) }); } catch (z) { warn = errMsg(z); } }
-        d.close(); await refresh(); toast(warn ? b("تم إنشاء المستخدم لكن: ", "User created, but: ") + warn : b("تم إنشاء المستخدم.", "User created."), !!warn);
+        if (regV) { try { await rpc("admin_set_registration_date", { target: uid, new_date: startISO(regV) }); } catch (z) { warn = errMsg(z); } }
+        d.close(); await refresh();
+        if ((await leak) > 0) warn = (warn ? warn + " · " : "") + b("كلمة المرور ظهرت في تسريبات بيانات معروفة؛ يُنصح بتغييرها.", "the password appeared in known data breaches; changing it is recommended.");
+        toast(warn ? b("تم إنشاء المستخدم لكن: ", "User created, but: ") + warn : b("تم إنشاء المستخدم.", "User created."), !!warn);
       } catch (x) { err.textContent = errMsg(x); btn.disabled = false; }
     };
   }
@@ -248,9 +268,11 @@
       if (v.length < 8) { err.textContent = b("كلمة المرور 8 أحرف على الأقل.", "At least 8 characters."); return; }
       btn.disabled = true;
       try {
+        const leak = leakCheck(v); /* بالتوازي مع الحفظ؛ تنبيه فقط */
         await rpc("admin_set_user_password", { target: u.id, new_password: v });
-        $("#pwf", d).innerHTML = `<h3>${b("تم تعيين كلمة المرور", "Password set")}</h3><p>${b("سلّم هذه الكلمة للمستخدم الآن؛ لن تظهر مرة أخرى:", "Hand this to the user now; it won't be shown again:")}</p><div class="adm-row"><input id="pw-show" type="text" dir="ltr" readonly value="${esc(v)}"><button type="button" class="btn btn-line sm" id="pw-copy">${b("نسخ", "Copy")}</button></div><div class="adm-fa"><button type="button" class="btn btn-gold sm" data-close>${b("تم", "Done")}</button></div>`;
+        $("#pwf", d).innerHTML = `<h3>${b("تم تعيين كلمة المرور", "Password set")}</h3><p>${b("سلّم هذه الكلمة للمستخدم الآن؛ لن تظهر مرة أخرى:", "Hand this to the user now; it won't be shown again:")}</p><div class="adm-row"><input id="pw-show" type="text" dir="ltr" readonly value="${esc(v)}"><button type="button" class="btn btn-line sm" id="pw-copy">${b("نسخ", "Copy")}</button></div><p id="pw-leak" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-gold sm" data-close>${b("تم", "Done")}</button></div>`;
         $("[data-close]", d).onclick = () => d.close(); $("#pw-copy", d).onclick = () => { try { navigator.clipboard.writeText(v); toast(b("تم النسخ.", "Copied.")); } catch (z) { $("#pw-show", d).select(); } };
+        leak.then((n) => { const el = $("#pw-leak", d); if (n > 0 && el) el.textContent = b("تنبيه: كلمة المرور هذه ظهرت في تسريبات بيانات معروفة؛ يُنصح بتعيين غيرها (لم يُمنع الحفظ).", "Warning: this password appeared in known data breaches; consider setting a different one (saving was not blocked)."); });
       } catch (x) { err.textContent = errMsg(x); btn.disabled = false; }
     };
   }
@@ -427,20 +449,20 @@
     };
     $("#impf", d).onsubmit = async (e) => {
       e.preventDefault(); const go = $("[type=submit]", d), prev = $("#i-prev", d), file = $("#i-file", d); go.disabled = true; file.disabled = true;
-      const cfg = window.SUPABASE_CFG; let ok = 0; const fail = [];
+      let ok = 0; const fail = [], lks = [], seenPw = new Map(); /* lks: فحص التسريب لكل حساب أُنشئ (تنبيه فقط)، وكلمة المرور المكررة تُفحص مرة واحدة */
       for (let i = 0; i < valid.length; i++) {
         const v = valid[i]; prev.innerHTML = `<p aria-busy="true"><span class="spin"></span> ${b("جارٍ الاستيراد…", "Importing…")} ${N(i + 1)} / ${N(valid.length)}</p>`;
         try {
-          const tmp = window.supabase.createClient(cfg.url, cfg.anonKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "adm-imp-" + Date.now() + "-" + i } });
-          const { data, error } = await tmp.auth.signUp({ email: v.email, password: v.pass, options: { data: { full_name: v.name } } });
-          if (error) throw error;
-          if (!data.user || (data.user.identities && !data.user.identities.length)) throw new Error("already registered");
+          await createUserFn({ email: v.email, password: v.pass, full_name: v.name }); /* طلب واحد لكل مستخدم، بالتتابع مع مهلة قصيرة */
           ok++;
+          if (!seenPw.has(v.pass)) seenPw.set(v.pass, leakCheck(v.pass));
+          lks.push(seenPw.get(v.pass));
         } catch (x) { fail.push([v.row, v.email, errMsg(x)]); }
         await new Promise((r) => setTimeout(r, 350));
       }
       valid = []; await refresh();
-      prev.innerHTML = `<p><b>${N(ok)}</b> ${b("حساب أُنشئ", "accounts created")} · <b>${N(fail.length)}</b> ${b("فشل", "failed")}</p>${fail.length ? `<ul class="adm-mini">${fail.slice(0, 8).map((x) => `<li>${b("سطر", "Row")} ${N(x[0])}: <span dir="ltr">${esc(x[1])}</span> — ${esc(x[2])}</li>`).join("")}</ul>` : ""}`;
+      const leaked = (await Promise.all(lks)).filter((n) => n > 0).length;
+      prev.innerHTML = `<p><b>${N(ok)}</b> ${b("حساب أُنشئ", "accounts created")} · <b>${N(fail.length)}</b> ${b("فشل", "failed")}</p>${leaked ? `<p class="adm-err" role="alert">${b(`تنبيه: ${N(leaked)} من الحسابات المُنشأة بكلمة مرور ظهرت في تسريبات بيانات معروفة؛ يُنصح بتغييرها.`, `Warning: ${N(leaked)} of the created accounts use a password that appeared in known data breaches; changing it is recommended.`)}</p>` : ""}${fail.length ? `<ul class="adm-mini">${fail.slice(0, 8).map((x) => `<li>${b("سطر", "Row")} ${N(x[0])}: <span dir="ltr">${esc(x[1])}</span> — ${esc(x[2])}</li>`).join("")}</ul>` : ""}`;
       toast(b("اكتمل الاستيراد.", "Import finished."), fail.length > 0 && ok === 0);
     };
   }
@@ -784,7 +806,15 @@
       if (act === "close") { S.sel = null; return draw(); }
       if (act === "reset") return draw();
       if (u && act === "pw-set") return passwordDlg(u);
-      if (u && act === "pw-reset") { try { const r = await C.resetPassword(u.email); if (r.error) throw r.error; toast(b("أُرسل رابط الاستعادة إلى ", "Reset link sent to ") + u.email); } catch (x) { toast(errMsg(x), true); } return; }
+      if (u && act === "pw-reset") {
+        /* طلب الاستعادة يمر بـSupabase Auth (/recover) فيحتاج رمز Turnstile عند تفعيل CAPTCHA: widget مؤقت بجوار الزر يُزال بعد الإرسال */
+        const row = t.closest(".adm-row") || t, box = document.createElement("div"); row.after(box); t.disabled = true;
+        const h = window.TS ? window.TS.mount(box, { lang: isAr() ? "ar" : "en" }) : null;
+        try { const r = await C.resetPassword(u.email, h ? await h.getToken() : null); if (r.error) throw r.error; toast(b("أُرسل رابط الاستعادة إلى ", "Reset link sent to ") + u.email); }
+        catch (x) { toast(errMsg(x), true); }
+        finally { if (h) h.remove(); box.remove(); t.disabled = false; }
+        return;
+      }
       if (u && ["status", "delete", "role"].includes(act)) return userAction(act, u);
     };
     const clearDrag = () => { S.dragNav = null; $$(".adm-nav").forEach((x) => x.classList.remove("drag", "over-b", "over-a")); };

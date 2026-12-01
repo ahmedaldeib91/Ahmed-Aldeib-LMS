@@ -246,9 +246,13 @@
         e.preventDefault(); const a = view.querySelector("#db-p1").value, b = view.querySelector("#db-p2").value, msg = view.querySelector("#db-wm");
         if (a.length < 8) { msg.textContent = "كلمة المرور 8 أحرف على الأقل."; msg.className = "db-msg bad"; return; }
         if (a !== b) { msg.textContent = "كلمتا المرور غير متطابقتين."; msg.className = "db-msg bad"; return; }
-        const { error } = await c.client.auth.updateUser({ password: a });
-        if (error) { msg.textContent = "تعذّر تحديث كلمة المرور. سجّل الدخول من جديد وحاول مرة أخرى."; msg.className = "db-msg bad"; return; }
-        pw.reset(); msg.textContent = "تم تحديث كلمة المرور."; msg.className = "db-msg ok";
+        const sb = pw.querySelector("button"); msg.textContent = ""; sb.disabled = true;
+        try {
+          if (window.pwnedCount && (await window.pwnedCount(a)) > 0) { msg.dir = "auto"; msg.textContent = window.pwnedMsg(); msg.className = "db-msg bad"; return; }
+          const { error } = await c.client.auth.updateUser({ password: a });
+          if (error) { msg.textContent = "تعذّر تحديث كلمة المرور. سجّل الدخول من جديد وحاول مرة أخرى."; msg.className = "db-msg bad"; return; }
+          pw.reset(); msg.textContent = "تم تحديث كلمة المرور."; msg.className = "db-msg ok";
+        } finally { sb.disabled = false; }
       };
       const lo = view.querySelector("#db-logout"); if (lo) lo.onclick = () => L().logout();
       view.querySelectorAll("[data-extab]").forEach((b4) => (b4.onclick = () => { tab = "exams"; D.exCourse = b4.dataset.extab; draw(); window.scrollTo(0, 0); }));

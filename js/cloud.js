@@ -20,8 +20,10 @@
       document.head.appendChild(s);
     });
   }
-  C.signUp = (email, password, name, phone, country, city) => C.client.auth.signUp({ email, password, options: { data: { full_name: name, phone: phone || "", country: country || "", city: city || "" } } });
-  C.signIn = (email, password) => C.client.auth.signInWithPassword({ email, password });
+  /* captchaToken (Cloudflare Turnstile، js/turnstile.js) اختياري: يُرسل فقط إن وُجد؛ مطلوب حين تُفعَّل حماية CAPTCHA في Supabase Auth */
+  const cap = (t) => (t ? { captchaToken: t } : {});
+  C.signUp = (email, password, name, phone, country, city, captchaToken) => C.client.auth.signUp({ email, password, options: { data: { full_name: name, phone: phone || "", country: country || "", city: city || "" }, ...cap(captchaToken) } });
+  C.signIn = (email, password, captchaToken) => C.client.auth.signInWithPassword({ email, password, options: cap(captchaToken) });
   /* منظّف HTML بقائمة سماح (tags/attributes/URL schemes)؛ ما عداها يُحذف أو يُفكّ غلافه */
   const OK_TAGS = new Set("p br b strong i em u s del h1 h2 h3 h4 h5 h6 ul ol li blockquote a img table thead tbody tfoot tr th td div span code pre hr small sub sup figure figcaption".split(" "));
   const DROP_TAGS = new Set("script style iframe object embed link meta form base svg math template noscript frame frameset applet".split(" "));
@@ -57,7 +59,7 @@
   };
   C.clearContent = () => (window.COURSES || []).forEach((c) => { c.lessons.forEach((l) => { delete l.html; delete l.video_url; delete l.link_url; }); c.quiz = c.quiz.map(() => ({})); c._loaded = false; });
   /* استعادة كلمة المرور: رابط يصل بالبريد ثم نموذج كلمة مرور جديدة (#/reset) */
-  C.resetPassword = (email) => C.client.auth.resetPasswordForEmail(email, { redirectTo: location.origin + "/" });
+  C.resetPassword = (email, captchaToken) => C.client.auth.resetPasswordForEmail(email, { redirectTo: location.origin + "/", ...cap(captchaToken) });
   C.setNewPassword = (pw) => C.client.auth.updateUser({ password: pw });
   C.signOut = () => { C.clearContent(); return C.client.auth.signOut(); };
   /* نص الدروس والأسئلة يُجلب من Supabase ولا يصل إلا لمن تسمح له سياسة RLS (مشترك أو مدير) */

@@ -1,0 +1,130 @@
+// admin-create-user: lets a signed-in ADMIN create a learner account server-side.
+//
+// Why: the admin panel used to call auth.signUp() from the browser. Once
+// Supabase Auth CAPTCHA protection (Cloudflare Turnstile) is enabled, every
+// browser signUp needs a captcha token, which bulk import cannot provide.
+// auth.admin.createUser() with the service-role key is not subject to CAPTCHA.
+//
+// Request:  POST, JSON body <= 8 KB
+//   { "email": str, "password": str (8..72), "full_name"?: str,
+//     "phone"?: str, "country"?: str, "city"?: str }
+//   Headers: Authorization: Bearer <admin's access token>, apikey: <publishable key>
+// Response: 201 { ok: true, id }               user created (email confirmed)
+//           400 invalid input · 401 no/invalid session · 403 not admin
+//           405 wrong method · 409 email already registered · 413 too large
+//
+// Security:
+//   * verify_jwt = true at the gateway AND an in-code check: the caller's own
+//     JWT is used to call rpc('is_admin') (auth.uid() based); anything but
+//     `true` -> 403. The service-role key is used only after that check.
+//   * The new account is always a learner (handle_new_user trigger); promoting
+//     to admin stays a separate RPC (admin_set_role) that enforces its own check.
+//   * Passwords are never logged or echoed. Logs carry masked emails only.
+// Env (provided automatically by Supabase): SUPABASE_URL, SUPABASE_ANON_KEY,
+// SUPABASE_SERVICE_ROLE_KEY. Optional: ALLOWED_ORIGINS (comma separated).
+
+import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+
+const env = (k: string) => (Deno.env.get(k) ?? "").trim();
+const MAX_BODY = 8 * 1024;
+const DEFAULT_ORIGINS = ["https://ahmedaldeib.ly", "https://www.ahmedaldeib.ly"];
+const ORIGINS = (env("ALLOWED_ORIGINS") ? env("ALLOWED_ORIGINS").split(",").map((s) => s.trim()).filter(Boolean) : DEFAULT_ORIGINS);
+const LOCAL_RE = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/;
+
+const EMAIL_RE = /^[^\s@<>()"',;:]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,}$/;
+const PHONE_RE = /^[0-9+() -]{5,25}$/;
+const KEYS = new Set(["email", "password", "full_name", "phone", "country", "city"]);
+
+function cors(req: Request): Record<string, string> {
+  const o = req.headers.get("origin") ?? "";
+  const allow = ORIGINS.includes(o) || LOCAL_RE.test(o) ? o : ORIGINS[0];
+  return {
+    "Access-Control-Allow-Origin": allow,
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+    "Access-Control-Max-Age": "600",
+    "Vary": "Origin",
+  };
+}
+
+const clean = (v: unknown, max: number) =>
+  String(v ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, max);
+
+function maskEmail(e: string): string {
+  const [u, d] = e.split("@");
+  return (u ? u[0] + "***" : "***") + "@" + (d ?? "");
+}
+
+Deno.serve(async (req) => {
+  const h = cors(req);
+  const json = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), { status, headers: { ...h, "Content-Type": "application/json" } });
+
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
+  if (req.method !== "POST") return json(405, { error: "method not allowed" });
+
+  const url = env("SUPABASE_URL"), anon = env("SUPABASE_ANON_KEY"), service = env("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !anon || !service) {
+    console.error("admin-create-user: missing SUPABASE_* env");
+    return json(503, { error: "not configured" });
+  }
+
+  // ---- 1. caller must be a signed-in admin (checked with the caller's own JWT)
+  const auth = req.headers.get("authorization") ?? "";
+  const m = auth.match(/^Bearer\s+([A-Za-z0-9._-]+)$/);
+  if (!m) return json(401, { error: "unauthorized" });
+  const asCaller = createClient(url, anon, {
+    global: { headers: { Authorization: `Bearer ${m[1]}` } },
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+  const { data: who, error: whoErr } = await asCaller.auth.getUser(m[1]);
+  if (whoErr || !who?.user) return json(401, { error: "unauthorized" });
+  const { data: isAdmin, error: admErr } = await asCaller.rpc("is_admin");
+  if (admErr) {
+    console.error("admin-create-user: is_admin failed", admErr.code ?? "", admErr.message);
+    return json(401, { error: "unauthorized" });
+  }
+  if (isAdmin !== true) return json(403, { error: "forbidden" });
+
+  // ---- 2. parse + validate body
+  const len = Number(req.headers.get("content-length") ?? "0");
+  if (len > MAX_BODY) return json(413, { error: "payload too large" });
+  let p: Record<string, unknown>;
+  try {
+    const raw = await req.text();
+    if (raw.length > MAX_BODY) return json(413, { error: "payload too large" });
+    p = JSON.parse(raw);
+    if (!p || typeof p !== "object" || Array.isArray(p)) throw new Error("bad");
+  } catch {
+    return json(400, { error: "invalid json" });
+  }
+  for (const k of Object.keys(p)) if (!KEYS.has(k)) return json(400, { error: "unknown field", field: k });
+  for (const k of KEYS) if (p[k] !== undefined && p[k] !== null && typeof p[k] !== "string") return json(400, { error: "invalid field type", field: k });
+
+  const email = String(p.email ?? "").trim().toLowerCase();
+  const password = String(p.password ?? "");
+  if (!email || email.length > 254 || !EMAIL_RE.test(email)) return json(400, { error: "invalid email" });
+  if (password.length < 8 || new TextEncoder().encode(password).length > 72) {
+    return json(400, { error: "invalid password", detail: "8 to 72 characters" });
+  }
+  const full_name = clean(p.full_name, 80);
+  const phoneRaw = clean(p.phone, 25);
+  if (phoneRaw && !PHONE_RE.test(phoneRaw)) return json(400, { error: "invalid phone" });
+  const user_metadata = { full_name, phone: phoneRaw, country: clean(p.country, 60), city: clean(p.city, 60) };
+
+  // ---- 3. create (service role; not subject to CAPTCHA). handle_new_user()
+  //         copies full_name/phone/country/city into public.profiles as a learner.
+  const svc = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+  const { data, error } = await svc.auth.admin.createUser({ email, password, email_confirm: true, user_metadata });
+  if (error) {
+    const code = String((error as { code?: string }).code ?? ""), msg = String(error.message ?? "");
+    if (code === "email_exists" || /already (been )?registered|already exists/i.test(msg)) {
+      return json(409, { error: "already registered" });
+    }
+    if (code === "weak_password" || /password/i.test(msg)) return json(400, { error: "invalid password", detail: msg.slice(0, 200) });
+    console.error(`admin-create-user: createUser failed for ${maskEmail(email)}`, error.status ?? "", code);
+    return json(500, { error: "create failed" });
+  }
+  console.log(`admin-create-user: ${who.user.id} created ${data.user?.id} (${maskEmail(email)})`);
+  return json(201, { ok: true, id: data.user?.id });
+});

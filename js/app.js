@@ -205,12 +205,16 @@
     view.innerHTML = `<div class="welcome panel"><h2>تعيين كلمة مرور جديدة</h2><form id="rsf"><label for="rp1">كلمة المرور الجديدة (8 أحرف فأكثر)</label><input type="password" id="rp1" minlength="8" required autocomplete="new-password" dir="ltr"><label for="rp2">تأكيد كلمة المرور</label><input type="password" id="rp2" minlength="8" required autocomplete="new-password" dir="ltr"><p id="rsm" role="alert" style="min-height:1.2em"></p><button class="btn" type="submit">حفظ كلمة المرور</button></form></div>`;
     $("#rp1").focus();
     $("#rsf").onsubmit = async (e) => {
-      e.preventDefault(); const a = $("#rp1").value, b2 = $("#rp2").value, m = $("#rsm");
+      e.preventDefault(); const a = $("#rp1").value, b2 = $("#rp2").value, m = $("#rsm"), btn = $("#rsf button");
       if (a.length < 8) { m.textContent = "كلمة المرور 8 أحرف على الأقل."; return; }
       if (a !== b2) { m.textContent = "كلمتا المرور غير متطابقتين."; return; }
-      const { error } = await CLOUD.setNewPassword(a);
-      if (error) { m.textContent = "تعذّر تحديث كلمة المرور. اطلب رابطًا جديدًا وحاول مرة أخرى."; return; }
-      CLOUD.recovery = false; await window.LMS.afterAuth(CLOUD.user);
+      m.textContent = ""; btn.disabled = true;
+      try {
+        if (window.pwnedCount && (await window.pwnedCount(a)) > 0) { m.dir = "auto"; m.textContent = window.pwnedMsg(); return; }
+        const { error } = await CLOUD.setNewPassword(a);
+        if (error) { m.textContent = "تعذّر تحديث كلمة المرور. اطلب رابطًا جديدًا وحاول مرة أخرى."; return; }
+        CLOUD.recovery = false; await window.LMS.afterAuth(CLOUD.user);
+      } finally { btn.disabled = false; }
     };
   }
 
@@ -344,6 +348,7 @@
   window.addEventListener("afterprint", () => document.documentElement.classList.remove("adm-printing"));
   function route() {
     const stale = document.getElementById("adm-print"); if (stale) stale.remove();
+    if (window.TS) setTimeout(window.TS.sweep, 0); /* بعد رسم الصفحة الجديدة: أزل widgets التحقق (Turnstile) التي تركت الصفحة */
     const full = location.hash.replace(/^#\/?/, ""), qi = full.indexOf("?"), h = qi < 0 ? full : full.slice(0, qi);
     const query = qi < 0 ? "" : decodeURIComponent(full.slice(qi + 1).replace(/^q=/, ""));
     const p = h.split("/");
