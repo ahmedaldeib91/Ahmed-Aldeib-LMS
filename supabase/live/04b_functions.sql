@@ -823,6 +823,83 @@ AS $function$
 $function$
 ;
 
+-- lesson_complete / lesson_open / lesson_progress_reset: added by migration 20261202100000
+CREATE OR REPLACE FUNCTION public.lesson_complete(p_unit text, p_idx integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare uid uuid := auth.uid(); d interval := public._lesson_min_dwell(); o timestamptz; lastc timestamptz; w numeric;
+begin
+  if uid is null then raise exception 'not authenticated' using errcode = '28000'; end if;
+  if p_unit is null or p_idx is null or p_idx < 0 then raise exception 'invalid lesson' using errcode = '22023'; end if;
+  if exists (select 1 from public.lesson_progress where user_id = uid and course_id = p_unit and lesson_idx = p_idx) then
+    return jsonb_build_object('done', true);
+  end if;
+  if not public.is_active() then raise exception 'account suspended' using errcode = '42501'; end if;
+  if not public.has_course_access(p_unit) then raise exception 'no active subscription' using errcode = '42501'; end if;
+  if not public.lesson_visible(p_unit, p_idx) then raise exception 'lesson not available' using errcode = '42501'; end if;
+  perform pg_advisory_xact_lock(hashtext('lesson_complete:' || uid::text));
+  if exists (select 1 from public.lesson_progress where user_id = uid and course_id = p_unit and lesson_idx = p_idx) then
+    return jsonb_build_object('done', true);
+  end if;
+  select opened_at into o from public.lesson_opens where user_id = uid and course_id = p_unit and lesson_idx = p_idx;
+  if o is null then
+    insert into public.lesson_opens (user_id, course_id, lesson_idx) values (uid, p_unit, p_idx) on conflict do nothing;
+    return jsonb_build_object('done', false, 'reason', 'not_opened', 'wait_s', ceil(extract(epoch from d))::int);
+  end if;
+  select max(completed_at) into lastc from public.lesson_progress where user_id = uid and completed_at > now() - d;
+  w := greatest(extract(epoch from (o + d) - now()), coalesce(extract(epoch from (lastc + d) - now()), 0));
+  if w > 0 then
+    return jsonb_build_object('done', false, 'reason', 'too_soon', 'wait_s', greatest(ceil(w), 1)::int);
+  end if;
+  insert into public.lesson_progress (user_id, course_id, lesson_idx, completed_at, opened_at)
+    values (uid, p_unit, p_idx, now(), o)
+    on conflict (user_id, course_id, lesson_idx) do nothing;
+  return jsonb_build_object('done', true);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.lesson_open(p_unit text, p_idx integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare uid uuid := auth.uid(); v timestamptz;
+begin
+  if uid is null then raise exception 'not authenticated' using errcode = '28000'; end if;
+  if p_unit is null or p_idx is null or p_idx < 0 then raise exception 'invalid lesson' using errcode = '22023'; end if;
+  if not public.is_active() then raise exception 'account suspended' using errcode = '42501'; end if;
+  if not public.has_course_access(p_unit) then raise exception 'no active subscription' using errcode = '42501'; end if;
+  if not public.lesson_visible(p_unit, p_idx) then raise exception 'lesson not available' using errcode = '42501'; end if;
+  insert into public.lesson_opens (user_id, course_id, lesson_idx) values (uid, p_unit, p_idx)
+    on conflict (user_id, course_id, lesson_idx) do nothing;
+  select opened_at into v from public.lesson_opens where user_id = uid and course_id = p_unit and lesson_idx = p_idx;
+  return jsonb_build_object('opened_at', v,
+    'done', exists (select 1 from public.lesson_progress where user_id = uid and course_id = p_unit and lesson_idx = p_idx),
+    'min_seconds', ceil(extract(epoch from public._lesson_min_dwell()))::int);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.lesson_progress_reset(p_units text[])
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare uid uuid := auth.uid(); n integer;
+begin
+  if uid is null then raise exception 'not authenticated' using errcode = '28000'; end if;
+  if p_units is null or cardinality(p_units) = 0 or cardinality(p_units) > 500 then raise exception 'invalid units' using errcode = '22023'; end if;
+  delete from public.lesson_progress where user_id = uid and course_id = any (p_units);
+  get diagnostics n = row_count;
+  delete from public.lesson_opens where user_id = uid and course_id = any (p_units);
+  return n;
+end $function$
+;
+
 CREATE OR REPLACE FUNCTION public.lesson_visible(p_unit text, p_idx integer)
  RETURNS boolean
  LANGUAGE sql

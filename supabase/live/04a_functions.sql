@@ -401,6 +401,15 @@ AS $function$
 $function$
 ;
 
+-- added by migration 20261202100000: minimum dwell before lesson_complete accepts a lesson
+CREATE OR REPLACE FUNCTION public._lesson_min_dwell()
+ RETURNS interval
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$ select interval '20 seconds' $function$
+;
+
 CREATE OR REPLACE FUNCTION public._mistake_ids(p_user uuid, p_course text)
  RETURNS uuid[]
  LANGUAGE plpgsql

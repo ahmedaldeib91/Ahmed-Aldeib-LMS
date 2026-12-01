@@ -28,5 +28,12 @@ Not covered: `lesson_files`, `lesson_files_orphans`, the `lesson-files` storage 
 policies/trigger. They were added by migration `20261201174201_lesson_files` while this snapshot was
 being taken; regenerate the snapshot to include them.
 
+**Updated 2026-12-02 for migration `20261202100000_lesson_progress_rpcs`** (definitions copied from
+`pg_get_functiondef` / `pg_policies` after applying it): new table `lesson_opens`, new column
+`lesson_progress.opened_at`, policy `progress_own` (FOR ALL) replaced by `progress_own_read` (SELECT),
+INSERT/UPDATE/DELETE on `lesson_progress` revoked from `authenticated`, new functions `_lesson_min_dwell`,
+`lesson_open`, `lesson_complete`, `lesson_progress_reset` (EXECUTE: authenticated only; `_lesson_min_dwell`: none).
+Learners can no longer write `lesson_progress` directly.
+
 Change history after this snapshot lives in `supabase/migrations/` (timestamped files). To refresh the
 snapshot, re-run the catalog queries described above and overwrite these files; never hand-edit them.

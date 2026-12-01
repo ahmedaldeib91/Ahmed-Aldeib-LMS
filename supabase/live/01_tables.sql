@@ -2,6 +2,7 @@
 -- Generated from pg_catalog (columns, defaults, constraints, non-constraint indexes).
 -- Tables are listed alphabetically; foreign keys may reference tables defined later,
 -- so to replay on an empty DB create tables first and add FKs afterwards.
+-- Updated 2026-12-02 for migration 20261202100000_lesson_progress_rpcs (lesson_opens, lesson_progress.opened_at).
 
 create sequence if not exists public.certificate_seq start with 1000;
 create sequence if not exists public.subscription_events_id_seq;
@@ -316,6 +317,17 @@ create table public.lesson_content (
   constraint lesson_content_lesson_idx_check CHECK ((lesson_idx >= 0))
 );
 
+-- lesson_opens (first time a learner opened a lesson; written only by lesson_open / lesson_complete)
+create table public.lesson_opens (
+  user_id uuid not null,
+  course_id text not null,
+  lesson_idx integer not null,
+  opened_at timestamp with time zone default now() not null,
+  constraint lesson_opens_pkey PRIMARY KEY (user_id, course_id, lesson_idx),
+  constraint lesson_opens_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE,
+  constraint lesson_opens_lesson_idx_check CHECK ((lesson_idx >= 0))
+);
+
 -- lesson_outline
 create table public.lesson_outline (
   course_id text not null,
@@ -346,6 +358,7 @@ create table public.lesson_progress (
   course_id text not null,
   lesson_idx integer not null,
   completed_at timestamp with time zone default now() not null,
+  opened_at timestamp with time zone,
   constraint lesson_progress_pkey PRIMARY KEY (user_id, course_id, lesson_idx),
   constraint lesson_progress_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE,
   constraint lesson_progress_lesson_idx_check CHECK ((lesson_idx >= 0))

@@ -1,5 +1,6 @@
 -- LIVE SNAPSHOT 2026-12-01: RLS enablement and every policy in schema public (from pg_policies).
--- Includes the quiz_content_read change from migration 20261201130000.
+-- Includes the quiz_content_read change from migration 20261201130000
+-- and the lesson_progress / lesson_opens changes from migration 20261202100000.
 
 alter table public.articles enable row level security;
 alter table public.certificate_settings enable row level security;
@@ -14,6 +15,7 @@ alter table public.exam_questions enable row level security;
 alter table public.exams enable row level security;
 alter table public.group_members enable row level security;
 alter table public.lesson_content enable row level security;
+alter table public.lesson_opens enable row level security;
 alter table public.lesson_outline enable row level security;
 alter table public.lesson_progress enable row level security;
 alter table public.profiles enable row level security;
@@ -81,9 +83,10 @@ create policy lesson_outline_public on public.lesson_outline as permissive for s
   using (((status = 'published'::text) AND (NOT hidden) AND unit_public(course_id)));
 create policy admin_read_progress on public.lesson_progress as permissive for select to authenticated
   using (is_admin());
-create policy progress_own on public.lesson_progress as permissive for all to authenticated
-  using ((auth.uid() = user_id))
-  with check (((auth.uid() = user_id) AND is_active() AND has_course_access(course_id)));
+create policy progress_own_read on public.lesson_progress as permissive for select to authenticated
+  using ((auth.uid() = user_id));
+create policy lesson_opens_own_read on public.lesson_opens as permissive for select to authenticated
+  using (((user_id = ( SELECT auth.uid() AS uid)) OR ( SELECT is_admin() AS is_admin)));
 create policy admin_read_profiles on public.profiles as permissive for select to authenticated
   using (is_admin());
 create policy profiles_select_own on public.profiles as permissive for select to authenticated

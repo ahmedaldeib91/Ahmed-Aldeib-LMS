@@ -26,8 +26,12 @@
   async function restartProgram(pid) {
     const pg = (window.PROGRAMS || []).find((p) => p.id === pid); if (!pg) return;
     const ids = pg.courses; ids.forEach((id) => { delete S.done[id]; delete S.quiz[id]; }); save();
-    if (window.CLOUD && CLOUD.user) { try { await CLOUD.client.from("lesson_progress").delete().eq("user_id", CLOUD.user.id).in("course_id", ids); await CLOUD.client.from("quiz_results").delete().eq("user_id", CLOUD.user.id).in("course_id", ids); } catch (e) {} }
+    if (window.CLOUD && CLOUD.user) { try { await CLOUD.resetProgress(ids); await CLOUD.client.from("quiz_results").delete().eq("user_id", CLOUD.user.id).in("course_id", ids); } catch (e) {} }
   }
+  /* نص ثنائي اللغة + تنبيه قصير (نفس نمط exams.js) */
+  const bi = (ar, en) => (window.HOME && HOME.lang && HOME.lang() === "en" ? en : ar);
+  const lessonToast = (m) => { let t = $("#ls-toast"); if (!t) { t = document.createElement("div"); t.id = "ls-toast"; t.setAttribute("role", "status"); document.body.appendChild(t); } t.textContent = m; t.className = "adm-toast bad show"; clearTimeout(lessonToast.t); lessonToast.t = setTimeout(() => (t.className = "adm-toast"), 4500); };
+  const completeErr = (e) => { const m = String((e && e.message) || ""); return /subscription/.test(m) ? bi("لا يوجد اشتراك نشط في هذه الدورة، لذا لم يُحفظ إكمال الدرس.", "No active subscription for this course, so the lesson was not saved as complete.") : /suspended/.test(m) ? bi("حسابك موقوف حاليًا، لذا لا يُحفظ التقدم.", "Your account is suspended, so progress is not saved.") : /not available/.test(m) ? bi("هذا الدرس غير متاح حاليًا.", "This lesson is not available right now.") : bi("تعذّر حفظ إكمال الدرس. حاول مرة أخرى.", "Could not save lesson completion. Please try again."); };
   const RESTART_MSG = "سيُمسح تقدمك في كل دروس هذه الدورة لتبدأ من جديد، وستحتاج إلى إكمالها مرة أخرى للحصول على الشهادة. تبقى الدروس متاحة دائمًا للمراجعة. هل تريد المتابعة؟";
   const nextLesson = (c) => { const d = doneSet(c.id), l = leaves(c).find((x) => !d.has(x.idx)); return l ? l.idx : -1; };
   /* قائمة الدروس: الأقسام (lvl 0 ذات فصول) عناوين، والفصول (lvl 1) متداخلة تحتها */
@@ -95,9 +99,22 @@
           <button class="btn" id="mark">${l.group ? "التالي" : d.has(idx) ? "تم إكماله ✓" : last ? "أكمل الدرس" : "أكمل الدرس والتالي"}</button>
         </div>
       </article></div>`;
-    $("#mark").onclick = () => {
-      if (!l.group) { const s = doneSet(id); s.add(idx); S.done[id] = [...s]; save(); if (window.CLOUD && CLOUD.user) CLOUD.pushLesson(id, idx); }
-      location.hash = nextRef ? href(nextRef) : endHref;
+    /* بدء عدّاد الدرس على الخادم (أول فتح فقط)؛ لا يؤثر على العرض إن فشل */
+    if (!l.group && !d.has(idx) && window.CLOUD && CLOUD.user) CLOUD.openLesson(id, idx).catch(() => {});
+    $("#mark").onclick = async () => {
+      const mk = $("#mark"), go = () => { location.hash = nextRef ? href(nextRef) : endHref; };
+      if (l.group || doneSet(id).has(idx)) return go();
+      if (window.CLOUD && CLOUD.enabled && CLOUD.user) {
+        mk.disabled = true;
+        try {
+          const r = await CLOUD.completeLesson(id, idx);
+          if (!r.done) { mk.disabled = false; const w = Math.max(1, +r.wait_s || 1); return lessonToast(bi("خذ وقتك في قراءة الدرس قبل إكماله. حاول مجددًا بعد " + N(w) + " ثانية.", "Take a little more time with this lesson. Try again in " + w + " seconds.")); }
+        } catch (e) {
+          /* رفض من الخادم: لا نعرض الدرس مكتملًا. انقطاع الشبكة: نحفظه محليًا ويُعاد إرساله عند الدخول التالي */
+          if (!CLOUD.isNetErr(e)) { mk.disabled = false; return lessonToast(completeErr(e)); }
+        }
+      }
+      const s = doneSet(id); s.add(idx); S.done[id] = [...s]; save(); go();
     };
     const lt = $("#lsb-toggle"); if (lt) lt.onclick = () => { const w = lt.closest(".lsb-wrap"), o = w.classList.toggle("open"); lt.setAttribute("aria-expanded", String(o)); if (o) { const cur = w.querySelector("a[aria-current=page]"); if (cur) setTimeout(() => cur.scrollIntoView({ block: "center" }), 50); } };
     const lrs = $("#lsb-restart"); if (lrs) lrs.onclick = async () => { if (!confirm(RESTART_MSG)) return; await restartProgram(prog.id); location.hash = "#/lesson/" + units[0].id + "/" + (leaves(units[0])[0] || {}).idx; route(); };
@@ -413,7 +430,7 @@
   /* حفظ كل التقدم على الخادم قبل الخروج: إجابات الاختبار الجاري، ودروس مكتملة، ونتائج */
   async function flushAll() {
     try { if (window.EXAMS && EXAMS.flush) await EXAMS.flush(); } catch (e) {}
-    if (window.CLOUD && CLOUD.user) { try { await CLOUD.pushAll(S.done); await Promise.all(Object.entries(S.quiz || {}).map(([id, q]) => CLOUD.pushQuiz(id, q))); } catch (e) {} }
+    if (window.CLOUD && CLOUD.user) { try { await Promise.all(Object.entries(S.quiz || {}).map(([id, q]) => CLOUD.pushQuiz(id, q))); } catch (e) {} }
   }
   async function logout() {
     if (!confirm("هل تريد تسجيل الخروج؟ يُحفظ تقدمك في الدروس والاختبارات ويعود كما هو عند دخولك مجددًا.")) return;
@@ -433,8 +450,22 @@
   async function adopt(user) {
     S.name = (user.user_metadata && user.user_metadata.full_name) || user.email;
     const r = await CLOUD.pull();
-    Object.entries(r.done).forEach(([c, a]) => { S.done[c] = [...new Set([...(S.done[c] || []), ...a])]; });
-    { const extra = {}; Object.entries(S.done).forEach(([c, a]) => { const have = new Set(r.done[c] || []); const m = (a || []).filter((i) => !have.has(i)); if (m.length) extra[c] = m; }); if (Object.keys(extra).length) { try { await CLOUD.pushAll(extra); } catch (e) {} } }
+    /* الخادم هو المرجع: الدروس المكتملة محليًا فقط (حُفظت أثناء انقطاع الشبكة) تُرسل عبر lesson_complete؛
+       ما يرفضه الخادم يُزال من العرض، وما تعذّر إرساله لانقطاع الشبكة يبقى معلّقًا محليًا */
+    if (!r.ok) { Object.entries(r.done).forEach(([c, a]) => { S.done[c] = [...new Set([...(S.done[c] || []), ...a])]; }); } /* تعذّرت القراءة: لا نحذف شيئًا */
+    else { const merged = {}; let tries = 0;
+      Object.entries(r.done).forEach(([c, a]) => (merged[c] = [...a]));
+      for (const [c, a] of Object.entries(S.done || {})) {
+        const have = new Set(merged[c] || []);
+        for (const i of a || []) {
+          if (have.has(i)) continue;
+          let keep = false;
+          if (tries++ < 30) { try { const x = await CLOUD.completeLesson(c, i); keep = !!(x && x.done); } catch (e) { keep = CLOUD.isNetErr(e); } }
+          if (keep) have.add(i);
+        }
+        if (have.size) merged[c] = [...have];
+      }
+      S.done = merged; }
     Object.entries(r.quiz).forEach(([c, q]) => { const o = S.quiz[c]; S.quiz[c] = { score: Math.max(q.score, o ? o.score : 0), passed: q.passed || !!(o && o.passed) }; });
     await CLOUD.loadProfile(); await CLOUD.loadAccess();
     save(); HOME.renderShell();

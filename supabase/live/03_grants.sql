@@ -14,7 +14,8 @@ grant delete, insert, select, update on public.certificate_settings to authentic
 grant delete, insert, select, update on public.certificates to authenticated;
 grant delete, insert, select, update on public.exam_questions to authenticated;
 grant delete, insert, select, update on public.exams to authenticated;
-grant delete, insert, select, update on public.lesson_progress to authenticated;
+grant select on public.lesson_progress to authenticated;  -- writes only via lesson_complete / lesson_progress_reset (migration 20261202100000)
+grant select on public.lesson_opens to authenticated;     -- writes only via lesson_open / lesson_complete
 grant delete, insert, select, update on public.qb_questions to authenticated;
 grant delete, insert, select, update on public.qb_scenarios to authenticated;
 grant delete, insert, select, update on public.quiz_results to authenticated;
@@ -96,6 +97,9 @@ grant execute on function public.has_course_access(p_course text) to authenticat
 grant execute on function public.has_program_access(p_program text) to authenticated;
 grant execute on function public.is_active() to authenticated;
 grant execute on function public.is_admin() to authenticated;
+grant execute on function public.lesson_complete(p_unit text, p_idx integer) to authenticated;
+grant execute on function public.lesson_open(p_unit text, p_idx integer) to authenticated;
+grant execute on function public.lesson_progress_reset(p_units text[]) to authenticated;
 grant execute on function public.lesson_visible(p_unit text, p_idx integer) to authenticated;
 grant execute on function public.my_exam_attempts(p_course text) to authenticated;
 grant execute on function public.quiz_counts() to anon;

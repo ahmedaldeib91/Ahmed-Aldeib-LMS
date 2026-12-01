@@ -130,11 +130,16 @@
     const done = {}, quiz = {};
     (p.data || []).forEach((r) => (done[r.course_id] = done[r.course_id] || []).push(r.lesson_idx));
     (q.data || []).forEach((r) => (quiz[r.course_id] = { score: r.best_score, passed: r.passed }));
-    return { done, quiz };
+    return { done, quiz, ok: !p.error };
   };
-  C.pushLesson = (course, idx) => C.user && C.client.from("lesson_progress").upsert({ user_id: C.user.id, course_id: course, lesson_idx: idx });
-  /* مزامنة كل تقدم الدروس دفعة واحدة (قبل الخروج أو بعد تسجيل الدخول) */
-  C.pushAll = async (done) => { if (!C.user) return; const rows = []; Object.entries(done || {}).forEach(([cid, a]) => (a || []).forEach((i) => rows.push({ user_id: C.user.id, course_id: cid, lesson_idx: i }))); for (let k = 0; k < rows.length; k += 200) await C.client.from("lesson_progress").upsert(rows.slice(k, k + 200)); };
+  /* تقدّم الدروس يُكتب عبر دوال الخادم فقط (lesson_open / lesson_complete / lesson_progress_reset):
+     الخادم يتحقق من الاشتراك وظهور الدرس ومن مرور وقت أدنى منذ فتح الدرس قبل احتسابه مكتملًا.
+     completeLesson تُرجع {done:true} أو {done:false, reason, wait_s}؛ وتَرمي خطأً عند الرفض أو انقطاع الشبكة.
+     isNetErr: خطأ بلا code = لم يصل الطلب للخادم (انقطاع)، وما له code = رفضٌ من الخادم. */
+  C.isNetErr = (e) => !(e && e.code);
+  C.openLesson = async (course, idx) => { if (!C.user) return null; const { data, error } = await C.client.rpc("lesson_open", { p_unit: course, p_idx: idx }); if (error) throw error; return data; };
+  C.completeLesson = async (course, idx) => { const { data, error } = await C.client.rpc("lesson_complete", { p_unit: course, p_idx: idx }); if (error) throw error; return data || {}; };
+  C.resetProgress = async (units) => { if (!C.user || !units || !units.length) return 0; const { data, error } = await C.client.rpc("lesson_progress_reset", { p_units: units }); if (error) throw error; return data; };
   C.pushQuiz = (course, q) => C.user && C.client.from("quiz_results").upsert({ user_id: C.user.id, course_id: course, best_score: q.score, passed: q.passed, updated_at: new Date().toISOString() });
   C.loadArticles = async () => {
     const { data, error } = await C.client.from("articles").select("*").eq("is_published", true).order("published_at", { ascending: false });
