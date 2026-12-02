@@ -1,4 +1,4 @@
-/* فحص صحة المنصة (إدارة النظام): فحوص حقيقية على الخادم عبر Edge Function «platform-health»
+/* فحص صحة المنصة (تبويب «الخدمات والتكاملات» في إدارة النظام ← فحص المنصة): فحوص حقيقية على الخادم عبر Edge Function «platform-health»
    + أرقام admin_health_stats() + قياسات من المتصفح (زمن رحلة RPC، توقيت تحميل الصفحة، أخطاء الصفحة).
    قاعدة صارمة: لا تُعرض أي خدمة «سليمة» دون نتيجة فحص فعلية؛ ما لم يُفحص أو تعذّر فحصه = «غير معروف». */
 (function () {
@@ -85,8 +85,10 @@
     const notRun = CHECKS.length - ran.length; cnt.unknown += notRun;
     return { st: ran.length ? worst(sts.concat(notRun ? ["unknown"] : [])) : "unknown", cnt, notRun, ran: ran.length };
   }
-  function view() {
-    return `<header class="adm-head"><div><h1>${b("فحص صحة المنصة", "Platform Health Check")}</h1><p>${b("فحوص فعلية على الخادم لقاعدة البيانات والمصادقة والتخزين والبريد والواجهات، مع أرقام تشغيلية وقياسات من متصفحك. ما لم يُفحص يظهر «غير معروف» ولا يُعدّ سليمًا.", "Real server-side probes of the database, auth, storage, email and APIs, plus operational figures and measurements from your browser. Anything not checked shows as “Unknown”, never as healthy.")}</p></div>
+  /* o.embedded: مضمَّن كتبويب داخل صفحة «فحص المنصة» (العنوان الرئيسي من الصفحة الحاضنة فلا يتكرر) */
+  function view(o) {
+    const emb = !!(o && o.embedded);
+    return `<header class="adm-head${emb ? " sy-emb" : ""}"><div>${emb ? "" : `<h1>${b("فحص صحة المنصة", "Platform Health Check")}</h1>`}<p>${b("فحوص فعلية على الخادم لقاعدة البيانات والمصادقة والتخزين والبريد والواجهات، مع أرقام تشغيلية وقياسات من متصفحك. ما لم يُفحص يظهر «غير معروف» ولا يُعدّ سليمًا.", "Real server-side probes of the database, auth, storage, email and APIs, plus operational figures and measurements from your browser. Anything not checked shows as “Unknown”, never as healthy.")}</p></div>
       <div class="adm-hbtns"><button type="button" class="btn btn-gold" data-sy="runall">${H.sic("pulse", 18)} ${b("فحص شامل", "Full check")}</button><button type="button" class="btn btn-line" data-sy="export">${X.ic("download", 18)} ${b("تصدير التقرير", "Export report")}</button></div></header>
       <div id="sy-h-sum"></div><p class="adm-err" id="sy-h-err" role="alert"></p>
       <div class="adm-list"><div class="adm-tabs" role="tablist">${TABS.map(([k, ar, en]) => `<button type="button" role="tab" class="${R.tab === k ? "on" : ""}" aria-selected="${R.tab === k}" data-sytab="${k}">${b(ar, en)}</button>`).join("")}</div><div id="sy-h-tab" class="sy-pad"></div></div>

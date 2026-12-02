@@ -1461,18 +1461,18 @@ input[type=tel]:focus,.db-box select:focus,#authf select:focus{border-color:var(
 .x-dt{min-width:200px}.x-dsel{display:block;width:100%;max-width:260px;margin:2px 0;padding:6px 8px;border:1px solid #cfd8e8;border-radius:8px;background:#fff;font:inherit;font-size:.85rem}
 
 /* تقرير التطوير */
-.dl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin:16px 0}
+.dl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin:16px 0}
 .dl-card{background:#fff;border:1px solid #e3e9f4;border-radius:16px;padding:18px 20px;box-shadow:0 6px 18px rgba(11,31,74,.06)}
 .dl-card h3{margin:14px 0 8px;font-size:1.05rem;color:#0b1f4a}.dl-card h3:first-child{margin-top:0}
 .dl-next{border:2px solid #d4a63a;background:linear-gradient(180deg,#fffaf0,#fff)}
 .dl-list{margin:0;padding-inline-start:20px;display:grid;gap:6px;line-height:1.7}.dl-list.ol{list-style:decimal}
 .dl-h2{margin:26px 0 10px;font-size:1.25rem;color:#0b1f4a}
-.dl-rels{display:grid;gap:12px}
-.dl-rel{background:#fff;border:1px solid #e3e9f4;border-inline-start:5px solid #d4a63a;border-radius:12px;padding:14px 18px}
+.dl-rels{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.dl-rel{background:#fff;border:1px solid #e3e9f4;border-inline-start:5px solid #d4a63a;border-radius:12px;padding:14px 18px;min-width:0;overflow-wrap:anywhere}
 .dl-rel h4{margin:6px 0 8px;font-size:1.02rem}
 .dl-rh{display:flex;gap:10px;align-items:center;color:#64748b;font-size:.85rem}
 .dl-c{background:#eef3fb;padding:2px 8px;border-radius:6px;direction:ltr}
-.dl-f{margin:8px 0 0;font-size:.85rem;color:#475569}.dl-f code{background:#f1f5f9;padding:1px 7px;border-radius:6px;direction:ltr;display:inline-block;margin:2px}
+.dl-f{margin:8px 0 0;font-size:.85rem;color:#475569}.dl-f code{background:#f1f5f9;padding:1px 7px;border-radius:6px;direction:ltr;display:inline-block;margin:2px;max-width:100%}
 
 .ex-mt{color:#64748b;font-size:.78rem;margin-inline-start:8px}
 
@@ -1859,6 +1859,7 @@ html[data-theme="dark"] .lf-acts .lf-del{color:#fca5a5;border-color:currentColor
 .adm-navgrp[open] .sy-chev{transform:none}
 .adm-navgrp nav{display:flex;flex-direction:column;gap:4px;margin-top:4px}
 .adm-snav{font-size:.93rem}
+.sy-grp{min-width:0}
 @media(max-width:959px){.adm-sidecard{flex-wrap:wrap}.adm-navgrp{flex:1 1 100%;margin-top:4px}.adm-navgrp nav{flex-direction:row!important;overflow-x:auto}}
 .sy-muted{color:var(--muted)}
 .sy-nowrap{white-space:nowrap}
@@ -1918,6 +1919,10 @@ html[data-theme="dark"] .lf-acts .lf-del{color:#fca5a5;border-color:currentColor
 .sy-diff td.old .sy-pre{background:#FDECEC;border-color:#f3c4c4}
 .sy-diff td.new .sy-pre{background:#E6F6EC;border-color:#b6e5c6}
 .sy-tabbar{margin-bottom:14px}
+/* صفحات إدارة النظام بتبويبات (فحص المنصة، تقارير التطوير): شريط التبويبات الرئيسي بمكوّن adm-tabs نفسه لكن مستقلًا وغير لاصق، والرأس المضمَّن داخل التبويب بلا عنوان رئيسي (يعرضه رأس الصفحة) */
+.sy-pgtabs{position:static;margin:0 0 18px;padding:0 8px;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.sy-pgtabs button{padding:13px 16px}
+.adm-head.sy-emb{margin-bottom:14px}
 .sy-kind{display:inline-flex;border-radius:99px;padding:2px 11px;font-size:.78rem;font-weight:800;white-space:nowrap}
 .sy-kind.k-feature{background:#E6F0FF;color:#1457d6}
 .sy-kind.k-improvement{background:#E3F6F5;color:#0f766e}

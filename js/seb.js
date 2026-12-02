@@ -1,7 +1,7 @@
 /* ربط Safe Exam Browser (SEB): يطلب المتصفح المقفل لحماية محتوى الاختبارات.
    - الكشف: وكيل المستخدم SEB/… أو الكائن SafeExamBrowser (واجهة SEB JS).
    - التحقق في الخادم عند بدء الاختبار (exam_start): إن أدخل المدير مفاتيح SEB (Config Key / Browser Exam Key) يُتحقق من تجزئتها بالرابط؛ وإلا يُكتفى بعلامة SEB.
-   - الإعداد العام والمفاتيح من لوحة الإدارة ← Safe Exam Browser؛ ولكل اختبار خيار: حسب العام / مطلوب / غير مطلوب. */
+   - الإعداد العام والمفاتيح من لوحة الإدارة ← إدارة النظام ← اختبارات آمنة SEB؛ ولكل اختبار خيار: حسب العام / مطلوب / غير مطلوب. */
 (function () {
   "use strict";
   const DOWNLOAD = "https://safeexambrowser.org/download_en.html", SITE = "https://safeexambrowser.org";

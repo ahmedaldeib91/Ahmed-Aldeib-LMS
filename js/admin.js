@@ -80,16 +80,17 @@
 
   /* ---------- الهيكل العام ---------- */
   /* ترتيب أقسام اللوحة: قابل للسحب والإفلات (Alt+↑/↓ بلوحة المفاتيح) ويُحفظ على هذا الجهاز */
-  const NAVKEY = "adm.nav.v1", NAVDEF = ["users", "subs", "courses", "certs", "articles", "seb", "diag", "devlog"];
+  /* (SEB وفحص المنصة وتقرير التطوير نُقلت إلى «إدارة النظام»؛ أي مفتاح قديم محفوظ منها يُتجاهل في navOrder) */
+  const NAVKEY = "adm.nav.v1", NAVDEF = ["users", "subs", "courses", "certs", "articles"];
   const navOrder = () => { let sv = []; try { sv = JSON.parse(localStorage.getItem(NAVKEY) || "[]"); } catch (z) {} sv = Array.isArray(sv) ? sv.filter((k) => NAVDEF.includes(k)) : []; return [...new Set([...sv, ...NAVDEF])]; };
   const saveNav = (o) => { try { localStorage.setItem(NAVKEY, JSON.stringify(o)); } catch (z) {} };
   function sidebar() {
-    const all = { users: ["users", b("المستخدمون", "Users"), S.users.length], subs: ["lock", b("الاشتراكات", "Subscriptions"), S.subs.length], courses: ["book", b("إدارة الدورات", "Courses"), window.KADM ? KADM.count() : 0], articles: ["globe", b("مركز المعرفة", "Knowledge Center"), S.arts.length], certs: ["award", b("الشهادات", "Certificates"), window.ACERT ? ACERT.count() : 0], seb: ["lock", b("Safe Exam Browser", "Safe Exam Browser"), ""], diag: ["chart", b("فحص المنصة", "Platform check"), ""], devlog: ["file", b("تقرير التطوير", "Dev report"), window.DEVLOG ? window.DEVLOG.releases.length : 0] };
+    const all = { users: ["users", b("المستخدمون", "Users"), S.users.length], subs: ["lock", b("الاشتراكات", "Subscriptions"), S.subs.length], courses: ["book", b("إدارة الدورات", "Courses"), window.KADM ? KADM.count() : 0], articles: ["globe", b("مركز المعرفة", "Knowledge Center"), S.arts.length], certs: ["award", b("الشهادات", "Certificates"), window.ACERT ? ACERT.count() : 0] };
     return `<aside class="adm-side"><h2 class="adm-brand"><span>${ic("shield", 22)}</span>${b("لوحة الإدارة", "Admin Panel")}</h2><div class="adm-sidecard"><nav aria-label="${b("أقسام الإدارة", "Admin sections")}">${navOrder().map((k) => { const [i, l, n] = all[k]; return `<button type="button" class="adm-nav ${S.section === k ? "on" : ""}" data-sec="${k}" draggable="true" ${S.section === k ? 'aria-current="page"' : ""} title="${b("اسحب لإعادة الترتيب", "Drag to reorder")}">${ic(i, 18)}<span>${l}</span><em>${N(n)}</em><i class="adm-grip" aria-hidden="true">⋮⋮</i></button>`; }).join("")}</nav>${window.ASYS ? window.ASYS.navHtml(S.section) : ""}${window.AAI ? window.AAI.navHtml(S.section) : ""}<p class="adm-hintnav">${b("اسحب أي قسم لإعادة ترتيب اللوحة", "Drag a section to reorder")}</p><a class="adm-back" href="#/dashboard">${ic("arrow", 16, "flip")} ${b("لوحتي", "My dashboard")}</a></div></aside>`;
   }
   /* مسار التنقل داخل لوحة الإدارة: لوحة الإدارة › القسم › الدورة › التبويب › الصفحة الحالية */
   function adminCrumbs() {
-    const L = { users: b("المستخدمون", "Users"), subs: b("الاشتراكات", "Subscriptions"), courses: b("إدارة الدورات", "Courses"), certs: b("الشهادات", "Certificates"), articles: b("مركز المعرفة", "Knowledge Center"), seb: "Safe Exam Browser", diag: b("فحص المنصة", "Platform check"), devlog: b("تقرير التطوير", "Dev report") };
+    const L = { users: b("المستخدمون", "Users"), subs: b("الاشتراكات", "Subscriptions"), courses: b("إدارة الدورات", "Courses"), certs: b("الشهادات", "Certificates"), articles: b("مركز المعرفة", "Knowledge Center") };
     const it = [{ l: b("لوحة الإدارة", "Admin"), bc: "sec:users" }, { l: L[S.section] || (window.ASYS && window.ASYS.label(S.section)) || (window.AAI && window.AAI.label(S.section)) || S.section, bc: "sec:" + S.section }];
     if (window.ASYS && window.ASYS.isSys(S.section)) it.splice(1, 0, { l: b("إدارة النظام", "System Administration"), bc: "sec:sys:health" });
     if (window.AAI && window.AAI.isAi(S.section)) it.splice(1, 0, { l: b("إدارة المساعد الذكي", "AI Assistant Management"), bc: "sec:ai:overview" });
@@ -100,9 +101,11 @@
   /* تحديث شريط المسار فقط (عند تنقّل داخلي لا يعيد رسم اللوحة كلها) */
   window.ADMCRUMB = () => { const el = document.querySelector(".adm-crumbs"), html = adminCrumbs(); if (el) { if (html) el.outerHTML = html; else el.remove(); } else if (html) { const m = document.querySelector(".adm-main"); if (m) m.insertAdjacentHTML("afterbegin", html); } };
   function draw() {
-    view.innerHTML = `<section class="adm-wrap"><div class="wrap wide"><div class="adm">${sidebar()}<div class="adm-main">${adminCrumbs()}${window.ASYS && window.ASYS.isSys(S.section) ? window.ASYS.view(S.section) : window.AAI && window.AAI.isAi(S.section) ? window.AAI.view(S.section) : S.section === "users" ? usersView() : S.section === "subs" ? subsView() : S.section === "courses" ? window.KADM.view() : S.section === "devlog" ? devlogView() : S.section === "certs" ? window.ACERT.view() : S.section === "diag" ? window.ADIAG.view() : S.section === "seb" ? window.ASEB.view() : articlesView()}</div></div></div></section><div id="adm-toast" class="adm-toast" role="status" aria-live="polite"></div>`;
+    /* أقسام نُقلت إلى «إدارة النظام» (seb / diag / devlog): أي كود أو رابط قديم يضبطها يُحوَّل إلى صفحتها الجديدة بدل عرض فراغ */
+    if (window.ASYS) S.section = window.ASYS.redirect(S.section);
+    view.innerHTML = `<section class="adm-wrap"><div class="wrap wide"><div class="adm">${sidebar()}<div class="adm-main">${adminCrumbs()}${window.ASYS && window.ASYS.isSys(S.section) ? window.ASYS.view(S.section) : window.AAI && window.AAI.isAi(S.section) ? window.AAI.view(S.section) : S.section === "users" ? usersView() : S.section === "subs" ? subsView() : S.section === "courses" ? window.KADM.view() : S.section === "certs" ? window.ACERT.view() : articlesView()}</div></div></div></section><div id="adm-toast" class="adm-toast" role="status" aria-live="polite"></div>`;
     if (S.section === "subs") refreshSubs(); else refreshTable();
-    if (S.section === "certs" && window.ACERT) ACERT.wire(view); else if (S.section === "diag" && window.ADIAG) ADIAG.wire(view); else if (S.section === "seb" && window.ASEB) ASEB.wire(view);
+    if (S.section === "certs" && window.ACERT) ACERT.wire(view);
     if (window.ASYS) { window.ASYS.wire(view, S.section); window.ASYS.syncHash(S.section); }
     if (window.AAI) { window.AAI.syncHash(S.section); window.AAI.wire(view, S.section); }
   }
@@ -473,12 +476,13 @@
 
   /* ---------- المقالات ---------- */
   const kLabel = (slug) => { const k = window.KCATS.find((x) => x.slug === slug); return k ? k.t[isAr() ? "ar" : "en"] : slug; };
-  /* تقرير التطوير: يعرض ما تغيّر وأين وصل العمل والخطوة القادمة (مصدره js/devlog.js) */
-  function devlogView() {
+  /* تقرير التطوير: يعرض ما تغيّر وأين وصل العمل والخطوة القادمة (مصدره js/devlog.js).
+     يظهر الآن في «إدارة النظام ← تقارير التطوير ← سجل الإصدارات» (emb = بلا عنوان رئيسي لأن الصفحة الحاضنة تعرضه)؛ زر PDF يعالجه view.onclick أدناه */
+  function devlogView(emb) {
     const L = window.DEVLOG; if (!L) return `<div class="adm-empty"><h3>${b("لا يوجد تقرير.", "No report.")}</h3></div>`;
     const ul = (a, cls) => `<ul class="dl-list ${cls || ""}">${a.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
     const rel = L.releases.map((r) => `<article class="dl-rel"><div class="dl-rh"><span class="dl-date">${esc(r.date)}</span><code class="dl-c">${esc(r.commit)}</code></div><h4>${esc(r.title)}</h4>${ul(r.changes)}<p class="dl-f"><b>${b("أين:", "Where:")}</b> ${r.files.map((f) => `<code>${esc(f)}</code>`).join(" ")}</p></article>`).join("");
-    return `<div class="adm-head"><h1>${b("تقرير التطوير", "Development report")}</h1><p class="adm-sub">${b("آخر تحديث", "Last updated")}: ${esc(L.updated)} · ${b("آخر إصدار", "Latest commit")}: <code>${esc(L.lastCommit)}</code></p><button type="button" class="btn btn-gold sm" data-dlpdf>${ic("download", 16)} ${b("تحميل التقرير PDF", "Download report as PDF")}</button></div>
+    return `<div class="adm-head${emb ? " sy-emb" : ""}">${emb ? "" : `<h1>${b("تقرير التطوير", "Development report")}</h1>`}<p class="adm-sub">${b("آخر تحديث", "Last updated")}: ${esc(L.updated)} · ${b("آخر إصدار", "Latest commit")}: <code>${esc(L.lastCommit)}</code></p><button type="button" class="btn btn-gold sm" data-dlpdf>${ic("download", 16)} ${b("تحميل التقرير PDF", "Download report as PDF")}</button></div>
       <div class="dl-grid"><section class="dl-card"><h3>${b("ما هذا المشروع؟", "About the project")}</h3><p>${esc(L.summary)}</p><h3>${b("البنية التقنية", "Tech stack")}</h3>${ul(L.stack)}</section>
       <section class="dl-card dl-next"><h3>${b("🚩 الخطوات القادمة", "🚩 Next steps")}</h3>${ul(L.next, "ol")}</section>
       <section class="dl-card"><h3>${b("أين أجد الأشياء في الموقع؟", "Where things are")}</h3>${ul(L.where)}<h3>${b("قواعد العمل (للمتابعة من أي حساب Claude)", "Working rules (to continue from any Claude account)")}</h3>${ul(L.rules)}</section></div>
@@ -856,9 +860,9 @@
     if (window.KADM) KADM.init({ S, b, esc, ic, N, fmtD, $, $$, isAr, dialog, confirmDlg, toast, rpc, db, C, draw, serr, subDlg, closeMenus, initials, uname, userOf, eff, subBadge, downloadCsv,
       rpcv: async (fn, args) => { const { data, error } = await db.rpc(fn, args); if (error) throw error; return data; },
       reload: async () => { C.clearContent(); await C.loadCatalog(); await refresh(); }, reloadQuiet: async () => { await KADM.load(); } }, view);
-    const ax = { S, b, esc, ic, N, fmtD, $, $$, isAr, dialog, confirmDlg, toast, rpc, db, C, draw, downloadCsv };
+    const ax = { S, b, esc, ic, N, fmtD, $, $$, isAr, dialog, confirmDlg, toast, rpc, db, C, draw, downloadCsv, devlogView };
     if (window.ACERT) ACERT.init(ax); if (window.ADIAG) ADIAG.init(ax); if (window.ASEB) ASEB.init(ax);
-    /* إدارة النظام: #/admin/system/<page> يفتح الصفحة مباشرة؛ #/admin العادي يخرج من أقسامها */
+    /* إدارة النظام: #/admin/system/<page>[/<tab>] يفتح الصفحة (والتبويب) مباشرة؛ #/admin العادي يخرج من أقسامها */
     if (window.ASYS) { ASYS.init(ax); const hs = ASYS.fromHash(); if (hs) S.section = hs; else if (ASYS.isSys(S.section)) S.section = "users"; }
     /* إدارة المساعد الذكي: #/admin/ai/<tab> (بعد ASYS لأنها تستخدم أدواته المشتركة) */
     if (window.AAI) { AAI.init(ax); const ha = AAI.fromHash(); if (ha) S.section = ha; else if (AAI.isAi(S.section)) S.section = "users"; }

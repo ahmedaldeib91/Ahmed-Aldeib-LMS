@@ -1,4 +1,4 @@
-/* فحص المنصة وإصلاح الأخطاء (لوحة الإدارة): يختبر الاتصال وقاعدة البيانات وسلامة بيانات الاختبارات والاشتراكات والواجهة،
+/* فحص البيانات وإصلاح الأخطاء (تبويب «فحص البيانات» في إدارة النظام ← فحص المنصة): يختبر الاتصال وقاعدة البيانات وسلامة بيانات الاختبارات والاشتراكات والواجهة،
    ويحدد مكان كل مشكلة وسببها وطريقة معالجتها. ويدعم اختبار أجواء محددة: جهاز/صفحة، متدرب، اختبار. */
 (function () {
   "use strict";
@@ -123,10 +123,11 @@
   function summary(items) { const c = (s) => items.filter((i) => i.s === s).length; return `<div class="dg-sum"><span class="dg-b ok">✅ ${c("ok")} ${b("سليم", "OK")}</span><span class="dg-b warn">⚠️ ${c("warn")} ${b("تنبيه", "Warnings")}</span><span class="dg-b fail">❌ ${c("fail")} ${b("خطأ", "Errors")}</span></div>`; }
 
   const fixLogHtml = () => { const l = fixLog(); return l.length ? `<details class="dg-fl"><summary>🛠 ${b("سجل الإصلاحات", "Fix log")} (${l.length})</summary><ul>${l.slice(0, 15).map((x) => `<li>${x.ok ? "✅" : "❌"} ${esc(ago(x.t))} — ${esc(x.label)} (${esc(x.n)})${x.err ? " — " + esc(x.err) : ""}</li>`).join("")}</ul></details>` : ""; };
-  function view() {
-    const dev = DEV[scen.dev], devOpts = Object.keys(DEV).map((k) => `<option value="${k}" ${scen.dev === k ? "selected" : ""}>${esc(b(DEV[k][0], DEV[k][1]))} (${DEV[k][2]}×${DEV[k][3]})</option>`).join(""), pgOpts = PAGES.map((p) => `<option value="${p[0]}" ${scen.page === p[0] ? "selected" : ""}>${esc(b(p[1], p[2]))}</option>`).join("");
+  /* o.embedded: مضمَّن كتبويب «فحص البيانات» داخل صفحة «فحص المنصة» (العنوان الرئيسي من الصفحة الحاضنة) */
+  function view(o) {
+    const emb = !!(o && o.embedded), dev = DEV[scen.dev], devOpts = Object.keys(DEV).map((k) => `<option value="${k}" ${scen.dev === k ? "selected" : ""}>${esc(b(DEV[k][0], DEV[k][1]))} (${DEV[k][2]}×${DEV[k][3]})</option>`).join(""), pgOpts = PAGES.map((p) => `<option value="${p[0]}" ${scen.page === p[0] ? "selected" : ""}>${esc(b(p[1], p[2]))}</option>`).join("");
     const users = last ? last.data.users : [], courses = last ? last.data.courses : [], exams = last ? last.data.exams : [];
-    return `<div class="adm-head"><h1>${b("فحص المنصة وإصلاح الأخطاء", "Platform check and troubleshooting")}</h1><p class="adm-sub">${b("يختبر الاتصال وقاعدة البيانات وسلامة الأسئلة والاختبارات والاشتراكات والواجهة، ويحدد مكان كل مشكلة وسببها وطريقة معالجتها.", "Tests connection, database, questions/exams/subscriptions integrity and the UI, and pinpoints where each problem is, why, and how to fix it.")}</p></div>
+    return `<div class="adm-head${emb ? " sy-emb" : ""}">${emb ? "" : `<h1>${b("فحص المنصة وإصلاح الأخطاء", "Platform check and troubleshooting")}</h1>`}<p class="adm-sub">${b("يختبر الاتصال وقاعدة البيانات وسلامة الأسئلة والاختبارات والاشتراكات والواجهة، ويحدد مكان كل مشكلة وسببها وطريقة معالجتها.", "Tests connection, database, questions/exams/subscriptions integrity and the UI, and pinpoints where each problem is, why, and how to fix it.")}</p></div>
       <div class="adm-hbtns"><button type="button" class="btn btn-gold" data-dg="run">▶ ${b("تشغيل الفحص الشامل", "Run full check")}</button><button type="button" class="btn btn-line sm" data-dg="pdf" ${last ? "" : "disabled"}>${b("تحميل التقرير PDF", "Download PDF")}</button><button type="button" class="btn btn-line sm" data-dg="copy" ${last ? "" : "disabled"}>${b("نسخ التقرير", "Copy report")}</button><button type="button" class="btn btn-line sm" data-dg="clr">${b("مسح سجل الأخطاء", "Clear error log")}</button></div>
       <div id="dg-out">${last ? summary(last.items) + `<p class="adm-sub">${b("آخر فحص", "Last run")}: ${esc(ago(last.at))}</p>` + groupsHtml(last.items) : `<div class="adm-empty"><h3>${b("لم يُشغَّل الفحص بعد", "No run yet")}</h3><p>${b("اضغط «تشغيل الفحص الشامل».", "Press “Run full check”.")}</p></div>`}</div>
       ${fixLogHtml()}<h2 class="dl-h2">${b("اختبار أجواء محددة", "Targeted scenario tests")}</h2><div class="dl-grid">

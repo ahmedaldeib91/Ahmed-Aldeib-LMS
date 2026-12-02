@@ -1,4 +1,4 @@
-/* تقارير التطوير (إدارة النظام): الإصدارات والتقارير في قاعدة البيانات (dev_versions / dev_reports)
+/* تقارير التطوير (تبويب «التقارير والنسخ» في إدارة النظام ← تقارير التطوير): الإصدارات والتقارير في قاعدة البيانات (dev_versions / dev_reports)
    عبر admin_dev_list / admin_dev_save_version / admin_dev_delete_version / admin_dev_save_report / admin_dev_delete_report.
    لا تُختلق أرقام إصدارات. الاستيراد من js/devlog.js يدوي فقط (زر + تأكيد) ويُعلَّم بـ source='imported' وشارة «مستورد». */
 (function () {
@@ -23,9 +23,11 @@
   }
 
   /* ---------- العرض ---------- */
-  function view() {
-    return `<header class="adm-head"><div><h1>${b("تقارير التطوير", "Development Reports")}</h1><p>${b("الإصدارات وما تغيّر في كل منها: الميزات والتحسينات والإصلاحات والتحديثات الأمنية والمهام المعلّقة.", "Versions and what changed in each: features, improvements, fixes, security updates and pending tasks.")}</p></div>
-      <div class="adm-hbtns"><button type="button" class="btn btn-gold" data-sy="newrep">${X.ic("plus", 18)} ${b("تقرير جديد", "New report")}</button><button type="button" class="btn btn-line" data-sy="newver">${X.ic("plus", 18)} ${b("إصدار جديد", "New version")}</button><button type="button" class="btn btn-line" data-sy="import">${X.ic("upload", 18)} ${b("استيراد من سجل التطوير الحالي (devlog.js)", "Import from current devlog (devlog.js)")}</button><button type="button" class="btn btn-line" data-sec="devlog">${X.ic("file", 18)} ${b("تقرير التطوير (الملف)", "Dev report (file)")}</button></div></header>
+  /* o.embedded: مضمَّن كتبويب «التقارير والنسخ» داخل صفحة «تقارير التطوير» (العنوان الرئيسي من الصفحة الحاضنة) */
+  function view(o) {
+    const emb = !!(o && o.embedded);
+    return `<header class="adm-head${emb ? " sy-emb" : ""}"><div>${emb ? "" : `<h1>${b("تقارير التطوير", "Development Reports")}</h1>`}<p>${b("الإصدارات وما تغيّر في كل منها: الميزات والتحسينات والإصلاحات والتحديثات الأمنية والمهام المعلّقة.", "Versions and what changed in each: features, improvements, fixes, security updates and pending tasks.")}</p></div>
+      <div class="adm-hbtns"><button type="button" class="btn btn-gold" data-sy="newrep">${X.ic("plus", 18)} ${b("تقرير جديد", "New report")}</button><button type="button" class="btn btn-line" data-sy="newver">${X.ic("plus", 18)} ${b("إصدار جديد", "New version")}</button><button type="button" class="btn btn-line" data-sy="import">${X.ic("upload", 18)} ${b("استيراد من سجل التطوير الحالي (devlog.js)", "Import from current devlog (devlog.js)")}</button></div></header>
       <div id="sy-d-body"></div>`;
   }
   const kindB = (k) => `<span class="sy-kind k-${esc(k)}">${esc(L(KIND, k))}</span>`;

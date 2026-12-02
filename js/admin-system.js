@@ -1,5 +1,6 @@
-/* إدارة النظام (لوحة الإدارة): مجموعة «إدارة النظام» في القائمة الجانبية ومسارات #/admin/system/<page>
-   وأدوات مشتركة لصفحاتها (سجل التدقيق، فحص صحة المنصة، تقارير التطوير، وصفحتا الإعدادات والتكاملات قيد التنفيذ).
+/* إدارة النظام (لوحة الإدارة): مجموعة «إدارة النظام» في القائمة الجانبية ومسارات #/admin/system/<page>[/<tab>]
+   وأدوات مشتركة لصفحاتها: فحص المنصة (الخدمات والتكاملات + فحص البيانات)، سجل التدقيق، التكاملات،
+   اختبارات آمنة SEB، تقارير التطوير (سجل الإصدارات + التقارير والنسخ)، وصفحة الإعدادات قيد التنفيذ.
    الأمان الفعلي في الخادم: كل دوال admin_* وEdge Function «platform-health» تتحقق من is_admin(). */
 (function () {
   "use strict";
@@ -7,11 +8,22 @@
   /* [المفتاح، الأيقونة، العنوان بالعربية، بالإنجليزية] */
   const PAGES = [
     ["settings", "gear", "إعدادات المنصة", "Platform Settings"],
-    ["health", "pulse", "فحص صحة المنصة", "Platform Health Check"],
+    ["health", "pulse", "فحص المنصة", "Platform Check"],
     ["audit", "clipboard", "سجل التدقيق", "Audit Logs"],
     ["integrations", "plug", "التكاملات", "Integrations"],
+    ["seb", "lock", "اختبارات آمنة SEB", "Safe Exam Browser"],
     ["devreports", "branch", "تقارير التطوير", "Development Reports"]
   ];
+  /* صفحات بتبويبات داخلية: كل تبويب يعرض وحدة قائمة بلا إعادة كتابة لمنطقها (انظر PANES).
+     head = [عنوان الصفحة عربي، إنجليزي، وصفها عربي، إنجليزي]، items = [[معرّف التبويب، عربي، إنجليزي]] والأول افتراضي */
+  const TABS = {
+    health: { head: ["فحص المنصة", "Platform Check", "فحص الخدمات والتكاملات (قاعدة البيانات والمصادقة والتخزين والبريد والواجهات) وفحص سلامة بيانات المنصة وواجهتها، في مكان واحد.", "Check the services and integrations (database, auth, storage, email, APIs) and the integrity of the platform's data and UI, in one place."], items: [["services", "الخدمات والتكاملات", "Services & integrations"], ["data", "فحص البيانات", "Data check"]] },
+    devreports: { head: ["تقارير التطوير", "Development Reports", "سجل إصدارات الموقع (ما تغيّر وأين وصل العمل)، والتقارير والنسخ المسجّلة في قاعدة البيانات.", "The site's release log (what changed and where the work stands) and the reports and versions recorded in the database."], items: [["releases", "سجل الإصدارات", "Release log"], ["reports", "التقارير والنسخ", "Reports & versions"]] }
+  };
+  /* أقسام كانت في القائمة الرئيسية ونُقلت إلى هنا (seb / diag / devlog): [الصفحة الجديدة، التبويب]. تُحوَّل تلقائيًا (انظر redirect) */
+  const LEGACY = { seb: ["seb"], diag: ["health", "data"], devlog: ["devreports", "releases"] };
+  const TAB = {}; /* الصفحة ← التبويب الحالي؛ يبقى عبر إعادة رسم اللوحة (X.draw) */
+  const tabOf = (k) => { const t = TABS[k]; return t ? (t.items.some((i) => i[0] === TAB[k]) ? TAB[k] : t.items[0][0]) : ""; };
   const SVG = {
     gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     pulse: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
@@ -72,10 +84,12 @@
 
   /* ---------- القائمة الجانبية: مجموعة قابلة للطي ---------- */
   const GKEY = "adm.sysgrp.v1";
+  /* شارة عدّاد اختيارية بجانب عنصر القائمة (كانت لتقرير التطوير في القائمة الرئيسية): عدد إصدارات سجل التطوير */
+  const COUNT = { devreports: () => (window.DEVLOG && window.DEVLOG.releases ? window.DEVLOG.releases.length : 0) };
   function navHtml(cur) {
     let saved = "1"; try { saved = localStorage.getItem(GKEY) || "1"; } catch (z) {}
     const open = isSys(cur) || saved !== "0";
-    return `<details class="adm-navgrp" ${open ? "open" : ""}><summary>${sic("server", 18)}<span>${b("إدارة النظام", "System Administration")}</span><i class="sy-chev">${sic("down", 16)}</i></summary><nav aria-label="${b("إدارة النظام", "System Administration")}">${PAGES.map((p) => { const k = "sys:" + p[0], on = cur === k; return `<button type="button" class="adm-nav adm-snav ${on ? "on" : ""}" data-sec="${k}" ${on ? 'aria-current="page"' : ""}>${sic(p[1], 18)}<span>${b(p[2], p[3])}</span></button>`; }).join("")}</nav></details>`;
+    return `<details class="adm-navgrp sy-grp" ${open ? "open" : ""}><summary>${sic("server", 18)}<span>${b("إدارة النظام", "System Administration")}</span><i class="sy-chev">${sic("down", 16)}</i></summary><nav aria-label="${b("إدارة النظام", "System Administration")}">${PAGES.map((p) => { const k = "sys:" + p[0], on = cur === k, n = COUNT[p[0]] ? COUNT[p[0]]() : 0; return `<button type="button" class="adm-nav adm-snav ${on ? "on" : ""}" data-sec="${k}" title="${esc(b(p[2], p[3]))}" ${on ? 'aria-current="page"' : ""}>${sic(p[1], 18)}<span>${b(p[2], p[3])}</span>${n ? `<em>${X.N(n)}</em>` : ""}</button>`; }).join("")}</nav></details>`;
   }
 
   /* ---------- الصفحات قيد التنفيذ (لا تتظاهر بالعمل) ---------- */
@@ -89,32 +103,82 @@
   }
 
   /* ---------- التوجيه ---------- */
-  const MODS = { audit: () => window.AAUDIT, health: () => window.AHEALTH, devreports: () => window.ADEVR };
+  const MODS = { audit: () => window.AAUDIT, seb: () => window.ASEB };
+  /* محتوى كل تبويب في الصفحات المركّبة: وحدة موجودة تُعرض مضمَّنة (view({embedded:true})) وتُربط على حاوية التبويب،
+     أو html جاهز بلا ربط (سجل الإصدارات يُرسم من admin.js ويعالج زر PDF هناك) */
+  const PANES = {
+    "health/services": { m: () => window.AHEALTH },
+    "health/data": { m: () => window.ADIAG },
+    "devreports/releases": { html: () => (X.devlogView ? X.devlogView(true) : "") },
+    "devreports/reports": { m: () => window.ADEVR }
+  };
+  const unavailable = () => `<div class="adm-empty"><h3>${b("الصفحة غير متاحة", "Page unavailable")}</h3><p>${b("ملف الصفحة لم يُحمَّل؛ حدّث الصفحة.", "The page script did not load; refresh the page.")}</p></div>`;
+  const paneOf = (k) => PANES[k + "/" + tabOf(k)];
+  function paneHtml(k) {
+    const p = paneOf(k); if (!p) return unavailable();
+    if (p.html) return p.html();
+    const m = p.m(); return m ? m.view({ embedded: true }) : unavailable();
+  }
+  /* صفحة بتبويبات: عنوان الصفحة + شريط تبويبات (نفس مكوّن adm-tabs) + حاوية التبويب الحالي */
+  function tabbed(k) {
+    const T = TABS[k], cur = tabOf(k);
+    return `<header class="adm-head"><div><h1>${b(T.head[0], T.head[1])}</h1><p>${b(T.head[2], T.head[3])}</p></div></header>
+      <div class="adm-tabs sy-pgtabs" role="tablist" aria-label="${esc(b(T.head[0], T.head[1]))}">${T.items.map(([id, ar, en]) => `<button type="button" role="tab" id="sy-pgt-${id}" class="${id === cur ? "on" : ""}" aria-selected="${id === cur}" aria-controls="sy-pane" data-sypg="${id}">${b(ar, en)}</button>`).join("")}</div>
+      <div id="sy-pane" role="tabpanel" aria-labelledby="sy-pgt-${cur}">${paneHtml(k)}</div>`;
+  }
   function view(sec) {
-    const k = key(sec), m = MODS[k] && MODS[k]();
+    const k = key(sec);
     /* نقطة ربط المرحلة 3: js/admin-integrations.js يعرّف window.AdminIntegrations.mount(el) */
     if (k === "integrations" && window.AdminIntegrations && typeof window.AdminIntegrations.mount === "function") return `<div id="sy-root"><div id="sy-integrations"></div></div>`;
     if (k === "settings" || k === "integrations") return `<div id="sy-root">${soon(k)}</div>`;
-    if (!m) return `<div id="sy-root"><div class="adm-empty"><h3>${b("الصفحة غير متاحة", "Page unavailable")}</h3><p>${b("ملف الصفحة لم يُحمَّل؛ حدّث الصفحة.", "The page script did not load; refresh the page.")}</p></div></div>`;
+    if (TABS[k]) return `<div id="sy-root">${tabbed(k)}</div>`;
+    const m = MODS[k] && MODS[k]();
+    if (!m) return `<div id="sy-root">${unavailable()}</div>`;
     return `<div id="sy-root">${m.view()}</div>`;
   }
   function wire(root, sec) {
     const g = root.querySelector(".adm-navgrp"); if (g) g.addEventListener("toggle", () => { try { localStorage.setItem(GKEY, g.open ? "1" : "0"); } catch (z) {} });
+    /* على الجوال تُعرض القائمة شريطًا أفقيًا قابلًا للتمرير ويعود تمريره للبداية مع كل رسم: أظهِر العنصر النشط (لا يحرّك الصفحة عموديًا) */
+    const on = root.querySelector(".adm-snav.on"), nv = on && on.parentElement;
+    if (nv && nv.scrollWidth > nv.clientWidth + 1) { const nr = nv.getBoundingClientRect(), r = on.getBoundingClientRect(); if (r.left < nr.left || r.right > nr.right) nv.scrollLeft += r.left + r.width / 2 - (nr.left + nr.width / 2); }
     if (!isSys(sec)) return;
-    const k = key(sec), m = MODS[k] && MODS[k](), box = root.querySelector("#sy-root");
+    const k = key(sec), box = root.querySelector("#sy-root");
     if (k === "integrations") { const el = root.querySelector("#sy-integrations"); if (el && window.AdminIntegrations) { try { window.AdminIntegrations.mount(el); } catch (e) { el.innerHTML = soon(k); if (window.console) console.warn("AdminIntegrations.mount failed", e); } } return; }
-    if (m && box) m.wire(box);
+    if (!box) return;
+    if (TABS[k]) {
+      /* تبديل التبويب: إعادة رسم اللوحة كبقية أقسامها فيُبنى الربط من جديد بلا تراكم مستمعات؛ التبويب محفوظ في TAB والعنوان */
+      box.addEventListener("click", (e) => {
+        const t = e.target.closest("[data-sypg]"); if (!t || t.dataset.sypg === tabOf(k)) return;
+        TAB[k] = t.dataset.sypg; X.draw();
+        const nb = document.getElementById("sy-pgt-" + t.dataset.sypg); if (nb) nb.focus();
+      });
+      const p = paneOf(k), m = p && p.m && p.m(), pane = box.querySelector("#sy-pane");
+      if (m && pane) m.wire(pane);
+      return;
+    }
+    const m = MODS[k] && MODS[k]();
+    if (m) m.wire(box);
   }
+  /* قسم قديم (seb / diag / devlog) ← مفتاح صفحته الجديدة في إدارة النظام مع ضبط التبويب؛ أي قيمة أخرى تعود كما هي */
+  function redirect(sec) { const l = LEGACY[sec]; if (!l) return sec; if (l[1]) TAB[l[0]] = l[1]; return "sys:" + l[0]; }
   /* مزامنة عنوان الصفحة مع القسم دون إعادة تحميل اللوحة (replaceState لا يطلق hashchange) */
   function syncHash(sec) {
     const h = location.hash; if (!/^#\/admin(\/|$|\?)/.test(h)) return;
-    const want = isSys(sec) ? "#/admin/system/" + key(sec) : "#/admin";
+    const k = isSys(sec) ? key(sec) : "", want = k ? "#/admin/system/" + k + (TABS[k] ? "/" + tabOf(k) : "") : "#/admin";
     if ((isSys(sec) || /^#\/admin\/system\//.test(h)) && h !== want) { try { history.replaceState(history.state, "", want); } catch (z) {} }
   }
-  function fromHash() { const m = location.hash.match(/^#\/admin\/system\/([a-z]+)/); return m && PAGES.some((p) => p[0] === m[1]) ? "sys:" + m[1] : m ? "sys:health" : null; }
+  /* #/admin/system/<page>[/<tab>]؛ تُقبل أيضًا الروابط/الأسماء القديمة (#/admin/seb و #/admin/diag و #/admin/devlog). صفحة مجهولة ← الأولى الفعلية (فحص المنصة) */
+  function fromHash() {
+    const h = location.hash; let m = h.match(/^#\/admin\/system\/([a-z]+)(?:\/([a-z]+))?/), page, tab;
+    if (m) { page = m[1]; tab = m[2]; } else if ((m = h.match(/^#\/admin\/(seb|diag|devlog)(?:[/?]|$)/))) { page = m[1]; } else return null;
+    if (LEGACY[page] && !PAGES.some((p) => p[0] === page)) { tab = LEGACY[page][1] || tab; page = LEGACY[page][0]; }
+    if (!PAGES.some((p) => p[0] === page)) return "sys:health";
+    if (TABS[page]) { if (tab && TABS[page].items.some((i) => i[0] === tab)) TAB[page] = tab; else delete TAB[page]; }
+    return "sys:" + page;
+  }
 
   window.ASYS = {
     init(ctx) { X = ctx; ["AAUDIT", "AHEALTH", "ADEVR"].forEach((n) => { if (window[n]) window[n].init(ctx, H); }); },
-    navHtml, view, wire, label, isSys, syncHash, fromHash, H
+    navHtml, view, wire, label, isSys, syncHash, fromHash, redirect, H
   };
 })();
