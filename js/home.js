@@ -4,7 +4,7 @@
   "use strict";
   const $ = (s, r = document) => r.querySelector(s);
   const CFG = window.SITE_CFG;
-  let lang = (function () { try { return localStorage.getItem("pmlms.lang") || "ar"; } catch (e) { return "ar"; } })();
+  let lang = (function () { try { return localStorage.getItem("pmlms.lang") || (window.SITESET ? window.SITESET.defaultLang() : "ar"); } catch (e) { return "ar"; } })();
   const b = (ar, en) => (lang === "ar" ? ar : en);
   const L = (o) => (o ? o[lang] || o.ar : "");
   const dir = () => (lang === "ar" ? "rtl" : "ltr");
@@ -167,7 +167,7 @@
     <div class="mega allpm"><div class="am"><ul class="am-tabs">${TRACKS().map((t, i) => `<li><button type="button" class="am-tab ${i ? "" : "on"}" data-track="${t.id}">${ic(t.icon, 18)}<span>${t.t}</span>${ic("chevron", 14, "flip")}</button></li>`).join("")}</ul>
     <div class="am-panels">${TRACKS().map((t, i) => `<div class="am-p ${i ? "" : "on"}" data-p="${t.id}"><h4>${t.t}</h4><ul class="mega-grid">${progByTrack(t.id).map((p) => `<li><a href="#/program/${p.id}"><span class="mi mb">${p.badge ? `<img src="${esc(p.badge)}" width="40" height="40" alt="" loading="lazy">` : ic("award", 20)}</span><span class="mt"><b>${p.code}</b><small>${L(p.name)}</small></span></a></li>`).join("")}</ul></div>`).join("")}</div></div>
     <a class="mega-all" href="#/programs">${b("عرض جميع البرامج", "View all programs")} ${ic("arrow", 16, "flip")}</a></div></div>`;
-  const brandHtml = (cls = "") => `<a class="brand ${cls}" href="#/" aria-label="Ahmed Aldeib"><span class="bmark"><img src="assets/logo-256.jpg" width="46" height="46" alt="" decoding="async"></span><span class="brand-name" dir="ltr">Ahmed <b>Aldeib</b></span></a>`;
+  const brandHtml = (cls = "") => window.SITESET ? window.SITESET.brandHtml(cls) : `<a class="brand ${cls}" href="#/" aria-label="Ahmed Aldeib"><span class="bmark"><img src="assets/logo-256.jpg" width="46" height="46" alt="" decoding="async"></span><span class="brand-name" dir="ltr">Ahmed <b>Aldeib</b></span></a>`;
 
   function renderShell() {
     const S = window.LMS.S, nav = navModel();
@@ -190,13 +190,13 @@
     </div><i class="prog" id="prog"></i>`;
     const soc = socIcons("");
     $("#foot").innerHTML = `<div class="wrap fgrid">
-      <div class="fcol fabout">${brandHtml("light")}<p>${b("منصة تعليمية متخصصة في إعداد وتأهيل محترفي إدارة المشاريع.", "A learning platform specialized in preparing and qualifying project management professionals.")}</p>${atpOn() ? atpImg(104, "ft") : ""}${soc ? `<div class="soc">${soc}</div>` : ""}</div>
+      <div class="fcol fabout">${brandHtml("light")}<p>${window.SITESET ? window.SITESET.tagline() : b("منصة تعليمية متخصصة في إعداد وتأهيل محترفي إدارة المشاريع.", "A learning platform specialized in preparing and qualifying project management professionals.")}</p>${atpOn() ? atpImg(104, "ft") : ""}${soc ? `<div class="soc">${soc}</div>` : ""}</div>
       <nav class="fcol" aria-label="${b("روابط الموقع", "Site links")}"><h2>${b("التنقل", "Navigation")}</h2>${["#/|" + b("الرئيسية", "Home"), "#/programs|" + b("البرامج", "Programs"), "#/about|" + b("من نحن", "About"), "#/contact|" + b("تواصل معنا", "Contact")].map((x) => `<a href="${x.split("|")[0]}">${x.split("|")[1]}</a>`).join("")}</nav>
       <nav class="fcol" aria-label="${b("البرامج التدريبية", "Training programs")}"><h2>${b("البرامج التدريبية", "Training Programs")}</h2>${window.PROGRAMS.map((p) => `<a href="#/program/${p.id}">${p.code}</a>`).join("")}</nav>
       <nav class="fcol" aria-label="${b("مركز المعرفة", "Knowledge center")}"><h2>${b("مركز المعرفة", "Knowledge Center")}</h2>${window.KCATS.map((c) => `<a href="${c.href || "#/knowledge/" + c.slug}">${L(c.t)}</a>`).join("")}</nav>
       <nav class="fcol" aria-label="${b("عن المنصة", "About")}"><h2>${b("عن المنصة", "About")}</h2><a href="#/about">${b("من نحن", "About")}</a><a href="#/contact">${b("تواصل معنا", "Contact")}</a><a href="#/privacy">${b("سياسة الخصوصية", "Privacy Policy")}</a><a href="#/terms">${b("شروط الاستخدام", "Terms of Use")}</a></nav>
     </div>
-    <div class="wrap fcopy"><span>${b("جميع الحقوق محفوظة © 2026 | تطوير وتصميم: م. أحمد الديب", "All rights reserved © 2026 | Developed & designed by Eng. Ahmed Aldeib")}</span></div>`;
+    <div class="wrap fcopy"><span>${window.SITESET ? window.SITESET.footerText() : b("جميع الحقوق محفوظة © 2026 | تطوير وتصميم: م. أحمد الديب", "All rights reserved © 2026 | Developed & designed by Eng. Ahmed Aldeib")}</span></div>`;
     if (CFG.social.whatsapp) $("#foot").insertAdjacentHTML("beforeend", `<a class="wa-float" href="${esc(CFG.social.whatsapp)}" rel="noopener noreferrer" target="_blank" aria-label="${b("تواصل عبر واتساب", "Chat on WhatsApp")}">${ic("wa", 28)}</a>`);
     bindShell();
   }
@@ -525,5 +525,7 @@
   }
 
 
-  window.HOME = { renderShell, setActive, page, lang: () => lang, dir };
+  window.HOME = { renderShell, setActive, page, lang: () => lang, dir,
+    /* اللغة الافتراضية من إعدادات المنصة (js/site-settings.js) لمن لم يختر لغة بعد؛ لا تُحفظ كتفضيل */
+    setLang(l) { if ((l === "ar" || l === "en") && l !== lang) { lang = l; renderShell(); if (window.LMS) window.LMS.route(); } } };
 })();

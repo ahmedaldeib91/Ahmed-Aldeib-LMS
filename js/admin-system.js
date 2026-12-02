@@ -130,6 +130,8 @@
     const k = key(sec);
     /* نقطة ربط المرحلة 3: js/admin-integrations.js يعرّف window.AdminIntegrations.mount(el) */
     if (k === "integrations" && window.AdminIntegrations && typeof window.AdminIntegrations.mount === "function") return `<div id="sy-root"><div id="sy-integrations"></div></div>`;
+    /* المرحلة 4: js/admin-settings.js يعرّف window.AdminSettings.mount(el, ctx) */
+    if (k === "settings" && window.AdminSettings && typeof window.AdminSettings.mount === "function") return `<div id="sy-root"><div id="sy-settings"></div></div>`;
     if (k === "settings" || k === "integrations") return `<div id="sy-root">${soon(k)}</div>`;
     if (TABS[k]) return `<div id="sy-root">${tabbed(k)}</div>`;
     const m = MODS[k] && MODS[k]();
@@ -141,8 +143,11 @@
     /* على الجوال تُعرض القائمة شريطًا أفقيًا قابلًا للتمرير ويعود تمريره للبداية مع كل رسم: أظهِر العنصر النشط (لا يحرّك الصفحة عموديًا) */
     const on = root.querySelector(".adm-snav.on"), nv = on && on.parentElement;
     if (nv && nv.scrollWidth > nv.clientWidth + 1) { const nr = nv.getBoundingClientRect(), r = on.getBoundingClientRect(); if (r.left < nr.left || r.right > nr.right) nv.scrollLeft += r.left + r.width / 2 - (nr.left + nr.width / 2); }
+    /* مغادرة صفحة الإعدادات: إنهاء المعاينة وإزالة مستمعاتها (المسودة تبقى في الذاكرة) */
+    if (window.AdminSettings && window.AdminSettings.unmount && !(isSys(sec) && key(sec) === "settings")) window.AdminSettings.unmount();
     if (!isSys(sec)) return;
     const k = key(sec), box = root.querySelector("#sy-root");
+    if (k === "settings") { const el = root.querySelector("#sy-settings"); if (el && window.AdminSettings) { try { window.AdminSettings.mount(el, X); } catch (e) { el.innerHTML = soon(k); if (window.console) console.warn("AdminSettings.mount failed", e); } } return; }
     if (k === "integrations") { const el = root.querySelector("#sy-integrations"); if (el && window.AdminIntegrations) { try { window.AdminIntegrations.mount(el); } catch (e) { el.innerHTML = soon(k); if (window.console) console.warn("AdminIntegrations.mount failed", e); } } return; }
     if (!box) return;
     if (TABS[k]) {

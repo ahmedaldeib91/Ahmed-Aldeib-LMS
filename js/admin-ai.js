@@ -1,4 +1,7 @@
-/* إدارة المساعد الذكي (لوحة الإدارة) — المرحلتان 1 و2: مجموعة جانبية ومسارات #/admin/ai/<tab>.
+/* إدارة المساعد الذكي (لوحة الإدارة) — المراحل 1-3. المرحلة 3: «التعليمات» (مسودة/نسخ منشورة/استعادة، قوالب)، «ساحة التجربة»
+   (ai-chat بوضع playground: النموذج والمقاطع المسترجعة ودرجاتها وزمن الاستجابة والرموز، مقارنة نموذجين، واعتماد ونشر)،
+   و«المحادثات» (تصفية وبحث، وفتح المحادثة يُسجَّل في سجل التدقيق). «أسئلة بلا إجابة» و«الاستهلاك التفصيلي» = المرحلة 4.
+   الأصل —مجموعة جانبية ومسارات #/admin/ai/<tab>.
    التبويبات العاملة: نظرة عامة · المساعدون · إعدادات الذكاء الاصطناعي (المزوّدون والمفتاح والأسعار واختبار الاتصال) · سجلات النظام
    · مصادر الدورة والمعرفة (المرحلة 2: رفع ملفات PDF/DOCX/TXT/MD، نص مباشر، أسئلة وأجوبة معتمدة، استيراد ملفات الدروس،
    المعالجة والفهرسة عبر ai-process-source، الاعتماد، إعادة الفهرسة، الحذف، واختبار الاسترجاع المعزول لكل دورة).
@@ -20,11 +23,11 @@
     ["providers", "key", "إعدادات الذكاء الاصطناعي", "AI Settings", 0],
     ["logs", "list", "سجلات النظام", "System logs", 0],
     ["sources", "book", "مصادر الدورة والمعرفة", "Course & knowledge sources", 0],
-    ["instructions", "doc", "التعليمات", "Instructions", 3],
-    ["playground", "flask", "ساحة التجربة", "Playground", 3],
-    ["conversations", "msg", "المحادثات", "Conversations", 3],
-    ["unanswered", "help", "أسئلة بلا إجابة", "Unanswered questions", 3],
-    ["usage", "chart", "الاستهلاك التفصيلي", "Detailed usage", 3]
+    ["instructions", "doc", "التعليمات", "Instructions", 0],
+    ["playground", "flask", "ساحة التجربة", "Playground", 0],
+    ["conversations", "msg", "المحادثات", "Conversations", 0],
+    ["unanswered", "help", "أسئلة بلا إجابة", "Unanswered questions", 4],
+    ["usage", "chart", "الاستهلاك التفصيلي", "Detailed usage", 4]
   ];
   const SVG = {
     spark: '<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
@@ -135,7 +138,10 @@
     as: { rows: null, loading: false, err: "", q: "", st: "", course: "", sort: "updated" },
     pv: { data: null, loading: false, err: "", busy: {}, test: {}, testModel: {} },
     lg: { rows: [], next: null, sources: [], loading: false, err: "", loaded: false, f: { level: "", source: "", q: "", from: "", to: "" } },
-    courses: null
+    courses: null,
+    ins: { aid: "", data: null, versions: [], text: "", note: "", dirty: false, err: "" },
+    pg: { aid: "", src: "draft", model: "", model2: "", compare: false, override: "", conv: null, turns: [], busy: false, err: "" },
+    cv: { rows: null, next: null, loading: false, err: "", f: { course: "", assistant: "", user_q: "", keyword: "", rating: "", answer_status: "", mode: "learner", from: "", to: "" } }
   };
   let root = null;
 
@@ -160,9 +166,12 @@
     if (!t || t[4]) return `<div id="aim-root">${head(b("إدارة المساعد الذكي", "AI Assistant Management"), "")}<section class="sy-card sy-soon"><h2>${b("غير متاح بعد", "Not available yet")}</h2></section></div>`;
     let h = "";
     if (k === "overview") h = head(b("نظرة عامة على المساعد الذكي", "AI Assistant overview"), b("أرقام فعلية من سجل الاستخدام. ما يعتمد على مراحل لاحقة يظهر «يتوفر في المرحلة N» وليس صفرًا.", "Real numbers from the usage log. Anything that depends on later phases shows “available in phase N”, never zero."), refreshBtn()) + `<div class="aim-range" role="group" aria-label="${b("الفترة", "Period")}">${rangeBar()}</div><div id="aim-body"></div>`;
-    else if (k === "assistants") h = head(b("المساعدون", "Assistants"), b("مساعد لكل دورة؛ مساعد واحد فقط يمكن أن يكون مفعّلًا في الدورة الواحدة. المحادثة مع المتعلمين تبدأ في المرحلة 3.", "One assistant per course row; only one can be active per course. Chat with learners starts in phase 3."), refreshBtn() + `<button type="button" class="btn btn-gold" data-ai="new">${ic("plus", 18)} ${b("مساعد جديد", "New assistant")}</button>`) + `<div id="aim-body"></div>`;
+    else if (k === "assistants") h = head(b("المساعدون", "Assistants"), b("مساعد لكل دورة؛ مساعد واحد فقط يمكن أن يكون مفعّلًا في الدورة الواحدة. يظهر لمشتركي الدورة (كاملة أو اختبارات فقط) بعد تفعيله ونشر تعليماته.", "One assistant per course row; only one can be active per course. Course subscribers (full or quizzes-only) see it once it is active and its instructions are published."), refreshBtn() + `<button type="button" class="btn btn-gold" data-ai="new">${ic("plus", 18)} ${b("مساعد جديد", "New assistant")}</button>`) + `<div id="aim-body"></div>`;
     else if (k === "providers") h = head(b("إعدادات الذكاء الاصطناعي", "AI Settings"), b("المزوّدون والنماذج وإعدادات التوليد والحدود وأسعار النماذج واختبار الاتصال. المفتاح يُحفظ في خزنة الخادم ولا يُعرض أبدًا.", "Providers, models, generation settings, limits, model prices and connection tests. The key is stored in the server vault and never shown."), refreshBtn()) + `<div id="aim-body"></div>`;
     else if (k === "sources") h = head(b("مصادر الدورة والمعرفة", "Course & knowledge sources"), b("ملفات ونصوص وأسئلة معتمدة تُقطَّع وتُفهرس لكل دورة على حدة. لا يستخدم المساعد إلا المصادر «المعتمدة» و«المفهرسة» من دورته فقط (مصادر الدورة كلها + مصادر هذا المساعد).", "Files, text and approved Q&A, chunked and indexed per course. An assistant only ever uses APPROVED and INDEXED sources of its own course (course-wide + its own)."), refreshBtn() + `<button type="button" class="btn btn-line" data-ai="ksimport">${ic("import", 18)} ${b("استيراد من ملفات الدروس", "Import from lesson files")}</button><button type="button" class="btn btn-gold" data-ai="ksadd">${ic("plus", 18)} ${b("إضافة مصدر", "Add source")}</button>`) + `<div id="aim-body"></div>`;
+    else if (k === "instructions") h = head(b("تعليمات المساعد", "Assistant instructions"), b("تعليمات النظام لكل مساعد بنسخ: مسودة للعمل، ونسخ «منشورة» ثابتة. المتعلمون لا يرون التعليمات أبدًا، ويستخدم المساعد النسخة المنشورة فقط.", "System instructions per assistant with versions: a working draft and immutable PUBLISHED versions. Learners never see instructions; the assistant only uses the published version."), refreshBtn()) + `<div id="aim-body"></div>`;
+    else if (k === "playground") h = head(b("ساحة التجربة", "Playground"), b("جرّب المساعد قبل النشر: المسودة أو نسخة معدّلة مؤقتًا، أي نموذج محادثة، مع المقاطع المسترجعة ودرجاتها وزمن الاستجابة والرموز. لا يصل شيء للمتعلمين قبل «اعتماد ونشر».", "Test before publishing: the draft or a temporary override, any chat model, with retrieved chunks and scores, latency and tokens. Nothing reaches learners before “Approve & publish”."), refreshBtn()) + `<div id="aim-body"></div>`;
+    else if (k === "conversations") h = head(b("محادثات المتعلمين", "Learner conversations"), b("قائمة المحادثات مع التصفية والبحث. فتح أي محادثة يُسجَّل في سجل التدقيق (خصوصية المتعلمين).", "Conversations with filters and search. Opening a conversation is recorded in the audit log (learner privacy)."), refreshBtn()) + `<div id="aim-body"></div>`;
     else if (k === "logs") h = head(b("سجلات نظام المساعد الذكي", "AI system logs"), b("أحداث تشغيلية مختصرة (اختبارات الاتصال وتغييرات الحالة). لا تحتوي نصوص الأسئلة أو المفاتيح.", "Short operational events (connection tests, status changes). They never contain prompts or keys."), refreshBtn()) + `<div id="aim-body"></div>`;
     return `<div id="aim-root" class="aim">${h}</div>`;
   }
@@ -180,6 +189,9 @@
     else if (k === "providers") loadProviders();
     else if (k === "logs") loadLogs(false);
     else if (k === "sources") loadSources(false);
+    else if (k === "instructions") loadIns();
+    else if (k === "playground") loadPg();
+    else if (k === "conversations") loadCv(false);
   }
   const body = () => root && root.isConnected && root.querySelector("#aim-body");
   const cur = () => (root && root.isConnected ? key(window.AAI._sec || "") : "");
@@ -215,6 +227,18 @@
     o.loading = false; paintOverview();
   }
   const stat = (icn, val, lbl, sub, cls) => `<div class="adm-stat ${cls || ""}"><span class="si">${ic(icn, 18)}</span><div><b>${val}</b><small>${lbl}</small>${sub ? `<em class="aim-sub">${sub}</em>` : ""}</div></div>`;
+  /* أرقام المحادثة الحقيقية (المرحلة 3). أي حقل null يعني «غير متاح بعد» وليس صفرًا. */
+  function chatStats(d, na) {
+    const ans = d.answers || {}, sat = d.satisfaction || {};
+    const v = (k) => (d[k] == null ? null : d[k]);
+    if (v("conversations") == null) return [["conversations", "msg", "المحادثات", "Conversations"], ["questions", "help", "أسئلة المتعلمين", "Learner questions"], ["unanswered", "help", "أسئلة بلا إجابة", "Unanswered"], ["satisfaction", "spark", "رضا المتعلمين", "Learner satisfaction"]]
+      .map((x) => stat(x[1], "—", b(x[2], x[3]), later(na[x[0]] || 3), "aim-na")).join("");
+    const rated = (sat.up || 0) + (sat.down || 0);
+    return stat("msg", N(d.conversations), b("محادثات المتعلمين", "Learner conversations"), b(N(d.chat_users) + " متعلم استخدم المساعد", N(d.chat_users) + " learner(s) used the assistant")) +
+      stat("help", N(d.questions), b("أسئلة المتعلمين", "Learner questions"), b(N(ans.answered) + " مُجاب · " + N(ans.no_source) + " بلا مصدر · " + N(ans.refused) + " مرفوض · " + N((ans.error || 0) + (ans.filtered || 0)) + " خطأ/محجوب", N(ans.answered) + " answered · " + N(ans.no_source) + " no source · " + N(ans.refused) + " refused · " + N((ans.error || 0) + (ans.filtered || 0)) + " error/filtered"), ans.no_source ? "sy-warning" : "") +
+      stat("help", N(d.unanswered), b("أسئلة بلا إجابة (مسجّلة)", "Unanswered (recorded)"), b("مراجعتها في المرحلة 4", "Review page in phase 4")) +
+      stat("spark", rated ? N(sat.pct) + "%" : "—", b("رضا المتعلمين", "Learner satisfaction"), rated ? "👍 " + N(sat.up) + " · 👎 " + N(sat.down) : b("لا تقييمات في الفترة", "No ratings in period"));
+  }
   function paintOverview() {
     const box = body(); if (!box) return; const o = S.ov;
     if (o.err) { box.innerHTML = H.errBox(o.err, "reload").replace(/data-sy=/g, "data-ai="); return; }
@@ -229,10 +253,7 @@
       ${stat("gauge", usd(c.priced_total), b("التكلفة التقديرية (USD)", "Estimated cost (USD)"), costSub, c.unpriced_requests ? "sy-warning" : "")}
       ${kn ? stat("book", N(kn.total), b("مصادر المعرفة", "Knowledge sources"), b(N(kn.searchable) + " معتمد ومفهرس · " + N(kn.indexed) + " مفهرس · " + N(kn.processing) + " قيد المعالجة · " + N(kn.failed) + " فشل · " + N(kn.chunks) + " مقطع", N(kn.searchable) + " approved & indexed · " + N(kn.indexed) + " indexed · " + N(kn.processing) + " processing · " + N(kn.failed) + " failed · " + N(kn.chunks) + " chunks"), kn.failed ? "sy-warning" : "") : ""}
     </div>
-    <div class="adm-stats aim-stats aim-later-row">
-      ${[["conversations", "msg", "المحادثات", "Conversations"], ["questions", "help", "أسئلة المتعلمين", "Learner questions"], ["unanswered", "help", "أسئلة بلا إجابة", "Unanswered"], ["satisfaction", "spark", "رضا المتعلمين", "Learner satisfaction"]]
-        .map((x) => stat(x[1], "—", b(x[2], x[3]), later(na[x[0]] || 3), "aim-na")).join("")}
-    </div>`;
+    <div class="adm-stats aim-stats aim-later-row">${chatStats(d, na)}</div>`;
     const daily = d.daily || [], any = (u.requests || 0) > 0;
     h += `<div class="sy-grid2 aim-charts">
       <section class="sy-card"><div class="sy-ch"><h3>${b("الطلبات يوميًا", "Requests per day")}</h3><span class="aim-legend"><i class="lg-ok"></i>${b("ناجح", "OK")} <i class="lg-bad"></i>${b("فاشل", "Failed")}</span></div>${any ? barsChart(daily) : emptyChart()}</section>
@@ -337,7 +358,7 @@
       <td><span dir="ltr">${esc(r.provider_name || r.provider)} · ${esc(r.model)}</span>${r.provider_enabled ? "" : `<small class="aim-warn">${b("المزوّد معطّل", "Provider disabled")}</small>`}</td>
       <td>${esc(L2(LANG, r.language))}</td><td>${N(u.requests)}${u.failed ? ` <small class="aim-warn">(${N(u.failed)} ${b("فاشل", "failed")})</small>` : ""}</td><td>${N(u.tokens)}</td>
       <td>${usd(u.cost)}${u.unpriced ? ` <small class="aim-warn">+${N(u.unpriced)} ${b("بلا سعر", "unpriced")}</small>` : ""}</td>
-      <td class="sy-nowrap"><a href="#/admin/ai/sources" data-ai="kscourse" data-course="${esc(r.course_id)}" title="${b("المعتمدة والمفهرسة / كل المصادر المتاحة", "Approved & indexed / all available")}">${N(r.knowledge_ready)} / ${N(r.knowledge_sources)}</a>${r.knowledge_sources && !r.knowledge_ready ? `<small class="aim-warn">${b("لا مصدر معتمد", "none approved")}</small>` : ""}</td><td>${later(3)}</td>
+      <td class="sy-nowrap"><a href="#/admin/ai/sources" data-ai="kscourse" data-course="${esc(r.course_id)}" title="${b("المعتمدة والمفهرسة / كل المصادر المتاحة", "Approved & indexed / all available")}">${N(r.knowledge_ready)} / ${N(r.knowledge_sources)}</a>${r.knowledge_sources && !r.knowledge_ready ? `<small class="aim-warn">${b("لا مصدر معتمد", "none approved")}</small>` : ""}</td><td class="sy-nowrap">${r.conversations == null ? later(3) : `<a href="#/admin/ai/conversations" data-ai="cvassistant" data-aid="${id}">${N(r.conversations)}</a><small class="aim-sub">${b("30 يومًا: ", "30d: ") + N(r.conversations_30d)}</small>`}${r.published_version ? `<small class="aim-sub">${b("تعليمات منشورة v", "Instructions v")}${N(r.published_version)}${r.has_draft ? b(" + مسودة", " + draft") : ""}</small>` : `<small class="aim-warn">${b("تعليمات غير منشورة", "Instructions not published")}</small>`}</td>
       <td class="sy-nowrap">${r.last_used_at ? esc(dt(r.last_used_at)) : "—"}</td><td class="sy-nowrap">${esc(dt(r.updated_at))}</td><td><div class="aim-acts">${acts.join("")}</div></td></tr>`;
   }
 
@@ -365,8 +386,7 @@
         <div><label for="aim-am">${b("النموذج", "Model")} *</label><select id="aim-am">${modelsOpts(prov, ed ? a.model : (provOf(prov) || {}).default_model)}</select></div></div>
       </fieldset>
       <fieldset class="sy-fs"><legend>${b("تعليمات النظام (للمدير فقط)", "System instructions (admin only)")}</legend>
-        <textarea id="aim-ai" rows="6" maxlength="20000" placeholder="${b("مثال: أنت مساعد لدورة CAPM. أجب من محتوى الدورة فقط…", "e.g. You are the assistant of the CAPM course. Answer from course content only…")}">${esc(ed ? a.instructions || "" : "")}</textarea>
-        <p class="hint">${b("لا تظهر للمتعلمين. تُستخدم عند تفعيل المحادثة في المرحلة 3. حتى 20000 حرف.", "Never shown to learners. Used once chat ships in phase 3. Up to 20,000 characters.")} <span id="aim-aic"></span></p>
+        <p class="hint">${b("تُدار التعليمات الآن في تبويب «التعليمات» بنسخ (مسودة ثم «اعتماد ونشر»). المتعلمون لا يرونها، ويستخدم المساعد النسخة المنشورة فقط.", "Instructions are now managed in the “Instructions” tab with versions (draft, then “Approve & publish”). Learners never see them; only the published version is used.")}${ed ? ` <a href="#/admin/ai/instructions" data-ai="insopen" data-aid="${esc(a.id)}">${b("فتح التعليمات", "Open instructions")}</a>` : ""}</p>
       </fieldset>
       <fieldset class="sy-fs"><legend>${b("خصائص الإجابة", "Answer properties")}</legend>
         <div class="aim-grid">${SETTINGS_SEL.map(([k, ar, en, o]) => `<div><label for="aim-s-${k}">${b(ar, en)}</label><select id="aim-s-${k}">${opt("", b("الافتراضي", "Default"), s[k] || "")}${Object.keys(o).map((v) => opt(v, L2(o, v), s[k] || "")).join("")}</select></div>`).join("")}</div>
@@ -380,18 +400,18 @@
         <div><label for="aim-l2">${b("أقصى رموز للإجابة", "Max tokens per answer")}</label>${num("aim-l2", ed ? a.max_output_tokens : null, 64, 32000)}</div>
         <div><label for="aim-l3">${b("ميزانية الرموز شهريًا", "Monthly token budget")}</label>${num("aim-l3", ed ? a.monthly_token_budget : null, 1000, 10000000000)}</div>
         <div><label for="aim-l4">${b("حد التكلفة شهريًا (USD)", "Monthly cost limit (USD)")}</label>${num("aim-l4", ed ? a.monthly_cost_limit_usd : null, 0, 1000000, "0.01")}</div></div>
-        <p class="hint">${b("تُحفظ الآن وتُطبَّق عند تشغيل المحادثة (المرحلة 3).", "Saved now; enforced once chat runs (phase 3).")}</p>
+        <p class="hint">${b("تُطبَّق على المحادثة: الرسائل اليومية لكل متعلم (افتراضيًا 200)، وأقصى رموز الإجابة، والميزانية الشهرية. وهناك حد ثابت 6 رسائل في الدقيقة لكل متعلم.", "Enforced in chat: daily messages per learner (default 200), max answer tokens and the monthly budget. A fixed limit of 6 messages per minute per learner also applies.")}</p>
       </fieldset>
       ${ed ? "" : `<p class="hint">${b("يُنشأ المساعد بحالة «مسودة». فعّله من الجدول بعد المراجعة.", "The assistant is created as a draft. Activate it from the table after review.")}</p>`}
       <p class="adm-err" role="alert" id="aim-aErr"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("حفظ", "Save")}</button></div></form>`));
     const $ = (q) => d.querySelector(q);
     $("[data-close]").onclick = () => d.close();
     $("#aim-ap").onchange = (e) => { $("#aim-am").innerHTML = modelsOpts(e.target.value, (provOf(e.target.value) || {}).default_model); };
-    const cnt = () => { $("#aim-aic").textContent = "(" + N($("#aim-ai").value.length) + " / 20,000)"; }; $("#aim-ai").oninput = cnt; cnt();
+    const insL = $("[data-ai=insopen]"); if (insL) insL.onclick = (e) => { e.preventDefault(); d.close(); openInstructions(a.id); };
     $("#aim-af").onsubmit = async (e) => {
       e.preventDefault(); const er = $("#aim-aErr"), btn = $("[type=submit]"); er.textContent = "";
       const v = (q) => $(q).value.trim(), nv = (q) => { const t = $(q).value.trim(); return t === "" ? null : Number(t); };
-      const p = { name: v("#aim-an"), description: v("#aim-ad"), welcome_message: v("#aim-aw"), language: v("#aim-al"), teaching_style: v("#aim-ats"), provider: v("#aim-ap"), model: v("#aim-am"), instructions: $("#aim-ai").value,
+      const p = { name: v("#aim-an"), description: v("#aim-ad"), welcome_message: v("#aim-aw"), language: v("#aim-al"), teaching_style: v("#aim-ats"), provider: v("#aim-ap"), model: v("#aim-am"),
         max_messages_per_user_day: nv("#aim-l1"), max_output_tokens: nv("#aim-l2"), monthly_token_budget: nv("#aim-l3"), monthly_cost_limit_usd: nv("#aim-l4") };
       if (!(ed && a.status === "active")) p.course_id = v("#aim-ac");
       if (ed) p.id = a.id;
@@ -408,7 +428,7 @@
   async function statusAction(act, r) {
     const to = { activate: "active", pause: "paused", todraft: "draft" }[act];
     const T = {
-      activate: [b("تفعيل المساعد؟", "Activate assistant?"), b("سيصبح «" + r.name + "» المساعد المفعّل لدورة «" + ctitle(r) + "». مساعد واحد فقط مفعّل لكل دورة. (لن يرى المتعلمون المحادثة قبل المرحلة 3.)", "“" + r.name + "” becomes the active assistant of “" + ctitle(r) + "”. Only one assistant can be active per course. (Learners see no chat before phase 3.)"), b("تفعيل", "Activate"), false],
+      activate: [b("تفعيل المساعد؟", "Activate assistant?"), b("سيصبح «" + r.name + "» المساعد المفعّل لدورة «" + ctitle(r) + "». مساعد واحد فقط مفعّل لكل دورة. يظهر للمشتركين فقط بعد نشر تعليماته.", "“" + r.name + "” becomes the active assistant of “" + ctitle(r) + "”. Only one assistant can be active per course. Subscribers see it only once its instructions are published."), b("تفعيل", "Activate"), false],
       pause: [b("إيقاف المساعد مؤقتًا؟", "Pause assistant?"), b("سيتوقف «" + r.name + "» عن العمل حتى تعيد تفعيله.", "“" + r.name + "” stops until you activate it again."), b("إيقاف مؤقت", "Pause"), true],
       todraft: [b("إرجاع إلى مسودة؟", "Move back to draft?"), b("يصبح «" + r.name + "» مسودة ويمكن حذفه بعدها.", "“" + r.name + "” becomes a draft and can then be deleted."), b("إرجاع", "Move"), false]
     }[act];
@@ -956,12 +976,235 @@
     t.busy = false; paintSources();
   }
 
+  /* =====================================================================  المرحلة 3: مشترك */
+  const CERR = {
+    not_subscribed: ["المستخدم غير مشترك في هذه الدورة.", "Not subscribed to this course."], assistant_unavailable: ["المساعد غير متاح (غير مفعّل أو بلا تعليمات منشورة أو المزوّد معطّل).", "Assistant unavailable (not active, no published instructions or provider disabled)."],
+    playground_admin_only: ["ساحة التجربة للمدير فقط.", "The playground is admin-only."], rate_limited: ["تم بلوغ حد الرسائل؛ انتظر قليلًا.", "Message limit reached; wait a little."],
+    budget_exceeded: ["تم بلوغ الميزانية الشهرية للمساعد.", "The assistant's monthly budget is exhausted."], provider_busy: ["مزوّد الذكاء الاصطناعي مشغول/الحصة؛ أعد المحاولة.", "Provider busy / quota; retry."],
+    provider_error: ["فشل استدعاء المزوّد.", "Provider call failed."], key_missing: ["لا يوجد مفتاح API محفوظ.", "No API key stored."], provider_disabled: ["المزوّد معطّل في الإعدادات.", "Provider disabled in settings."],
+    invalid_input: ["مدخلات غير صالحة.", "Invalid input."], message_too_long: ["الرسالة أطول من 2000 حرف.", "Message longer than 2000 characters."], conversation_not_found: ["المحادثة غير موجودة.", "Conversation not found."]
+  };
+  const cerr = (j) => { const c = (j && (j.detail || j.error_code)) || "provider_error"; return (CERR[c] ? L2(CERR, c) : c) + (j && j.detail && j.error_code !== j.detail ? " (" + j.error_code + ")" : ""); };
+  async function chatEdge(payload) {
+    const cfg = window.SUPABASE_CFG || {}; const { data: sd } = await X.db.auth.getSession(); const tok = sd && sd.session && sd.session.access_token;
+    if (!tok) throw new Error(b("انتهت الجلسة. سجّل الدخول مجددًا.", "Your session expired. Please log in again."));
+    let res; try { res = await fetch(cfg.url + "/functions/v1/ai-chat", { method: "POST", headers: { "Content-Type": "application/json", apikey: cfg.anonKey, Authorization: "Bearer " + tok }, body: JSON.stringify(payload) }); }
+    catch (z) { throw new Error(b("تعذّر الاتصال بالخادم.", "Could not reach the server.")); }
+    let j = null; try { j = await res.json(); } catch (z) { /* ignore */ }
+    if (res.status === 404 && !(j && j.error_code)) throw new Error(b("دالة المحادثة غير منشورة على الخادم.", "The chat function is not deployed."));
+    return j || { ok: false, error_code: "provider_error" };
+  }
+  const md = (t, tables) => (window.AICHAT ? window.AICHAT.renderMd(t, { tables }) : `<p>${esc(t)}</p>`);
+  const ASTAT = { answered: ["مُجاب", "Answered"], no_source: ["بلا مصدر", "No source"], refused: ["مرفوض", "Refused"], error: ["خطأ", "Error"], filtered: ["محجوب", "Filtered"] };
+  const aBadge = (s) => (s ? `<span class="aim-ast a-${esc(s)}">${esc(L2(ASTAT, s))}</span>` : "—");
+  async function ensureAssistants() { if (!S.as.rows) S.as.rows = (await rpc("ai_assistants_list")) || []; return S.as.rows; }
+  const asstOpts = (cur2, any) => (any ? opt("", b("كل المساعدين", "All assistants"), cur2 || "") : "") + (S.as.rows || []).map((a) => opt(a.id, a.name + " — " + ctitle(a) + " (" + L2(ST, a.status) + ")", cur2 || "")).join("");
+  function openInstructions(aid) { S.ins.aid = aid; const nb = document.querySelector('[data-sec="ai:instructions"]'); if (nb) nb.click(); }
+
+  /* =====================================================================  التعليمات */
+  const TPL = [
+    ["tutor", "مدرّس عام للدورة", "General course tutor", "أنت مساعد تعليمي لهذه الدورة. اشرح المفاهيم بلغة واضحة وبسيطة وبخطوات مرتبة.\n- ابدأ بتعريف مختصر ثم وضّح بمثال قصير من سياق إدارة المشاريع.\n- اربط الإجابة بالدرس أو المحاضرة ذات الصلة عندما يظهر ذلك في المقاطع.\n- إن كان سؤال المتعلم غامضًا فاسأله سؤالًا توضيحيًا واحدًا.\n- شجّع المتعلم واقترح عليه ما يراجعه بعد ذلك."],
+    ["exam", "مدرّب اختبارات", "Exam coach", "أنت مدرّب للاستعداد لاختبار هذه الدورة.\n- عند شرح أي مفهوم، اذكر كيف يأتي عادة في أسئلة الاختبار وما الخطأ الشائع فيه.\n- عند طلب التدريب، اكتب سؤال اختيار من متعدد واحدًا بأربعة خيارات ثم اشرح الإجابة الصحيحة ولماذا الخيارات الأخرى خاطئة.\n- لا تحل أسئلة اختبارات المنصة المقيَّمة ولا تعطِ مفاتيح إجاباتها؛ اشرح المفهوم بدلًا من ذلك.\n- اختم بنصيحة قصيرة لإدارة الوقت أو للمراجعة."],
+    ["pmi", "خبير مهني بأسلوب PMI", "PMI-style professional", "أنت خبير مهني في إدارة المشاريع وفق مصطلحات PMI (PMBOK Guide) ودليل الممارسة.\n- استخدم المصطلحات الرسمية بالإنجليزية بين قوسين بجانب المصطلح العربي، مثل: هيكل تجزئة العمل (WBS).\n- ميّز بين المناهج التنبؤية (Predictive) والرشيقة (Agile) والهجينة عند الحاجة.\n- اجعل الإجابة عملية: ما المدخلات، وما الأدوات، وما المخرجات، ومن المسؤول.\n- التزم بما في مادة الدورة، ونبّه عندما تختلف الممارسة في الواقع."]
+  ];
+  async function loadIns() {
+    const s = S.ins, box = body(); if (!box) return; box.innerHTML = H.loading(); s.err = "";
+    try {
+      await Promise.all([ensureAssistants(), loadCourses()]);
+      if (!s.aid || !(S.as.rows || []).some((a) => a.id === s.aid)) s.aid = ((S.as.rows || [])[0] || {}).id || "";
+      if (s.aid) { const [g, vs] = await Promise.all([rpc("ai_instructions_get", { p_assistant: s.aid }), rpc("ai_instructions_versions_list", { p_assistant: s.aid })]); s.data = g; s.versions = vs || []; s.text = g.draft ? g.draft.text : g.published ? g.published.text : ""; s.note = ""; s.dirty = false; }
+    } catch (e) { s.err = errMsg(e); }
+    paintIns();
+  }
+  function paintIns() {
+    const s = S.ins, box = body(); if (!box) return;
+    if (s.err) { box.innerHTML = H.errBox(s.err, "reload").replace(/data-sy=/g, "data-ai="); return; }
+    if (!(S.as.rows || []).length) { box.innerHTML = `<div class="adm-empty">${ic("bot", 34)}<h3>${b("لا يوجد مساعدون بعد", "No assistants yet")}</h3><p>${b("أنشئ مساعدًا من تبويب «المساعدون» أولًا.", "Create an assistant in the Assistants tab first.")}</p></div>`; return; }
+    const g = s.data || {}, pub = g.published, dr = g.draft;
+    const state = pub ? `<span class="sy-st healthy"><i></i>${b("منشورة v", "Published v")}${N(pub.version)}</span>` : `<span class="sy-st unknown"><i></i>${b("لا توجد نسخة منشورة — المساعد لا يظهر للمتعلمين", "No published version — hidden from learners")}</span>`;
+    const dstate = dr ? (g.draft_differs ? `<span class="aim-kst k-updating"><i></i>${b("مسودة غير منشورة", "Unpublished draft")}</span>` : `<span class="aim-kst k-indexed"><i></i>${b("المسودة = المنشورة", "Draft = published")}</span>`) : "";
+    box.innerHTML = `<section class="sy-card"><div class="aim-instop"><label for="aim-isel">${b("المساعد", "Assistant")}</label><select id="aim-isel">${asstOpts(s.aid)}</select> ${state} ${dstate}</div>
+      <p class="sy-note sm">${ic("eye", 15)} ${b("المتعلمون لا يرون التعليمات ولا يستطيعون تعديلها أبدًا. المساعد يستخدم النسخة المنشورة فقط؛ المسودة تُجرَّب في «ساحة التجربة» ولا تصل للمتعلمين قبل «اعتماد ونشر». سياسة المنصة الثابتة (الإجابة من مادة الدورة، عدم اختلاق المصادر، مقاومة حقن التعليمات) تُضاف دائمًا ولا يمكن تجاوزها.", "Learners can never see or edit instructions. Only the PUBLISHED version is used; the draft is tested in the Playground and never reaches learners before “Approve & publish”. The fixed platform policy (answer from course material, never invent sources, prompt-injection hardening) is always added and cannot be overridden.")}</p>
+      <div class="aim-tpls"><span>${b("قوالب جاهزة:", "Templates:")}</span>${TPL.map((t) => `<button type="button" class="btn btn-line sm" data-ai="instpl" data-t="${t[0]}">${b(t[1], t[2])}</button>`).join("")}</div>
+      <label for="aim-itx" class="sr">${b("نص التعليمات", "Instructions text")}</label><textarea id="aim-itx" class="aim-itx" rows="14" maxlength="20000" dir="auto" placeholder="${b("اكتب تعليمات النظام لهذا المساعد…", "Write the system instructions for this assistant…")}">${esc(s.text || "")}</textarea>
+      <div class="aim-irow"><small id="aim-icnt">${N((s.text || "").length)} / 20,000</small><label for="aim-inote">${b("ملاحظة النسخة (اختيارية)", "Version note (optional)")}</label><input id="aim-inote" type="text" maxlength="300" value="${esc(s.note || "")}"></div>
+      ${dr ? `<p class="sy-muted sm">${b("آخر حفظ للمسودة: ", "Draft last saved: ")}${esc(dt(dr.updated_at))}${dr.updated_by ? " · " + esc(dr.updated_by) : ""}</p>` : ""}
+      <p class="adm-err" role="alert" id="aim-ierr"></p>
+      <div class="aim-acts"><button type="button" class="btn btn-line" data-ai="insdraft">${ic("check", 16)} ${b("حفظ كمسودة", "Save draft")}</button><button type="button" class="btn btn-gold" data-ai="inspub">${ic("upload", 16)} ${b("اعتماد ونشر", "Approve & publish")}</button><a class="btn btn-line" href="#/admin/ai/playground" data-ai="pgopen">${ic("flask", 16)} ${b("جرّب في ساحة التجربة", "Try in the playground")}</a></div></section>
+      <section class="sy-card aim-mt"><div class="sy-ch"><h3>${b("سجل النسخ المنشورة", "Published versions")}</h3><span class="sy-muted">${b("الاستعادة تنشر نسخة جديدة مطابقة؛ لا يُحذف أي سجل.", "Restore publishes a new identical version; history is never rewritten.")}</span></div>
+      ${(s.versions || []).length ? `<div class="adm-tblw"><table class="adm-tbl aim-tbl"><thead><tr><th>${b("النسخة", "Version")}</th><th>${b("التاريخ", "Date")}</th><th>${b("بواسطة", "By")}</th><th>${b("ملاحظة", "Note")}</th><th>${b("الطول", "Length")}</th><th><span class="sr">${b("إجراءات", "Actions")}</span></th></tr></thead><tbody>${s.versions.map((v) => `<tr><td><b>v${N(v.version)}</b>${v.current ? ` <span class="sy-st healthy"><i></i>${b("الحالية", "Current")}</span>` : ""}${v.restored_from ? `<small class="aim-sub">${b("مستعادة من v", "restored from v")}${N(v.restored_from)}</small>` : ""}</td><td class="sy-nowrap">${esc(dt(v.created_at))}</td><td>${esc(v.created_by || "—")}</td><td dir="auto">${esc(v.note || "")}</td><td>${N(v.length)}</td><td><div class="aim-acts"><button type="button" class="btn btn-line sm" data-ai="insview" data-vid="${esc(v.id)}">${ic("eye", 14)} ${b("عرض", "View")}</button><button type="button" class="btn btn-line sm" data-ai="insload" data-vid="${esc(v.id)}">${ic("edit", 14)} ${b("نسخ إلى المحرر", "Copy to editor")}</button>${v.current ? "" : `<button type="button" class="btn btn-line sm" data-ai="insrestore" data-vid="${esc(v.id)}">${ic("undo", 14)} ${b("استعادة ونشر", "Restore & publish")}</button>`}</div></td></tr>`).join("")}</tbody></table></div>` : `<div class="adm-empty sm"><p>${b("لم تُنشر أي نسخة بعد.", "No version published yet.")}</p></div>`}</section>`;
+  }
+  async function insSave(publish) {
+    const s = S.ins, er = root.querySelector("#aim-ierr"); er.textContent = "";
+    const txt = root.querySelector("#aim-itx").value, note = root.querySelector("#aim-inote").value.trim();
+    if (txt.length > 20000) { er.textContent = b("التعليمات أطول من 20000 حرف.", "Instructions exceed 20,000 characters."); return; }
+    if (publish && !txt.trim()) { er.textContent = b("لا يمكن نشر تعليمات فارغة.", "Cannot publish empty instructions."); return; }
+    const a = (S.as.rows || []).find((x) => x.id === s.aid) || {};
+    if (publish && !(await X.confirmDlg(b("اعتماد ونشر التعليمات؟", "Approve & publish instructions?"), esc(b("ستُحفظ نسخة منشورة جديدة لـ «" + a.name + "» ويبدأ المساعد باستخدامها مع المتعلمين فورًا" + (a.status === "active" ? "." : " (عند تفعيله)."), "A new published version is saved for “" + a.name + "” and the assistant uses it with learners immediately" + (a.status === "active" ? "." : " (once active)."))), b("اعتماد ونشر", "Approve & publish"), false))) return;
+    try {
+      await rpc("ai_instructions_save_draft", { p_assistant: s.aid, p_text: txt, p_note: note || null });
+      if (publish) { const r = await rpc("ai_instructions_publish", { p_assistant: s.aid, p_note: note || null }); X.toast(b("نُشرت النسخة v", "Published version v") + r.version); S.as.rows = null; }
+      else X.toast(b("حُفظت المسودة (لا تصل للمتعلمين).", "Draft saved (not visible to learners)."));
+      loadIns();
+    } catch (x) { er.textContent = errMsg(x); }
+  }
+  function insVersion(id) { return (S.ins.versions || []).find((v) => v.id === id); }
+
+  /* =====================================================================  ساحة التجربة */
+  async function loadPg() {
+    const s = S.pg, box = body(); if (!box) return; box.innerHTML = H.loading(); s.err = "";
+    try { await Promise.all([ensureAssistants(), loadCourses(), S.pv.data ? null : loadProvidersData()]); if (!s.aid || !(S.as.rows || []).some((a) => a.id === s.aid)) s.aid = ((S.as.rows || [])[0] || {}).id || ""; }
+    catch (e) { s.err = errMsg(e); }
+    paintPg();
+  }
+  const pgAsst = () => (S.as.rows || []).find((a) => a.id === S.pg.aid);
+  function pgTurn(t) {
+    if (t.role === "user") return `<div class="ai-msg ai-u"><div class="ai-bub" dir="auto">${esc(t.text).replace(/\n/g, "<br>")}</div></div>`;
+    if (t.pending) return `<div class="ai-msg ai-a"><div class="ai-bub ai-typing"><i></i><i></i><i></i></div></div>`;
+    return `<div class="aim-pgcols">${t.answers.map((r) => {
+      if (!r.ok) return `<div class="ai-msg ai-a"><div class="ai-bub aim-pgerr"><b>${esc(r.model_label || "")}</b> ${esc(cerr(r))}</div></div>`;
+      const ret = r.retrieval || {}, tm = r.timing || {}, u = r.usage || {}, ins = r.instructions || {};
+      return `<div class="ai-msg ai-a"><div class="ai-bub" dir="auto">${md(r.answer, true)}</div>
+        ${(r.sources || []).length ? `<div class="ai-srcs"><small>${b("المصادر المستشهد بها:", "Cited sources:")}</small>${r.sources.map((x) => `<span class="ai-src"><b>[${esc(x.n)}]</b> ${esc(x.title || "")}${x.page ? " · p" + esc(x.page) : ""}${x.lecture ? " · " + esc(x.lecture) : ""}</span>`).join("")}</div>` : ""}
+        <dl class="aim-pgmeta"><div><dt>${b("النموذج", "Model")}</dt><dd dir="ltr">${esc(r.model || "—")}</dd></div><div><dt>${b("الحالة", "Status")}</dt><dd>${aBadge(r.answer_status)}</dd></div>
+          <div><dt>${b("التعليمات", "Instructions")}</dt><dd>${esc(ins.kind === "draft" ? b("مسودة", "draft") : ins.kind === "override" ? b("نص مؤقت", "override") : ins.kind === "published" ? b("منشورة v", "published v") + (ins.version || "") : b("لا توجد", "none"))}</dd></div>
+          <div><dt>${b("الزمن", "Latency")}</dt><dd dir="ltr">${N(tm.total || u.latency_ms)} ms <small>(embed ${N(tm.embed)} · retrieve ${N(tm.retrieve)} · generate ${N(tm.generate)})</small></dd></div>
+          <div><dt>${b("الرموز", "Tokens")}</dt><dd dir="ltr">in ${N(u.input_tokens)} · out ${N(u.output_tokens)}</dd></div>
+          <div><dt>${b("الاسترجاع", "Retrieval")}</dt><dd>${N(ret.used)} / ${N((ret.results || []).length)} ${b("مقطع مستخدم", "chunks used")} · ${N(ret.eligible_chunks)} ${b("مؤهل", "eligible")} · ${b("حد التشابه", "min similarity")} ${esc(ret.min_similarity)}</dd></div></dl>
+        ${(ret.results || []).length ? `<details class="aim-pgret"><summary>${b("المقاطع المسترجعة والدرجات", "Retrieved chunks & scores")}</summary><div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>#</th><th>${b("المصدر", "Source")}</th><th>${b("التشابه", "Similarity")}</th><th>RRF</th><th>${b("ترتيب", "Ranks")}</th><th>${b("مستخدم", "Used")}</th></tr></thead><tbody>${ret.results.map((c, i) => `<tr><td>${i + 1}</td><td><b dir="auto">${esc(c.title || "—")}</b>${c.page ? " · p" + esc(c.page) : ""}${c.lecture ? `<small class="aim-sub" dir="auto">${esc(c.lecture)}</small>` : ""}<small class="aim-sub aim-prev" dir="auto">${esc(c.preview || "")}</small></td><td dir="ltr">${c.similarity == null ? "—" : esc(c.similarity)}</td><td dir="ltr">${c.score == null ? "—" : esc(c.score)}</td><td dir="ltr">v${esc(c.vector_rank == null ? "—" : c.vector_rank)} / l${esc(c.lexical_rank == null ? "—" : c.lexical_rank)}</td><td>${c.used ? "✓" : "—"}</td></tr>`).join("")}</tbody></table></div></details>` : `<p class="sy-muted sm">${b("لم يُسترجع أي مقطع (لا مصادر معتمدة ومفهرسة، أو لا تشابه كافٍ).", "No chunk retrieved (no approved & indexed sources, or not similar enough).")}</p>`}</div>`;
+    }).join("")}</div>`;
+  }
+  function paintPg() {
+    const s = S.pg, box = body(); if (!box) return;
+    if (s.err) { box.innerHTML = H.errBox(s.err, "reload").replace(/data-sy=/g, "data-ai="); return; }
+    if (!(S.as.rows || []).length) { box.innerHTML = `<div class="adm-empty">${ic("bot", 34)}<h3>${b("لا يوجد مساعدون بعد", "No assistants yet")}</h3></div>`; return; }
+    const a = pgAsst() || {}, ms = chatModels(a.provider || "google"), multi = ms.length > 1;
+    box.innerHTML = `<section class="sy-card"><div class="aim-grid">
+        <div><label for="aim-pga">${b("المساعد", "Assistant")}</label><select id="aim-pga">${asstOpts(s.aid)}</select></div>
+        <div><label for="aim-pgi">${b("التعليمات", "Instructions")}</label><select id="aim-pgi">${opt("draft", b("المسودة (أو المنشورة إن لم توجد)", "Draft (or published if none)"), s.src)}${opt("published", b("النسخة المنشورة", "Published version"), s.src)}${opt("override", b("نص مؤقت لهذه التجربة", "Temporary override"), s.src)}</select></div>
+        <div><label for="aim-pgm">${b("النموذج", "Model")}</label><select id="aim-pgm">${opt("", b("نموذج المساعد", "Assistant model") + " (" + (a.model || "") + ")", s.model)}${ms.map((m) => opt(m.id, m.id, s.model)).join("")}</select></div>
+        ${multi ? `<div><label class="aim-chk"><input type="checkbox" id="aim-pgc" ${s.compare ? "checked" : ""}> ${b("مقارنة مع نموذج آخر", "Compare with another model")}</label><select id="aim-pgm2" ${s.compare ? "" : "hidden"} aria-label="${b("النموذج الثاني", "Second model")}">${ms.map((m) => opt(m.id, m.id, s.model2 || (ms[1] || {}).id)).join("")}</select></div>` : ""}
+      </div>
+      <div id="aim-pgow" ${s.src === "override" ? "" : "hidden"}><label for="aim-pgo">${b("نص التعليمات المؤقت (لا يُحفظ ولا يُنشر)", "Temporary instructions (not saved or published)")}</label><textarea id="aim-pgo" rows="5" maxlength="20000" dir="auto">${esc(s.override || "")}</textarea></div>
+      <p class="sy-note sm">${b("ساحة التجربة تستدعي النموذج فعليًا وتُحتسب تكلفتها، وتُسجَّل كمحادثات «تجربة» منفصلة عن محادثات المتعلمين. حالة المساعد: ", "The playground really calls the model (costed) and is stored as separate “playground” conversations. Assistant status: ")}${stBadge(a.status)} ${a.published_version ? b("· منشورة v", "· published v") + N(a.published_version) : b("· لا تعليمات منشورة", "· no published instructions")}</p>
+      <div class="aim-acts"><button type="button" class="btn btn-line sm" data-ai="pgnew">${ic("plus", 14)} ${b("محادثة جديدة", "New conversation")}</button><button type="button" class="btn btn-gold sm" data-ai="pgapprove">${ic("check", 14)} ${b("اعتماد الإعدادات ونشر المساعد", "Approve settings & publish assistant")}</button></div></section>
+      <section class="sy-card aim-mt aim-pgchat"><div class="ai-log aim-pglog" role="log" aria-live="polite">${s.turns.length ? s.turns.map(pgTurn).join("") : `<p class="sy-muted">${b("اكتب سؤالًا لتجربة المساعد. لا يصل أي شيء للمتعلمين.", "Type a question to test the assistant. Nothing reaches learners.")}</p>`}</div>
+      <form id="aim-pgf" class="ai-form" novalidate><label class="sr" for="aim-pgq">${b("السؤال", "Question")}</label><textarea id="aim-pgq" rows="2" maxlength="2000" dir="auto" placeholder="${b("سؤال تجريبي… (Enter للإرسال)", "Test question… (Enter to send)")}"></textarea><div class="ai-fbar"><small id="aim-pgcnt">0 / 2000</small><button type="submit" class="btn btn-gold sm" ${s.busy ? "disabled" : ""}>${b("إرسال", "Send")}</button></div></form></section>`;
+    const lg = box.querySelector(".aim-pglog"); if (lg) lg.scrollTop = lg.scrollHeight;
+  }
+  function pgReadForm() {
+    const s = S.pg, g = (q) => root.querySelector(q);
+    if (g("#aim-pgi")) s.src = g("#aim-pgi").value; if (g("#aim-pgm")) s.model = g("#aim-pgm").value;
+    if (g("#aim-pgo")) s.override = g("#aim-pgo").value; if (g("#aim-pgc")) s.compare = g("#aim-pgc").checked; if (g("#aim-pgm2")) s.model2 = g("#aim-pgm2").value;
+  }
+  async function pgSend(f) {
+    const s = S.pg; pgReadForm(); const q = f.querySelector("#aim-pgq").value.trim(); if (!q || s.busy) return;
+    if (q.length > 2000) { X.toast(L2(CERR, "message_too_long"), true); return; }
+    const pgo = { instructions: s.src }; if (s.src === "override") pgo.instructions_override = s.override || "";
+    const models = s.compare ? [s.model || (pgAsst() || {}).model, s.model2].filter(Boolean) : [s.model || ""];
+    s.busy = true; s.turns.push({ role: "user", text: q }, { role: "assistant", pending: true }); paintPg();
+    const answers = await Promise.all(models.map(async (m, i) => {
+      const o = Object.assign({}, pgo); if (m) o.model_override = m;
+      try { const r = await chatEdge({ assistant_id: s.aid, mode: "playground", message: q, conversation_id: s.compare ? null : s.conv, playground: o }); r.model_label = m || (pgAsst() || {}).model; if (r.ok && !s.compare) s.conv = r.conversation_id; return r; }
+      catch (e) { return { ok: false, error_code: "provider_error", detail: String(e.message || e), model_label: m }; }
+    }));
+    s.turns.pop(); s.turns.push({ role: "assistant", answers }); s.busy = false; paintPg();
+    const ta = root.querySelector("#aim-pgq"); if (ta) ta.focus();
+  }
+  async function pgApprove() {
+    const s = S.pg, a = pgAsst(); if (!a) return;
+    let g; try { g = await rpc("ai_instructions_get", { p_assistant: a.id }); } catch (e) { X.toast(errMsg(e), true); return; }
+    const hasDraft = !!g.draft, canAct = a.status !== "active";
+    const d = X.dialog(`<form method="dialog" class="adm-dlgf"><h3>${b("اعتماد الإعدادات ونشر المساعد", "Approve settings & publish assistant")}</h3>
+      <p>${esc(hasDraft ? b("ستُنشر مسودة التعليمات الحالية لـ «" + a.name + "» كنسخة جديدة يستخدمها المساعد مع المتعلمين.", "The current instruction draft of “" + a.name + "” is published as a new version used with learners.") : g.published ? b("لا توجد مسودة جديدة؛ النسخة المنشورة v" + g.published.version + " مستخدمة بالفعل.", "No new draft; published v" + g.published.version + " is already in use.") : b("لا توجد تعليمات بعد. اكتبها في تبويب «التعليمات» أولًا.", "No instructions yet. Write them in the Instructions tab first."))}</p>
+      ${canAct ? `<label class="aim-chk"><input type="checkbox" id="aim-pgact"> ${b("تفعيل المساعد للمشتركين بعد النشر (الحالة الآن: ", "Activate the assistant for subscribers after publishing (now: ")}${esc(L2(ST, a.status))})</label>` : ""}
+      <label for="aim-pgn">${b("ملاحظة النسخة (اختيارية)", "Version note (optional)")}</label><input id="aim-pgn" type="text" maxlength="300">
+      <p class="adm-err" role="alert" id="aim-pgaErr"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm" value="yes" ${!hasDraft && !g.published ? "disabled" : ""}>${b("اعتماد ونشر", "Approve & publish")}</button></div></form>`);
+    d.querySelector("[data-close]").onclick = () => d.close();
+    d.querySelector("form").onsubmit = async (e) => {
+      e.preventDefault(); const er = d.querySelector("#aim-pgaErr"), btn = d.querySelector("[value=yes]"); er.textContent = ""; btn.disabled = true;
+      try {
+        if (hasDraft) await rpc("ai_instructions_publish", { p_assistant: a.id, p_note: d.querySelector("#aim-pgn").value.trim() || null });
+        const act = d.querySelector("#aim-pgact"); if (act && act.checked) await rpc("ai_assistant_set_status", { p_id: a.id, p_status: "active", p_note: null });
+        d.close(); X.toast(b("تم الاعتماد والنشر.", "Approved and published.")); S.as.rows = null; await ensureAssistants(); paintPg();
+      } catch (x) { er.textContent = errMsg(x); btn.disabled = false; }
+    };
+  }
+
+  /* =====================================================================  المحادثات */
+  async function loadCv(more) {
+    const c = S.cv, box = body(); if (!box) return;
+    if (!more) { c.rows = null; c.next = null; box.innerHTML = H.loading(); }
+    c.loading = true; c.err = "";
+    try {
+      await Promise.all([ensureAssistants(), loadCourses()]);
+      const f = c.f, p = { mode: f.mode || "learner", limit: 50 };
+      ["course", "assistant", "user_q", "keyword", "rating", "answer_status"].forEach((k) => { if (f[k]) p[k] = f[k]; });
+      if (f.from) p.from = dayISO(f.from); if (f.to) p.to = dayISO(f.to, true);
+      if (more && c.next) { p.before_at = c.next.before_at; p.before_id = c.next.before_id; }
+      const r = await rpc("ai_conversations_admin_list", { p });
+      c.rows = (more ? c.rows || [] : []).concat(r.rows || []); c.next = r.next;
+    } catch (e) { c.err = errMsg(e); }
+    c.loading = false; paintCv();
+  }
+  function paintCv() {
+    const c = S.cv, box = body(); if (!box) return; const f = c.f;
+    if (c.err && !c.rows) { box.innerHTML = H.errBox(c.err, "reload").replace(/data-sy=/g, "data-ai="); return; }
+    const tools = `<div class="adm-tools aim-cvtools">
+      <label class="adm-search">${X.ic("search", 18)}<input id="aim-cvu" type="search" value="${esc(f.user_q)}" placeholder="${b("اسم المتعلم أو بريده", "Learner name or email")}" aria-label="${b("بحث بالمتعلم", "Search learner")}"></label>
+      <label class="adm-search">${X.ic("search", 18)}<input id="aim-cvk" type="search" value="${esc(f.keyword)}" placeholder="${b("كلمة في الأسئلة أو الإجابات", "Keyword in questions/answers")}" aria-label="${b("بحث بالكلمات", "Keyword search")}"></label>
+      <select id="aim-cvco" aria-label="${b("الدورة", "Course")}">${opt("", b("كل الدورات", "All courses"), f.course)}${(S.courses || []).map((x) => opt(x.id, ctitleOf(x), f.course)).join("")}</select>
+      <select id="aim-cvas" aria-label="${b("المساعد", "Assistant")}">${asstOpts(f.assistant, true)}</select>
+      <select id="aim-cvr" aria-label="${b("التقييم", "Rating")}">${[["", "كل التقييمات", "All ratings"], ["up", "فيها 👍", "Has 👍"], ["down", "فيها 👎", "Has 👎"], ["none", "بلا تقييم", "Not rated"]].map((x) => opt(x[0], b(x[1], x[2]), f.rating)).join("")}</select>
+      <select id="aim-cvs" aria-label="${b("حالة الإجابة", "Answer status")}">${opt("", b("كل الحالات", "All statuses"), f.answer_status)}${Object.keys(ASTAT).map((k) => opt(k, L2(ASTAT, k), f.answer_status)).join("")}</select>
+      <select id="aim-cvm" aria-label="${b("النوع", "Type")}">${[["learner", "محادثات المتعلمين", "Learner chats"], ["playground", "ساحة التجربة", "Playground"], ["all", "الكل", "All"]].map((x) => opt(x[0], b(x[1], x[2]), f.mode)).join("")}</select>
+      <label class="aim-dt">${b("من", "From")} <input type="date" id="aim-cvf" value="${esc(f.from)}"></label><label class="aim-dt">${b("إلى", "To")} <input type="date" id="aim-cvt" value="${esc(f.to)}"></label></div>`;
+    const rows = c.rows || [];
+    const tbl = !c.rows ? H.loading() : !rows.length ? `<div class="adm-empty sm">${ic("msg", 28)}<p>${b("لا توجد محادثات مطابقة.", "No matching conversations.")}</p></div>` :
+      `<div class="adm-tblw"><table class="adm-tbl aim-tbl"><thead><tr><th>${b("المحادثة", "Conversation")}</th><th>${b("المتعلم", "Learner")}</th><th>${b("الدورة / المساعد", "Course / assistant")}</th><th>${b("التاريخ", "Date")}</th><th>${b("الرسائل", "Messages")}</th><th>${b("حالة الإجابات", "Answer status")}</th><th>${b("التقييم", "Rating")}</th><th>${b("زمن الاستجابة", "Latency")}</th><th><span class="sr">${b("فتح", "Open")}</span></th></tr></thead><tbody>${rows.map((r) => `<tr><td><b dir="auto">${esc(r.title || "—")}</b><small class="aim-sub" dir="ltr">${esc(String(r.id).slice(0, 8))}${r.mode === "playground" ? " · " + b("تجربة", "playground") : ""}</small></td>
+        <td>${esc(r.user_name || "—")}<small class="aim-sub" dir="ltr">${esc(r.user_email || "")}</small></td><td>${esc((X.isAr() ? r.course_title_ar || r.course_title_en : r.course_title_en || r.course_title_ar) || r.course_id)}<small class="aim-sub">${esc(r.assistant_name || "—")}</small></td>
+        <td class="sy-nowrap">${esc(dt(r.last_at))}<small class="aim-sub">${b("بدأت ", "started ")}${esc(dt(r.started_at))}</small></td><td>${N(r.message_count)}</td>
+        <td>${Object.keys(r.statuses || {}).map((k) => aBadge(k) + " " + N(r.statuses[k])).join(" ") || "—"}</td><td class="sy-nowrap">${r.rating_up ? "👍 " + N(r.rating_up) : ""} ${r.rating_down ? "👎 " + N(r.rating_down) : ""}${!r.rating_up && !r.rating_down ? "—" : ""}</td>
+        <td dir="ltr">${r.avg_latency_ms == null ? "—" : N(r.avg_latency_ms) + " ms"}</td><td><button type="button" class="btn btn-line sm" data-ai="cvopen" data-cid="${esc(r.id)}">${ic("eye", 14)} ${b("عرض", "Open")}</button></td></tr>`).join("")}</tbody></table></div>`;
+    box.innerHTML = `<p class="sy-note sm">${ic("eye", 15)} ${b("خصوصية: كل فتح لمحادثة يُسجَّل في سجل التدقيق باسمك (ai_conversation_view). افتح المحادثات لغرض تحسين المساعد فقط.", "Privacy: every conversation you open is recorded in the audit log under your name (ai_conversation_view). Open conversations only to improve the assistant.")}</p><div class="adm-list">${tools}${c.err ? `<p class="adm-err" role="alert">${esc(c.err)}</p>` : ""}${tbl}</div>
+      ${c.next ? `<p class="aim-more"><button type="button" class="btn btn-line sm" data-ai="cvmore" ${c.loading ? "disabled" : ""}>${b("تحميل المزيد", "Load more")}</button></p>` : ""}`;
+  }
+  async function cvOpen(id) {
+    let v; try { v = await rpc("ai_conversation_admin_get", { p_id: id }); } catch (e) { X.toast(errMsg(e), true); return; }
+    const msgs = (v.messages || []).map((m) => m.role === "user" ? `<div class="ai-msg ai-u"><div class="ai-bub" dir="auto">${esc(m.content).replace(/\n/g, "<br>")}</div><small class="aim-sub">${esc(dt(m.created_at))}</small></div>` :
+      `<div class="ai-msg ai-a"><div class="ai-bub" dir="auto">${md(m.content, true)}</div>
+        ${(m.sources || []).length ? `<div class="ai-srcs">${m.sources.map((x) => `<span class="ai-src" title="${esc("similarity " + (x.similarity == null ? "—" : x.similarity) + " · score " + (x.score == null ? "—" : x.score))}"><b>[${esc(x.n)}]</b> ${esc(x.title || "")}${x.page ? " · p" + esc(x.page) : ""}${x.lecture ? " · " + esc(x.lecture) : ""}${x.similarity != null ? " · " + esc(x.similarity) : ""}</span>`).join("")}</div>` : ""}
+        <small class="aim-sub">${aBadge(m.answer_status)} · <span dir="ltr">${esc(m.model || "—")}</span> · ${N(m.latency_ms)} ms · in ${N(m.input_tokens)} / out ${N(m.output_tokens)} · ${b("مقاطع: ", "chunks: ")}${N(m.retrieved_count)}${m.instruction_version ? " · " + b("تعليمات v", "instructions v") + N(m.instruction_version) : ""}${m.error_code ? " · " + esc(m.error_code) : ""} · ${esc(dt(m.created_at))}</small>
+        ${m.feedback ? `<p class="aim-fb">${m.feedback.rating === "up" ? "👍" : "👎"} ${m.feedback.reason ? `<span dir="auto">${esc(m.feedback.reason)}</span>` : ""}</p>` : ""}</div>`).join("");
+    const d = H.wide(X.dialog(`<div class="adm-dlgf aim-cvdlg"><h3 dir="auto">${esc(v.title || b("محادثة", "Conversation"))}</h3>
+      <p class="sy-muted sm">${esc((v.user || {}).name || "")} <span dir="ltr">${esc((v.user || {}).email || "")}</span> · ${esc((X.isAr() ? v.course_title_ar || v.course_title_en : v.course_title_en || v.course_title_ar) || v.course_id)} · ${esc(v.assistant_name || "—")} · ${N(v.message_count)} ${b("رسالة", "messages")}${v.mode === "playground" ? " · " + b("تجربة", "playground") : ""}</p>
+      <p class="sy-note sm">${b("سُجّل هذا العرض في سجل التدقيق.", "This view was recorded in the audit log.")}</p><div class="ai-log aim-cvlog">${msgs || `<p class="sy-muted">—</p>`}</div>
+      <div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إغلاق", "Close")}</button></div></div>`));
+    d.querySelector("[data-close]").onclick = () => d.close();
+  }
+
   /* =====================================================================  الأحداث */
   let qt = null;
   function onClick(e) {
     const t = e.target.closest("[data-ai]"); if (!t || !root.contains(t)) return;
     const a = t.dataset.ai, k = cur();
-    if (a === "reload") { if (k === "overview") loadOverview(); else if (k === "assistants") { S.courses = null; loadAssistants(); } else if (k === "providers") loadProviders(); else if (k === "sources") { S.courses = null; KS.asst = null; KS.mat = {}; kickPoll(); loadSources(false); } else loadLogs(false); return; }
+    if (a === "reload") { if (k === "overview") loadOverview(); else if (k === "assistants") { S.courses = null; loadAssistants(); } else if (k === "providers") loadProviders(); else if (k === "sources") { S.courses = null; KS.asst = null; KS.mat = {}; kickPoll(); loadSources(false); } else if (k === "instructions") { S.as.rows = null; loadIns(); } else if (k === "playground") { S.as.rows = null; S.pv.data = null; loadPg(); } else if (k === "conversations") { S.as.rows = null; loadCv(false); } else loadLogs(false); return; }
+    if (a === "instpl") { const tp = TPL.find((x) => x[0] === t.dataset.t), ta = root.querySelector("#aim-itx"); if (!tp || !ta) return; const go = () => { ta.value = tp[3]; S.ins.text = ta.value; S.ins.dirty = true; root.querySelector("#aim-icnt").textContent = N(ta.value.length) + " / 20,000"; ta.focus(); }; if (ta.value.trim() && ta.value.trim() !== tp[3]) X.confirmDlg(b("استبدال النص الحالي؟", "Replace the current text?"), esc(b("سيملأ القالب المحرر فقط؛ لن يُحفظ أو يُنشر حتى تضغط حفظ أو اعتماد.", "The template only fills the editor; nothing is saved or published until you save or approve.")), b("استبدال", "Replace"), false).then((ok) => { if (ok) go(); }); else go(); return; }
+    if (a === "insdraft") return insSave(false);
+    if (a === "inspub") return insSave(true);
+    if (a === "insview" || a === "insload" || a === "insrestore") {
+      const v = insVersion(t.dataset.vid); if (!v) return;
+      if (a === "insview") { const d = H.wide(X.dialog(`<div class="adm-dlgf"><h3>v${N(v.version)} · ${esc(dt(v.created_at))}</h3><pre class="aim-ipre" dir="auto">${esc(v.text)}</pre><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إغلاق", "Close")}</button></div></div>`)); d.querySelector("[data-close]").onclick = () => d.close(); return; }
+      if (a === "insload") { const ta = root.querySelector("#aim-itx"); ta.value = v.text; S.ins.text = v.text; S.ins.dirty = true; root.querySelector("#aim-icnt").textContent = N(v.text.length) + " / 20,000"; ta.focus(); X.toast(b("نُسخت إلى المحرر (لم تُحفظ بعد).", "Copied to the editor (not saved yet).")); return; }
+      return X.confirmDlg(b("استعادة ونشر v", "Restore & publish v") + v.version + "?", esc(b("ستُنشر نسخة جديدة مطابقة لـ v" + v.version + " وتصبح هي المستخدمة مع المتعلمين فورًا. تبقى المسودة كما هي.", "A new version identical to v" + v.version + " is published and used with learners immediately. The draft is kept.")), b("استعادة ونشر", "Restore & publish"), false)
+        .then(async (ok) => { if (!ok) return; try { const r = await rpc("ai_instructions_restore", { p_version: v.id, p_note: null }); X.toast(b("نُشرت النسخة v", "Published v") + r.version); S.as.rows = null; loadIns(); } catch (x) { X.toast(errMsg(x), true); } });
+    }
+    if (a === "pgopen") { e.preventDefault(); S.pg.aid = S.ins.aid; S.pg.src = "draft"; S.pg.turns = []; S.pg.conv = null; const nb = document.querySelector('[data-sec="ai:playground"]'); if (nb) nb.click(); return; }
+    if (a === "pgnew") { S.pg.turns = []; S.pg.conv = null; paintPg(); return; }
+    if (a === "pgapprove") return pgApprove();
+    if (a === "cvmore") return loadCv(true);
+    if (a === "cvopen") return cvOpen(t.dataset.cid);
+    if (a === "cvassistant") { e.preventDefault(); S.cv.f.assistant = t.dataset.aid; S.cv.f.course = ""; const nb = document.querySelector('[data-sec="ai:conversations"]'); if (nb) nb.click(); return; }
     if (a === "kscourse") { e.preventDefault(); KS.f = { course: t.dataset.course || "", assistant: "", status: "", approved: "", q: "" }; KS.rows = null; const nb = document.querySelector('[data-sec="ai:sources"]'); if (nb) nb.click(); return; }
     if (a === "ksadd") return addDialog();
     if (a === "ksimport") return importDialog();
@@ -1000,18 +1243,37 @@
     const lm = { "aim-llv": "level", "aim-lsr": "source", "aim-lfr": "from", "aim-lto": "to" }[id]; if (lm) { S.lg.f[lm] = e.target.value; loadLogs(false); return; }
     const km = { "aim-kco": "course", "aim-kas": "assistant", "aim-kst": "status", "aim-kap": "approved" }[id];
     if (km) { KS.f[km] = e.target.value; if (km === "course") KS.f.assistant = ""; loadSources(false); }
+    if (id === "aim-isel") {
+      const to = e.target.value, go = () => { S.ins.aid = to; loadIns(); };
+      if (S.ins.dirty) X.confirmDlg(b("تجاهل التعديلات غير المحفوظة؟", "Discard unsaved changes?"), "", b("تجاهل", "Discard"), true).then((ok) => { if (ok) go(); else e.target.value = S.ins.aid; }); else go();
+      return;
+    }
+    if (id === "aim-pga") { S.pg.aid = e.target.value; S.pg.conv = null; S.pg.turns = []; S.pg.model = ""; paintPg(); return; }
+    if (["aim-pgi", "aim-pgm", "aim-pgc", "aim-pgm2"].includes(id)) { pgReadForm(); if (id !== "aim-pgm2") S.pg.conv = null; paintPg(); return; }
+    const cm = { "aim-cvco": "course", "aim-cvas": "assistant", "aim-cvr": "rating", "aim-cvs": "answer_status", "aim-cvm": "mode", "aim-cvf": "from", "aim-cvt": "to" }[id];
+    if (cm) { S.cv.f[cm] = e.target.value; loadCv(false); }
   }
   function onInput(e) {
     if (e.target.id === "aim-q") { S.as.q = e.target.value; clearTimeout(qt); qt = setTimeout(() => { const pos = e.target.selectionStart; paintAssistants(); const i = root.querySelector("#aim-q"); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (z) { /* ignore */ } } }, 200); }
     if (e.target.id === "aim-lq") { S.lg.f.q = e.target.value; clearTimeout(qt); qt = setTimeout(() => loadLogs(false), 300); }
     if (e.target.id === "aim-kq") { KS.f.q = e.target.value; clearTimeout(qt); qt = setTimeout(() => loadSources(false), 350); }
+    if (e.target.id === "aim-itx") { S.ins.text = e.target.value; S.ins.dirty = true; const c = root.querySelector("#aim-icnt"); if (c) c.textContent = N(e.target.value.length) + " / 20,000"; }
+    if (e.target.id === "aim-pgq") { const c = root.querySelector("#aim-pgcnt"); if (c) c.textContent = e.target.value.length + " / 2000"; }
+    if (e.target.id === "aim-pgo") S.pg.override = e.target.value;
+    const cq = { "aim-cvu": "user_q", "aim-cvk": "keyword" }[e.target.id];
+    if (cq) { S.cv.f[cq] = e.target.value; clearTimeout(qt); qt = setTimeout(() => { const pos = e.target.selectionStart, idn = e.target.id; loadCv(false).then(() => { const i = root && root.querySelector("#" + idn); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (z) { /* ignore */ } } }); }, 400); }
   }
+  document.addEventListener("keydown", (e) => {
+    if (!root || e.target.id !== "aim-pgq" || !root.contains(e.target)) return;
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); const f = root.querySelector("#aim-pgf"); if (f) pgSend(f); }
+  });
   /* النماذج داخل الصفحة (المفتاح والسعر) */
   document.addEventListener("submit", (e) => {
     if (!root || !root.contains(e.target)) return;
     if (e.target.id === "aim-keyf") { e.preventDefault(); keySave(e.target); }
     else if (e.target.id === "aim-prf") { e.preventDefault(); addPrice(e.target); }
     else if (e.target.id === "aim-ktf") { e.preventDefault(); runTest(e.target); }
+    else if (e.target.id === "aim-pgf") { e.preventDefault(); pgSend(e.target); }
   }, true);
 
   /* ---------- مزامنة العنوان ---------- */
@@ -1027,6 +1289,6 @@
     _sec: "",
     init(ctx) { X = ctx; H = window.ASYS && window.ASYS.H ? window.ASYS.H : null; },
     navHtml, view, wire, label, isAi, syncHash, fromHash,
-    _test: { S, rangeArgs, barsChart, lineChart, courseChart, testHtml, errMsg, TABS, ksRow, kerr, ksArgs }
+    _test: { S, rangeArgs, barsChart, lineChart, courseChart, testHtml, errMsg, TABS, ksRow, kerr, ksArgs, pgTurn, chatStats, TPL, cerr }
   };
 })();

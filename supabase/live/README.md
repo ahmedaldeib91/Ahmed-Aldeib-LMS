@@ -90,5 +90,20 @@ Internal (no EXECUTE): `_ai_norm`, `_ai_kb_embed_model`, `_ai_kb_log`, `_ai_kb_q
 `ai_assistants`, `_ai_log_usage` / `ai_overview_stats` / `ai_assistants_list` re-created (same signatures; real knowledge counts),
 google model `gemini-embedding-001` (embed only) appended. Edge Function added: `ai-process-source` v2 (verify_jwt on, in-code admin check).
 
+**Updated 2026-12-03 for AI Assistant Management phase 3** (migration `20261202160000_ai_chat`, applied as `ai_chat`): new file
+`10_ai_chat.sql`. New tables `ai_instruction_versions` (one draft per assistant + immutable published versions; no grants, no policy),
+`ai_conversations`, `ai_messages`, `ai_message_sources` (chunk_id bigint -> chunks ON DELETE SET NULL), `ai_feedback` (unique user+message),
+`ai_unanswered_questions` (record only; no grants, no policy). `ai_assistants.published_instruction_id` with composite FK
+`(published_instruction_id, id)` -> `ai_instruction_versions(id, assistant_id)` ON DELETE SET NULL (published_instruction_id). RLS: learners
+SELECT their own conversations/messages/sources/feedback (`user_id = auth.uid()`); no write grants anywhere; admins read chats only via RPC.
+Learner RPCs (authenticated): `ai_course_assistant_status`, `ai_my_conversations`, `ai_conversation_messages`, `ai_feedback_submit`.
+Admin RPCs (admin check inside, audited section `system`): `ai_instructions_get`, `ai_instructions_save_draft`, `ai_instructions_publish`,
+`ai_instructions_restore`, `ai_instructions_versions_list`, `ai_conversations_admin_list`, `ai_conversation_admin_get` (writes
+`ai_conversation_view` audit row; refuses if the audit row cannot be written), `ai_unanswered_summary`; `ai_overview_stats` /
+`ai_assistants_list` re-created (same signatures; real chat numbers). Service-role only: `_ai_chat_access`, `_ai_chat_context`,
+`_ai_chat_limits`, `_ai_chat_begin`, `_ai_chat_record`. Internal (no EXECUTE): `_ai_redact`, `_ai_question_hash`, `_ai_unanswered_add`.
+Edge Function added: `ai-chat` v1 (verify_jwt on; learner + admin playground). Existing assistants' `instructions` text was copied to a
+DRAFT (not published; at apply time no assistant had instructions, so 0 rows).
+
 Change history after this snapshot lives in `supabase/migrations/` (timestamped files). To refresh the
 snapshot, re-run the catalog queries described above and overwrite these files; never hand-edit them.

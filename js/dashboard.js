@@ -32,6 +32,9 @@
       const { data, error } = await c.client.from("subscriptions").select("id,program_id,plan,status,scope,starts_at,expires_at,created_at").eq("user_id", c.user.id).order("created_at", { ascending: false });
       if (error) throw error; D.subs = data || [];
       const ids = [...new Set(D.subs.filter((s) => subState(s) === "active").map((s) => s.program_id))];
+      /* المساعد الذكي: الإتاحة يقرّرها الخادم فقط (مشترك بالدورة كاملة أو الاختبارات فقط + مساعد مفعّل بتعليمات منشورة) */
+      D.ai = {};
+      await Promise.all(ids.map(async (pid) => { try { const { data: st, error: se } = await c.client.rpc("ai_course_assistant_status", { p_course: pid }); if (!se && st && st.available) D.ai[pid] = st; } catch (e3) { /* غير متاح */ } }));
       await Promise.all(ids.map(async (pid) => { const { data: ex } = await c.client.rpc("exams_for_course", { p_course: pid }); (ex || []).forEach((e) => D.exams.push({ ...e, program_id: pid })); try { const { data: at } = await c.client.rpc("my_exam_attempts", { p_course: pid }); (at || []).forEach((x) => D.attempts.push({ ...x, program_id: pid })); } catch (e2) {} }));
     } catch (e) { D.err = "تعذّر تحميل بياناتك الآن. حدّث الصفحة وحاول مجددًا."; }
     try { const cr = await c.client.from("certificates").select("course_id,serial,status").eq("user_id", c.user.id); D.certs = cr.data || []; } catch (e) { D.certs = []; }
@@ -101,6 +104,7 @@
     const exReq = [...dom, ...full], exDone = exReq.filter((e) => e.best_pct != null && +e.best_pct >= (+e.pass_pct || 70)).length, exTot = exReq.length, exReady = exTot > 0 && exDone === exTot;
     return { exDone, exTot, exReady, ready: pk.ex ? exReady : !pk.ex && pr.total > 0 && pr.done === pr.total, s, p, pid, units, pr, nx, dl, pk, color, cmap, es, dom, full, mis, attempts, eavg, lessonsDone, lessonsAll, mins, dp, dt, lockedFull, done: !pk.ex && pr.total > 0 && pr.done === pr.total, name: p ? p.name.ar : pid, cert: cmap[pid], hasCert: !!(cmap[pid] && cmap[pid].status === "valid") };
   }
+  const AI_SVG = '<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';
   const stat = (n, l, i) => `<div class="db-stat"><span>${ic(i, 20)}</span><b>${n}</b><small>${l}</small></div>`;
   const lessonHref = (c) => { if (c.nx && !c.done) return c.nx.href; const u = c.units.find((x) => leaves(x).length); return u ? "#/lesson/" + u.id + "/" + leaves(u)[0].idx : "#/dashboard/c/" + c.pid; };
   const sumCard = (c, sec, icon, title, body, foot) => `<a class="dc-card dc-sum" href="${sec === "content" ? esc(lessonHref(c)) : "#/dashboard/c/" + esc(c.pid) + "/" + sec}"><h4 class="dc-ct"><span>${ic(icon, 20)}</span> ${title}</h4>${body}<div class="dc-go">${foot} <span aria-hidden="true">${"←"}</span></div></a>`;
@@ -118,6 +122,9 @@
     if (!pk.ex) cards.push(sumCard(c, "content", "book", "محتوى الدورة", `<div class="db-prog"><div class="bar-p"><i style="width:${c.pr.pct}%"></i></div><span><b>${N(c.pr.pct)}٪</b> · ${N(c.lessonsDone)} من ${N(c.lessonsAll)} درسًا</span></div><ul class="db-mini"><li>${ic("layers", 15)} ${N(c.units.length)} وحدات</li>${c.nx && !c.done ? `<li>التالي: ${esc(c.nx.title)}</li>` : c.done ? "<li>✓ أكملت الدورة</li>" : ""}</ul>`, c.done ? "مراجعة الدروس" : c.lessonsDone ? "متابعة التعلّم" : "ابدأ التعلّم"));
     cards.push(sumCard(c, "exams", "check", "اختبارات الدورة ونتائجي", c.es.length ? `<ul class="db-mini"><li>${N(c.dom.length)} اختبار مجال</li><li>${N(c.full.length)} اختبار شامل</li><li>${N(c.attempts)} محاولة</li></ul><div class="db-prog"><div class="bar-p"><i style="width:${c.dt ? Math.round((c.dp / c.dt) * 100) : 0}%"></i></div><span>المجالات المجتازة: <b>${N(c.dp)}/${N(c.dt)}</b></span></div>${c.mis.length && c.mis[0].question_count ? `<p class="db-warn">↻ ${N(c.mis[0].question_count)} سؤالًا للمراجعة في «اختبر أخطاءك»</p>` : ""}${c.full.length ? `<p class="db-muted">${c.lockedFull ? "🔒 الشاملة تُفتح بعد اجتياز المجالات" : "✓ الاختبارات الشاملة مفتوحة"}</p>` : ""}` : `<p class="db-muted">لا توجد اختبارات منشورة بعد.</p>`, "فتح الاختبارات"));
     cards.push(sumCard(c, "cert", "award", "الشهادة وإحصاءاتي", c.hasCert ? `<p class="dc-certok">🎓 شهادتك جاهزة <small dir="ltr">${esc(c.cert.serial)}</small></p>` : c.cert ? '<p class="db-warn">هذه الشهادة ملغاة.</p>' : c.ready ? '<p class="dc-certok">🎓 يمكنك الحصول على شهادة الدورة</p>' : (pk.ex ? `<p class="db-muted">تُمنح الشهادة عند اجتياز كل الاختبارات (${N(c.exDone)} من ${N(c.exTot)}).</p>` : `<p class="db-muted">تُمنح الشهادة عند إتمام كل الدروس. تقدمك الآن ${N(c.pr.pct)}٪.</p>`) + `<ul class="db-mini"><li>متوسط الاختبارات: ${c.eavg == null ? "—" : N(c.eavg) + "٪"}</li><li>${N(c.attempts)} محاولة</li></ul>`, "عرض الشهادة والإحصاءات"));
+    /* المساعد الذكي: آخر قسم في الدورة (بعد الاختبارات ونتائجي)، ويظهر فقط إن أكّد الخادم الإتاحة */
+    const ai = D.ai && D.ai[c.pid];
+    if (ai) cards.push(sumCard(c, "ai", "spark", "المساعد الذكي", `<p class="db-muted ai-cardp">${esc(ai.name || "مساعد الدورة")} — اسأل عن أي مفهوم في مادة هذه الدورة، والإجابات مدعومة بمصادرها.</p><ul class="db-mini"><li>إجابات من مادة الدورة</li><li>ذكر المصادر</li></ul>`, "افتح المساعد").replace('class="dc-card dc-sum"', 'class="dc-card dc-sum ai-card"').replace(ic("spark", 20), AI_SVG));
     return `<h3 class="db-h">اشتراكاتي <small class="db-sub">${N(subs.length)} ${subs.length > 1 ? "دورات — اختر الدورة لعرض بطاقاتها" : "دورة"}</small></h3><div class="dc-strip" role="tablist" aria-label="اشتراكاتي">${chips}</div>
       <section class="dc-ws" data-pid="${esc(c.pid)}" style="--cc:${c.color}" aria-label="${esc(c.name)}">${wsHeader(c, "")}
         ${c.dl != null && c.dl <= 14 && c.dl > 0 ? `<p class="db-warn" style="margin:12px 0 0">⏳ ينتهي اشتراكك خلال ${N(c.dl)} يومًا</p>` : ""}
@@ -141,6 +148,9 @@
           <ol class="dc-ls">${lf.map((l) => `<li class="${d.has(l.idx) ? "ok" : ""}"><span class="dc-ck">${d.has(l.idx) ? "✓" : ""}</span><a href="#/lesson/${esc(u.id)}/${l.idx}">${esc(l.title)}</a>${l.mins ? `<small>${N(l.mins)} د</small>` : ""}</li>`).join("")}</ol></details>`;
       }).join("");
       body = `<div class="db-stats">${tiles}</div><div class="dc-card dc-flat"><div class="db-act">${c.nx && !c.done ? `<a class="btn" href="${esc(c.nx.href)}">${c.nx.label}</a><small class="db-muted">${esc(c.nx.title)}</small>` : c.done ? `<a class="btn alt" href="#/course/${esc(c.units[0] ? c.units[0].id : c.pid)}">مراجعة الدروس</a><button type="button" class="btn alt" data-restart="${esc(c.pid)}">↻ ابدأ من جديد</button>` : ""}</div></div><div class="dc-uwrap">${unitsHtml || '<p class="db-muted">لا وحدات بعد.</p>'}</div>`;
+    } else if (sub.sec === "ai") {
+      title = "المساعد الذكي";
+      body = D.ai && D.ai[c.pid] ? `<div class="dc-card dc-flat ai-host" data-ai-pid="${esc(c.pid)}"></div>` : `<div class="dc-card dc-flat"><div class="db-empty sm"><p>المساعد الذكي غير متاح لهذه الدورة حاليًا.</p></div></div>`;
     } else if (sub.sec === "exams") {
       title = "اختبارات الدورة ونتائجي";
       const tiles = stat(N(c.dom.length), "اختبارات المجالات", "check") + stat(N(c.full.length), "اختبارات شاملة", "trophy") + stat(N(c.dp) + "/" + N(c.dt), "المجالات المجتازة", "award") + stat(c.eavg == null ? "—" : N(c.eavg) + "٪", "متوسط النتائج", "chart") + stat(N(c.attempts), "محاولة", "clipboard");
@@ -223,7 +233,11 @@
     if (sub) { D.selCourse = sub.pid; }
     const name = S.name || (c && c.profile && c.profile.full_name) || "";
     const draw = () => {
-      if (sub && sub.sec) { view.innerHTML = '<div class="db db-sub">' + (D.loaded ? subPage(D, sub) : '<div class="wrap"><p class="db-muted" aria-busy="true" style="padding:40px 0">جارٍ التحميل…</p></div>') + "</div>"; bind(); if (window.LMS && window.LMS.decorate) window.LMS.decorate(); return; }
+      if (sub && sub.sec) {
+        view.innerHTML = '<div class="db db-sub">' + (D.loaded ? subPage(D, sub) : '<div class="wrap"><p class="db-muted" aria-busy="true" style="padding:40px 0">جارٍ التحميل…</p></div>') + "</div>"; bind();
+        const host = view.querySelector(".ai-host"); if (host && window.AICHAT && D.ai && D.ai[host.dataset.aiPid]) window.AICHAT.mount(host, { pid: host.dataset.aiPid, status: D.ai[host.dataset.aiPid] });
+        if (window.LMS && window.LMS.decorate) window.LMS.decorate(); return;
+      }
       const body = { courses: coursesTab, exams: examsTab, certs: certsTab, profile: (d) => profileTab(d, o) }[tab](D);
       const subsActive = D.subs.filter((s) => subState(s) === "active").length, comp = window.PROGRAMS.filter((p) => unitsOf(p).length && L().progComplete(p)).length;
       view.innerHTML = `<div class="db"><section class="db-hero"><div class="wrap db-hero-in"><span class="db-av" aria-hidden="true">${esc((name.trim()[0] || "؟").toUpperCase())}</span><div><small>لوحة المتدرب</small><h1>مرحبًا، ${esc(name)}</h1><p>تابع دوراتك واختباراتك وشهاداتك من مكان واحد.</p></div><button type="button" class="btn btn-ghost sm db-out" id="db-logout">تسجيل الخروج</button>

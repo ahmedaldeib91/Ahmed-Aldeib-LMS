@@ -356,6 +356,8 @@
     const legacy = LEGACY.includes(p[0]);
     view.dir = legacy ? "rtl" : HOME.dir(); view.lang = legacy ? "ar" : HOME.lang();
     HOME.setActive(["course", "lesson", "quiz", "courses", "dashboard", "certificate", "tools", "admin", "verify"].includes(p[0]) ? "none" : p[0]);
+    /* إعدادات المنصة (js/site-settings.js): وضع الصيانة لغير المدير وإغلاق التسجيل؛ #/login و#/reset متاحان دائمًا */
+    if (window.SITESET && window.SITESET.gate(view, p)) { view.dir = HOME.dir(); view.lang = HOME.lang(); finish(p); return; }
     if (["lesson", "quiz"].includes(p[0]) && !S.name && (!CLOUD.enabled || CLOUD.hasAccess(p[1]))) { welcome("#/" + h); finish(p); return; }
     if (["course", "lesson", "quiz"].includes(p[0]) && p[1] && CLOUD.enabled && !CLOUD.hasAccess(p[1])) { lockedPage(p[1]); finish(p); return; }
     if (["course", "lesson", "quiz"].includes(p[0]) && p[1] && course(p[1]) && !CLOUD.hasContent(p[1])) {
@@ -415,7 +417,7 @@
     if (key === "article") return [H, [t("المدونة", "Blog"), "#/blog"], [last || t("مقال", "Article")]];
     if (key === "program") { const pg = pgOf(id); return [H, [t("البرامج", "Programs"), "#/programs"], [last || pName(pg) || id]]; }
     if (key === "course" || key === "lesson") { const pg = pgOf(id), u = course(id), a = [H, dash]; if (pg) a.push([pName(pg), key === "lesson" ? "#/dashboard/c/" + pg.id : "#/program/" + pg.id]); if (key === "lesson") { a.push([u ? u.title : id, "#/course/" + id]); const l = u && (u.lessons || []).find((x) => String(x.idx) === String(p[2])); a.push([last || (l ? l.title : t("الدرس", "Lesson"))]); } else a.push([last || (u ? u.title : id)]); return a; }
-    if (key === "dashboard" && p[1] === "c" && p[2]) { const pg = pgOf(p[2]), secs = { content: t("محتوى الدورة", "Course content"), exams: t("اختبارات الدورة ونتائجي", "Exams & results"), cert: t("الشهادة وإحصاءاتي", "Certificate & stats") }; return p[3] ? [H, dash, [pName(pg), "#/dashboard/c/" + p[2]], [secs[p[3]] || p[3]]] : [H, dash, [pName(pg)]]; }
+    if (key === "dashboard" && p[1] === "c" && p[2]) { const pg = pgOf(p[2]), secs = { content: t("محتوى الدورة", "Course content"), exams: t("اختبارات الدورة ونتائجي", "Exams & results"), cert: t("الشهادة وإحصاءاتي", "Certificate & stats"), ai: t("المساعد الذكي", "AI Assistant") }; return p[3] ? [H, dash, [pName(pg), "#/dashboard/c/" + p[2]], [secs[p[3]] || p[3]]] : [H, dash, [pName(pg)]]; }
     if (key === "certificate") { const pg = pgOf(id); return [H, dash, [last || t("شهادة ", "Certificate ") + pName(pg)]]; }
     if (key === "exam") return [H, [t("الاختبارات", "Exams"), "#/exams"], [last || t("الاختبار", "Exam")]];
     return null;
