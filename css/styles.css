@@ -2042,10 +2042,59 @@ html[data-theme="dark"] .sy-card.sy-cur{background:linear-gradient(135deg,#0b2a6
 .aim-lv.lv-error{background:#FDECEC;color:#b91c1c}
 .aim-det summary{cursor:pointer;font-size:.8rem;color:var(--blue);margin-top:4px}
 .aim-more{text-align:center;padding:12px}
+/* مصادر المعرفة (المرحلة 2) */
+.aim-kss-row{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));margin-bottom:8px}
+.aim-kss{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;display:grid;gap:2px}
+.aim-kss b{font:800 1.25rem Manrope,Inter,sans-serif;color:var(--ink)}
+.aim-kss small{font-size:.78rem;color:#5b6b82}
+.aim-kss.ok{border-color:#b6e5c6;background:#F0FAF3}
+.aim-kss.bad{border-color:#f3c4c4;background:#FDF3F3}
+.aim-ksmodel{font-size:.84rem;margin:0 0 12px}
+.aim-kstools select{max-width:240px}
+.aim-kstbl td{min-width:80px}
+.aim-kstbl td:first-child{min-width:200px;max-width:320px;overflow-wrap:anywhere}
+.aim-kst{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:2px 11px;font-size:.78rem;font-weight:800;white-space:nowrap;background:#EEF1F6;color:#475569}
+.aim-kst i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.aim-kst.k-indexed{background:#E6F6EC;color:#15803d}
+.aim-kst.k-processing,.aim-kst.k-updating{background:#E6F0FF;color:#1457d6}
+.aim-kst.k-processing i,.aim-kst.k-updating i{animation:aimPulse 1.2s ease-in-out infinite}
+.aim-kst.k-failed{background:#FDECEC;color:#b91c1c}
+.aim-kst.k-pending{background:#FFF4DB;color:#a16207}
+@keyframes aimPulse{50%{opacity:.25}}
+.aim-kind{display:inline-flex;border-radius:8px;padding:1px 8px;font-size:.76rem;font-weight:700;white-space:nowrap;background:#EEF2F8;color:#46566a}
+.aim-kind.k-qa{background:#F1EAFE;color:#6d28d9}
+.aim-kind.k-lesson_file{background:#E6F6F4;color:#0f766e}
+.aim-kerr{display:block;color:#b91c1c;font-size:.78rem;margin-top:4px;max-width:260px;overflow-wrap:anywhere}
+.aim-appr{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;color:#667489;white-space:nowrap}
+.aim-appr.ok{color:#15803d}
+.aim-okb{color:#15803d}
+.aim-modes{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.aim-modes .aim-chip{display:inline-flex;align-items:center;gap:6px}
+.aim-prog{display:flex;align-items:center;gap:8px;font-size:.85rem;color:#5b6b82;margin-top:8px}
+.aim-prog progress{width:140px}
+.aim-dlg input[type=file]{font:inherit;width:100%;border:1.5px dashed var(--line);border-radius:10px;padding:10px;background:#FAFBFD;color:var(--ink)}
+.aim-dlg input[type=text],.aim-dlg select{font:inherit;width:100%;min-width:0}
+.aim-files{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px;max-height:340px;overflow:auto}
+.aim-files li{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff}
+.aim-files li.dis{opacity:.65;background:#FAFBFD}
+.aim-files label{display:flex;flex-wrap:wrap;gap:6px;align-items:center;cursor:pointer}
+.aim-files small{color:#667489}
+.aim-files em{font-style:normal;font-size:.78rem}
+.aim-ktf textarea{font:inherit;width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--ink);resize:vertical}
+.aim-ktf label{display:block;font-size:.85rem;font-weight:600;color:#46566a;margin:8px 0 4px}
+.aim-ktres{margin-top:12px}
+.aim-res{margin:8px 0 0;padding-inline-start:22px;display:grid;gap:10px}
+.aim-res li{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}
+.aim-res-h{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:.84rem;color:#5b6b82}
+.aim-res-h b{color:var(--ink)}
+.aim-score{font-family:Consolas,ui-monospace,monospace;font-size:.76rem;background:#F6F8FC;border-radius:6px;padding:1px 6px}
+.aim-snip{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0;font-size:.88rem;line-height:1.7;color:#334155;max-height:260px;overflow:auto}
 @media(max-width:560px){
+  .aim-kstools select{max-width:none;flex:1 1 100%}
+  .aim-kss-row{grid-template-columns:repeat(2,1fr)}
   .aim-cbars li{grid-template-columns:1fr auto}.aim-cbars .cb{grid-column:1/-1;grid-row:2}
   .aim-provs{grid-template-columns:1fr}
   .aim-acts .btn{flex:1 1 auto}
   .aim-testctl{width:100%}.aim-testctl select{flex:1 1 auto;max-width:none}
 }
-@media(prefers-reduced-motion:reduce){.aim-chip{transition:none}}
+@media(prefers-reduced-motion:reduce){.aim-chip{transition:none}.aim-kst i{animation:none}}

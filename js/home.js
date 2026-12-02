@@ -196,7 +196,7 @@
       <nav class="fcol" aria-label="${b("مركز المعرفة", "Knowledge center")}"><h2>${b("مركز المعرفة", "Knowledge Center")}</h2>${window.KCATS.map((c) => `<a href="${c.href || "#/knowledge/" + c.slug}">${L(c.t)}</a>`).join("")}</nav>
       <nav class="fcol" aria-label="${b("عن المنصة", "About")}"><h2>${b("عن المنصة", "About")}</h2><a href="#/about">${b("من نحن", "About")}</a><a href="#/contact">${b("تواصل معنا", "Contact")}</a><a href="#/privacy">${b("سياسة الخصوصية", "Privacy Policy")}</a><a href="#/terms">${b("شروط الاستخدام", "Terms of Use")}</a></nav>
     </div>
-    <div class="wrap fcopy"><span>© ${new Date().getFullYear()} Ahmed Aldeib</span><span>${b("PMP وCAPM وPMI-RMP وPMI-ACP وPMI-CP وPMI-PMOCP علامات تجارية مملوكة لأصحابها.", "PMP, CAPM, PMI-RMP, PMI-ACP, PMI-CP and PMI-PMOCP are trademarks of their respective owners.")}</span></div>`;
+    <div class="wrap fcopy"><span>${b("جميع الحقوق محفوظة © 2026 | تطوير وتصميم: م. أحمد الديب", "All rights reserved © 2026 | Developed & designed by Eng. Ahmed Aldeib")}</span></div>`;
     if (CFG.social.whatsapp) $("#foot").insertAdjacentHTML("beforeend", `<a class="wa-float" href="${esc(CFG.social.whatsapp)}" rel="noopener noreferrer" target="_blank" aria-label="${b("تواصل عبر واتساب", "Chat on WhatsApp")}">${ic("wa", 28)}</a>`);
     bindShell();
   }

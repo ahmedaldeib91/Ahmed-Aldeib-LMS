@@ -450,6 +450,30 @@ html[data-theme="dark"] .aim-lv{background:hsl(218 17% 17%);color:hsl(222 19% 78
 html[data-theme="dark"] .aim-lv.lv-info{background:hsl(216 50% 17%)}
 html[data-theme="dark"] .aim-lv.lv-warn{background:hsl(42 50% 17%);color:hsl(35 85% 66%)}
 html[data-theme="dark"] .aim-lv.lv-error{background:hsl(0 45% 17%);color:hsl(0 74% 66%)}
+html[data-theme="dark"] .aim-kss{background:hsl(222 38% 14.5%)}
+html[data-theme="dark"] .aim-kss b{color:#eef3ff}
+html[data-theme="dark"] .aim-kss.ok{border-color:hsl(222 28% 24%);background:hsl(138 28% 17%)}
+html[data-theme="dark"] .aim-kss.bad{border-color:hsl(222 28% 24%);background:hsl(0 39% 17%)}
+html[data-theme="dark"] .aim-kst{background:hsl(218 17% 17%);color:hsl(222 19% 78%)}
+html[data-theme="dark"] .aim-kst.k-indexed{background:hsl(143 26% 17%);color:hsl(142 72% 66%)}
+html[data-theme="dark"] .aim-kst.k-processing,html[data-theme="dark"] .aim-kst.k-updating{background:hsl(216 50% 17%)}
+html[data-theme="dark"] .aim-kst.k-failed{background:hsl(0 45% 17%);color:hsl(0 74% 66%)}
+html[data-theme="dark"] .aim-kst.k-pending{background:hsl(42 50% 17%);color:hsl(35 85% 66%)}
+html[data-theme="dark"] .aim-kind{background:hsl(216 23% 17%);color:hsl(222 20% 78%)}
+html[data-theme="dark"] .aim-kind.k-qa{background:hsl(261 50% 17%)}
+html[data-theme="dark"] .aim-kind.k-lesson_file{background:hsl(173 26% 17%);color:hsl(175 77% 66%)}
+html[data-theme="dark"] .aim-kerr{color:hsl(0 74% 66%)}
+html[data-theme="dark"] .aim-appr.ok{color:hsl(142 72% 66%)}
+html[data-theme="dark"] .aim-okb{color:hsl(142 72% 66%)}
+html[data-theme="dark"] .aim-dlg input[type=file]{background:hsl(220 24% 17%);color:#eef3ff}
+html[data-theme="dark"] .aim-files li{background:hsl(222 38% 14.5%)}
+html[data-theme="dark"] .aim-files li.dis{background:hsl(220 24% 17%)}
+html[data-theme="dark"] .aim-ktf textarea{background:hsl(222 38% 14.5%);color:#eef3ff}
+html[data-theme="dark"] .aim-ktf label{color:hsl(222 20% 78%)}
+html[data-theme="dark"] .aim-res li{background:hsl(222 38% 14.5%)}
+html[data-theme="dark"] .aim-res-h b{color:#eef3ff}
+html[data-theme="dark"] .aim-score{background:hsl(220 28% 17%)}
+html[data-theme="dark"] .aim-snip{color:hsl(222 25% 81%)}
 /* تعديلات يدوية ثابتة */
 html[data-theme="dark"] :is(.btn-gold,.btn.amber,.btn-gold:hover,.btn.amber:hover){color:#050B1A!important}
 html[data-theme="dark"] .theme-btn{color:#fff}

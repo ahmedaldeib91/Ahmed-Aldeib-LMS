@@ -73,5 +73,22 @@ with section `system`): `ai_overview_stats`, `ai_assistants_list`, `ai_assistant
 pgvector is NOT installed. Edge Function added: `ai-test-connection` v1 (verify_jwt on, in-code admin check; key from Vault
 `integration:ai:api_key`, fallback env `GEMINI_API_KEY`; key sent only in the `x-goog-api-key` header). `gemini-test` unchanged.
 
+**Updated 2026-12-02 for AI Assistant Management phase 2** (migrations `20261202150000_ai_knowledge` and
+`20261202150100_ai_knowledge_lectures`, applied as `ai_knowledge` then `ai_knowledge_lectures`): new file `09_ai_knowledge.sql`.
+Extension `vector` 0.8.2 installed in schema `extensions`. Private storage bucket `ai-knowledge` (10 MiB; pdf/docx/txt/md) with
+admin-only object policies `ai_knowledge_obj_read|ins|upd|del`. New tables `ai_knowledge_sources` (composite FK
+`(assistant_id, course_id)` -> `ai_assistants(id, course_id)`, lecture FK `(unit_id, lesson_idx)` -> `lesson_outline`),
+`ai_knowledge_chunks` (`extensions.vector(768)`, HNSW cosine, GIN on generated `tsv`, course/assistant/lecture copied from the source
+by trigger `ai_kc_sync`), `ai_knowledge_chunk_staging` (RLS on, no policy, no grants), `ai_processing_jobs`; trigger `ai_ks_propagate`
+on sources. RLS: admin SELECT only, no write grants. Admin RPCs (EXECUTE: authenticated, admin check inside, audited section `system`):
+`ai_sources_list`, `ai_source_get`, `ai_sources_stats`, `ai_kb_course_material`, `ai_source_create_text`, `ai_source_create_qa`,
+`ai_source_register_file`, `ai_source_import_lesson_file`, `ai_source_set_approved`, `ai_source_update_meta`, `ai_source_update_content`,
+`ai_source_replace_file`, `ai_source_request_reindex`, `ai_source_delete`. Service-role only: `_ai_kb_runtime`, `_ai_source_claim`,
+`_ai_source_stage_chunks`, `_ai_source_replace_chunks`, `_ai_source_fail`, `_ai_retrieve`, `_ai_cleanup_claim`, `_ai_cleanup_done`.
+Internal (no EXECUTE): `_ai_norm`, `_ai_kb_embed_model`, `_ai_kb_log`, `_ai_kb_queue`, `_ai_kb_check_scope`, `_ai_kb_check_object`,
+`_ai_kb_mark_reprocess`, trigger functions. Phase-1 changes: `ai_usage_logs.tokens_estimated`, unique `(id, course_id)` on
+`ai_assistants`, `_ai_log_usage` / `ai_overview_stats` / `ai_assistants_list` re-created (same signatures; real knowledge counts),
+google model `gemini-embedding-001` (embed only) appended. Edge Function added: `ai-process-source` v2 (verify_jwt on, in-code admin check).
+
 Change history after this snapshot lives in `supabase/migrations/` (timestamped files). To refresh the
 snapshot, re-run the catalog queries described above and overwrite these files; never hand-edit them.
