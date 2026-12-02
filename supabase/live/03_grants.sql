@@ -111,3 +111,36 @@ grant execute on function public.verify_certificate(p_serial text) to anon;
 grant execute on function public.verify_certificate(p_serial text) to authenticated;
 grant execute on function public.email_claim to service_role;  -- see 04_functions.sql for signature
 grant execute on function public.email_mark to service_role;   -- see 04_functions.sql for signature
+
+-- ===== System Administration (migrations 20261202120000..120400, definitions in 06_sysadmin.sql) =====
+-- tables: SELECT only, to authenticated (RLS: is_admin()); nothing for anon / service_role
+grant select on public.audit_logs, public.platform_settings, public.platform_settings_history,
+  public.integrations, public.integration_events, public.dev_versions, public.dev_reports to authenticated;
+-- anon + authenticated
+grant execute on function public.public_platform_settings() to anon, authenticated;
+-- authenticated (each checks is_admin() first, except log_client_event = any signed-in user, whitelisted + rate-limited)
+grant execute on function public.log_client_event(text, text, jsonb) to authenticated;
+grant execute on function public.admin_audit_list(text, text, text, uuid, timestamptz, timestamptz, int, bigint) to authenticated;
+grant execute on function public.admin_audit_export(text, text, text, uuid, timestamptz, timestamptz, int) to authenticated;
+grant execute on function public.admin_auth_events(int, timestamptz) to authenticated;
+grant execute on function public.admin_get_settings() to authenticated;
+grant execute on function public.admin_save_settings(jsonb, text, timestamptz) to authenticated;
+grant execute on function public.admin_reset_settings(text, text) to authenticated;
+grant execute on function public.admin_settings_history(text, int) to authenticated;
+grant execute on function public.admin_list_integrations() to authenticated;
+grant execute on function public.admin_save_integration_config(text, jsonb, boolean) to authenticated;
+grant execute on function public.admin_health_stats() to authenticated;
+grant execute on function public.admin_dev_list(text, text, text) to authenticated;
+grant execute on function public.admin_dev_save_version(jsonb) to authenticated;
+grant execute on function public.admin_dev_delete_version(text) to authenticated;
+grant execute on function public.admin_dev_save_report(jsonb) to authenticated;
+grant execute on function public.admin_dev_delete_report(uuid) to authenticated;
+-- service_role only (Edge Functions integration-secrets / platform-health)
+grant execute on function public._integration_record_event(text, text, boolean, int, text, text, text, jsonb) to service_role;
+grant execute on function public._integration_set_secret_state(text, text, text, boolean, uuid, text, text) to service_role;
+grant execute on function public._integration_secret_put(text, text, text, uuid, text, text) to service_role;
+grant execute on function public._integration_secret_clear(text, text, uuid, text, text) to service_role;
+grant execute on function public._integration_secret_get(text, text) to service_role;
+grant execute on function public._health_db_probe() to service_role;
+-- nobody (postgres only): _audit, _audit_trim, _audit_sanitize, _audit_row, _audit_filtered, _audit_logs_immutable,
+--   _setting_scope, _setting_validate, _integration_secret_names, _integration_validate_config

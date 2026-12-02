@@ -35,5 +35,31 @@ INSERT/UPDATE/DELETE on `lesson_progress` revoked from `authenticated`, new func
 `lesson_open`, `lesson_complete`, `lesson_progress_reset` (EXECUTE: authenticated only; `_lesson_min_dwell`: none).
 Learners can no longer write `lesson_progress` directly.
 
+**Updated 2026-12-02 for System Administration phase 1** (migrations `20261202120000_audit_logs`,
+`20261202120100_platform_settings`, `20261202120200_integrations`, `20261202120300_dev_reports`,
+`20261202120400_fix_setting_validate_regex`): new file `06_sysadmin.sql` holds the exact applied DDL (tables
+`audit_logs`, `platform_settings`, `platform_settings_history`, `integrations`, `integration_events`,
+`dev_versions`, `dev_reports`; RLS admin-read-only; all functions; 18 `audit_row` triggers; immutability triggers).
+`03_grants.sql` and `05_triggers.sql` list the new grants/triggers; `04b_functions.sql` shows the one-line audit
+addition to `admin_set_user_password`. Edge Functions added: `integration-secrets`, `platform-health`
+(verify_jwt on, in-code admin check). Integration secrets live in Vault as `integration:<key>:<name>`.
+
+**Updated 2026-12-02 for System Administration phase 3** (migration `20261202130000_integrations_ui`): new file
+`07_integrations_ui.sql`. `_integration_validate_config` gains the MyPay key `endpoint_url` (https); new
+`admin_integration_events(p_key, p_limit, p_kind)` (EXECUTE: authenticated, admin check inside) and
+`_integration_brevo_config()` (EXECUTE: service_role only); the unconfirmed seeded Brevo `sender_email` was removed.
+Edge Function `send-email` (v8) now prefers Vault `integration:brevo:api_key` and the brevo config sender/reply-to,
+falling back to its env secrets and defaults (60 s in-memory cache; superseded by the kill-switch note below).
+
+**Updated 2026-12-02 for the Brevo kill switch** (no database change: `_integration_brevo_config()` already returned
+`enabled`). Edge Function `send-email` (v9) honours `integrations.enabled` of `brevo`: while it is `false`, or cannot be
+read (fail closed), normal mode and test mode with `dry_run:false` answer 503 `{"error":"brevo disabled"}` (or
+`"brevo state unknown"`) without calling Brevo and without claiming the `email_log` row, so it stays `queued` and the daily
+job `email_queue_expiry_reminders` (07:00 UTC) re-dispatches it after re-enabling (rows younger than 3 days with fewer than
+5 attempts; every dispatch, also a refused one, counts as an attempt). `dry_run` requests are never blocked. The brevo
+config is now read on every call; only the Vault key is cached for 60 s. Edge Function `platform-health` (v3): the email
+check resolves key and sender exactly like send-email and reports `key_source` (vault|env|none), `sender_source` /
+`sender_name_source` (config|env|default) and `reply_to_source` (config|none).
+
 Change history after this snapshot lives in `supabase/migrations/` (timestamped files). To refresh the
 snapshot, re-run the catalog queries described above and overwrite these files; never hand-edit them.

@@ -10,6 +10,16 @@ CREATE TRIGGER cert_set_no BEFORE INSERT ON public.certificates FOR EACH ROW EXE
 CREATE TRIGGER email_welcome AFTER INSERT ON public.profiles FOR EACH ROW EXECUTE FUNCTION _email_on_profile_insert();
 CREATE TRIGGER email_certificate AFTER INSERT ON public.certificates FOR EACH ROW EXECUTE FUNCTION _email_on_certificate_insert();
 
+-- System Administration (migration 20261202120000 / 20261202120100):
+--   AFTER INSERT OR UPDATE OR DELETE FOR EACH ROW trigger `audit_row` -> _audit_row(section, entity_type, key cols...) on:
+--   profiles, courses, course_access, course_units, program_courses, lesson_outline, lesson_content, lesson_files,
+--   exams, exam_questions, seb_settings, qb_questions, qb_scenarios, certificates, certificate_settings,
+--   subscriptions, course_groups, group_members  (exact definitions: 06_sysadmin.sql, section 5)
+CREATE TRIGGER audit_logs_immutable_row BEFORE UPDATE OR DELETE ON public.audit_logs FOR EACH ROW EXECUTE FUNCTION _audit_logs_immutable();
+CREATE TRIGGER audit_logs_immutable_truncate BEFORE TRUNCATE ON public.audit_logs FOR EACH STATEMENT EXECUTE FUNCTION _audit_logs_immutable();
+CREATE TRIGGER platform_settings_history_immutable_row BEFORE UPDATE OR DELETE ON public.platform_settings_history FOR EACH ROW EXECUTE FUNCTION _audit_logs_immutable();
+CREATE TRIGGER platform_settings_history_immutable_truncate BEFORE TRUNCATE ON public.platform_settings_history FOR EACH STATEMENT EXECUTE FUNCTION _audit_logs_immutable();
+
 -- Every new table in schema public gets RLS enabled automatically:
 CREATE EVENT TRIGGER ensure_rls ON ddl_command_end
   WHEN TAG IN ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO')

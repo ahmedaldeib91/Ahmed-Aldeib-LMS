@@ -85,12 +85,13 @@
   const saveNav = (o) => { try { localStorage.setItem(NAVKEY, JSON.stringify(o)); } catch (z) {} };
   function sidebar() {
     const all = { users: ["users", b("المستخدمون", "Users"), S.users.length], subs: ["lock", b("الاشتراكات", "Subscriptions"), S.subs.length], courses: ["book", b("إدارة الدورات", "Courses"), window.KADM ? KADM.count() : 0], articles: ["globe", b("مركز المعرفة", "Knowledge Center"), S.arts.length], certs: ["award", b("الشهادات", "Certificates"), window.ACERT ? ACERT.count() : 0], seb: ["lock", b("Safe Exam Browser", "Safe Exam Browser"), ""], diag: ["chart", b("فحص المنصة", "Platform check"), ""], devlog: ["file", b("تقرير التطوير", "Dev report"), window.DEVLOG ? window.DEVLOG.releases.length : 0] };
-    return `<aside class="adm-side"><h2 class="adm-brand"><span>${ic("shield", 22)}</span>${b("لوحة الإدارة", "Admin Panel")}</h2><div class="adm-sidecard"><nav aria-label="${b("أقسام الإدارة", "Admin sections")}">${navOrder().map((k) => { const [i, l, n] = all[k]; return `<button type="button" class="adm-nav ${S.section === k ? "on" : ""}" data-sec="${k}" draggable="true" ${S.section === k ? 'aria-current="page"' : ""} title="${b("اسحب لإعادة الترتيب", "Drag to reorder")}">${ic(i, 18)}<span>${l}</span><em>${N(n)}</em><i class="adm-grip" aria-hidden="true">⋮⋮</i></button>`; }).join("")}</nav><p class="adm-hintnav">${b("اسحب أي قسم لإعادة ترتيب اللوحة", "Drag a section to reorder")}</p><a class="adm-back" href="#/dashboard">${ic("arrow", 16, "flip")} ${b("لوحتي", "My dashboard")}</a></div></aside>`;
+    return `<aside class="adm-side"><h2 class="adm-brand"><span>${ic("shield", 22)}</span>${b("لوحة الإدارة", "Admin Panel")}</h2><div class="adm-sidecard"><nav aria-label="${b("أقسام الإدارة", "Admin sections")}">${navOrder().map((k) => { const [i, l, n] = all[k]; return `<button type="button" class="adm-nav ${S.section === k ? "on" : ""}" data-sec="${k}" draggable="true" ${S.section === k ? 'aria-current="page"' : ""} title="${b("اسحب لإعادة الترتيب", "Drag to reorder")}">${ic(i, 18)}<span>${l}</span><em>${N(n)}</em><i class="adm-grip" aria-hidden="true">⋮⋮</i></button>`; }).join("")}</nav>${window.ASYS ? window.ASYS.navHtml(S.section) : ""}<p class="adm-hintnav">${b("اسحب أي قسم لإعادة ترتيب اللوحة", "Drag a section to reorder")}</p><a class="adm-back" href="#/dashboard">${ic("arrow", 16, "flip")} ${b("لوحتي", "My dashboard")}</a></div></aside>`;
   }
   /* مسار التنقل داخل لوحة الإدارة: لوحة الإدارة › القسم › الدورة › التبويب › الصفحة الحالية */
   function adminCrumbs() {
     const L = { users: b("المستخدمون", "Users"), subs: b("الاشتراكات", "Subscriptions"), courses: b("إدارة الدورات", "Courses"), certs: b("الشهادات", "Certificates"), articles: b("مركز المعرفة", "Knowledge Center"), seb: "Safe Exam Browser", diag: b("فحص المنصة", "Platform check"), devlog: b("تقرير التطوير", "Dev report") };
-    const it = [{ l: b("لوحة الإدارة", "Admin"), bc: "sec:users" }, { l: L[S.section] || S.section, bc: "sec:" + S.section }];
+    const it = [{ l: b("لوحة الإدارة", "Admin"), bc: "sec:users" }, { l: L[S.section] || (window.ASYS && window.ASYS.label(S.section)) || S.section, bc: "sec:" + S.section }];
+    if (window.ASYS && window.ASYS.isSys(S.section)) it.splice(1, 0, { l: b("إدارة النظام", "System Administration"), bc: "sec:sys:health" });
     if (S.section === "courses" && window.KADM) KADM.crumbs().forEach((c) => it.push({ l: c.l, bc: "kadm:" + c.go }));
     if (it.length === 2 && S.section === "users") it.splice(1, 1);
     return it.length > 1 ? '<nav class="adm-crumbs no-print" aria-label="breadcrumb">' + window.BC.html(it.map((x, i) => ({ l: x.l, bc: i < it.length - 1 ? x.bc : "" }))) + "</nav>" : "";
@@ -98,9 +99,10 @@
   /* تحديث شريط المسار فقط (عند تنقّل داخلي لا يعيد رسم اللوحة كلها) */
   window.ADMCRUMB = () => { const el = document.querySelector(".adm-crumbs"), html = adminCrumbs(); if (el) { if (html) el.outerHTML = html; else el.remove(); } else if (html) { const m = document.querySelector(".adm-main"); if (m) m.insertAdjacentHTML("afterbegin", html); } };
   function draw() {
-    view.innerHTML = `<section class="adm-wrap"><div class="wrap wide"><div class="adm">${sidebar()}<div class="adm-main">${adminCrumbs()}${S.section === "users" ? usersView() : S.section === "subs" ? subsView() : S.section === "courses" ? window.KADM.view() : S.section === "devlog" ? devlogView() : S.section === "certs" ? window.ACERT.view() : S.section === "diag" ? window.ADIAG.view() : S.section === "seb" ? window.ASEB.view() : articlesView()}</div></div></div></section><div id="adm-toast" class="adm-toast" role="status" aria-live="polite"></div>`;
+    view.innerHTML = `<section class="adm-wrap"><div class="wrap wide"><div class="adm">${sidebar()}<div class="adm-main">${adminCrumbs()}${window.ASYS && window.ASYS.isSys(S.section) ? window.ASYS.view(S.section) : S.section === "users" ? usersView() : S.section === "subs" ? subsView() : S.section === "courses" ? window.KADM.view() : S.section === "devlog" ? devlogView() : S.section === "certs" ? window.ACERT.view() : S.section === "diag" ? window.ADIAG.view() : S.section === "seb" ? window.ASEB.view() : articlesView()}</div></div></div></section><div id="adm-toast" class="adm-toast" role="status" aria-live="polite"></div>`;
     if (S.section === "subs") refreshSubs(); else refreshTable();
     if (S.section === "certs" && window.ACERT) ACERT.wire(view); else if (S.section === "diag" && window.ADIAG) ADIAG.wire(view); else if (S.section === "seb" && window.ASEB) ASEB.wire(view);
+    if (window.ASYS) { window.ASYS.wire(view, S.section); window.ASYS.syncHash(S.section); }
   }
 
   /* ---------- المستخدمون ---------- */
@@ -820,10 +822,10 @@
     const clearDrag = () => { S.dragNav = null; $$(".adm-nav").forEach((x) => x.classList.remove("drag", "over-b", "over-a")); };
     const moveNav = (key, target, after) => { if (!key || !target || key === target) return; const o = navOrder().filter((k) => k !== key), i = o.indexOf(target); o.splice(i + (after ? 1 : 0), 0, key); saveNav(o); draw(); };
     view.ondragstart = (e) => { const n = e.target.closest && e.target.closest(".adm-nav"); if (!n) return; S.dragNav = n.dataset.sec; try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", S.dragNav); } catch (z) {} n.classList.add("drag"); };
-    view.ondragover = (e) => { if (!S.dragNav) return; const n = e.target.closest(".adm-nav"); if (!n || n.dataset.sec === S.dragNav) return; e.preventDefault(); const r = n.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2; $$(".adm-nav").forEach((x) => x.classList.remove("over-b", "over-a")); n.classList.add(after ? "over-a" : "over-b"); };
-    view.ondrop = (e) => { if (!S.dragNav) return; const n = e.target.closest(".adm-nav"); if (!n) return clearDrag(); e.preventDefault(); const r = n.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2, key = S.dragNav; clearDrag(); moveNav(key, n.dataset.sec, after); };
+    view.ondragover = (e) => { if (!S.dragNav) return; const n = e.target.closest(".adm-nav[draggable]"); if (!n || n.dataset.sec === S.dragNav) return; e.preventDefault(); const r = n.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2; $$(".adm-nav").forEach((x) => x.classList.remove("over-b", "over-a")); n.classList.add(after ? "over-a" : "over-b"); };
+    view.ondrop = (e) => { if (!S.dragNav) return; const n = e.target.closest(".adm-nav[draggable]"); if (!n) return clearDrag(); e.preventDefault(); const r = n.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2, key = S.dragNav; clearDrag(); moveNav(key, n.dataset.sec, after); };
     view.ondragend = clearDrag;
-    view.onkeydown = (e) => { const n = e.target.closest && e.target.closest(".adm-nav"); if (!n || !e.altKey || !["ArrowUp", "ArrowDown"].includes(e.key)) return; e.preventDefault(); const o = navOrder(), i = o.indexOf(n.dataset.sec), j = e.key === "ArrowUp" ? i - 1 : i + 1; if (j < 0 || j >= o.length) return; moveNav(n.dataset.sec, o[j], e.key === "ArrowDown"); const nb = $('.adm-nav[data-sec="' + n.dataset.sec + '"]'); if (nb) nb.focus(); };
+    view.onkeydown = (e) => { const n = e.target.closest && e.target.closest(".adm-nav[draggable]"); if (!n || !e.altKey || !["ArrowUp", "ArrowDown"].includes(e.key)) return; e.preventDefault(); const o = navOrder(), i = o.indexOf(n.dataset.sec), j = e.key === "ArrowUp" ? i - 1 : i + 1; if (j < 0 || j >= o.length) return; moveNav(n.dataset.sec, o[j], e.key === "ArrowDown"); const nb = $('.adm-nav[data-sec="' + n.dataset.sec + '"]'); if (nb) nb.focus(); };
     view.oninput = (e) => { if (window.KADM && KADM.input(e)) return; if (e.target.id === "q") { S.q = e.target.value; S.page = 1; refreshTable(); } if (e.target.id === "sq") { S.sq = e.target.value; S.spage = 1; refreshSubs(); } };
     view.onchange = (e) => {
       if (window.KADM && KADM.change(e)) return;
@@ -854,6 +856,8 @@
       reload: async () => { C.clearContent(); await C.loadCatalog(); await refresh(); }, reloadQuiet: async () => { await KADM.load(); } }, view);
     const ax = { S, b, esc, ic, N, fmtD, $, $$, isAr, dialog, confirmDlg, toast, rpc, db, C, draw, downloadCsv };
     if (window.ACERT) ACERT.init(ax); if (window.ADIAG) ADIAG.init(ax); if (window.ASEB) ASEB.init(ax);
+    /* إدارة النظام: #/admin/system/<page> يفتح الصفحة مباشرة؛ #/admin العادي يخرج من أقسامها */
+    if (window.ASYS) { ASYS.init(ax); const hs = ASYS.fromHash(); if (hs) S.section = hs; else if (ASYS.isSys(S.section)) S.section = "users"; }
     await load(); draw();
   }
   window.ADMIN = { render };

@@ -1,6 +1,9 @@
 -- LIVE SNAPSHOT 2026-12-01: RLS enablement and every policy in schema public (from pg_policies).
 -- Includes the quiz_content_read change from migration 20261201130000
 -- and the lesson_progress / lesson_opens changes from migration 20261202100000.
+-- System Administration tables (RLS on, admin-read-only SELECT policies, no write policies) are in 06_sysadmin.sql:
+--   audit_logs_admin_read, platform_settings_admin_read, platform_settings_history_admin_read,
+--   integrations_admin_read, integration_events_admin_read, dev_versions_admin_read, dev_reports_admin_read.
 
 alter table public.articles enable row level security;
 alter table public.certificate_settings enable row level security;

@@ -6,12 +6,26 @@
 // `email_claim`, renders the email from the data the RPC returns, sends it and
 // records the outcome with `email_mark`.
 //
+// Brevo API key, in order of preference:
+//   1. Vault secret `integration:brevo:api_key` (set by an admin on the Integrations page through the
+//      `integration-secrets` function), read with the service-role-only RPC `_integration_secret_get`.
+//   2. Edge Function secret BREVO_API_KEY.
+//   Neither -> 503, row returns to queue.
+// Sender identity, in order of preference: integrations.config of `brevo` (sender_email, sender_name,
+// reply_to_email; service-role-only RPC `_integration_brevo_config`), then BREVO_SENDER_EMAIL /
+// BREVO_SENDER_NAME, then the defaults below. The Vault key lookup is cached in memory for 60 s; the brevo
+// config is read on every call because it also carries the kill switch. The key value is never logged or returned.
+// Kill switch: `enabled` of the `brevo` row (Integrations page > Disable), returned by the same RPC. When it is
+// false, or cannot be read (fail closed), nothing is sent: normal mode and test mode with dry_run:false answer
+// 503 {"error":"brevo disabled"} (or "brevo state unknown") WITHOUT calling Brevo and WITHOUT claiming the
+// email_log row, so it stays queued exactly like in the no-key case. The daily job (email_queue_expiry_reminders,
+// 07:00 UTC) re-dispatches queued rows younger than 3 days with fewer than 5 attempts once Brevo is enabled
+// again. dry_run requests are never blocked.
 // Secrets (Supabase dashboard > Edge Functions > Secrets), never in the repo:
-//   BREVO_API_KEY         Brevo v3 API key. Missing -> 503, row returns to queue.
 //   INTERNAL_HOOK_SECRET  must equal Vault secret `email_hook_secret`.
 //                         Missing -> every call is rejected with 503.
 // Optional config (secrets or defaults below):
-//   BREVO_SENDER_EMAIL / BREVO_SENDER_NAME   sender identity
+//   BREVO_API_KEY / BREVO_SENDER_EMAIL / BREVO_SENDER_NAME   fallbacks (see above)
 //   SITE_URL                                  public site origin
 //
 // Extra modes for safe testing (still require the hook secret):
@@ -19,9 +33,10 @@
 //   { "test": "welcome"|"expiry_reminder"|"certificate_issued", "dry_run": true }
 //                                              render sample data only
 //   { "test": "...", "dry_run": false }        send the sample ONLY to the
-//                                              configured sender address (owner)
+//                                              configured sender address (owner);
+//                                              refused while Brevo is switched off
 
-import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 
 // ------------------------------------------------------------------ config
 // Single place to change the sender later (e.g. no-reply@ahmedaldeib.ly after
@@ -32,8 +47,8 @@ const DEFAULT_SENDER_NAME = "Ahmed Aldeib";
 const DEFAULT_SITE_URL = "https://ahmedaldeib.ly";
 
 const env = (k: string) => (Deno.env.get(k) ?? "").trim();
-const SENDER_EMAIL = env("BREVO_SENDER_EMAIL") || DEFAULT_SENDER_EMAIL;
-const SENDER_NAME = env("BREVO_SENDER_NAME") || DEFAULT_SENDER_NAME;
+const ENV_SENDER_EMAIL = env("BREVO_SENDER_EMAIL") || DEFAULT_SENDER_EMAIL;
+const ENV_SENDER_NAME = env("BREVO_SENDER_NAME") || DEFAULT_SENDER_NAME;
 const SITE_URL = (env("SITE_URL") || DEFAULT_SITE_URL).replace(/\/+$/, "");
 
 const KINDS = ["welcome", "expiry_reminder", "certificate_issued"] as const;
@@ -185,13 +200,66 @@ const SAMPLE: Record<Kind, Record<string, string>> = {
   certificate_issued: { name: "متدرب تجريبي", course_title: "CAPM", serial: "AD-TEST-000" },
 };
 
+// ------------------------------------------------------------------ settings (Vault / integrations config, env fallback)
+// `enabled` is the kill switch (integrations.enabled of `brevo`): true = send, false = switched off, null = could not
+// be read (treated like off: fail closed). The brevo config (switch, sender, reply-to) is read on EVERY call so a
+// change on the Integrations page takes effect at once; only the Vault API key is cached (60 s).
+interface Settings { enabled: boolean | null; apiKey: string; senderEmail: string; senderName: string; replyTo?: string }
+const KEY_CACHE_MS = 60_000;
+let keyCache: { at: number; key: string } | null = null;
+
+function serviceClient(): SupabaseClient | null {
+  const url = env("SUPABASE_URL"), key = env("SUPABASE_SERVICE_ROLE_KEY");
+  return url && key ? createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
+}
+
+async function settings(db: SupabaseClient | null): Promise<Settings> {
+  let vaultKey = "", cfg: Record<string, unknown> = {}, enabled: boolean | null = null;
+  if (db) {
+    if (keyCache && Date.now() - keyCache.at < KEY_CACHE_MS) vaultKey = keyCache.key;
+    else {
+      try {
+        const { data, error } = await db.rpc("_integration_secret_get", { p_key: "brevo", p_name: "api_key" });
+        if (!error) {
+          if (typeof data === "string" && data.length >= 8) vaultKey = data;
+          keyCache = { at: Date.now(), key: vaultKey };
+        }
+      } catch { /* fall back to env */ }
+    }
+    try {
+      const { data, error } = await db.rpc("_integration_brevo_config");
+      if (!error && data && typeof data === "object") {
+        cfg = data as Record<string, unknown>;
+        if (typeof cfg.enabled === "boolean") enabled = cfg.enabled;
+      } else if (!error && data === null) {
+        enabled = true; // no `brevo` row: nothing was ever switched off
+      }
+    } catch { /* enabled stays null: nothing is sent */ }
+  }
+  const cfgEmail = typeof cfg.sender_email === "string" && EMAIL_RE.test(cfg.sender_email.trim()) ? cfg.sender_email.trim() : "";
+  const cfgName = typeof cfg.sender_name === "string" ? clean(cfg.sender_name, 80) : "";
+  const cfgReply = typeof cfg.reply_to_email === "string" && EMAIL_RE.test(cfg.reply_to_email.trim()) ? cfg.reply_to_email.trim() : "";
+  return {
+    enabled,
+    apiKey: vaultKey || env("BREVO_API_KEY"),
+    senderEmail: cfgEmail || ENV_SENDER_EMAIL,
+    senderName: cfgName || ENV_SENDER_NAME,
+    replyTo: cfgReply || undefined,
+  };
+}
+
+// Why Brevo must not be called right now (null = go ahead).
+const offReason = (st: Settings): string | null =>
+  st.enabled === true ? null : st.enabled === false ? "brevo disabled" : "brevo state unknown";
+
 // ------------------------------------------------------------------ Brevo
-async function sendBrevo(apiKey: string, to: string, toName: string, r: Rendered, kind: string) {
+async function sendBrevo(st: Settings, to: string, toName: string, r: Rendered, kind: string) {
   const res = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
-    headers: { "api-key": apiKey, "Content-Type": "application/json", "Accept": "application/json" },
+    headers: { "api-key": st.apiKey, "Content-Type": "application/json", "Accept": "application/json" },
     body: JSON.stringify({
-      sender: { name: SENDER_NAME, email: SENDER_EMAIL },
+      sender: { name: st.senderName, email: st.senderEmail },
+      ...(st.replyTo ? { replyTo: { email: st.replyTo } } : {}),
       to: [{ email: to, name: clean(toName, 80) || undefined }],
       subject: r.subject,
       htmlContent: r.html,
@@ -230,17 +298,20 @@ Deno.serve(async (req) => {
   }
 
   const dryRun = payload.dry_run === true;
-  const apiKey = env("BREVO_API_KEY");
+  const db = serviceClient();
 
   // ---- test mode: sample data; real send only to the owner's own sender address
   if (payload.test !== undefined) {
     const kind = payload.test as Kind;
     if (!(KINDS as readonly string[]).includes(kind)) return json(400, { error: "invalid test kind" });
+    const st = await settings(db);
     const r = render(kind, SAMPLE[kind]);
-    if (dryRun) return json(200, { ok: true, dry_run: true, kind, to: maskEmail(SENDER_EMAIL), subject: r.subject, html: r.html });
-    if (!apiKey) return json(503, { error: "BREVO_API_KEY not set" });
-    const s = await sendBrevo(apiKey, SENDER_EMAIL, SENDER_NAME, { ...r, subject: "[اختبار] " + r.subject }, "test");
-    return json(s.ok ? 200 : 502, { ok: s.ok, status: s.status, messageId: s.messageId, to: maskEmail(SENDER_EMAIL), error: s.error });
+    if (dryRun) return json(200, { ok: true, dry_run: true, kind, to: maskEmail(st.senderEmail), subject: r.subject, html: r.html });
+    const testOff = offReason(st);
+    if (testOff) return json(503, { error: testOff });
+    if (!st.apiKey) return json(503, { error: "BREVO_API_KEY not set" });
+    const s = await sendBrevo(st, st.senderEmail, st.senderName, { ...r, subject: "[اختبار] " + r.subject }, "test");
+    return json(s.ok ? 200 : 502, { ok: s.ok, status: s.status, messageId: s.messageId, to: maskEmail(st.senderEmail), error: s.error });
   }
 
   // ---- normal mode
@@ -249,18 +320,24 @@ Deno.serve(async (req) => {
     return json(400, { error: "invalid log_id" });
   }
 
-  const url = env("SUPABASE_URL");
-  const serviceKey = env("SUPABASE_SERVICE_ROLE_KEY");
-  if (!url || !serviceKey) {
+  if (!db) {
     console.error("send-email: SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY missing");
     return json(503, { error: "not configured" });
   }
-  const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const st = await settings(db);
+
+  // Kill switch (Integrations page): while Brevo is switched off nothing is sent and the row is NOT claimed, so it
+  // stays queued exactly like in the no-key case below and the daily job re-dispatches it after re-enabling.
+  const off = offReason(st);
+  if (!dryRun && off) {
+    console.warn(`send-email: ${off}; log ${logId} left queued`);
+    return json(503, { error: off });
+  }
 
   // Without a Brevo key do not claim the row: it stays queued and the daily
   // job re-dispatches it (max 5 attempts within 3 days).
-  if (!dryRun && !apiKey) {
-    console.error(`send-email: BREVO_API_KEY not set; log ${logId} left queued`);
+  if (!dryRun && !st.apiKey) {
+    console.error(`send-email: no Brevo API key (Vault or BREVO_API_KEY); log ${logId} left queued`);
     return json(503, { error: "BREVO_API_KEY not set" });
   }
 
@@ -288,7 +365,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const s = await sendBrevo(apiKey, to, d.name, r, kind);
+    const s = await sendBrevo(st, to, d.name, r, kind);
     if (s.ok) {
       await mark("sent", undefined, s.messageId);
       return json(200, { ok: true, log_id: logId, messageId: s.messageId });

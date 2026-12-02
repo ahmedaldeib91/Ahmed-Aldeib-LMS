@@ -384,6 +384,41 @@ html[data-theme="dark"] .dc-rt td[data-l]::before{color:hsl(222 20% 78%)}
 @supports not (color:color-mix(in srgb,red,blue)){html[data-theme="dark"] .kc2-stats li,html[data-theme="dark"] .kc-tile,html[data-theme="dark"] .dc-chip.on{background:hsl(220 33% 17%);border:1px solid hsl(222 28% 24%)}
 html[data-theme="dark"] .dc-ct span,html[data-theme="dark"] [data-pid] .db-ex .db-pill{background:hsl(219 37% 17%)}
 }
+html[data-theme="dark"] .adm-navgrp{border-top:1px solid hsl(222 28% 24%)}
+html[data-theme="dark"] .sy-card{background:hsl(222 38% 14.5%)}
+html[data-theme="dark"] .sy-soon-i{background:hsl(216 50% 17%)}
+html[data-theme="dark"] .sy-st{background:hsl(218 17% 17%);color:hsl(222 19% 78%)}
+html[data-theme="dark"] .sy-st.healthy{background:hsl(143 26% 17%);color:hsl(142 72% 66%)}
+html[data-theme="dark"] .sy-st.warning{background:hsl(42 50% 17%);color:hsl(35 85% 66%)}
+html[data-theme="dark"] .sy-st.critical{background:hsl(0 45% 17%);color:hsl(0 74% 66%)}
+html[data-theme="dark"] .sy-st.unknown{background:hsl(218 17% 17%);color:hsl(222 19% 78%)}
+html[data-theme="dark"] .sy-st.info{background:hsl(216 50% 17%)}
+html[data-theme="dark"] .adm-stat.sy-healthy .si{background:hsl(143 26% 17%);color:hsl(142 72% 66%)}
+html[data-theme="dark"] .adm-stat.sy-warning .si{background:hsl(42 50% 17%);color:hsl(35 85% 66%)}
+html[data-theme="dark"] .adm-stat.sy-critical .si{background:hsl(0 45% 17%);color:hsl(0 74% 66%)}
+html[data-theme="dark"] .adm-stat.sy-unknown .si{background:hsl(218 17% 17%);color:hsl(222 19% 78%)}
+html[data-theme="dark"] .sy-pre{background:hsl(220 28% 17%)}
+html[data-theme="dark"] .sy-errbox{border:1px solid hsl(222 28% 24%);background:hsl(0 39% 17%);color:hsl(0 66% 66%)}
+html[data-theme="dark"] .sy-note{border:1px solid hsl(222 28% 24%);background:hsl(45 50% 17%);color:hsl(42 74% 66%)}
+html[data-theme="dark"] .sy-tools input[type=date]{background:hsl(222 38% 14.5%);color:#eef3ff}
+html[data-theme="dark"] .sy-act{background:hsl(216 23% 17%);color:hsl(222 20% 78%)}
+html[data-theme="dark"] .sy-act.a-create,html[data-theme="dark"] .sy-act.a-cert{background:hsl(143 26% 17%);color:hsl(142 72% 66%)}
+html[data-theme="dark"] .sy-act.a-delete{background:hsl(0 45% 17%);color:hsl(0 74% 66%)}
+html[data-theme="dark"] .sy-act.a-update,html[data-theme="dark"] .sy-act.a-settings,html[data-theme="dark"] .sy-act.a-integration{background:hsl(216 50% 17%)}
+html[data-theme="dark"] .sy-act.a-login,html[data-theme="dark"] .sy-act.a-logout,html[data-theme="dark"] .sy-act.a-password{background:hsl(261 50% 17%)}
+html[data-theme="dark"] .sy-act.a-role,html[data-theme="dark"] .sy-act.a-status,html[data-theme="dark"] .sy-act.a-sub,html[data-theme="dark"] .sy-act.a-export{background:hsl(42 50% 17%);color:hsl(35 85% 66%)}
+html[data-theme="dark"] .sy-diff td.old .sy-pre{background:hsl(0 45% 17%);border-color:hsl(222 28% 24%)}
+html[data-theme="dark"] .sy-diff td.new .sy-pre{background:hsl(143 26% 17%);border-color:hsl(222 28% 24%)}
+html[data-theme="dark"] .sy-kind.k-feature{background:hsl(216 50% 17%)}
+html[data-theme="dark"] .sy-kind.k-improvement{background:hsl(177 28% 17%);color:hsl(175 77% 66%)}
+html[data-theme="dark"] .sy-kind.k-bugfix{background:hsl(0 45% 17%);color:hsl(0 74% 66%)}
+html[data-theme="dark"] .sy-kind.k-security{background:hsl(261 50% 17%)}
+html[data-theme="dark"] .sy-kind.k-pending{background:hsl(42 50% 17%);color:hsl(35 85% 66%)}
+html[data-theme="dark"] .sy-imp{background:hsl(220 28% 17%);color:hsl(222 19% 78%)}
+html[data-theme="dark"] .sy-vlist li{border:1px solid hsl(222 28% 24%)}
+html[data-theme="dark"] .sy-rep{background:hsl(222 38% 14.5%)}
+html[data-theme="dark"] .sy-body{color:hsl(222 24% 79.6%)}
+html[data-theme="dark"] .adm-dlgf .sy-fs input[type=text]{background:hsl(222 38% 14.5%);color:#eef3ff}
 /* تعديلات يدوية ثابتة */
 html[data-theme="dark"] :is(.btn-gold,.btn.amber,.btn-gold:hover,.btn.amber:hover){color:#050B1A!important}
 html[data-theme="dark"] .theme-btn{color:#fff}

@@ -324,6 +324,7 @@ end
 $function$
 ;
 
+-- admin_set_user_password: body unchanged except the final `perform public._audit(...)` line (migration 20261202120000)
 CREATE OR REPLACE FUNCTION public.admin_set_user_password(target uuid, new_password text)
  RETURNS void
  LANGUAGE plpgsql
@@ -341,6 +342,7 @@ begin
   if not found then raise exception 'user not found'; end if;
   /* إنهاء جلسات المستخدم القديمة ليلزمه الدخول بالكلمة الجديدة */
   delete from auth.refresh_tokens where user_id = target::text;
+  perform public._audit('password_reset', 'users', 'user', target::text, null, jsonb_build_object('by', 'admin', 'sessions_revoked', true));
 end $function$
 ;
 

@@ -14,16 +14,26 @@
       s.onerror = () => { C.enabled = false; res(); };
       s.onload = () => {
         C.client = window.supabase.createClient(cfg.url, cfg.anonKey);
-        C.client.auth.getSession().then(({ data }) => { C.user = (data.session && data.session.user) || null; res(); });
-        C.client.auth.onAuthStateChange((_e, sess) => { C.user = (sess && sess.user) || null; if (_e === "PASSWORD_RECOVERY") { C.recovery = true; setTimeout(() => { location.hash = "#/reset"; }, 0); } });
+        C.client.auth.getSession().then(({ data }) => { C.user = (data.session && data.session.user) || null; C._tok = (data.session && data.session.access_token) || null; res(); });
+        C.client.auth.onAuthStateChange((_e, sess) => { C.user = (sess && sess.user) || null; C._tok = (sess && sess.access_token) || null; if (_e === "PASSWORD_RECOVERY") { C.recovery = true; setTimeout(() => { location.hash = "#/reset"; }, 0); } });
       };
       document.head.appendChild(s);
     });
   }
   /* captchaToken (Cloudflare Turnstile، js/turnstile.js) اختياري: يُرسل فقط إن وُجد؛ مطلوب حين تُفعَّل حماية CAPTCHA في Supabase Auth */
   const cap = (t) => (t ? { captchaToken: t } : {});
+  /* سجل التدقيق: أحداث الدخول/الخروج/كلمة المرور تُرسل إلى log_client_event «أطلق وانسَ» (fetch keepalive بالرمز الحالي):
+     لا انتظار، لا تأثير على الدخول عند الفشل، وحد محلي 18/دقيقة تحت حد الخادم 20/دقيقة. يحتاج جلسة (الخادم يرفض الزائر). */
+  const LOGW = [];
+  C.logEvent = (action, details, token) => {
+    try {
+      const tok = token || C._tok; if (!C.enabled || !tok) return;
+      const now = Date.now(); while (LOGW.length && now - LOGW[0] > 60000) LOGW.shift(); if (LOGW.length >= 18) return; LOGW.push(now);
+      fetch(cfg.url + "/rest/v1/rpc/log_client_event", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", apikey: cfg.anonKey, Authorization: "Bearer " + tok }, body: JSON.stringify({ p_action: action, p_section: "auth", p_details: details || null }) }).catch(() => {});
+    } catch (e) { /* لا يُكسر أي شيء */ }
+  };
   C.signUp = (email, password, name, phone, country, city, captchaToken) => C.client.auth.signUp({ email, password, options: { data: { full_name: name, phone: phone || "", country: country || "", city: city || "" }, ...cap(captchaToken) } });
-  C.signIn = (email, password, captchaToken) => C.client.auth.signInWithPassword({ email, password, options: cap(captchaToken) });
+  C.signIn = (email, password, captchaToken) => C.client.auth.signInWithPassword({ email, password, options: cap(captchaToken) }).then((r) => { try { const t = r && !r.error && r.data && r.data.session && r.data.session.access_token; if (t) C.logEvent("login", { method: "password" }, t); } catch (e) {} return r; });
   /* منظّف HTML بقائمة سماح (tags/attributes/URL schemes)؛ ما عداها يُحذف أو يُفكّ غلافه */
   const OK_TAGS = new Set("p br b strong i em u s del h1 h2 h3 h4 h5 h6 ul ol li blockquote a img table thead tbody tfoot tr th td div span code pre hr small sub sup figure figcaption".split(" "));
   const DROP_TAGS = new Set("script style iframe object embed link meta form base svg math template noscript frame frameset applet".split(" "));
@@ -59,9 +69,9 @@
   };
   C.clearContent = () => (window.COURSES || []).forEach((c) => { c.lessons.forEach((l) => { delete l.html; delete l.video_url; delete l.link_url; }); c.quiz = c.quiz.map(() => ({})); c._loaded = false; });
   /* استعادة كلمة المرور: رابط يصل بالبريد ثم نموذج كلمة مرور جديدة (#/reset) */
-  C.resetPassword = (email, captchaToken) => C.client.auth.resetPasswordForEmail(email, { redirectTo: location.origin + "/", ...cap(captchaToken) });
-  C.setNewPassword = (pw) => C.client.auth.updateUser({ password: pw });
-  C.signOut = () => { C.clearContent(); return C.client.auth.signOut(); };
+  C.resetPassword = (email, captchaToken) => C.client.auth.resetPasswordForEmail(email, { redirectTo: location.origin + "/", ...cap(captchaToken) }).then((r) => { try { if (r && !r.error && C._tok) C.logEvent("password_reset_request", { target: C.user && C.user.email && String(C.user.email).toLowerCase() === String(email || "").trim().toLowerCase() ? "self" : "other_user" }); } catch (e) {} return r; });
+  C.setNewPassword = (pw) => C.client.auth.updateUser({ password: pw }).then((r) => { try { if (r && !r.error) C.logEvent("password_change", { via: C.recovery ? "recovery_link" : "account" }); } catch (e) {} return r; });
+  C.signOut = () => { C.clearContent(); C.logEvent("logout"); /* الرمز يُلتقط قبل الخروج */ return C.client.auth.signOut(); };
   /* نص الدروس والأسئلة يُجلب من Supabase ولا يصل إلا لمن تسمح له سياسة RLS (مشترك أو مدير) */
   C.hasContent = (cid) => { const c = (window.COURSES || []).find((x) => x.id === cid); return !!(c && c._loaded); };
   C.loadContent = async (cid) => {

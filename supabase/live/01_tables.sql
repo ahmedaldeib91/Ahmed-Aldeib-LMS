@@ -3,6 +3,8 @@
 -- Tables are listed alphabetically; foreign keys may reference tables defined later,
 -- so to replay on an empty DB create tables first and add FKs afterwards.
 -- Updated 2026-12-02 for migration 20261202100000_lesson_progress_rpcs (lesson_opens, lesson_progress.opened_at).
+-- System Administration tables (audit_logs, platform_settings, platform_settings_history, integrations,
+-- integration_events, dev_versions, dev_reports) are in 06_sysadmin.sql.
 
 create sequence if not exists public.certificate_seq start with 1000;
 create sequence if not exists public.subscription_events_id_seq;
