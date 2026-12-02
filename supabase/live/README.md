@@ -61,5 +61,17 @@ config is now read on every call; only the Vault key is cached for 60 s. Edge Fu
 check resolves key and sender exactly like send-email and reports `key_source` (vault|env|none), `sender_source` /
 `sender_name_source` (config|env|default) and `reply_to_source` (config|none).
 
+**Updated 2026-12-02 for AI Assistant Management phase 1** (migration `20261202140000_ai_assistant_mgmt`, applied as
+`ai_assistant_mgmt`): new file `08_ai_assistant.sql` holds the exact DDL. New tables `ai_provider_configs` (seeded: google
+supported/disabled with `gemini-2.5-flash`; openai and anthropic unsupported placeholders), `ai_model_prices`, `ai_assistants`
+(partial unique index `ai_assistants_one_active_per_course`), `ai_assistant_settings`, `ai_usage_logs`, `ai_system_logs`; RLS on,
+SELECT for `authenticated` gated by `is_admin()`, no write grants. Admin RPCs (EXECUTE: authenticated, admin check inside, audited
+with section `system`): `ai_overview_stats`, `ai_assistants_list`, `ai_assistant_get`, `ai_assistant_save`, `ai_assistant_set_status`,
+`ai_assistant_delete`, `ai_providers_list`, `ai_provider_save`, `ai_model_price_save`, `ai_model_prices_list`, `ai_model_price_delete`,
+`ai_system_logs_list`. Service-role only: `_ai_provider_runtime`, `_ai_log_usage`, `_ai_provider_record_test`. Internal (no EXECUTE):
+`_ai_obj_validate`, `_ai_settings_validate`, `_ai_models_validate`, `_ai_sanitize_text`, `_ai_sanitize_details`, `_ai_system_log`.
+pgvector is NOT installed. Edge Function added: `ai-test-connection` v1 (verify_jwt on, in-code admin check; key from Vault
+`integration:ai:api_key`, fallback env `GEMINI_API_KEY`; key sent only in the `x-goog-api-key` header). `gemini-test` unchanged.
+
 Change history after this snapshot lives in `supabase/migrations/` (timestamped files). To refresh the
 snapshot, re-run the catalog queries described above and overwrite these files; never hand-edit them.

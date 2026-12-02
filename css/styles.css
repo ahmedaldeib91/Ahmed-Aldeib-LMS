@@ -1946,3 +1946,106 @@ html[data-theme="dark"] .sy-card.sy-cur{background:linear-gradient(135deg,#0b2a6
 .sy-fs legend{font-weight:700;font-size:.88rem;padding:0 6px}
 .adm-dlgf .sy-fs input[type=text]{font:inherit;width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--ink)}
 @media(prefers-reduced-motion:reduce){.sy-card,.sy-chev{animation:none;transition:none}}
+
+/* ===== إدارة المساعد الذكي (AI Assistant Management, phase 1) — js/admin-ai.js ===== */
+.aim-grp .aim-soon{opacity:.62;cursor:not-allowed}
+.aim-grp .aim-soon:hover{background:transparent;color:inherit;transform:none}
+.aim-ph{margin-inline-start:auto;font-style:normal;font-size:.68rem;font-weight:800;border-radius:99px;padding:1px 8px;background:#EEF1F6;color:#5b6b82;white-space:nowrap}
+.aim{position:relative}
+.aim-range{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.aim-chip{font:inherit;font-size:.86rem;font-weight:700;border:1.5px solid var(--line);background:#fff;color:#46566a;border-radius:99px;padding:6px 14px;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.aim-chip:hover{border-color:var(--blue);color:var(--blue)}
+.aim-chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.aim-chip:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.aim-custom{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}
+.aim-custom label{display:inline-flex;gap:6px;align-items:center;font-size:.85rem;color:#5b6b82;font-weight:600}
+.aim-custom input,.aim .sy-tools input[type=date]{font:inherit;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);padding:6px 10px;height:38px}
+.aim-sub{display:block;font-style:normal;font-size:.74rem;color:#5b6b82;margin-top:2px}
+.aim-stats{margin-bottom:12px}
+.aim-later-row{margin-bottom:20px}
+.adm-stat.aim-na{border-style:dashed;background:#FAFBFD}
+.adm-stat.aim-na .si{background:#EEF1F6;color:#8a97ab}
+.aim-later{display:inline-block;margin-top:3px;font-size:.72rem;font-weight:800;border-radius:99px;padding:1px 9px;background:#F1EAFE;color:#6d28d9;white-space:nowrap}
+.aim-charts{margin-bottom:16px}
+.aim-mt{margin-top:12px}
+.aim-chart svg{width:100%;height:auto;display:block}
+.aim-chart .ax{stroke:#CBD5E1;stroke-width:1}
+.aim-chart .gr{stroke:#EEF1F6;stroke-width:1}
+.aim-chart .tk{font:11px Inter,system-ui,sans-serif;fill:#667489}
+.aim-chart .b-ok{fill:#1F7BFF}
+.aim-chart .b-bad{fill:#E5484D}
+.aim-chart .hit{fill:transparent;cursor:pointer}
+.aim-chart .bar:hover .b-ok,.aim-chart .bar:focus .b-ok{fill:#0B5ED7}
+.aim-chart .bar:focus,.aim-chart .pt:focus{outline:none}
+.aim-chart .bar:focus .hit,.aim-chart .pt:focus .hit{fill:rgba(31,123,255,.08)}
+.aim-chart .l-in{fill:none;stroke:#1F7BFF;stroke-width:2}
+.aim-chart .l-out{fill:none;stroke:#D5A64A;stroke-width:2}
+.aim-chart .d-in{fill:#1F7BFF}
+.aim-chart .d-out{fill:#D5A64A}
+.aim-legend{display:inline-flex;gap:6px 12px;align-items:center;font-size:.8rem;color:#5b6b82;flex-wrap:wrap}
+.aim-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:4px;vertical-align:-1px}
+.aim-legend .lg-ok,.aim-legend .lg-in{background:#1F7BFF}
+.aim-legend .lg-bad{background:#E5484D}
+.aim-legend .lg-out{background:#D5A64A}
+.aim-cbars{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.aim-cbars li{display:grid;grid-template-columns:minmax(120px,1.2fr) 2fr minmax(90px,auto);gap:10px;align-items:center;border-radius:8px;padding:4px 6px;cursor:default}
+.aim-cbars li:hover,.aim-cbars li:focus{background:#F6F8FC;outline:none}
+.aim-cbars .cl{font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aim-cbars .cb{height:12px;border-radius:99px;background:#EEF1F6;overflow:hidden}
+.aim-cbars .cb i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#1F7BFF,#38C8FF)}
+.aim-cbars .cv{font-weight:700;font-size:.88rem;text-align:end;white-space:nowrap}
+.aim-tip{position:absolute;z-index:5;transform:translate(-50%,-100%);background:#0B1B3A;color:#fff;font-size:.8rem;border-radius:8px;padding:6px 10px;pointer-events:none;max-width:280px;box-shadow:0 6px 20px rgba(5,11,26,.2)}
+.aim-foot{font-size:.82rem;margin-top:12px}
+.aim-st{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:2px 11px;font-size:.78rem;font-weight:800;white-space:nowrap;background:#EEF1F6;color:#475569}
+.aim-st i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.aim-st.s-active{background:#E6F6EC;color:#15803d}
+.aim-st.s-paused{background:#FFF4DB;color:#a16207}
+.aim-st.s-draft{background:#EEF1F6;color:#475569}
+.aim-tbl td{vertical-align:top}
+.aim-desc,.aim-note{display:block;color:#667489;font-size:.8rem;margin-top:2px;max-width:280px;overflow-wrap:anywhere}
+.aim-warn{display:inline-block;color:#b45309;font-size:.78rem;font-weight:700;font-style:normal}
+.aim-ok{color:#15803d;font-weight:700}
+.aim-acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.aim-acts .btn{white-space:nowrap}
+.aim-del{color:#b91c1c}
+.aim-dlg .aim-grid,.aim .aim-grid{display:grid;gap:10px 14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
+.aim .aim-grid label{display:grid;gap:4px;font-size:.85rem;font-weight:600;color:#46566a}
+.aim .aim-grid input,.aim .aim-grid select,.aim-prov textarea,.aim-prf input,.aim-prf select,.aim-keyf input,.aim-mtbl input[type=text]{font:inherit;width:100%;min-width:0;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;color:var(--ink)}
+.aim-prov textarea{margin-top:4px;resize:vertical}
+.aim-dlg textarea,.aim-dlg input[type=number]{font:inherit;width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--ink)}
+.aim-checks{display:grid;gap:6px 14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));margin-top:10px}
+.aim-chk{display:flex;gap:8px;align-items:center;font-size:.9rem;cursor:pointer;margin:6px 0}
+.aim-chk input{width:18px;height:18px;flex:none;accent-color:var(--blue)}
+.aim-provs{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));align-items:start;margin-top:16px}
+.aim-key .hint,.aim-prov .hint,.aim-prf .hint{font-size:.8rem;color:#667489;margin:6px 0 0}
+.aim-keyf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.aim-keyf input{flex:1 1 220px;width:auto}
+.aim-mask{font-family:Consolas,ui-monospace,monospace;direction:ltr;unicode-bidi:isolate}
+.aim-mtbl td{padding:6px 8px}
+.aim-mtbl input.m-id,.aim-mtbl input.m-label{min-width:140px}
+.aim-mtbl input[type=checkbox]{width:18px;height:18px;accent-color:var(--blue)}
+.aim-testctl{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.aim-testctl select{font:inherit;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;background:#fff;color:var(--ink);max-width:220px}
+.aim-test{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:10px;background:#F6F8FC}
+.aim-test.ok{border-color:#b6e5c6;background:#F0FAF3}
+.aim-test.bad{border-color:#f3c4c4;background:#FDF3F3}
+.aim-test q{font-style:italic;overflow-wrap:anywhere}
+.aim-pst{display:inline-flex;border-radius:99px;padding:1px 10px;font-size:.76rem;font-weight:800;white-space:nowrap;background:#EEF1F6;color:#475569}
+.aim-pst.p-current{background:#E6F6EC;color:#15803d}
+.aim-pst.p-scheduled{background:#E6F0FF;color:#1457d6}
+.aim-prf{border-top:1px solid #EEF1F6;margin-top:14px;padding-top:4px}
+.aim-prf label{display:block;font-size:.85rem;font-weight:600;color:#46566a;margin-bottom:4px}
+.aim-prf .btn{margin-top:10px}
+.aim-lv{display:inline-flex;border-radius:99px;padding:1px 10px;font-size:.76rem;font-weight:800;background:#EEF1F6;color:#475569}
+.aim-lv.lv-info{background:#E6F0FF;color:#1457d6}
+.aim-lv.lv-warn{background:#FFF4DB;color:#a16207}
+.aim-lv.lv-error{background:#FDECEC;color:#b91c1c}
+.aim-det summary{cursor:pointer;font-size:.8rem;color:var(--blue);margin-top:4px}
+.aim-more{text-align:center;padding:12px}
+@media(max-width:560px){
+  .aim-cbars li{grid-template-columns:1fr auto}.aim-cbars .cb{grid-column:1/-1;grid-row:2}
+  .aim-provs{grid-template-columns:1fr}
+  .aim-acts .btn{flex:1 1 auto}
+  .aim-testctl{width:100%}.aim-testctl select{flex:1 1 auto;max-width:none}
+}
+@media(prefers-reduced-motion:reduce){.aim-chip{transition:none}}

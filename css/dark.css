@@ -419,7 +419,40 @@ html[data-theme="dark"] .sy-vlist li{border:1px solid hsl(222 28% 24%)}
 html[data-theme="dark"] .sy-rep{background:hsl(222 38% 14.5%)}
 html[data-theme="dark"] .sy-body{color:hsl(222 24% 79.6%)}
 html[data-theme="dark"] .adm-dlgf .sy-fs input[type=text]{background:hsl(222 38% 14.5%);color:#eef3ff}
+html[data-theme="dark"] .aim-ph{background:hsl(218 17% 17%)}
+html[data-theme="dark"] .aim-chip{background:hsl(222 38% 14.5%);color:hsl(222 20% 78%)}
+html[data-theme="dark"] .aim-custom input,html[data-theme="dark"] .aim .sy-tools input[type=date]{background:hsl(222 38% 14.5%);color:#eef3ff}
+html[data-theme="dark"] .adm-stat.aim-na{background:hsl(220 24% 17%)}
+html[data-theme="dark"] .adm-stat.aim-na .si{background:hsl(218 17% 17%)}
+html[data-theme="dark"] .aim-later{background:hsl(261 50% 17%)}
+html[data-theme="dark"] .aim-cbars li:hover,html[data-theme="dark"] .aim-cbars li:focus{background:hsl(220 28% 17%)}
+html[data-theme="dark"] .aim-cbars .cb{background:hsl(218 17% 17%)}
+html[data-theme="dark"] .aim-st{background:hsl(218 17% 17%);color:hsl(222 19% 78%)}
+html[data-theme="dark"] .aim-st.s-active{background:hsl(143 26% 17%);color:hsl(142 72% 66%)}
+html[data-theme="dark"] .aim-st.s-paused{background:hsl(42 50% 17%);color:hsl(35 85% 66%)}
+html[data-theme="dark"] .aim-st.s-draft{background:hsl(218 17% 17%);color:hsl(222 19% 78%)}
+html[data-theme="dark"] .aim-warn{color:hsl(26 85% 66%)}
+html[data-theme="dark"] .aim-ok{color:hsl(142 72% 66%)}
+html[data-theme="dark"] .aim-del{color:hsl(0 74% 66%)}
+html[data-theme="dark"] .aim .aim-grid label{color:hsl(222 20% 78%)}
+html[data-theme="dark"] .aim .aim-grid input,html[data-theme="dark"] .aim .aim-grid select,html[data-theme="dark"] .aim-prov textarea,html[data-theme="dark"] .aim-prf input,html[data-theme="dark"] .aim-prf select,html[data-theme="dark"] .aim-keyf input,html[data-theme="dark"] .aim-mtbl input[type=text]{background:hsl(222 38% 14.5%);color:#eef3ff}
+html[data-theme="dark"] .aim-dlg textarea,html[data-theme="dark"] .aim-dlg input[type=number]{background:hsl(222 38% 14.5%);color:#eef3ff}
+html[data-theme="dark"] .aim-testctl select{background:hsl(222 38% 14.5%);color:#eef3ff}
+html[data-theme="dark"] .aim-test{background:hsl(220 28% 17%)}
+html[data-theme="dark"] .aim-test.ok{border-color:hsl(222 28% 24%);background:hsl(138 28% 17%)}
+html[data-theme="dark"] .aim-test.bad{border-color:hsl(222 28% 24%);background:hsl(0 39% 17%)}
+html[data-theme="dark"] .aim-pst{background:hsl(218 17% 17%);color:hsl(222 19% 78%)}
+html[data-theme="dark"] .aim-pst.p-current{background:hsl(143 26% 17%);color:hsl(142 72% 66%)}
+html[data-theme="dark"] .aim-pst.p-scheduled{background:hsl(216 50% 17%)}
+html[data-theme="dark"] .aim-prf{border-top:1px solid hsl(222 28% 24%)}
+html[data-theme="dark"] .aim-prf label{color:hsl(222 20% 78%)}
+html[data-theme="dark"] .aim-lv{background:hsl(218 17% 17%);color:hsl(222 19% 78%)}
+html[data-theme="dark"] .aim-lv.lv-info{background:hsl(216 50% 17%)}
+html[data-theme="dark"] .aim-lv.lv-warn{background:hsl(42 50% 17%);color:hsl(35 85% 66%)}
+html[data-theme="dark"] .aim-lv.lv-error{background:hsl(0 45% 17%);color:hsl(0 74% 66%)}
 /* تعديلات يدوية ثابتة */
 html[data-theme="dark"] :is(.btn-gold,.btn.amber,.btn-gold:hover,.btn.amber:hover){color:#050B1A!important}
 html[data-theme="dark"] .theme-btn{color:#fff}
 html[data-theme="dark"] .cert2 h1.c2-title{color:#0f2447}
+html[data-theme="dark"] .aim-chart .gr{stroke:#24304a}html[data-theme="dark"] .aim-chart .ax{stroke:#3a4866}html[data-theme="dark"] .aim-chart .tk{fill:#9fb0c9}
+html[data-theme="dark"] .aim-chip.on{color:#fff}html[data-theme="dark"] .aim-tip{background:#e6ecf8;color:#0b1b3a}

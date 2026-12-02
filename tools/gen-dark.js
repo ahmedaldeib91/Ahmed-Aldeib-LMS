@@ -82,6 +82,8 @@ const EXTRA = `/* تعديلات يدوية ثابتة */
 html[data-theme="dark"] :is(.btn-gold,.btn.amber,.btn-gold:hover,.btn.amber:hover){color:#050B1A!important}
 html[data-theme="dark"] .theme-btn{color:#fff}
 html[data-theme="dark"] .cert2 h1.c2-title{color:#0f2447}
+html[data-theme="dark"] .aim-chart .gr{stroke:#24304a}html[data-theme="dark"] .aim-chart .ax{stroke:#3a4866}html[data-theme="dark"] .aim-chart .tk{fill:#9fb0c9}
+html[data-theme="dark"] .aim-chip.on{color:#fff}html[data-theme="dark"] .aim-tip{background:#e6ecf8;color:#0b1b3a}
 `;
 const css = "/* ملف مُولَّد تلقائيًا من css/styles.css بواسطة tools/gen-dark.js. لا تعدّله يدويًا؛ ضع التعديلات الخاصة في أسفل الملف extra-dark.css */\n" + VARS + emit(parse(src)) + EXTRA;
 fs.writeFileSync(path.join(ROOT, "css/dark.css"), css);
