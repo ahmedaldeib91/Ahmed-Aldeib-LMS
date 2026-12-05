@@ -104,13 +104,14 @@
     const exReq = [...dom, ...full], exDone = exReq.filter((e) => e.best_pct != null && +e.best_pct >= (+e.pass_pct || 70)).length, exTot = exReq.length, exReady = exTot > 0 && exDone === exTot;
     return { exDone, exTot, exReady, ready: pk.ex ? exReady : !pk.ex && pr.total > 0 && pr.done === pr.total, s, p, pid, units, pr, nx, dl, pk, color, cmap, es, dom, full, mis, attempts, eavg, lessonsDone, lessonsAll, mins, dp, dt, lockedFull, done: !pk.ex && pr.total > 0 && pr.done === pr.total, name: p ? p.name.ar : pid, cert: cmap[pid], hasCert: !!(cmap[pid] && cmap[pid].status === "valid") };
   }
+  const AI_IMG = '<img src="assets/ai-assistant.webp" alt="" width="40" height="40" decoding="async">';
   const AI_SVG = '<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';
   /* بطاقة المساعد الذكي: أيقونة متدرجة + سطر وصف + نقطتان + زر دعوة (التنسيق في css/ai-chat.css). النص من الخادم يُهرَّب، واللغة من #view */
   const AI_DECO = '<svg class="aic-deco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';
   const AI_TICK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>';
   const aiCard = (c, ai) => {
     const v = document.getElementById("view"), en = !!v && String(v.getAttribute("lang") || "ar").toLowerCase().indexOf("en") === 0, b2 = (ar, e) => (en ? e : ar);
-    return `<a class="dc-card dc-sum aic-card" href="#/dashboard/c/${esc(c.pid)}/ai">${AI_DECO}<h4 class="dc-ct"><span>${AI_SVG}</span> ${b2("المساعد الذكي", "AI Assistant")}<small class="aic-pill">AI</small></h4>
+    return `<a class="dc-card dc-sum aic-card" href="#/dashboard/c/${esc(c.pid)}/ai">${AI_DECO}<h4 class="dc-ct"><span class="aic-cardav">${AI_IMG}</span> ${b2("المساعد الذكي", "AI Assistant")}<small class="aic-pill">AI</small></h4>
       <p class="aic-cardp"><b>${esc(ai.name || b2("مساعد الدورة", "Course assistant"))}</b> — ${b2("اسأل عن أي مفهوم في مادة هذه الدورة، والإجابات مدعومة بمصادرها.", "Ask about any concept in this course's material; every answer comes with its sources.")}</p>
       <ul class="aic-cardm"><li>${AI_TICK}${b2("إجابات من مادة الدورة", "Answers from the course")}</li><li>${AI_TICK}${b2("ذكر المصادر", "Cited sources")}</li></ul>
       <div class="dc-go">${b2("افتح المساعد", "Open the assistant")} <span aria-hidden="true">${en ? "→" : "←"}</span></div></a>`;

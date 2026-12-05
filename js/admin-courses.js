@@ -486,6 +486,7 @@
     if (!l.ref) return `<div class="lf-drop is-off" aria-disabled="true">${ic("file", 28)}<b>${b("إرفاق ملفات", "Attach files")}</b><p class="hint">${b("احفظ الدرس أولًا (زر «حفظ الدرس» ثم انتظر «تم الحفظ»)، ثم أعد فتحه لإرفاق الملفات.", "Save the lesson first (“Save lesson”, then wait for “Saved”), then reopen it to attach files.")}</p></div>`;
     return `<div class="lf-drop" tabindex="0" role="button" aria-describedby="lf-help">${ic("file", 28)}<b>${b("إرفاق ملفات", "Attach files")}</b><span>${b("اسحب الملفات وأفلتها هنا أو اضغط للاختيار", "Drag & drop files here or click to choose")}</span><input type="file" id="lf-in" multiple hidden accept="${Object.keys(C().FILE_TYPES).map((e) => "." + e).join(",")}"></div>
       <p class="hint" id="lf-help">${b("المسموح: PDF، Word، PowerPoint، Excel، CSV، TXT، ZIP، PNG، JPG، WEBP — حتى 25 ميجابايت للملف. تُحفظ الملفات فورًا ويراها المشتركون فقط.", "Allowed: PDF, Word, PowerPoint, Excel, CSV, TXT, ZIP, PNG, JPG, WEBP — up to 25 MB each. Files save immediately and only subscribers can see them.")}</p>
+      <div class="lf-ext"><label for="lf-gd">${b("أو اربط ملفًا من Google Drive", "Or link a file from Google Drive")}</label><div class="yt-fld"><input id="lf-gd" type="url" dir="ltr" autocomplete="off" placeholder="https://drive.google.com/file/d/…/view"><button type="button" class="btn btn-line sm" id="lf-gdb">${b("ربط", "Link")}</button></div><p class="hint" id="lf-gdm" role="status">${b("يُعالَج بنفس محرك العلامة المائية. شارك الملف مع حساب خدمة المنصة (للقراءة فقط) أولًا.", "Processed by the same watermark engine. Share the file (read-only) with the platform service account first.")}</p></div>
       <ul class="lf-up" id="lf-up" aria-live="polite"></ul><ul class="lf-items lf-admin" id="lf-list"><li class="hint">${b("جارٍ التحميل…", "Loading…")}</li></ul>`;
   }
   function wireFiles(d, l) {
@@ -498,7 +499,7 @@
         : `<li class="hint">${b("لا توجد ملفات مرفقة بهذا الدرس.", "No files attached to this lesson.")}</li>`;
     };
     const load = async () => {
-      const { data, error } = await X.db.from("lesson_files").select("id,file_name,mime_type,size_bytes,storage_path,sort_order").eq("unit", l.ref.u).eq("lesson_idx", l.ref.i).order("sort_order").order("created_at");
+      const { data, error } = await X.db.from("lesson_files").select("id,file_name,mime_type,size_bytes,storage_path,sort_order,source").eq("unit", l.ref.u).eq("lesson_idx", l.ref.i).order("sort_order").order("created_at");
       if (error) { list.innerHTML = `<li class="adm-err">${esc(errText(error))}</li>`; return; }
       rows = data || []; paint(); syncCount();
     };
@@ -543,10 +544,32 @@
       const res = await Promise.all(rows.map((r, k) => (r.sort_order === k ? null : X.db.from("lesson_files").update({ sort_order: k }).eq("id", r.id))).filter(Boolean));
       rows.forEach((r, k) => (r.sort_order = k)); if (res.some((r) => r && r.error)) { X.toast(b("تعذّر حفظ الترتيب.", "Could not save the order."), true); load(); }
     };
+    { const gi = $("#lf-gd", d), gb = $("#lf-gdb", d), gm = $("#lf-gdm", d);
+      const gid = (u) => { const m = String(u || "").match(/^https:\/\/(?:drive|docs)\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([A-Za-z0-9_-]{10,100})/); return m ? m[1] : null; };
+      gb.onclick = async () => {
+        const id = gid(gi.value.trim()); gm.className = "hint";
+        if (!id) { gm.textContent = b("رابط Drive غير صالح. الصق رابط الملف (drive.google.com/file/d/…).", "Invalid Drive link. Paste the file link (drive.google.com/file/d/…)."); gm.className = "hint adm-err"; return; }
+        gb.disabled = true; gm.textContent = b("جارٍ التحقق من الملف…", "Checking the file…");
+        try {
+          const { data: s0 } = await X.db.auth.getSession(), tok = s0 && s0.session && s0.session.access_token, cfg = window.SUPABASE_CFG || {};
+          const res = await fetch(cfg.url + "/functions/v1/pdf-deliver", { method: "POST", headers: { "Content-Type": "application/json", apikey: cfg.anonKey, Authorization: "Bearer " + tok }, body: JSON.stringify({ action: "probe", source: "gdrive", ref: id }) });
+          const j = await res.json().catch(() => ({}));
+          if (!res.ok || !j.ok) { const M = { drive_not_configured: b("لم يُضبط حساب خدمة Google Drive على الخادم بعد (السر GDRIVE_SERVICE_ACCOUNT_JSON).", "The Google Drive service account is not configured on the server yet (secret GDRIVE_SERVICE_ACCOUNT_JSON)."), drive_access_denied: b("الملف غير مشارك مع حساب الخدمة.", "The file is not shared with the service account."), file_not_found: b("الملف غير موجود.", "File not found."), unsupported_drive_type: b("ملفات Google Docs/Sheets غير مدعومة؛ صدّرها PDF أولًا.", "Google Docs/Sheets are not supported; export to PDF first."), drive_auth_failed: b("فشل تفويض Google Drive.", "Google Drive authorization failed.") }; throw new Error(M[j.code] || b("تعذّر التحقق من الملف.", "Could not verify the file.")); }
+          const mime = j.mime === "application/pdf" || /\.pdf$/i.test(j.name) ? "application/pdf" : C().FILE_TYPES[C().fileExt(j.name)];
+          if (!mime) throw new Error(b("نوع الملف غير مسموح.", "File type not allowed."));
+          if (!j.size || j.size > C().FILE_MAX) throw new Error(b("حجم الملف غير مسموح (حتى 25 ميجابايت).", "File size not allowed (up to 25 MB)."));
+          const { error } = await X.db.rpc("admin_lesson_file_link_external", { p_unit: l.ref.u, p_idx: l.ref.i, p_source: "gdrive", p_ref: id, p_name: showName(j.name), p_mime: mime, p_size: j.size });
+          if (error) throw error;
+          gi.value = ""; gm.textContent = b("تم ربط الملف ✓", "File linked ✓"); await load();
+        } catch (x) { gm.textContent = errText(x); gm.className = "hint adm-err"; }
+        gb.disabled = false;
+      };
+    }
     list.onclick = async (e) => {
       const t = e.target.closest("[data-lf]"); if (!t) return; const i = +t.dataset.i, f = rows[i]; if (!f) return; const k = t.dataset.lf;
       if (k === "up" && i > 0) return reorder(i, i - 1);
       if (k === "down" && i < rows.length - 1) return reorder(i, i + 1);
+      if (k === "dl" && f.source && f.source !== "supabase") { try { await C().deliverFile(f); } catch (x) { X.toast(errText(x), true); } return; }
       if (k === "dl") { try { const a = document.createElement("a"); a.href = await C().fileUrl(f.storage_path, f.file_name); a.rel = "noopener"; a.setAttribute("download", f.file_name); document.body.appendChild(a); a.click(); a.remove(); } catch (x) { X.toast(errText(x), true); } return; }
       if (k === "ren") {
         const v = prompt(b("الاسم الذي يظهر للمتدرب:", "Name shown to learners:"), f.file_name); if (v == null) return;

@@ -13,7 +13,7 @@
   async function loadList() {
     F.loading = true; F.err = ""; paintList();
     try {
-      const [f, c, u] = await Promise.all([X.db.from("lesson_files").select("id,unit,lesson_idx,file_name,mime_type,storage_path,size_bytes").eq("mime_type", "application/pdf").order("unit").order("lesson_idx").order("sort_order"), X.db.from("pdf_watermark_configs").select("*"), X.db.from("course_units").select("course_id,title")]);
+      const [f, c, u] = await Promise.all([X.db.from("lesson_files").select("id,unit,lesson_idx,file_name,mime_type,storage_path,size_bytes,source").eq("mime_type", "application/pdf").order("unit").order("lesson_idx").order("sort_order"), X.db.from("pdf_watermark_configs").select("*"), X.db.from("course_units").select("course_id,title")]);
       if (f.error) throw f.error; if (c.error) throw c.error;
       F.files = f.data || []; F.cfgs = {}; (c.data || []).forEach((r) => (F.cfgs[r.file_id] = r)); F.units = {}; ((u && u.data) || []).forEach((r) => (F.units[r.course_id] = r.title));
     } catch (e) { F.err = b("تعذّر تحميل ملفات PDF.", "Could not load the PDF files."); }
@@ -31,6 +31,9 @@
     host = h; if (!host) return;
     host.innerHTML = `<section class="sy-card pw"><div class="sy-ch"><h3>${b("موضع العلامة المائية على ملفات PDF", "Watermark placement on PDF files")}</h3><button type="button" class="btn btn-line sm" data-pw="reload">${ic("loop", 16)} ${b("تحديث", "Refresh")}</button></div>
       <p class="sy-muted">${b("تُختم ملفات PDF عند التنزيل ببريد المتدرب. لكل ملف موضعه المستقل. الملف بلا إعداد معتمد يستخدم الافتراضي: أسفل اليسار فوق صندوق الاسم والتوقيع مباشرة، خط 7.5pt رمادي فاتح بشفافية 70%، من الصفحة الثانية (الغلاف مستثنى). لا يُفعَّل أي موضع مخصّص قبل اعتمادك له.", "PDF files are stamped with the trainee's email on download. Each file has its own position. A file without an approved setting uses the default: bottom-left just above the name/signature box, 7.5pt light grey at 70% opacity, from page 2 (cover excluded). No custom position is active until you approve it.")}</p><div id="pw-list"></div></section>`;
+    host.insertAdjacentHTML("beforeend", `<section class="sy-card pw" id="pw-dl"><div class="sy-ch"><h3>${b("مراقبة تسليم الملفات (كل مصادر التخزين)", "File delivery monitor (all storage sources)")}</h3></div><div id="pw-dlb" class="sy-muted">${b("جارٍ التحميل…", "Loading…")}</div></section>`);
+    X.db.rpc("admin_file_delivery_summary", { p_days: 7 }).then((r) => { const el = host.querySelector("#pw-dlb"); if (!el) return; const d = r && (r.data !== undefined ? r.data : r); if (!d || !d.by_source) { el.textContent = b("تعذّر تحميل الملخص.", "Could not load the summary."); return; }
+      el.innerHTML = (d.by_source.length ? `<div class="ov-tw"><table class="ov-tbl"><thead><tr><th>${b("المصدر", "Source")}</th><th>${b("الطلبات", "Requests")}</th><th>${b("ناجح", "OK")}</th><th>${b("فاشل", "Failed")}</th><th>${b("بعلامة مائية", "Watermarked")}</th><th>${b("متوسط الزمن (مل‌ث)", "Avg ms")}</th></tr></thead><tbody>${d.by_source.map((s) => `<tr><td>${esc(s.source === "gdrive" ? "Google Drive" : s.source === "supabase" ? "Supabase" : s.source)}</td><td>${X.N(s.total)}</td><td>${X.N(s.ok)}</td><td>${X.N(s.failed)}</td><td>${X.N(s.watermarked)}</td><td>${s.avg_ms == null ? "—" : N(s.avg_ms)}</td></tr>`).join("")}</tbody></table></div>` : `<p>${b("لا طلبات تنزيل خلال آخر 7 أيام.", "No downloads in the last 7 days.")}</p>`) + (d.errors.length ? `<p class="hint">${b("أسباب الفشل: ", "Failure reasons: ")}${d.errors.map((x) => esc(x.error_code || "?") + " (" + esc(x.source) + ") × " + N(x.n)).join(" · ")}</p>` : ""); }).catch(() => { const el = host.querySelector("#pw-dlb"); if (el) el.textContent = b("تعذّر تحميل الملخص.", "Could not load the summary."); });
     host.onclick = (e) => { const t = e.target.closest("[data-pw]"); if (!t) return; if (t.dataset.pw === "reload") loadList(); else if (t.dataset.pw === "edit") openEditor(F.files.find((f) => f.id === t.dataset.id)); };
     loadList();
   }
@@ -54,8 +57,7 @@
     ctl(); state(); q('[data-pe="close"]').focus();
     try {
       const [L, JS, meas] = await Promise.all([W().libPdf(), W().libJs(), W().measurer()]); E.measure = meas;
-      const url = await window.CLOUD.fileUrl(file.storage_path, file.file_name), res = await fetch(url); if (!res.ok) throw new Error("fetch");
-      E.bytes = await res.arrayBuffer(); E.doc = await JS.getDocument({ data: E.bytes.slice(0) }).promise; E.n = E.doc.numPages;
+      E.bytes = await (await window.CLOUD.deliverBytes(file, true)).arrayBuffer(); E.doc = await JS.getDocument({ data: E.bytes.slice(0) }).promise; E.n = E.doc.numPages;
       E.page = Math.min(Math.max(E.cfg.preview_page, 1), E.n); q("#pw-n").textContent = E.n; q("#pw-pg").max = E.n; q("#pw-load").hidden = true; await showPage(); thumbs();
     } catch (x) { q("#pw-load").textContent = b("تعذّر فتح الملف للمعاينة. تأكد أنه PDF سليم وغير محمي بكلمة مرور.", "Could not open the file for preview. Make sure it is a valid, non-password-protected PDF."); }
   }

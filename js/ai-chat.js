@@ -144,7 +144,7 @@
       [IC.compare, b("قارن بين مفهومين", "Compare two concepts"), b("قارن لي بين ", "Compare ")]
     ];
     el.innerHTML = `<section class="ai-chat" dir="${dir}" lang="${en ? "en" : "ar"}" data-state="ready" aria-label="${esc(name)}">
-      <header class="aic-head"><span class="aic-av" aria-hidden="true">${svg(IC.spark, 24)}</span>
+      <header class="aic-head"><span class="aic-av" aria-hidden="true"><img src="assets/ai-assistant.webp" alt="" width="48" height="48" decoding="async"></span>
         <div class="aic-ht"><h3>${esc(name)}</h3><p class="aic-status"><i class="aic-dot" aria-hidden="true"></i><span class="aic-stt">${T.ready}</span></p></div>
         <div class="aic-acts"><button type="button" class="aic-hb" data-ai-hist aria-expanded="false" aria-controls="ai-hist">${svg(IC.clock, 18)}<span>${b("محادثاتي", "History")}</span></button><button type="button" class="aic-hb aic-hb-new" data-ai-new>${svg(IC.plus, 18)}<span>${b("محادثة جديدة", "New chat")}</span></button></div></header>
       <div class="aic-hist" id="ai-hist" hidden><p class="aic-hmsg">${b("جارٍ التحميل…", "Loading…")}</p></div>
@@ -172,7 +172,7 @@
     const reveal = () => { const a = log.querySelectorAll(".ai-msg.ai-a"), last = a[a.length - 1]; if (last && last.offsetHeight > log.clientHeight - 40) scrollY(Math.max(0, last.offsetTop - 14), true); else toBottom(true); };
 
     /* ---- بناء الرسائل ---- */
-    const avatar = `<span class="aic-mav" aria-hidden="true">${svg(IC.spark, 16)}</span>`;
+    const avatar = `<span class="aic-mav" aria-hidden="true"><img src="assets/ai-assistant.webp" alt="" width="34" height="34" decoding="async"></span>`;
     const srcHtml = (s) => `<span class="ai-src" title="${esc([s.title, s.lecture, s.page ? b("صفحة ", "Page ") + s.page : ""].filter(Boolean).join(" · "))}"><b class="aic-sn">${esc(s.n)}</b><span class="aic-sx">${esc(s.title || b("مصدر", "Source"))}</span>${s.page ? `<em class="aic-sp">${b("ص ", "p. ")}${esc(s.page)}</em>` : ""}${s.lecture ? `<em class="aic-sl">${esc(s.lecture)}</em>` : ""}</span>`;
     const rateHtml = (m) => {
       if (!m.id || m.answer_status === "error") return "";

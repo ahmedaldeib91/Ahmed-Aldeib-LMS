@@ -96,13 +96,30 @@
   C.fmtSize = (n, ar) => { n = Number(n) || 0; const u = ar === false ? ["B", "KB", "MB"] : ["بايت", "ك.ب", "م.ب"]; if (n < 1024) return n + " " + u[0]; if (n < 1048576) return (n / 1024).toFixed(n < 10240 ? 1 : 0) + " " + u[1]; return (n / 1048576).toFixed(1) + " " + u[2]; };
   C.lessonFiles = async (unit, idx) => {
     if (!C.enabled || !C.client || !C.user) return [];
-    const { data, error } = await C.client.from("lesson_files").select("id,file_name,mime_type,size_bytes,storage_path,sort_order").eq("unit", unit).eq("lesson_idx", idx).order("sort_order").order("created_at");
+    const { data, error } = await C.client.from("lesson_files").select("id,file_name,mime_type,size_bytes,storage_path,sort_order,source").eq("unit", unit).eq("lesson_idx", idx).order("sort_order").order("created_at");
     return error || !data ? [] : data;
   };
   C.fileUrl = async (path, name) => {
     const { data, error } = await C.client.storage.from(C.FILE_BUCKET).createSignedUrl(path, 3600, { download: name || true });
     if (error || !data) throw error || new Error("sign failed");
     return data.signedUrl;
+  };
+  /* تسليم الملفات المركزي: كل ملفات PDF (ومصادر التخزين غير Supabase) تُجلب عبر خدمة pdf-deliver التي تتحقق من الصلاحية
+     وتختم PDF بالبريد على الخادم؛ لا يُسلَّم الأصل أبدًا إن كانت العلامة إلزامية. المتصفح يتلقى النسخة الجاهزة فقط. */
+  const DLMSG = { forbidden: "لا تملك صلاحية هذا الملف.", unauthenticated: "انتهت الجلسة، سجّل الدخول من جديد.", busy: "الخدمة مشغولة الآن، حاول بعد لحظات.", rate_limited: "طلبات كثيرة، انتظر دقيقة ثم حاول.", duplicate_request: "الملف قيد التحضير بالفعل، انتظر لحظات.", file_too_large: "الملف أكبر من الحد المسموح.", timeout: "استغرق التحضير وقتًا طويلًا، حاول مجددًا.", watermark_failed: "تعذّر تجهيز نسخة محمية من الملف. تواصل مع الدعم.", drive_auth_failed: "تعذّر الوصول إلى مصدر الملف (Google Drive). أبلغ الإدارة.", drive_access_denied: "الملف غير مشارك مع حساب الخدمة. أبلغ الإدارة.", drive_not_configured: "مصدر الملف غير مُعدّ بعد. أبلغ الإدارة.", file_not_found: "الملف غير موجود في مصدره. أبلغ الإدارة." };
+  C.deliverBytes = async (f, raw) => {
+    const cfg = window.SUPABASE_CFG || {}, { data } = await C.client.auth.getSession(), tok = data && data.session && data.session.access_token;
+    if (!tok) throw new Error(DLMSG.unauthenticated);
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 60000);
+    let res; try { res = await fetch(cfg.url + "/functions/v1/pdf-deliver", { method: "POST", signal: ctl.signal, headers: { "Content-Type": "application/json", apikey: cfg.anonKey, Authorization: "Bearer " + tok }, body: JSON.stringify(raw ? { file_id: f.id, raw: true } : { file_id: f.id }) }); } catch (e) { clearTimeout(tm); throw new Error(DLMSG.timeout); }
+    clearTimeout(tm);
+    if (!res.ok) { let j = {}; try { j = await res.json(); } catch (e) {} throw new Error(DLMSG[j.code] || "تعذّر تنزيل الملف، حاول مجددًا."); }
+    return res.blob();
+  };
+  C.deliverFile = async (f) => {
+    const blob = await C.deliverBytes(f), u = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = u; a.rel = "noopener"; a.setAttribute("download", f.file_name || "file"); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+    return true;
   };
   /* الدورات (البرامج) والمنهج تُدار من لوحة الإدارة وتُقرأ هنا؛ المنشور فقط يظهر للزوار */
   C.loadCatalog = async () => {
