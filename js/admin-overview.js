@@ -5,7 +5,7 @@
 (function () {
   "use strict";
   let X = null, root = null;
-  const S = { range: "30d", from: "", to: "", data: null, loading: false, err: "", seq: 0, at: 0 };
+  const S = { range: "30d", from: "", to: "", program: "", progs: [], data: null, loading: false, err: "", seq: 0, at: 0 };
   const STALE_MS = 5 * 60 * 1000;
   const b = (...a) => X.b(...a), esc = (s) => X.esc(s), ic = (...a) => X.ic(...a);
   const N = (n) => Number(n || 0).toLocaleString("en-US");
@@ -55,52 +55,115 @@
   function kpis(d) {
     const tr = d.trainees, at = d.active_trainees, pg = d.programs, en = d.enrollments, cm = d.completion, ex = d.exams, sb = d.subscriptions, ce = d.certificates, eg = d.engagement;
     const out = [];
-    out.push({ k: "trainees", ar: "إجمالي المتدربين", en: "Total Trainees", icon: "users", tone: "blue", go: "users",
-      v: N(tr.total), sub: b(N(tr.new) + " جديد في الفترة · " + N(tr.no_subscription) + " بلا اشتراك", N(tr.new) + " new in period · " + N(tr.no_subscription) + " without a subscription"),
+    out.push({ k: "trainees", ar: "إجمالي المتدربين", en: "Total Trainees", icon: "users", tone: "blue",
+      v: N(tr.total), sub: tr.no_subscription == null ? b(N(tr.new) + " جديد في الفترة · مشتركو البرنامج المحدد", N(tr.new) + " new in period · subscribers of the selected program") : b(N(tr.new) + " جديد في الفترة · " + N(tr.no_subscription) + " بلا اشتراك", N(tr.new) + " new in period · " + N(tr.no_subscription) + " without a subscription"),
       d: dCount(tr.new, tr.new_prev), dl: b("التسجيلات الجديدة", "new sign-ups"),
       def: b("عدد الحسابات بدور «متدرب» حتى نهاية الفترة (يستثني المديرين). الحسابات الموقوفة محسوبة هنا وغير محسوبة في «النشطين».", "Accounts with the Learner role up to the end of the period (admins excluded). Suspended accounts count here, not in Active.") });
     const abase = at.base;
-    out.push({ k: "active", ar: "المتدربون النشطون", en: "Active Trainees", icon: "user", tone: "teal", go: "users",
+    out.push({ k: "active", ar: "المتدربون النشطون", en: "Active Trainees", icon: "user", tone: "teal",
       v: N(at.value), sub: abase ? b(pctTxt(pct(at.value, abase)) + " من " + N(abase) + " حساب نشط", pctTxt(pct(at.value, abase)) + " of " + N(abase) + " active accounts") : b("لا حسابات نشطة", "No active accounts"),
       d: dCount(at.value, at.prev), dl: b("مقابل الفترة السابقة", "vs previous period"),
       def: b("متدربون نفّذوا نشاط تعلّم واحدًا على الأقل في الفترة: فتح/إكمال درس، بدء اختبار، حفظ نتيجة اختبار قصير، أو سؤال للمساعد. تسجيل الدخول وحده لا يُحتسب (غير مسجَّل في المنصة).", "Learners with at least one learning event in the period: lesson opened/completed, exam started, quiz result saved or an AI question. Login alone is not counted (not tracked).") });
-    out.push({ k: "programs", ar: "إجمالي البرامج التدريبية", en: "Total Courses", icon: "book", tone: "violet", go: "courses",
+    out.push({ k: "programs", ar: "إجمالي البرامج التدريبية", en: "Total Courses", icon: "book", tone: "violet",
       v: N(pg.total), sub: b(N(pg.published) + " منشور · " + N(pg.with_content) + " بمحتوى دروس منشور", N(pg.published) + " published · " + N(pg.with_content) + " with published lessons"), d: null,
       def: b("البرامج غير المؤرشفة في إدارة الدورات (مثل PMP وCAPM). مؤشر حالي لا يتأثر بالفترة.", "Non-archived programs in Course Management (e.g. PMP, CAPM). A current snapshot, not affected by the period.") });
-    out.push({ k: "enroll", ar: "إجمالي التسجيلات", en: "Total Enrollments", icon: "clipboard", tone: "indigo", go: "subs",
+    out.push({ k: "enroll", ar: "إجمالي التسجيلات", en: "Total Enrollments", icon: "clipboard", tone: "indigo",
       v: N(en.total), sub: b(N(en.new) + " جديد في الفترة · " + N(en.subscription_rows) + " سجل اشتراك", N(en.new) + " new in period · " + N(en.subscription_rows) + " subscription records"),
       d: dCount(en.new, en.prev), dl: b("التسجيلات الجديدة", "new enrollments"),
       def: b("عدد أزواج (متدرب، برنامج) المميّزة التي لها اشتراك واحد على الأقل بأي حالة. من يجدّد أو يُضاف له اشتراك ثانٍ في البرنامج نفسه لا يُحتسب مرتين. لا يوجد جدول تسجيل منفصل: الاشتراك هو التسجيل.", "Distinct (learner, program) pairs with at least one subscription of any status. Renewals or a second subscription to the same program are not double-counted. There is no separate enrollment table: a subscription is the enrollment.") });
     // معدل الإكمال
     const cr = pct(cm.completed, cm.pairs), crp = pct(cm.completed_prev, cm.pairs_prev);
-    out.push({ k: "completion", ar: "معدل إكمال الدورات", en: "Course Completion Rate", icon: "target", tone: "green", go: "courses",
+    out.push({ k: "completion", ar: "معدل إكمال الدورات", en: "Course Completion Rate", icon: "target", tone: "green",
       v: cr == null ? null : pctTxt(cr), na: b("لا يوجد مشتركون ببرنامج له دروس منشورة", "No subscribers on a program with published lessons"),
       sub: cr == null ? "" : b(N(cm.completed) + " من " + N(cm.pairs) + " أكملوا كل الدروس · متوسط التقدم " + (cm.avg_progress == null ? "—" : cm.avg_progress + "%"), N(cm.completed) + " of " + N(cm.pairs) + " finished all lessons · avg progress " + (cm.avg_progress == null ? "—" : cm.avg_progress + "%")),
       d: dPts(cr, crp), dl: b("مقابل بداية الفترة", "vs start of period"),
       def: b("من بين المتدربين ذوي الاشتراك غير الملغى ببرنامج له دروس منشورة وظاهرة: نسبة من أكمل كل هذه الدروس حتى نهاية الفترة. فتح الدرس أو الدخول لا يكفي؛ يلزم تسجيل الإكمال.", "Among learners with a non-cancelled subscription to a program that has published, visible lessons: the share who completed ALL of them by the end of the period. Opening a lesson or logging in is not enough; completion must be recorded.") });
     const pr = pct(ex.passed, ex.attempts), prp = pct(ex.passed_prev, ex.attempts_prev);
-    out.push({ k: "exam", ar: "معدل النجاح في الاختبارات", en: "Exam Pass Rate", icon: "award", tone: "amber", go: "courses",
+    out.push({ k: "exam", ar: "معدل النجاح في الاختبارات", en: "Exam Pass Rate", icon: "award", tone: "amber",
       v: pr == null ? null : pctTxt(pr), na: b("لا اختبارات مُسلَّمة في هذه الفترة", "No submitted exams in this period"),
       sub: pr == null ? "" : b(N(ex.passed) + " ناجح من " + N(ex.attempts) + " محاولة مُسلَّمة", N(ex.passed) + " passed of " + N(ex.attempts) + " submitted attempts"),
       d: dPts(pr, prp), dl: b("مقابل الفترة السابقة", "vs previous period"),
       def: b("المحاولات المُسلَّمة التي لها نتيجة نجاح/رسوب (اختبارات كاملة ومجالات) في الفترة. محاولات «مراجعة الأخطاء» التدريبية والمحاولات الجارية غير محسوبة.", "Submitted attempts with a pass/fail result (full and domain exams) in the period. Practice \"mistakes\" reviews and in-progress attempts are excluded.") });
-    out.push({ k: "subs", ar: "الاشتراكات السارية", en: "Active Subscriptions", icon: "lock", tone: "cyan", go: "subs",
+    out.push({ k: "subs", ar: "الاشتراكات السارية", en: "Active Subscriptions", icon: "lock", tone: "cyan",
       v: N(sb.active), sub: b(N(sb.pending) + " معلّق · " + N(sb.expired) + " منتهٍ · " + N(sb.cancelled) + " ملغى", N(sb.pending) + " pending · " + N(sb.expired) + " expired · " + N(sb.cancelled) + " cancelled"),
       d: dCount(sb.new, sb.prev), dl: b("اشتراكات جديدة", "new subscriptions"),
       def: b("اشتراكات المتدربين غير الملغاة التي بدأت ولم تنتهِ الآن (مثل حالة «ساري» في صفحة الاشتراكات). مؤشر حالي لحظي. تختلف عن «التسجيلات»: التسجيل يُحتسب مرة لكل متدرب وبرنامج مهما تعددت اشتراكاته.", "Non-cancelled learner subscriptions that have started and not expired right now (same as \"Active\" in Subscriptions). A live snapshot. Different from Enrollments, which counts each learner-program pair once.") });
-    out.push({ k: "revenue", ar: "إجمالي الإيرادات المحصّلة", en: "Total Revenue", icon: "chart", tone: "slate", go: "",
+    out.push({ k: "revenue", ar: "إجمالي الإيرادات المحصّلة", en: "Total Revenue", icon: "chart", tone: "slate",
       v: null, na: b("غير متاح: لا توجد بيانات مدفوعات", "Not available: no payment data"), sub: "", d: null,
       def: b("لا يحتوي النظام على جدول مدفوعات، ولا مبلغ على الاشتراكات، ولا سعر مُسجَّل للبرامج (الدفع يتم خارج المنصة والوصول بإضافة اشتراك). لذلك لا يُعرض رقم بدل رقم مضلّل. يظهر المؤشر عند تسجيل المدفوعات في النظام.", "The system has no payments table, no amount on subscriptions and no program price set (payment happens outside the platform; access is granted by adding a subscription). No number is shown rather than a misleading one. It appears once payments are recorded.") });
-    out.push({ k: "certs", ar: "الشهادات الصادرة", en: "Certificates Issued", icon: "trophy", tone: "gold", go: "certs",
+    out.push({ k: "certs", ar: "الشهادات الصادرة", en: "Certificates Issued", icon: "trophy", tone: "gold",
       v: N(ce.total), sub: b(N(ce.new) + " صدرت في الفترة", N(ce.new) + " issued in period"), d: dCount(ce.new, ce.prev), dl: b("إصدارات الفترة", "issued in period"),
       def: b("الشهادات السارية (غير الملغاة) الصادرة حتى نهاية الفترة، من صفحة الشهادات.", "Valid (non-revoked) certificates issued up to the end of the period, from the Certificates page.") });
     const acts = eg.lessons_completed + eg.exams_started + eg.ai_questions, actsPrev = eg.lessons_completed_prev + eg.exams_started_prev + eg.ai_questions_prev;
     const er = pct(at.value, abase);
-    out.push({ k: "engage", ar: "مستوى التفاعل التعليمي", en: "Learning Engagement", icon: "flag", tone: "rose", go: "users",
+    out.push({ k: "engage", ar: "مستوى التفاعل التعليمي", en: "Learning Engagement", icon: "flag", tone: "rose",
       v: er == null ? null : pctTxt(er), na: b("لا حسابات نشطة لحساب النسبة", "No active accounts to compute a rate"),
       sub: er == null ? "" : b(N(eg.lessons_completed) + " درس مكتمل · " + N(eg.exams_started) + " اختبار بدأ · " + N(eg.ai_questions) + " سؤال للمساعد", N(eg.lessons_completed) + " lessons done · " + N(eg.exams_started) + " exams started · " + N(eg.ai_questions) + " AI questions"),
       d: dCount(acts, actsPrev), dl: b("حجم نشاط التعلم", "learning activity"),
       def: b("نسبة المتدربين النشطين تعلّميًا في الفترة من إجمالي الحسابات النشطة. يُعرض معها حجم نشاط التعلم (دروس مكتملة + اختبارات بدأت + أسئلة للمساعد) ومقارنته بالفترة السابقة.", "Share of active accounts that had learning activity in the period, with the activity volume (lessons completed + exams started + AI questions) compared with the previous period.") });
+    if (d.selected) { // وضع برنامج محدد: بطاقة البرامج تعرض محتوى البرنامج نفسه
+      const sl = d.selected, row = (d.by_program || []).find((r) => r.id === sl.id) || {}, p = out.find((c) => c.k === "programs");
+      p.ar = "محتوى البرنامج"; p.en = "Program Content"; p.v = N(sl.lessons);
+      p.sub = b(N(sl.units) + " وحدة · دروس منشورة وظاهرة", N(sl.units) + " units · published, visible lessons");
+      p.def = b("عدد الدروس المنشورة والظاهرة في وحدات البرنامج المحدد. الحلقة تعرض متوسط تقدم مشتركيه.", "Published, visible lessons across the selected program's units. The ring shows its subscribers' average progress.");
+      p._avg = row.avg_progress == null ? null : Number(row.avg_progress);
+    }
+    return decorate(out, d);
+  }
+
+  /* ---------- أشكال بيانية داخل البطاقات (SVG خفيفة، بيانات الخادم فقط) ---------- */
+  const SUBCOL0 = { active: "#15803d", pending: "#D5A64A", expired: "#94a3b8", cancelled: "#b91c1c" };
+  function ring(p, lbl) {
+    const R = 34, C = 2 * Math.PI * R, v = p == null ? 0 : Math.max(0, Math.min(100, p));
+    const tip = esc(lbl + ": " + (p == null ? "—" : Math.round(p * 10) / 10 + "%"));
+    return `<div class="ov-ring" data-tip="${tip}" tabindex="0" aria-label="${tip}"><svg viewBox="0 0 84 84" aria-hidden="true"><circle class="rt" cx="42" cy="42" r="${R}" fill="none" stroke-width="9"/><circle class="rv" cx="42" cy="42" r="${R}" fill="none" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(v / 100 * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 42 42)"/><text x="42" y="47" text-anchor="middle" class="rn">${p == null ? "—" : Math.round(v) + "%"}</text></svg><small>${esc(lbl)}</small></div>`;
+  }
+  function bars(rows, fn, lbl, fn2, lbl2) { // هستوغرام: عمود لكل فترة، وعمود داخلي اختياري (مثل الناجحين من المحاولات)
+    const n = rows.length || 1, W = 200, H = 48, vals = rows.map(fn), max = Math.max(1, ...vals), bw = W / n, w = Math.max(1.5, Math.min(16, bw * 0.7));
+    let g = `<line x1="0" x2="${W}" y1="${H - 1}" y2="${H - 1}" class="sb"/>`;
+    rows.forEach((r, i) => {
+      const v = vals[i], h = v ? Math.max(3, (H - 6) * v / max) : 0, x = i * bw + (bw - w) / 2, v2 = fn2 ? fn2(r) : 0;
+      const tip = esc(dayLbl(r.day, S.gran) + " — " + lbl + ": " + N(v) + (fn2 ? " · " + lbl2 + ": " + N(v2) : ""));
+      g += `<g class="sbg" data-tip="${tip}"><rect x="${(i * bw).toFixed(2)}" y="0" width="${bw.toFixed(2)}" height="${H}" class="hit"/>${v ? `<rect x="${x.toFixed(2)}" y="${(H - 1 - h).toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" class="sbar"/>` : `<rect x="${x.toFixed(2)}" y="${H - 3}" width="${w.toFixed(2)}" height="2" class="sz"/>`}${fn2 && v2 ? `<rect x="${x.toFixed(2)}" y="${(H - 1 - (H - 6) * v2 / max).toFixed(2)}" width="${w.toFixed(2)}" height="${((H - 6) * v2 / max).toFixed(2)}" class="sbar2"/>` : ""}</g>`;
+    });
+    return `<div class="ov-strip" dir="ltr"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(lbl)}">${g}</svg></div>`;
+  }
+  function spark(rows, fn, lbl) { // خط مساحي (Sparkline)
+    const n = rows.length, W = 200, H = 48, vals = rows.map(fn), max = Math.max(1, ...vals), px = (i) => (n > 1 ? i * (W - 4) / (n - 1) + 2 : W / 2), py = (v) => H - 4 - (H - 10) * v / max;
+    const pts = vals.map((v, i) => px(i).toFixed(1) + " " + py(v).toFixed(1));
+    const line = "M" + pts.join(" L"), area = line + ` L${px(n - 1).toFixed(1)} ${H - 1} L${px(0).toFixed(1)} ${H - 1} Z`;
+    const dots = rows.map((r, i) => `<circle cx="${px(i).toFixed(1)}" cy="${py(vals[i]).toFixed(1)}" r="7" class="hit" data-tip="${esc(dayLbl(r.day, S.gran) + " — " + lbl + ": " + N(vals[i]))}"/>`).join("");
+    return `<div class="ov-strip" dir="ltr"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(lbl)}"><line x1="0" x2="${W}" y1="${H - 1}" y2="${H - 1}" class="sb"/><path d="${area}" class="sa"/><path d="${line}" class="sl"/>${dots}</svg></div>`;
+  }
+  function seg(items) { // شريط مجزّأ (حالة الاشتراكات، منشور/غير منشور…)
+    const tot = items.reduce((a, i) => a + (i.v || 0), 0);
+    if (!tot) return "";
+    const bar = items.filter((i) => i.v).map((i) => { const tip = esc(i.l + ": " + N(i.v) + " (" + Math.round(i.v / tot * 100) + "%)"); return `<i style="width:${(i.v / tot * 100).toFixed(2)}%;background:${i.c}" tabindex="0" data-tip="${tip}" aria-label="${tip}"></i>`; }).join("");
+    return `<div class="ov-seg"><span class="ov-segbar">${bar}</span><span class="ov-segl">${items.map((i) => `<em><i style="background:${i.c}"></i>${esc(i.l)} <b>${N(i.v)}</b></em>`).join("")}</span></div>`;
+  }
+  function decorate(out, d) {
+    const rows = d.series || [], tr = d.trainees, at = d.active_trainees, pg = d.programs, cm = d.completion, ex = d.exams, sb = d.subscriptions, eg = d.engagement;
+    const by = {}; out.forEach((c) => (by[c.k] = c));
+    by.trainees.ring = ring(pct(tr.active_accounts, tr.total), b("حسابات نشطة", "Active accounts"));
+    by.trainees.strip = bars(rows, (r) => r.registrations, b("حسابات جديدة", "New accounts"));
+    by.active.ring = ring(pct(at.value, at.base), b("من الحسابات النشطة", "of active accounts"));
+    by.active.strip = spark(rows, (r) => r.active, b("متدربون نشطون", "Active trainees"));
+    if (d.selected) { by.programs.ring = ring(by.programs._avg, b("متوسط التقدم", "Avg progress")); }
+    else {
+      by.programs.ring = ring(pct(pg.with_content, pg.total), b("بمحتوى منشور", "With content"));
+      by.programs.strip = seg([{ v: pg.published, c: "#7c5cd6", l: b("منشور", "Published") }, { v: pg.total - pg.published, c: "#cbd5e1", l: b("غير منشور", "Not published") }]);
+    }
+    by.enroll.strip = bars(rows, (r) => r.enrollments, b("تسجيلات جديدة", "New enrollments"));
+    by.completion.ring = ring(pct(cm.completed, cm.pairs), b("أكملوا الدروس", "Completed all"));
+    by.completion.strip = seg([{ v: cm.completed, c: "#15803d", l: b("أكمل", "Completed") }, { v: Math.max(0, cm.pairs - cm.completed), c: "#cbd5e1", l: b("قيد التقدم", "In progress") }]);
+    by.exam.ring = ring(pct(ex.passed, ex.attempts), b("نسبة النجاح", "Pass rate"));
+    by.exam.strip = bars(rows, (r) => r.exam_attempts, b("محاولات", "Attempts"), (r) => r.exam_passed, b("ناجحة", "Passed"));
+    const stot = sb.active + sb.pending + sb.expired + sb.cancelled;
+    by.subs.ring = ring(pct(sb.active, stot), b("ساري من الكل", "Active of all"));
+    by.subs.strip = seg(["active", "pending", "expired", "cancelled"].map((k) => ({ v: sb[k], c: SUBCOL0[k], l: b(SUBLBL[k][0], SUBLBL[k][1]) })));
+    by.certs.strip = bars(rows, (r) => r.certs, b("شهادات صدرت", "Issued"));
+    by.engage.ring = ring(pct(at.value, at.base), b("نشطون تعلّميًا", "Learning-active"));
+    by.engage.strip = spark(rows, (r) => r.lessons + r.exams_started + r.ai_questions, b("نشاط التعلم", "Learning activity"));
     return out;
   }
 
@@ -138,10 +201,10 @@
   function kpiCard(c) {
     const na = c.v == null;
     const dl = c.d ? `<span class="ov-d d-${c.d.dir}" title="${esc(c.dl)}"><i aria-hidden="true">${c.d.dir === "up" ? "▲" : c.d.dir === "down" ? "▼" : "■"}</i>${esc(c.d.txt)}</span><small class="ov-dl">${esc(c.dl)}</small>` : na ? "" : `<small class="ov-dl ov-nc">${b("لا مقارنة متاحة", "No comparison available")}</small>`;
-    const inner = `<span class="ov-top"><span class="ov-ic" aria-hidden="true">${ic(c.icon, 20)}</span><span class="ov-l"><b>${esc(c.ar)}</b><small dir="ltr">${esc(c.en)}</small></span><span class="ov-info" tabindex="0" role="img" data-tip="${esc(c.def)}" aria-label="${esc(c.def)}">i</span></span>
-      <span class="ov-v ${na ? "na" : ""}">${na ? "—" : esc(c.v)}</span>
-      ${na ? `<span class="ov-nav">${esc(c.na)}</span>` : `<span class="ov-sub">${esc(c.sub)}</span><span class="ov-dr">${dl}</span>`}`;
-    return c.go ? `<button type="button" class="ov-card tone-${c.tone}" data-go="${c.go}" aria-label="${esc(c.ar + " — " + c.en)}">${inner}</button>` : `<div class="ov-card tone-${c.tone} is-static">${inner}</div>`;
+    /* بطاقات عرض فقط (غير قابلة للنقر): المعلومة التفصيلية تظهر بالتلميح عند التمرير على الأشكال أو أيقونة (i) */
+    return `<div class="ov-card tone-${c.tone}" role="group" aria-label="${esc(c.ar + " — " + c.en)}"><span class="ov-top"><span class="ov-ic" aria-hidden="true">${ic(c.icon, 22)}</span><span class="ov-l"><b>${esc(c.ar)}</b><small dir="ltr">${esc(c.en)}</small></span><span class="ov-info" tabindex="0" role="img" data-tip="${esc(c.def)}" aria-label="${esc(c.def)}">i</span></span>
+      <div class="ov-mid"><span class="ov-v ${na ? "na" : ""}">${na ? "—" : esc(c.v)}</span>${na ? "" : c.ring || ""}</div>
+      ${na ? `<span class="ov-nav">${esc(c.na)}</span>` : `<span class="ov-sub">${esc(c.sub)}</span>${c.strip || ""}<span class="ov-dr">${dl}</span>`}</div>`;
   }
   const emptyBox = (icn, msg) => `<div class="adm-empty sm">${ic(icn, 28)}<p>${msg}</p></div>`;
   function performance(rows) {
@@ -170,13 +233,38 @@
     }).join("");
     const by = Object.entries(sb.by_scope || {}).map(([k, v]) => `${k === "full" ? b("دورة كاملة", "Full course") : k === "exams" ? b("اختبارات فقط", "Exams only") : esc(k)}: ${N(v)}`).join(" · ");
     return `<div class="ov-dist">${donut(sb)}<ul class="ov-sbars">${bars}</ul></div>
-      <p class="sy-muted ov-foot2">${b("المتدربون بلا أي اشتراك: ", "Learners with no subscription: ")}<b>${N(d.trainees.no_subscription)}</b>${by ? " · " + b("الاشتراكات السارية حسب النطاق: ", "Active by scope: ") + by : ""}</p>`;
+      <p class="sy-muted ov-foot2">${d.trainees.no_subscription == null ? "" : b("المتدربون بلا أي اشتراك: ", "Learners with no subscription: ") + "<b>" + N(d.trainees.no_subscription) + "</b>"}${by ? (d.trainees.no_subscription == null ? "" : " · ") + b("الاشتراكات السارية حسب النطاق: ", "Active by scope: ") + by : ""}</p>`;
   }
 
   /* ---------- الرسم الكامل ---------- */
   function rangeBar() {
     return RANGES.map((r) => `<button type="button" class="aim-chip ov-chip ${S.range === r[0] ? "on" : ""}" aria-pressed="${S.range === r[0]}" data-ov="range" data-r="${r[0]}">${b(r[1], r[2])}</button>`).join("") +
-      `<span class="aim-custom ov-custom" ${S.range === "custom" ? "" : "hidden"}><label>${b("من", "From")} <input type="date" id="ov-from" value="${esc(S.from)}"></label><label>${b("إلى", "To")} <input type="date" id="ov-to" value="${esc(S.to)}"></label><button type="button" class="btn btn-line sm" data-ov="apply">${b("تطبيق", "Apply")}</button></span>`;
+      `<span class="aim-custom ov-custom" ${S.range === "custom" ? "" : "hidden"}><label>${b("من", "From")} <input type="date" id="ov-from" value="${esc(S.from)}"></label><label>${b("إلى", "To")} <input type="date" id="ov-to" value="${esc(S.to)}"></label><button type="button" class="btn btn-line sm" data-ov="apply">${b("تطبيق", "Apply")}</button></span>` +
+      `<label class="ov-psel"><span class="ov-psl">${ic("book", 16)} ${b("الدورة", "Course")}</span><select id="ov-prog" aria-label="${b("اختيار الدورة", "Select course")}">${progOptions()}</select></label>` +
+      `<span class="ov-exp"><button type="button" class="btn btn-line" data-ov="export" aria-haspopup="menu" aria-expanded="false">${ic("clipboard", 18)} ${b("تصدير", "Export")}</button><span class="ov-menu" role="menu" hidden><button type="button" role="menuitem" data-ov="xlsx">Excel (.xlsx)</button><button type="button" role="menuitem" data-ov="csv">CSV</button></span></span>`;
+  }
+  function progOptions() {
+    return `<option value="">${b("كل الدورات", "All courses")}</option>` + S.progs.map((p) => `<option value="${esc(p.id)}" ${S.program === p.id ? "selected" : ""}>${esc(pTitle(p))}</option>`).join("");
+  }
+  /* ---------- التصدير: نفس أرقام اللوحة المعروضة (الفترة + الدورة المحددة) ---------- */
+  function exportRows(d) {
+    const k = kpis(d), sel = d.selected, today = new Date().toISOString().slice(0, 10);
+    const rows = [[b("نظرة عامة — تصدير", "Overview — export")], [b("الدورة", "Course"), sel ? pTitle(sel) : b("كل الدورات", "All courses")], [b("الفترة", "Period"), d.range.from.slice(0, 10) + " → " + d.range.to.slice(0, 10)], [b("المنطقة الزمنية", "Time zone"), d.range.tz], [b("تاريخ التصدير", "Exported"), today], [],
+      [b("المؤشر", "Indicator"), b("القيمة", "Value"), b("التغيّر", "Change"), b("التفاصيل", "Details")]];
+    k.forEach((c) => rows.push([b(c.ar, c.en), c.v == null ? c.na : c.v, c.d ? c.d.txt + " (" + c.dl + ")" : "", c.sub || ""]));
+    rows.push([], [b("أداء البرامج", "Program performance")], [b("البرنامج", "Program"), b("متدربون", "Learners"), b("اشتراكات سارية", "Active subs"), b("دروس منشورة", "Lessons"), b("متوسط التقدم %", "Avg progress %"), b("أكملوا", "Completed"), b("محاولات اختبار", "Exam attempts"), b("ناجحة", "Passed")]);
+    (sel ? d.by_program.filter((r) => r.id === sel.id) : d.by_program).forEach((r) => rows.push([pTitle(r), r.enrolled, r.sub_active, r.lessons, r.avg_progress == null ? "" : r.avg_progress, r.completed, r.exam_attempts, r.exam_passed]));
+    rows.push([], [b("السلسلة الزمنية (" + d.range.granularity + ")", "Time series (" + d.range.granularity + ")")], ["day", "registrations", "enrollments", "active", "lessons", "exams_started", "ai_questions", "exam_attempts", "exam_passed", "subs_new", "certs"]);
+    (d.series || []).forEach((r) => rows.push([r.day, r.registrations, r.enrollments, r.active, r.lessons, r.exams_started, r.ai_questions, r.exam_attempts, r.exam_passed, r.subs_new, r.certs]));
+    return rows;
+  }
+  function doExport(fmt) {
+    if (!S.data) return;
+    const rows = exportRows(S.data), name = "overview-" + (S.program || "all") + "-" + new Date().toISOString().slice(0, 10);
+    try {
+      if (fmt === "xlsx") { window.XLSXLITE.download(name + ".xlsx", window.XLSXLITE.write(rows, { rtl: X.isAr(), sheet: "Overview" })); } else X.downloadCsv(name + ".csv", rows);
+      if (X.toast) X.toast(b("تم تصدير الملف.", "File exported."));
+    } catch (e) { if (X.toast) X.toast(b("تعذّر التصدير.", "Export failed.")); }
   }
   const fmtAt = (t) => new Date(t).toLocaleString(X.isAr() ? "ar-u-nu-latn" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
   function view() {
@@ -193,16 +281,21 @@
     if (S.err) { box.innerHTML = errHtml(S.err); if (at) at.textContent = ""; return; }
     const d = S.data; if (!d) { box.innerHTML = loadingHtml(); return; }
     if (at) at.textContent = b("آخر تحديث: ", "Last updated: ") + fmtAt(d.generated_at);
+    S.gran = d.range.granularity;
+    if (!S.progs.length || !d.selected) S.progs = (d.by_program || []).map((r) => ({ id: r.id, title_ar: r.title_ar, title_en: r.title_en }));
+    const ps = root.querySelector("#ov-prog"); if (ps) ps.innerHTML = progOptions();
     const k = kpis(d), gran = d.range.granularity, series = d.series || [];
+    const perfRows = d.selected ? (d.by_program || []).filter((r) => r.id === d.selected.id) : d.by_program || [];
+    const banner = d.selected ? `<div class="ov-banner">${ic("book", 18)}<span><b>${esc(pTitle(d.selected))}</b> · ${b("كل المؤشرات والرسوم أدناه محصورة بمشتركي هذه الدورة.", "All indicators and charts below are limited to this course's subscribers.")}</span><button type="button" class="btn btn-line sm" data-ov="clearprog">${b("كل الدورات", "All courses")}</button></div>` : "";
     const hasTrend = series.some((r) => r.enrollments || r.registrations);
     const granLbl = gran === "day" ? b("يوميًا", "daily") : gran === "week" ? b("أسبوعيًا", "weekly") : b("شهريًا", "monthly");
-    box.innerHTML = `<div class="ov-grid">${k.map(kpiCard).join("")}</div>
+    box.innerHTML = `${banner}<div class="ov-grid">${k.map(kpiCard).join("")}</div>
       <div class="ov-row2">
         <section class="sy-card ov-panel"><div class="sy-ch"><h3>${b("تطور التسجيلات", "Enrollment Trends")}</h3><span class="aim-legend"><i class="lg-en"></i>${b("تسجيلات جديدة", "New enrollments")} <i class="lg-rg"></i>${b("حسابات جديدة", "New accounts")} · ${granLbl}</span></div>${hasTrend ? trendChart(series, gran) : emptyBox("chart", b("لا تسجيلات ولا حسابات جديدة في هذه الفترة.", "No enrollments or new accounts in this period."))}</section>
         <section class="sy-card ov-panel"><div class="sy-ch"><h3>${b("تحليل الإيرادات", "Revenue Analysis")}</h3></div><div class="ov-rev">${ic("lock", 30)}<b>${b("غير متاح حاليًا", "Not available yet")}</b><p>${b("لا يسجّل النظام مدفوعات ولا مبالغ على الاشتراكات ولا أسعارًا للبرامج؛ الدفع يتم خارج المنصة. لذلك لا يُعرض رسم إيرادات بدل رسم مضلّل. عند تسجيل المدفوعات سيظهر التحليل حسب الدورة والفترة هنا.", "The system records no payments, no amounts on subscriptions and no program prices; payment happens outside the platform. So no revenue chart is shown rather than a misleading one. Once payments are recorded, the by-program and by-period analysis will appear here.")}</p></div></section>
       </div>
       <div class="ov-row2 ov-row-b">
-        <section class="sy-card ov-panel ov-wide"><div class="sy-ch"><h3>${b("أداء البرامج", "Course Performance")}</h3><span class="sy-muted">${b("التقدم والإكمال حتى نهاية الفترة", "Progress and completion up to the end of the period")}</span></div>${performance(d.by_program || [])}</section>
+        <section class="sy-card ov-panel ov-wide"><div class="sy-ch"><h3>${b("أداء البرامج", "Course Performance")}</h3><span class="sy-muted">${b("التقدم والإكمال حتى نهاية الفترة", "Progress and completion up to the end of the period")}</span></div>${performance(perfRows)}</section>
         <section class="sy-card ov-panel"><div class="sy-ch"><h3>${b("توزيع المتدربين", "Learner Distribution")}</h3><span class="sy-muted">${b("حسب البرنامج وحالة الاشتراك", "By program and subscription status")}</span></div>${distribution(d)}</section>
       </div>
       <p class="sy-muted ov-foot">${b("الفترة", "Period")}: ${esc(fmtAt(d.range.from))} → ${esc(fmtAt(d.range.to))} · ${b("تُقارَن بالفترة السابقة المماثلة", "compared with the equal previous period")} · ${b("المنطقة الزمنية", "Time zone")}: ${esc(d.range.tz)} · ${b("الأرقام للمتدربين فقط (المديرون مستثنون).", "Figures cover learners only (admins excluded).")}</p>`;
@@ -217,7 +310,8 @@
     const my = ++S.seq; S.loading = true; S.err = "";
     if (box && (force || !S.data)) box.innerHTML = loadingHtml();
     try {
-      const { data, error } = await X.db.rpc("admin_overview", { p: { from: a.p_from, to: a.p_to, tz: a.p_tz } });
+      const arg = { from: a.p_from, to: a.p_to, tz: a.p_tz }; if (S.program) arg.program = S.program;
+      const { data, error } = await X.db.rpc("admin_overview", { p: arg });
       if (my !== S.seq) return;
       if (error) throw error;
       S.data = data; S.at = Date.now();
@@ -242,10 +336,15 @@
   function wire(view) {
     root = view.querySelector("#ov-root"); if (!root) return;
     root.addEventListener("click", (e) => {
-      const t = e.target.closest("[data-ov],[data-go]"); if (!t || !root.contains(t)) return;
-      if (t.dataset.go) { if (e.target.closest(".ov-info")) return; X.S.section = t.dataset.go; X.S.sel = null; X.S.ssel = null; return X.draw(); }
+      const mn = root.querySelector(".ov-menu"), eb = root.querySelector('[data-ov="export"]');
+      const t = e.target.closest("[data-ov]");
+      if (mn && !mn.hidden && !(t && t.dataset.ov === "export")) { mn.hidden = true; if (eb) eb.setAttribute("aria-expanded", "false"); }
+      if (!t || !root.contains(t)) return;
       const a = t.dataset.ov;
-      if (a === "range") {
+      if (a === "export") { if (mn) { mn.hidden = !mn.hidden; t.setAttribute("aria-expanded", String(!mn.hidden)); } }
+      else if (a === "xlsx" || a === "csv") doExport(a);
+      else if (a === "clearprog") { S.program = ""; const ps = root.querySelector("#ov-prog"); if (ps) ps.value = ""; load(true); }
+      else if (a === "range") {
         S.range = t.dataset.r;
         root.querySelectorAll(".ov-chip").forEach((c) => { const on = c.dataset.r === S.range; c.classList.toggle("on", on); c.setAttribute("aria-pressed", on); });
         const cu = root.querySelector(".ov-custom"); if (cu) cu.hidden = S.range !== "custom";
@@ -253,6 +352,8 @@
       } else if (a === "apply") { S.from = (root.querySelector("#ov-from") || {}).value || ""; S.to = (root.querySelector("#ov-to") || {}).value || ""; load(true); }
       else if (a === "reload") load(true);
     });
+    root.addEventListener("change", (e) => { if (e.target && e.target.id === "ov-prog") { S.program = e.target.value; load(true); } });
+    root.addEventListener("keydown", (e) => { if (e.key === "Escape") { const mn = root.querySelector(".ov-menu"); if (mn) mn.hidden = true; } });
     root.addEventListener("mouseover", tipShow); root.addEventListener("focusin", tipShow); root.addEventListener("mouseout", tipHide); root.addEventListener("focusout", tipHide);
     if (S.data && Date.now() - S.at < STALE_MS) paint(); else load(true);
   }

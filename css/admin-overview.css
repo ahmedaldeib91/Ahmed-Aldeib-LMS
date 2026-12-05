@@ -6,23 +6,19 @@
 .ov-custom[hidden]{display:none}
 
 /* بطاقات المؤشرات */
-.ov-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--ov-gap);margin-bottom:var(--ov-gap)}
-.ov-card{--tc:#1F7BFF;position:relative;display:flex;flex-direction:column;gap:8px;text-align:start;font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px 14px;box-shadow:0 1px 2px rgba(11,27,58,.04);min-height:168px;overflow:hidden;transition:transform .2s,box-shadow .2s,border-color .2s}
+.ov-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--ov-gap);margin-bottom:var(--ov-gap)}
+.ov-card{--tc:#1F7BFF;position:relative;display:flex;flex-direction:column;gap:8px;text-align:start;font:inherit;color:var(--ink);background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 5%,#fff),#fff 55%);border:1px solid var(--line);border-radius:18px;padding:18px 20px 16px;box-shadow:0 1px 2px rgba(11,27,58,.04);min-height:262px;overflow:hidden;transition:transform .2s,box-shadow .2s,border-color .2s}
 .ov-card::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:var(--tc);opacity:.85}
-button.ov-card{cursor:pointer;width:100%}
-button.ov-card:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(11,27,58,.1);border-color:var(--tc)}
-button.ov-card:focus-visible{outline:2px solid var(--tc);outline-offset:2px}
-.ov-card.is-static{cursor:default}
 .ov-card.tone-blue{--tc:#1F7BFF}.ov-card.tone-teal{--tc:#0f9d8a}.ov-card.tone-violet{--tc:#7c5cd6}.ov-card.tone-indigo{--tc:#4f61d9}.ov-card.tone-green{--tc:#15803d}
 .ov-card.tone-amber{--tc:#d08a14}.ov-card.tone-cyan{--tc:#0e8fb0}.ov-card.tone-slate{--tc:#64748b}.ov-card.tone-gold{--tc:#b8892f}.ov-card.tone-rose{--tc:#d6456b}
 .ov-top{display:flex;align-items:flex-start;gap:10px}
-.ov-ic{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:var(--tc);background:color-mix(in srgb,var(--tc) 12%,transparent)}
+.ov-ic{flex:none;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;color:var(--tc);background:color-mix(in srgb,var(--tc) 12%,transparent)}
 .ov-l{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
-.ov-l b{font-size:.92rem;font-weight:800}
+.ov-l b{font-size:1rem;font-weight:800}
 .ov-l small{font-size:.74rem;color:#6b7a90;font-weight:600}
 .ov-info{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid #a9b6c9;color:#6b7a90;display:grid;place-items:center;font-size:.72rem;font-weight:800;font-style:italic;cursor:help;line-height:1}
 .ov-info:hover,.ov-info:focus-visible{border-color:var(--tc);color:var(--tc);outline:none}
-.ov-v{font-size:2rem;font-weight:800;line-height:1.1;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.ov-v{font-size:2.7rem;font-weight:800;line-height:1.1;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--ink)}
 .ov-v.na{color:#9aa7ba}
 .ov-sub{font-size:.8rem;color:#5b6b82;line-height:1.45}
 .ov-nav{font-size:.8rem;color:#8a5a00;background:rgba(213,166,74,.14);border-radius:8px;padding:6px 8px;line-height:1.4}
@@ -36,7 +32,7 @@ button.ov-card:focus-visible{outline:2px solid var(--tc);outline-offset:2px}
 .ov-nc{font-style:italic}
 
 /* هيكل التحميل */
-.ov-card.sk{min-height:168px;gap:12px}
+.ov-card.sk{min-height:262px;gap:12px}
 .ov-card.sk i{display:block;border-radius:8px;background:linear-gradient(90deg,#eef2f8 25%,#f7f9fc 50%,#eef2f8 75%);background-size:200% 100%;animation:ovsk 1.2s linear infinite;height:14px}
 .ov-card.sk i:nth-child(1){width:55%}.ov-card.sk i:nth-child(2){width:38%;height:30px}.ov-card.sk i:nth-child(3){width:70%}
 @keyframes ovsk{to{background-position:-200% 0}}
@@ -98,11 +94,10 @@ button.ov-card:focus-visible{outline:2px solid var(--tc);outline-offset:2px}
 /* تلميح (يتبع أسلوب aim-tip لكن بدون إزاحة transform لأن الموضع محسوب) */
 .ov-tip{transform:none;white-space:normal;line-height:1.55;text-align:start;z-index:20}
 
-@media(max-width:1280px){.ov-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:1100px){.ov-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.ov-row2,.ov-row-b{grid-template-columns:1fr}}
-@media(max-width:760px){.ov-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ov-v{font-size:1.65rem}.ov-card{min-height:150px;padding:12px}.ov-sbars li{grid-template-columns:minmax(60px,1fr) 1.8fr auto}}
-@media(max-width:420px){.ov-grid{grid-template-columns:1fr}.ov-card{min-height:0}}
-@media(prefers-reduced-motion:reduce){.ov-card,.ov-card.sk i{transition:none;animation:none}}
+@media(min-width:1101px){.ov-grid>.ov-card:last-child:nth-child(3n+1){grid-column:1/-1}}
+@media(max-width:1100px){.ov-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ov-row2,.ov-row-b{grid-template-columns:1fr}}
+@media(max-width:700px){.ov-grid{grid-template-columns:1fr;gap:12px}.ov-v{font-size:2.3rem}.ov-card{min-height:0;padding:16px}.ov-sbars li{grid-template-columns:minmax(60px,1fr) 1.8fr auto}.ov-exp,.ov-psel{flex:1 1 100%}.ov-psel select{flex:1}}
+@media(prefers-reduced-motion:reduce){.ov-card,.ov-card.sk i,.ov-ring .rv{transition:none;animation:none}}
 
 /* الوضع الداكن */
 html[data-theme="dark"] .ov-card{background:hsl(222 38% 12.5%);border-color:hsl(222 28% 22%);color:#eef3ff;box-shadow:none}
@@ -122,3 +117,53 @@ html[data-theme="dark"] .ov-tbl td{border-color:hsl(222 25% 18%)}html[data-theme
 html[data-theme="dark"] .ov-bar,html[data-theme="dark"] .ov-sbars .cb,html[data-theme="dark"] .ov-donut .trk{background:hsl(222 25% 20%);stroke:hsl(222 25% 20%)}
 html[data-theme="dark"] .ov-donut .dn{fill:#f3f6ff}html[data-theme="dark"] .ov-donut .dl{fill:#9fb0cc}
 html[data-theme="dark"] .ov-sbars .cv{color:#9fb0cc}
+
+/* قلب البطاقة: الرقم + حلقة، ثم هستوغرام/خط/شريط مجزّأ */
+.ov-mid{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:84px}
+.ov-ring{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;width:92px;outline:none}
+.ov-ring svg{width:80px;height:80px;display:block}
+.ov-ring .rt{stroke:color-mix(in srgb,var(--tc) 14%,#e8eef6)}
+.ov-ring .rv{stroke:var(--tc);transition:stroke-dasharray .6s ease}
+.ov-ring .rn{font-size:17px;font-weight:800;fill:var(--ink);font-variant-numeric:tabular-nums}
+.ov-ring small{font-size:.7rem;color:#6b7a90;text-align:center;line-height:1.2;max-width:92px}
+.ov-ring:focus-visible svg{filter:drop-shadow(0 0 3px var(--tc))}
+.ov-strip{margin-top:auto}
+.ov-strip svg{width:100%;height:52px;display:block;overflow:visible}
+.ov-strip .sb{stroke:#d5deea;stroke-width:1}
+.ov-strip .sbar{fill:var(--tc);opacity:.75;transition:opacity .15s}
+.ov-strip .sbar2{fill:#15803d;opacity:.95}
+.ov-strip .sz{fill:#cbd5e1}
+.ov-strip .hit{fill:transparent}
+.ov-strip .sbg:hover .sbar{opacity:1}
+.ov-strip .sl{fill:none;stroke:var(--tc);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.ov-strip .sa{fill:color-mix(in srgb,var(--tc) 18%,transparent);stroke:none}
+.ov-seg{margin-top:auto;display:grid;gap:7px}
+.ov-segbar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:#eef2f8}
+.ov-segbar i{display:block;height:100%}.ov-segbar i:hover,.ov-segbar i:focus{filter:brightness(1.12);outline:none}
+.ov-segl{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.74rem;color:#5b6b82}
+.ov-segl em{font-style:normal;display:inline-flex;align-items:center;gap:5px}
+.ov-segl em i{width:9px;height:9px;border-radius:3px;display:inline-block}
+.ov-segl b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.ov-strip+.ov-dr,.ov-seg+.ov-dr{margin-top:2px}
+.ov-sub{min-height:2.9em}
+
+/* اختيار الدورة والتصدير */
+.ov-psel{display:inline-flex;align-items:center;gap:8px;margin-inline-start:6px}
+.ov-psl{display:inline-flex;align-items:center;gap:5px;font-size:.84rem;font-weight:700;color:#5b6b82}
+.ov-psel select{font:inherit;font-weight:700;border:1.5px solid var(--line);border-radius:99px;background:#fff;color:var(--ink);padding:7px 14px;min-height:38px;max-width:240px}
+.ov-psel select:focus-visible{outline:2px solid #1F7BFF;outline-offset:2px}
+.ov-exp{position:relative;margin-inline-start:auto}
+.ov-menu{position:absolute;inset-inline-end:0;top:calc(100% + 6px);z-index:30;min-width:160px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(11,27,58,.16);padding:6px;display:grid;gap:2px}
+.ov-menu[hidden]{display:none}
+.ov-menu button{font:inherit;text-align:start;background:none;border:0;border-radius:8px;padding:9px 12px;cursor:pointer;color:var(--ink);font-weight:600}
+.ov-menu button:hover,.ov-menu button:focus-visible{background:#eef4ff;outline:none}
+.ov-banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 var(--ov-gap);padding:10px 14px;border-radius:14px;background:rgba(31,123,255,.08);border:1px solid rgba(31,123,255,.25);font-size:.88rem}
+.ov-banner>span{flex:1;min-width:200px}
+
+html[data-theme="dark"] .ov-card{background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 9%,hsl(222 38% 12.5%)),hsl(222 38% 12.5%) 60%)}
+html[data-theme="dark"] .ov-ring .rt{stroke:hsl(222 25% 22%)}html[data-theme="dark"] .ov-ring .rn{fill:#f3f6ff}html[data-theme="dark"] .ov-ring small{color:#9fb0cc}
+html[data-theme="dark"] .ov-strip .sb{stroke:hsl(222 22% 28%)}html[data-theme="dark"] .ov-strip .sz{fill:hsl(222 22% 30%)}
+html[data-theme="dark"] .ov-segbar{background:hsl(222 25% 20%)}html[data-theme="dark"] .ov-segl{color:#9fb0cc}html[data-theme="dark"] .ov-segl b{color:#eef3ff}
+html[data-theme="dark"] .ov-psel select,html[data-theme="dark"] .ov-menu{background:hsl(222 38% 14.5%);color:#eef3ff;border-color:hsl(222 28% 24%)}
+html[data-theme="dark"] .ov-psl{color:#9fb0cc}html[data-theme="dark"] .ov-menu button{color:#eef3ff}html[data-theme="dark"] .ov-menu button:hover,html[data-theme="dark"] .ov-menu button:focus-visible{background:hsl(222 30% 20%)}
+html[data-theme="dark"] .ov-banner{background:rgba(31,123,255,.14);border-color:rgba(31,123,255,.35)}
