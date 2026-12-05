@@ -134,12 +134,14 @@
     try { files = await CLOUD.lessonFiles(unit, idx); } catch (x) { return; }
     const box = $("#lfiles");
     if (!box || box.dataset.u !== String(unit) || box.dataset.i !== String(idx) || !files.length) return;
-    box.innerHTML = `<h2 id="lfiles-h">ملفات الدرس <small>(${N(files.length)})</small></h2><ul class="lf-items">${files.map((f) => `<li class="lf-item"><span class="lf-ic lf-${CLOUD.fileKind(f.file_name, f.mime_type)}" aria-hidden="true">${esc(CLOUD.fileTag(f.file_name, f.mime_type))}</span><span class="lf-meta"><b dir="auto">${esc(f.file_name)}</b><small>${esc(CLOUD.fileTag(f.file_name, f.mime_type))} · <span dir="ltr">${esc(CLOUD.fmtSize(f.size_bytes))}</span></small></span><button type="button" class="btn alt sm lf-dl" data-path="${esc(f.storage_path)}" data-name="${esc(f.file_name)}" aria-label="تنزيل ${esc(f.file_name)}">⬇ تنزيل</button></li>`).join("")}</ul>`;
+    box.innerHTML = `<h2 id="lfiles-h">ملفات الدرس <small>(${N(files.length)})</small></h2><ul class="lf-items">${files.map((f) => `<li class="lf-item"><span class="lf-ic lf-${CLOUD.fileKind(f.file_name, f.mime_type)}" aria-hidden="true">${esc(CLOUD.fileTag(f.file_name, f.mime_type))}</span><span class="lf-meta"><b dir="auto">${esc(f.file_name)}</b><small>${esc(CLOUD.fileTag(f.file_name, f.mime_type))} · <span dir="ltr">${esc(CLOUD.fmtSize(f.size_bytes))}</span></small></span><button type="button" class="btn alt sm lf-dl" data-id="${esc(f.id)}" data-mime="${esc(f.mime_type || "")}" data-path="${esc(f.storage_path)}" data-name="${esc(f.file_name)}" aria-label="تنزيل ${esc(f.file_name)}">⬇ تنزيل</button></li>`).join("")}</ul>`;
     box.hidden = false;
     box.onclick = async (e) => {
       const btn = e.target.closest(".lf-dl"); if (!btn || btn.disabled) return;
       const label = btn.textContent; btn.disabled = true; btn.textContent = "جارٍ التحضير…";
       try {
+        /* ملفات PDF تُختم بعلامة بريد المتدرب (إن كانت الحماية مفعّلة) قبل التنزيل */
+        if (window.PDFWM && await PDFWM.download({ id: btn.dataset.id, file_name: btn.dataset.name, mime_type: btn.dataset.mime, storage_path: btn.dataset.path })) { btn.disabled = false; btn.textContent = label; return; }
         const url = await CLOUD.fileUrl(btn.dataset.path, btn.dataset.name);
         const a = document.createElement("a"); a.href = url; a.rel = "noopener"; a.setAttribute("download", btn.dataset.name); document.body.appendChild(a); a.click(); a.remove();
       } catch (x) { alert("تعذّر تنزيل الملف. تأكد من اتصالك أو من صلاحية اشتراكك ثم حاول مجددًا."); }

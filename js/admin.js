@@ -188,8 +188,9 @@
       ev.sort((a, c) => String(c.t).localeCompare(String(a.t)));
       return ev.length ? `<ol class="adm-tl">${ev.slice(0, 40).map((e) => `<li><span class="dot">${ic(e.i, 14)}</span><div><b lang="ar">${esc(e.txt)}</b><small lang="ar">${esc(e.sub)}</small></div><time>${fmtD(e.t)}</time></li>`).join("")}</ol>` : `<div class="adm-empty sm">${ic("book", 28)}<p>${b("لا يوجد نشاط تعلم بعد.", "No learning activity yet.")}</p></div>`;
     }
-    if (S.tab === "courses") {
-      return `<div class="adm-courses">${courses().map((c) => { const s = courseStat(u.id, c), pct = Math.round(((s.done + (s.quiz && s.quiz.passed ? 1 : 0)) / (s.total + 1)) * 100); return `<div class="adm-course"><div class="ch"><b lang="ar">${esc(c.title)}</b>${s.complete ? `<span class="abadge is-ok">${ic("trophy", 13)} ${b("مكتملة", "Completed")}</span>` : ""}</div><div class="bar-p"><i style="width:${pct}%"></i></div><small>${N(s.done)}/${N(s.total)} ${b("دروس", "lessons")} · ${s.quiz ? b("الاختبار: ", "Quiz: ") + N(s.quiz.best_score) + "%" : b("لم يُجرَ اختبار", "No quiz yet")}</small></div>`; }).join("")}</div>`;
+    if (S.tab === "courses") { /* الدورات (البرامج) المسجَّل بها فقط، من اشتراكاته؛ بلا قائمة دروس */
+      const seen = new Set(), rows = subList(u.id).filter((s) => (seen.has(s.program_id) ? false : (seen.add(s.program_id), true)));
+      return rows.length ? `<div class="adm-courses">${rows.map((s) => { const e = eff(s); return `<div class="adm-course"><div class="ch"><b lang="ar">${esc(cTitle(s.program_id))}</b>${subBadge(e)}</div><small>${s.scope === "exams" ? b("اختبارات فقط", "Exams only") : b("دورة كاملة", "Full course")} · ${b("البدء: ", "Start: ")}${fmtD(s.starts_at)} · ${b("الانتهاء: ", "Expiry: ")}${s.expires_at ? fmtD(s.expires_at) : b("بلا انتهاء", "No expiry")}</small></div>`; }).join("")}</div>` : `<div class="adm-empty sm">${ic("book", 28)}<p>${b("غير مسجَّل في أي دورة.", "Not enrolled in any course.")}</p></div>`;
     }
     if (S.tab === "subs") {
       const list = subList(u.id);

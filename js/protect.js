@@ -162,5 +162,5 @@
     if (ctx && ctx.el) { ctx.el.removeAttribute("data-prot"); ctx.el.classList.remove("prot-on", "prot-hide"); }
     ctx = null; dropWm();
   }
-  window.PROT = { mount, unmount, _test: { warn: () => { if (!cfg) cfg = Object.assign({}, DEF); warn(); }, get ctx() { return ctx; }, setCfg: (c) => { cfg = Object.assign({}, DEF, c); cfgAt = Date.now(); cfgUid = "test"; }, hit, wmLines, ensureWm } };
+  window.PROT = { mount, unmount, config: loadCfg, _test: { warn: () => { if (!cfg) cfg = Object.assign({}, DEF); warn(); }, get ctx() { return ctx; }, setCfg: (c) => { cfg = Object.assign({}, DEF, c); cfgAt = Date.now(); cfgUid = "test"; }, hit, wmLines, ensureWm } };
 })();

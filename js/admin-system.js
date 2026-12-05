@@ -184,7 +184,7 @@
   }
 
   window.ASYS = {
-    init(ctx) { X = ctx; ["AAUDIT", "AHEALTH", "ADEVR", "ASECMON"].forEach((n) => { if (window[n]) window[n].init(ctx, H); }); },
+    init(ctx) { X = ctx; ["AAUDIT", "AHEALTH", "ADEVR", "ASECMON", "APDFWM"].forEach((n) => { if (window[n]) window[n].init(ctx, H); }); },
     navHtml, view, wire, label, isSys, syncHash, fromHash, redirect, H
   };
 })();

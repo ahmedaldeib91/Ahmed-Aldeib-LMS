@@ -97,11 +97,11 @@
       <p id="sc-msg" class="sy-muted" role="status"></p><div class="sc-actions"><button type="submit" class="btn" ${S.saving ? "disabled" : ""}>${b("حفظ الإعدادات", "Save settings")}</button></div></form>`;
   }
   function view() {
-    const tabs = [["report", "تقرير الأحداث", "Events report"], ["settings", "الإعدادات", "Settings"]].map((t) => `<button type="button" role="tab" class="${S.tab === t[0] ? "on" : ""}" aria-selected="${S.tab === t[0]}" data-sc="tab" data-t="${t[0]}">${b(t[1], t[2])}</button>`).join("");
+    const tabs = [["report", "تقرير الأحداث", "Events report"], ["settings", "الإعدادات", "Settings"], ["pdfwm", "علامة PDF", "PDF watermark"]].map((t) => `<button type="button" role="tab" class="${S.tab === t[0] ? "on" : ""}" aria-selected="${S.tab === t[0]}" data-sc="tab" data-t="${t[0]}">${b(t[1], t[2])}</button>`).join("");
     return `<div class="sc" id="sc-root"><header class="adm-head"><div><h1>${b("الحماية والمراقبة الأمنية", "Content protection & security monitoring")}</h1><p>${b("تقرير محاولات النسخ والتقاط المحتوى وإعدادات الحماية. الحماية رادعة وتوثّق المحاولات ولا تمنع كل أشكال التصوير.", "Report of copy and capture attempts and the protection settings. Protection deters and documents attempts; it cannot stop every form of capture.")}</p></div></header>
-      <div class="adm-tabs" role="tablist">${tabs}</div><div id="sc-pane">${S.tab === "report" ? reportHtml() : settingsHtml()}</div></div>`;
+      <div class="adm-tabs" role="tablist">${tabs}</div><div id="sc-pane">${S.tab === "report" ? reportHtml() : S.tab === "settings" ? settingsHtml() : '<div id="pw-host"></div>'}</div></div>`;
   }
-  function paint() { const p = S.root && S.root.isConnected ? S.root.querySelector("#sc-pane") : null; if (!p) return; const fq = document.activeElement && document.activeElement.id; p.innerHTML = S.tab === "report" ? reportHtml() : settingsHtml(); if (fq && p.querySelector("#" + fq)) { const el = p.querySelector("#" + fq); if (el && el.tagName === "INPUT" && el.type === "search") { el.focus(); const l = el.value.length; try { el.setSelectionRange(l, l); } catch (e) { /* ignore */ } } } }
+  function paint() { const p = S.root && S.root.isConnected ? S.root.querySelector("#sc-pane") : null; if (!p) return; if (S.tab === "pdfwm") { p.innerHTML = '<div id="pw-host"></div>'; if (window.APDFWM) window.APDFWM.mount(p.querySelector("#pw-host")); return; } const fq = document.activeElement && document.activeElement.id; p.innerHTML = S.tab === "report" ? reportHtml() : settingsHtml(); if (fq && p.querySelector("#" + fq)) { const el = p.querySelector("#" + fq); if (el && el.tagName === "INPUT" && el.type === "search") { el.focus(); const l = el.value.length; try { el.setSelectionRange(l, l); } catch (e) { /* ignore */ } } } }
   function paintBusy() { const bd = S.root && S.root.querySelector("#sc-body"); if (bd && !S.more) bd.setAttribute("aria-busy", "true"); }
 
   /* ---------- الحفظ والتصدير ---------- */
@@ -140,7 +140,7 @@
     });
     S.root.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.closest(".sc-filters") && e.target.tagName === "INPUT") { e.preventDefault(); const f = S.root.querySelector('[data-sc="filter"]'); if (f) f.click(); } });
     S.root.addEventListener("submit", (e) => { e.preventDefault(); save(S.root); });
-    if (S.tab === "settings") { if (!S.cfg) loadCfg(); } else if (!S.sum) loadReport(false);
+    if (S.tab === "pdfwm") { if (window.APDFWM) window.APDFWM.mount(S.root.querySelector("#pw-host")); } else if (S.tab === "settings") { if (!S.cfg) loadCfg(); } else if (!S.sum) loadReport(false);
   }
   window.ASECMON = { init(ctx, h) { X = ctx; H = h; }, view, wire, _test: { args, TYPES } };
 })();
