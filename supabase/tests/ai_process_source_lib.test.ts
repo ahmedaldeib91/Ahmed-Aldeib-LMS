@@ -1,6 +1,6 @@
 // Local unit tests for supabase/functions/ai-process-source/lib.ts + the same unpdf/fflate calls index.ts makes.
 // Run (Node >= 22.6): in a scratch folder `npm i fflate@0.8.2 unpdf@1.4.0`, copy this file next to node_modules with the import
-// path adjusted, then `node --experimental-strip-types --no-warnings ai_process_source_lib.test.ts`. Last run 2026-12-02: 36 passed.
+// path adjusted, then `node --experimental-strip-types --no-warnings ai_process_source_lib.test.ts`. Last run 2026-12-02: 36 passed; 2026-12-03 (50 MiB / 5000-chunk caps): 36 passed.
 import * as L from "../functions/ai-process-source/lib.ts";
 import { zipSync, unzipSync, strToU8 } from "fflate";
 import { extractText, getDocumentProxy } from "unpdf";
@@ -103,7 +103,7 @@ const cn = L.chunkPages([{ page: null, text: noSpace }]);
 t("text without spaces hard-split", cn.length >= 4 && cn.every((c) => c.content.length <= 1352), "n=" + cn.length);
 t("QA small text -> 1 chunk", L.chunkPages([{ page: null, text: "السؤال: ما هو WBS؟\nالإجابة: تجزئة هرمية للنطاق." }]).length === 1);
 t("empty pages -> 0 chunks", L.chunkPages([{ page: 1, text: "" }, { page: 2, text: "  " }]).length === 0);
-const big = L.chunkPages([{ page: null, text: Array.from({ length: 1500 }, (_, i) => para(i)).join("\n\n") }]);
+const big = L.chunkPages([{ page: null, text: Array.from({ length: 12000 }, (_, i) => para(i)).join("\n\n") }]);
 t("cap check input: very long text exceeds MAX_CHUNKS (pipeline -> too_many_chunks)", big.length > L.MAX_CHUNKS, "n=" + big.length);
 
 // ---------- vectors / hash / errors / scrub

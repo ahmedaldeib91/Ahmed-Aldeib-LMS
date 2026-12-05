@@ -105,5 +105,25 @@ Admin RPCs (admin check inside, audited section `system`): `ai_instructions_get`
 Edge Function added: `ai-chat` v1 (verify_jwt on; learner + admin playground). Existing assistants' `instructions` text was copied to a
 DRAFT (not published; at apply time no assistant had instructions, so 0 rows).
 
+**Updated 2026-12-03 for the AI answer policy** (migration `20261203110000_ai_answer_policy_defaults`, applied as
+`ai_answer_policy_defaults`): new file `12_ai_answer_policy_defaults.sql`. Only `_ai_chat_context` changed (same signature, same
+privileges: service_role only): its last-6 history now also includes a `no_source` assistant message when it is a real answer
+(`model is not null` and `retrieved_count = 0`); canned neutral replies stay out. No table, column or settings row changed. Owner
+decision: comprehensive answers, sources first, accurate general professional knowledge enriches them, and the learner is never told
+whether anything is inside or outside the course. The setting `allow_general_knowledge` now defaults to ON when the key is missing
+(false = strict mode: sources only, neutral reply when nothing relevant is retrieved); that default lives in the Edge Function, not in
+the database. Edge Function `ai-chat` v2: no-retrieval questions are answered by the model under the same fixed policy (stored as
+`no_source` with the real answer; strict mode keeps the no-model neutral reply).
+
+**Updated 2026-12-03 for AI knowledge phase 2b** (migrations `20261203100000_ai_knowledge_links_large`,
+`20261203100100_ai_sources_list_cursor_fix`, `20261203100200_ai_jobs_created_clock`): new file `13_ai_knowledge_links_large.sql`.
+Bucket `ai-knowledge` limit 10 MiB -> 50 MiB (the Free plan's global cap). Source kind `url` (+ url, final_url, fetched_at,
+http_status, page_title); resumable job state on `ai_processing_jobs` (claim token, cursor, seq, lease, progress counters); budgets
+in `ai_kb_settings` (RLS on, no policies; read/write only via `ai_kb_settings_get/save`). New admin RPCs: `ai_source_create_url`,
+`ai_source_cancel_processing`, `ai_kb_settings_get/save`; service_role-only worker RPCs `_ai_job_lease/_ai_job_advance/_ai_job_release/
+_ai_job_set_estimate/_ai_source_stage_chunks/_ai_source_finish/_ai_source_set_fetch`. Edge Function `ai-process-source` v3.
+
 Change history after this snapshot lives in `supabase/migrations/` (timestamped files). To refresh the
 snapshot, re-run the catalog queries described above and overwrite these files; never hand-edit them.
+
+**Prepared 2026-12-04 for AI Assistant Management phase 4** (migration `20261204100000_ai_unanswered_usage_admin`, APPLIED to production 2026-12-05): new file `14_ai_unanswered_usage_admin.sql`. Additive only: index `ai_unanswered_last_idx` and the admin RPCs `ai_unanswered_admin_list`, `ai_unanswered_set_status` (audited `ai_unanswered_status`), `ai_unanswered_delete` (audited `ai_unanswered_delete`), `ai_usage_summary`, `ai_usage_logs_list` (EXECUTE: authenticated, `is_admin()` inside) and the internal filter `_ai_usage_filtered` (no EXECUTE). No table or column changes. Live test: `supabase/tests/ai_phase4_test.sql`.

@@ -1,0 +1,310 @@
+/* واجهة المساعد الذكي: المتعلم (js/ai-chat.js) وبطاقته في لوحة الدورة (js/dashboard.js).
+   - ملف مستقل عن css/styles.css. الألوان من متغيرات الموقع: لون الدورة --cc (وبديله اللون الأساسي --teal) واللمسة الذهبية --gold،
+     فتنعكس ألوان «إعدادات المنصة» تلقائيًا. الوضع الداكن مكتوب هنا مباشرة (كما في admin-settings.css) فلا يتأثر بإعادة توليد dark.css.
+   - الأقسام: 1) قواعد مشتركة مع «ساحة التجربة» في الإدارة (.ai-log/.ai-msg/.ai-bub …) بمظهرها كما كانت
+              2) واجهة المتعلم (.ai-chat و .aic-*)   3) بطاقة لوحة الدورة (.aic-card)
+              4) الوضع الداكن   5) الأجهزة القديمة بلا color-mix والحركة المخفّضة.
+   - أصناف المتعلم الخاصة بادئتها aic- كي لا تتصادم مع أنماط admin-integrations (.ai-ch/.ai-err/.ai-card/.ai-chip/.ai-note) المحقونة عالميًا. */
+
+/* ===== 1) قواعد مشتركة مع ساحة تجربة الإدارة (لا تُغيَّر أبعادها: الإدارة تضبط ارتفاعها بنفسها) ===== */
+.ai-log{display:flex;flex-direction:column;gap:12px;min-height:220px;overflow-y:auto;padding:4px 2px;scroll-behavior:smooth}
+.ai-msg{display:flex;flex-direction:column;gap:6px;max-width:min(88%,760px)}
+.ai-msg.ai-u{align-self:flex-start}
+.ai-msg.ai-a{align-self:flex-end}
+.ai-bub{border-radius:16px;padding:10px 14px;line-height:1.75;overflow-wrap:anywhere;font-size:.95rem}
+.ai-u .ai-bub{background:var(--cc,#1457d6);color:#fff;border-end-start-radius:4px}
+.ai-a .ai-bub{background:#F3F6FB;color:var(--ink);border:1px solid #e3e9f4;border-end-end-radius:4px}
+.ai-bub p{margin:0 0 8px}.ai-bub p:last-child{margin-bottom:0}
+.ai-bub ul,.ai-bub ol{margin:4px 0 8px;padding-inline-start:22px}
+.ai-bub h4,.ai-bub h5{margin:6px 0;font-size:1rem}
+.ai-bub code{background:#E7ECF5;border-radius:6px;padding:1px 6px;font-size:.88em}
+.ai-bub hr{border:0;border-top:1px solid #d6deeb;margin:10px 0}
+.aic-code{margin:8px 0;padding:10px 12px;border-radius:12px;background:#0f172a;color:#e2e8f0;overflow-x:auto;direction:ltr;text-align:left;white-space:pre;max-width:100%;font:.86rem/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+.aic-code code{background:none;padding:0;border-radius:0;color:inherit;font:inherit}
+.aic-code[data-lang]::before{content:attr(data-lang);display:block;margin-bottom:6px;font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8}
+.ai-cite{color:var(--cc,#1457d6);font-weight:800;font-size:.74em}
+.ai-tw{overflow-x:auto;margin:6px 0}
+.ai-tbl{border-collapse:collapse;font-size:.88rem;min-width:100%}
+.ai-tbl th,.ai-tbl td{border:1px solid #d6deeb;padding:5px 8px;text-align:start}
+.ai-tbl th{background:#EAF0FA}
+.ai-srcs{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ai-srcs small{color:#5b6b82;font-size:.76rem}
+.ai-src{display:inline-flex;gap:4px;align-items:center;font-size:.76rem;background:#fff;border:1px solid #d6deeb;border-radius:99px;padding:2px 10px;color:#334155;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ai-src b{color:var(--cc,#1457d6)}
+.ai-typing{display:inline-flex;gap:5px;align-items:center;min-height:22px}
+.ai-typing i{width:7px;height:7px;border-radius:50%;background:#94a3b8;animation:aiDot 1.2s infinite ease-in-out}
+.ai-typing i:nth-child(2){animation-delay:.15s}.ai-typing i:nth-child(3){animation-delay:.3s}
+@keyframes aiDot{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.ai-form{display:grid;gap:6px}
+.ai-form textarea{font:inherit;width:100%;resize:vertical;min-height:58px;max-height:240px;border:1.5px solid #d6deeb;border-radius:14px;padding:10px 12px;background:#fff;color:var(--ink)}
+.ai-form textarea:focus{outline:none;border-color:var(--cc,#1457d6);box-shadow:0 0 0 3px color-mix(in srgb,var(--cc,#1457d6) 18%,transparent)}
+.ai-fbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ai-cnt{color:#5b6b82;font-size:.78rem}.ai-cnt.over{color:#b42318;font-weight:800}
+@media(max-width:600px){.ai-msg{max-width:100%}}
+@media(prefers-reduced-motion:reduce){.ai-typing i{animation:none}.ai-log{scroll-behavior:auto}}
+
+/* ===== 2) واجهة المتعلم ===== */
+.ai-chat{
+  --ai-a:var(--cc,var(--teal,#1457d6));
+  --ai-at:var(--cct,var(--ai-a));
+  --ai-t1:color-mix(in srgb,var(--ai-a) 7%,transparent);
+  --ai-t2:color-mix(in srgb,var(--ai-a) 13%,transparent);
+  --ai-t3:color-mix(in srgb,var(--ai-a) 26%,transparent);
+  --ai-surf:#fff;--ai-bg:#f4f7fc;--ai-line:#e1e8f3;--ai-line2:#cdd8ea;--ai-ink:var(--text,#1d2a3d);--ai-mute:#566581;
+  display:flex;flex-direction:column;min-height:0;color:var(--ai-ink)
+}
+/* البطاقة المضيفة: تُلغى حشوتها لتمتد المحادثة حتى الحواف (الشريط العلوي بلون الدورة يبقى كما في بقية البطاقات) */
+.dc-card.ai-host{padding:0;overflow:hidden}
+.ai-chat button{font-family:inherit}
+.ai-chat .aic-i{flex:none}
+
+/* الرأس: صورة رمزية بحلقة ذهبية + الاسم + حالة الجاهزية + أزرار المحادثات */
+.ai-chat .aic-head{display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px;padding:16px 20px;background-color:var(--ai-surf);background-image:linear-gradient(120deg,var(--ai-t2),transparent 58%);border-bottom:1px solid var(--ai-line)}
+.ai-chat .aic-av{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;color:#fff;background:linear-gradient(135deg,rgba(255,255,255,.3),rgba(255,255,255,0) 55%),var(--ai-a);box-shadow:0 0 0 3px var(--ai-surf),0 0 0 5px var(--gold,#D5A64A),0 10px 20px -8px rgba(11,31,74,.35)}
+.ai-chat .aic-ht{flex:1 1 180px;min-width:0}
+.ai-chat .aic-ht h3{margin:0;font-size:1.125rem;line-height:1.35;color:var(--ai-at);overflow-wrap:anywhere}
+.ai-chat .aic-status{display:flex;align-items:center;gap:7px;margin:2px 0 0;font-size:.8125rem;line-height:1.5;color:var(--ai-mute)}
+.ai-chat .aic-dot{position:relative;flex:none;width:9px;height:9px;border-radius:50%;background:#16a34a}
+.ai-chat .aic-dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid #16a34a;opacity:0;animation:aicPulse 2.4s ease-out infinite}
+.ai-chat[data-state="busy"] .aic-dot{background:#d97706}.ai-chat[data-state="busy"] .aic-dot::after{border-color:#d97706}
+.ai-chat[data-state="locked"] .aic-dot{background:#94a3b8}.ai-chat[data-state="locked"] .aic-dot::after{display:none}
+@keyframes aicPulse{0%{opacity:.55;transform:scale(.6)}70%,100%{opacity:0;transform:scale(1.25)}}
+.ai-chat .aic-acts{margin-inline-start:auto;display:flex;flex-wrap:wrap;gap:8px}
+.ai-chat .aic-hb,.ai-chat .aic-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 16px;font-size:.9375rem;font-weight:600;line-height:1.3;color:var(--ai-at);background:var(--ai-surf);border:1.5px solid var(--ai-line2);border-radius:12px;cursor:pointer;transition:background-color .2s,border-color .2s,transform .15s,filter .2s}
+.ai-chat .aic-hb:hover:not(:disabled),.ai-chat .aic-btn:hover:not(:disabled){background:var(--ai-t1);border-color:var(--ai-a)}
+.ai-chat .aic-hb[aria-expanded="true"]{background:var(--ai-t2);border-color:var(--ai-a)}
+.ai-chat .aic-hb-new,.ai-chat .aic-btn-p{color:#fff;background-color:var(--ai-a);border-color:var(--ai-a)}
+.ai-chat .aic-hb-new:hover:not(:disabled),.ai-chat .aic-btn-p:hover:not(:disabled){background:var(--ai-a);filter:brightness(1.1)}
+.ai-chat .aic-hb:disabled{opacity:.5;cursor:not-allowed}
+
+/* لوحة المحادثات السابقة */
+.ai-chat .aic-hist{max-height:min(300px,42vh);overflow:auto;padding:12px 16px;background:var(--ai-bg);border-bottom:1px solid var(--ai-line)}
+.ai-chat .aic-hl{list-style:none;margin:0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}
+.ai-chat .aic-hl button{display:flex;flex-direction:column;justify-content:center;gap:2px;width:100%;min-height:56px;padding:8px 14px;text-align:start;font-size:1rem;color:var(--ai-ink);background:var(--ai-surf);border:1.5px solid var(--ai-line);border-radius:14px;cursor:pointer;transition:border-color .2s,background-color .2s}
+.ai-chat .aic-hl button:hover,.ai-chat .aic-hl button.on{border-color:var(--ai-a);background:var(--ai-t1)}
+.ai-chat .aic-hl b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.9375rem;line-height:1.55}
+.ai-chat .aic-hl small{font-size:.8125rem;color:var(--ai-mute)}
+.ai-chat .aic-hmsg{margin:0;padding:8px 2px;font-size:.9375rem;color:var(--ai-mute)}.ai-chat .aic-hmsg.is-bad{color:#b42318}
+
+/* سجل الرسائل */
+.ai-chat .aic-main{position:relative;display:flex;flex-direction:column;min-height:0}
+.ai-chat .ai-log{position:relative;gap:16px;min-height:340px;max-height:min(66vh,680px);max-height:min(66dvh,680px);padding:20px 20px 14px;background-color:var(--ai-bg);background-image:radial-gradient(120% 70% at 50% -12%,var(--ai-t1),transparent 70%);scroll-behavior:auto;scrollbar-width:thin;scrollbar-color:var(--ai-t3) transparent}
+.ai-chat .ai-log::-webkit-scrollbar{width:8px}
+.ai-chat .ai-log::-webkit-scrollbar-thumb{background:var(--ai-t3);border-radius:8px}
+.ai-chat .ai-msg{gap:10px;max-width:100%}
+.ai-chat .ai-msg.ai-a{flex-direction:row;align-items:flex-start;align-self:flex-start;max-width:min(100%,820px)}
+.ai-chat .ai-msg.ai-u{align-self:flex-end;max-width:min(88%,640px)}
+.ai-chat .aic-mav{flex:none;display:grid;place-items:center;width:34px;height:34px;margin-top:2px;border-radius:50%;color:#fff;background:linear-gradient(135deg,rgba(255,255,255,.3),rgba(255,255,255,0) 55%),var(--ai-a);box-shadow:0 6px 12px -6px rgba(11,31,74,.4)}
+.ai-chat .aic-mc{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;flex:0 1 auto}
+.ai-chat .aic-in{animation:aicIn .34s cubic-bezier(.2,.7,.2,1) both}
+@keyframes aicIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+
+/* الفقاعات والنص: 16px، سطر 1.8، اتجاه تلقائي لكل فقاعة */
+.ai-chat .ai-bub{min-width:0;padding:12px 16px;border-radius:20px;font-size:1rem;line-height:1.8}
+.ai-chat .ai-a .ai-bub{color:var(--ai-ink);background:var(--ai-surf);border:1px solid var(--ai-line);border-start-start-radius:6px;box-shadow:0 1px 2px rgba(11,31,74,.05),0 10px 22px -16px rgba(11,31,74,.3)}
+.ai-chat .ai-u .ai-bub{color:#fff;background-color:var(--ai-a);background-image:linear-gradient(135deg,rgba(0,0,0,0),rgba(0,0,0,.2));border:0;border-start-end-radius:6px;box-shadow:0 10px 20px -12px var(--ai-a)}
+.ai-chat .ai-msg.is-error .ai-bub{background:#fff6f5;border-color:#f3c3be}
+.ai-chat .ai-bub p{margin:0 0 .75em}.ai-chat .ai-bub p:last-child{margin-bottom:0}
+.ai-chat .ai-bub ul,.ai-chat .ai-bub ol{margin:.35em 0 .85em;padding-inline-start:1.6em}
+.ai-chat .ai-bub ul:last-child,.ai-chat .ai-bub ol:last-child{margin-bottom:0}
+.ai-chat .ai-bub li{margin:.3em 0;padding-inline-start:.15em}
+.ai-chat .ai-bub li::marker{color:var(--ai-at);font-weight:700}
+.ai-chat .ai-bub h4,.ai-chat .ai-bub h5{margin:1em 0 .4em;font-family:var(--display);line-height:1.5}
+.ai-chat .ai-bub h4{font-size:1.0625rem;font-weight:800;color:var(--ai-at)}
+.ai-chat .ai-bub h5{font-size:1rem;font-weight:700;color:var(--ai-ink)}
+.ai-chat .ai-bub h4:first-child,.ai-chat .ai-bub h5:first-child{margin-top:0}
+.ai-chat .ai-bub strong{font-weight:700}
+.ai-chat .ai-bub hr{border-top-color:var(--ai-line);margin:.9em 0}
+.ai-chat .ai-bub a{color:var(--ai-at);text-decoration:underline;text-underline-offset:3px}
+.ai-chat .ai-bub code{padding:.12em .45em;border-radius:7px;background:rgba(100,116,139,.14);font:.88em ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;direction:ltr;unicode-bidi:isolate}
+.ai-chat .aic-code{margin:.8em 0;padding:12px 14px;border-radius:14px;font-size:.875rem;line-height:1.65}
+.ai-chat .aic-code code{padding:0;background:none;font:inherit}
+.ai-chat .ai-cite{display:inline-block;margin-inline:.2em;padding:.22em .5em;border-radius:99px;background:var(--ai-t2);color:var(--ai-at);font-size:.75em;font-weight:800;line-height:1;vertical-align:super}
+.ai-chat .ai-tw{max-width:100%;margin:.8em 0;overflow-x:auto;-webkit-overflow-scrolling:touch;background:var(--ai-surf);border:1px solid var(--ai-line);border-radius:14px}
+.ai-chat .ai-tbl{width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;font-size:.9375rem;line-height:1.6}
+.ai-chat .ai-tbl th,.ai-chat .ai-tbl td{min-width:92px;padding:9px 14px;text-align:start;vertical-align:top;overflow-wrap:normal;border:0;border-bottom:1px solid var(--ai-line)}
+.ai-chat .ai-tbl th{color:var(--ai-at);background:var(--ai-t2);font-weight:800;white-space:nowrap}
+.ai-chat .ai-tbl tbody tr:nth-child(even) td{background:rgba(100,116,139,.06)}
+.ai-chat .ai-tbl tbody tr:last-child td{border-bottom:0}
+
+/* مؤشر الكتابة */
+.ai-chat .ai-typing{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:14px 18px}
+.ai-chat .ai-typing i{width:8px;height:8px;background:var(--ai-a);opacity:.35}
+
+/* ملاحظة حالة الإجابة */
+.ai-chat .aic-note{display:flex;align-items:center;gap:6px;width:fit-content;max-width:100%;margin-top:10px;padding:6px 10px;border-radius:10px;background:#fff4e0;color:#8a4b08;font-size:.8125rem;font-weight:700;line-height:1.4}
+.ai-chat .aic-note.s-refused{background:#f1eafe;color:#5b21b6}
+.ai-chat .aic-note.s-filtered,.ai-chat .aic-note.s-error{background:#fdecec;color:#b42318}
+
+/* المصادر: رقائق مرقّمة (رقم · عنوان · صفحة · محاضرة) */
+.ai-chat .ai-srcs{gap:8px}
+.ai-chat .ai-srcs small{font-size:.8125rem;font-weight:700;color:var(--ai-mute)}
+.ai-chat .ai-src{gap:8px;min-width:0;padding:4px 12px 4px 5px;padding-inline:5px 12px;border:1px solid var(--ai-line);border-radius:999px;background:var(--ai-surf);color:var(--ai-ink);font-size:.8125rem;line-height:1.4}
+.ai-chat .aic-sn{flex:none;display:grid;place-items:center;min-width:24px;height:24px;border-radius:50%;background:var(--ai-a);color:#fff;font-size:.8125rem;font-weight:800;line-height:1}
+.ai-chat .aic-sx{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.ai-chat .aic-sp,.ai-chat .aic-sl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:normal;color:var(--ai-mute)}
+.ai-chat .aic-sp{flex:none}
+.ai-chat .aic-sp::before,.ai-chat .aic-sl::before{content:"·";margin-inline-end:.45em}
+
+/* التقييم 👍/👎: أيقونات 36px بمساحة نقر 44px */
+.ai-chat .aic-rate{display:flex;align-items:center;gap:6px}
+.ai-chat .aic-rb{position:relative;display:grid;place-items:center;width:36px;height:36px;padding:0;color:var(--ai-mute);background:var(--ai-surf);border:1px solid var(--ai-line);border-radius:50%;cursor:pointer;transition:background-color .2s,border-color .2s,color .2s}
+.ai-chat .aic-rb::after{content:"";position:absolute;inset:-4px}
+.ai-chat .aic-rb:hover{color:var(--ai-at);background:var(--ai-t1);border-color:var(--ai-a)}
+.ai-chat .aic-rb.on{color:#fff;background:var(--ai-a);border-color:var(--ai-a)}
+.ai-chat .aic-rt{margin-inline-start:4px;font-size:.8125rem;color:var(--ai-mute)}
+.ai-chat .aic-why{display:grid;gap:8px;align-self:stretch;padding:12px 14px;background:#fff8ec;color:#6b3f05;border:1px solid #f3d9a4;border-radius:14px}
+.ai-chat .aic-why label{font-size:.9375rem;font-weight:600}
+.ai-chat .aic-why input[type=text]{width:100%;min-height:44px;padding:8px 12px;font:inherit;font-size:1rem;color:var(--ai-ink);background:#fff;border:1.5px solid var(--ai-line2);border-radius:12px}
+.ai-chat .aic-why input[type=text]:focus{outline:none;border-color:var(--ai-a);box-shadow:0 0 0 3px var(--ai-t2)}
+.ai-chat .aic-why-b{display:flex;flex-wrap:wrap;gap:8px}
+
+/* اقتراحات البداية */
+.ai-chat .aic-sugs{margin-top:4px}
+.ai-chat .aic-sugs-t{margin:0 0 10px;font-size:.875rem;font-weight:700;color:var(--ai-mute)}
+.ai-chat .aic-sugs-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ai-chat .aic-sug{display:flex;align-items:center;gap:12px;min-height:58px;padding:10px 14px;text-align:start;font-size:1rem;font-weight:600;line-height:1.45;color:var(--ai-ink);background:var(--ai-surf);border:1.5px solid var(--ai-line);border-radius:16px;cursor:pointer;transition:border-color .2s,background-color .2s,transform .18s,box-shadow .2s}
+.ai-chat .aic-sug:hover{border-color:var(--ai-a);background:var(--ai-t1);transform:translateY(-2px);box-shadow:0 12px 22px -16px var(--ai-a)}
+.ai-chat .aic-sug-i{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--ai-t2);color:var(--ai-at)}
+
+/* زر الانتقال لآخر رسالة */
+.ai-chat .aic-jump{position:absolute;inset-inline-end:18px;bottom:14px;z-index:2;display:grid;place-items:center;width:44px;height:44px;padding:0;color:var(--ai-at);background:var(--ai-surf);border:1px solid var(--ai-line2);border-radius:50%;box-shadow:0 10px 22px -8px rgba(11,31,74,.35);cursor:pointer}
+
+/* شريط الأخطاء والتنبيهات (role=alert) */
+.ai-chat .aic-alert{display:flex;align-items:flex-start;gap:10px;margin:0;padding:12px 20px;font-size:.9375rem;font-weight:600;line-height:1.6;color:#b42318;background:#fdecec;border-block:1px solid #f6c7c2}
+.ai-chat .aic-alert .aic-i{margin-top:3px}
+.ai-chat .aic-alert.is-warn{color:#8a4b08;background:#fff4e0;border-color:#f3d9a4}
+.ai-chat .aic-alert.is-lock{color:#334155;background:#eef2f9;border-color:#d6deeb}
+
+/* مربع الإدخال: يتمدد تلقائيًا، زر الإرسال دائري 44px، عدّاد وتلميح وتنبيه الدقة */
+.ai-chat .ai-form{gap:8px;padding:14px 20px 16px;background:var(--ai-surf);border-top:1px solid var(--ai-line)}
+.ai-chat .aic-alert:not([hidden])+.ai-form{border-top:0}
+.ai-chat .aic-box{display:flex;align-items:flex-end;gap:8px;padding:6px;padding-inline-start:18px;background:var(--ai-surf);border:1.5px solid var(--ai-line2);border-radius:26px;transition:border-color .2s,box-shadow .2s}
+.ai-chat .aic-box:focus-within{border-color:var(--ai-a);box-shadow:0 0 0 4px var(--ai-t2)}
+.ai-chat .ai-form textarea{flex:1 1 auto;width:auto;min-width:0;min-height:44px;max-height:170px;margin:0;padding:10px 0;color:var(--ai-ink);background:transparent;border:0;border-radius:0;box-shadow:none;font:inherit;font-size:1rem;line-height:1.6;resize:none;overflow-y:hidden}
+.ai-chat .ai-form textarea:focus{outline:none;border:0;box-shadow:none}
+.ai-chat .ai-form textarea::placeholder{color:#5f6e85;opacity:1}
+.ai-chat .aic-send{position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;color:#fff;background-color:var(--ai-a);border:0;border-radius:50%;cursor:pointer;transition:transform .15s,filter .2s,opacity .2s}
+.ai-chat .aic-send:hover:not(:disabled){transform:scale(1.07);filter:brightness(1.1)}
+.ai-chat .ai-form.is-empty .aic-send{opacity:.55}
+.ai-chat .aic-send:disabled{opacity:.45;cursor:not-allowed}
+.ai-chat[dir="rtl"] .aic-send .aic-i{transform:scaleX(-1)}
+.ai-chat .aic-send.is-busy .aic-i{visibility:hidden}
+.ai-chat .aic-send.is-busy::after{content:"";position:absolute;width:20px;height:20px;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:aicSpin .8s linear infinite}
+@keyframes aicSpin{to{transform:rotate(360deg)}}
+.ai-chat .ai-fbar{padding-inline:6px}
+.ai-chat .aic-hint,.ai-chat .ai-cnt{font-size:.8125rem;color:var(--ai-mute)}
+.ai-chat .ai-cnt{margin-inline-start:auto;font-variant-numeric:tabular-nums}
+.ai-chat .ai-cnt.near{color:#b45309;font-weight:700}.ai-chat .ai-cnt.over{color:#b42318;font-weight:800}
+.ai-chat .aic-disc{margin:0;text-align:center;font-size:.8125rem;line-height:1.6;color:var(--ai-mute)}
+.ai-chat.is-locked .aic-box{background:#eef2f9;border-style:dashed;opacity:.75}
+.ai-chat.is-locked textarea{cursor:not-allowed}
+
+/* تركيز لوحة المفاتيح بلون الدورة (يتباين مع الخلفيتين الفاتحة والداكنة) */
+.ai-chat button:focus-visible,.ai-chat input:focus-visible{outline:3px solid var(--ai-at);outline-offset:2px}
+
+/* الجوال 375px: لا تمرير أفقي، أزرار الرأس صفًّا كاملًا، اقتراح واحد في كل سطر، التلميح يختفي */
+@media(max-width:640px){
+  .ai-chat .aic-head{gap:10px 12px;padding:14px 14px 12px}
+  .ai-chat .aic-av{width:44px;height:44px}
+  .ai-chat .aic-acts{width:100%;margin-inline-start:0}
+  .ai-chat .aic-hb{flex:1 1 0;padding:0 10px}
+  .ai-chat .ai-log{min-height:300px;max-height:min(62vh,560px);max-height:min(62dvh,560px);padding:16px 12px 10px}
+  .ai-chat .ai-msg.ai-u{max-width:92%}
+  .ai-chat .ai-bub{padding:11px 14px}
+  .ai-chat .aic-sugs-g{grid-template-columns:minmax(0,1fr)}
+  .ai-chat .aic-alert{padding-inline:14px}
+  .ai-chat .ai-form{padding:10px 12px 14px}
+  .ai-chat .aic-hint{display:none}
+  .ai-chat .aic-jump{inset-inline-end:12px}
+}
+
+/* ===== 3) بطاقة المساعد في لوحة الدورة (آخر بطاقة) ===== */
+a.dc-card.aic-card{--aic-t1:color-mix(in srgb,var(--cc) 9%,transparent);--aic-t2:color-mix(in srgb,var(--cc) 16%,transparent);position:relative;overflow:hidden;isolation:isolate;background-color:#fff;background-image:linear-gradient(155deg,var(--aic-t1),transparent 62%)}
+a.dc-card.aic-card .aic-deco{position:absolute;inset-inline-end:-20px;top:-16px;z-index:-1;width:132px;height:132px;color:var(--cc);opacity:.08;pointer-events:none}
+a.dc-card.aic-card .dc-ct{flex-wrap:wrap}
+a.dc-card.aic-card .dc-ct>span{color:#fff;background:linear-gradient(135deg,rgba(255,255,255,.3),rgba(255,255,255,0) 55%),var(--cc);box-shadow:0 10px 18px -10px var(--cc)}
+a.dc-card.aic-card .aic-pill{margin-inline-start:auto;padding:2px 11px;border-radius:99px;background:var(--aic-t2);color:var(--cct,var(--cc));font-size:.8125rem;font-weight:800;letter-spacing:.05em;line-height:1.6}
+a.dc-card.aic-card .aic-cardp{margin:0 0 12px;color:#475569;font-size:1rem;line-height:1.75}
+a.dc-card.aic-card .aic-cardp b{color:var(--cct,var(--cc));font-weight:700}
+a.dc-card.aic-card .aic-cardm{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 16px;padding:0;list-style:none;color:#475569;font-size:.875rem}
+a.dc-card.aic-card .aic-cardm li{display:inline-flex;align-items:center;gap:6px}
+a.dc-card.aic-card .aic-cardm svg{flex:none;color:#15803d}
+a.dc-card.aic-card .dc-go{align-self:flex-start;margin-top:auto;padding:9px 18px;border-radius:99px;color:#fff;background:var(--cc);font-size:.9375rem;line-height:1.5;transition:gap .2s,filter .2s}
+a.dc-card.aic-card:hover .dc-go{gap:12px;filter:brightness(1.12)}
+
+/* ===== 4) الوضع الداكن (يتفوّق في التخصيص على قواعد dark.css القديمة ويكفي وحده بعد إعادة توليدها) ===== */
+html[data-theme="dark"] .ai-a .ai-bub{background:hsl(217 28% 17%);color:#eef3ff;border:1px solid hsl(222 28% 24%)}
+html[data-theme="dark"] .ai-bub code{background:hsl(219 23% 17%)}
+html[data-theme="dark"] .ai-bub hr{border-top-color:hsl(222 28% 24%)}
+html[data-theme="dark"] .ai-tbl th,html[data-theme="dark"] .ai-tbl td{border:1px solid hsl(222 28% 24%)}
+html[data-theme="dark"] .ai-tbl th{background:hsl(217 34% 17%)}
+html[data-theme="dark"] .ai-src{background:hsl(222 38% 14.5%);border:1px solid hsl(222 28% 24%);color:hsl(222 25% 81%)}
+html[data-theme="dark"] .ai-srcs small,html[data-theme="dark"] .ai-cnt{color:hsl(222 20% 72%)}
+html[data-theme="dark"] .ai-form textarea{border:1.5px solid hsl(222 28% 24%);background:hsl(222 38% 14.5%);color:#eef3ff}
+html[data-theme="dark"] .ai-cnt.over{color:hsl(4 76% 66%)}
+
+html[data-theme="dark"] .ai-chat{--ai-t1:color-mix(in srgb,var(--ai-at) 9%,transparent);--ai-t2:color-mix(in srgb,var(--ai-at) 16%,transparent);--ai-t3:color-mix(in srgb,var(--ai-at) 32%,transparent);--ai-surf:hsl(222 38% 14.5%);--ai-bg:hsl(222 42% 10.5%);--ai-line:hsl(222 28% 24%);--ai-line2:hsl(222 24% 33%);--ai-ink:#eef3ff;--ai-mute:#a9b6cf}
+html[data-theme="dark"] .ai-chat .aic-av,html[data-theme="dark"] .ai-chat .aic-mav{box-shadow:0 0 0 3px var(--ai-surf),0 0 0 5px var(--gold,#D5A64A),0 10px 20px -8px rgba(0,0,0,.6)}
+html[data-theme="dark"] .ai-chat .aic-mav{box-shadow:0 6px 12px -6px rgba(0,0,0,.6)}
+html[data-theme="dark"] .ai-chat .aic-hb,html[data-theme="dark"] .ai-chat .aic-btn{color:var(--ai-at);background:hsl(222 36% 17%)}
+html[data-theme="dark"] .ai-chat .aic-hb:hover:not(:disabled),html[data-theme="dark"] .ai-chat .aic-btn:hover:not(:disabled){background:var(--ai-t2)}
+html[data-theme="dark"] .ai-chat .aic-hb-new,html[data-theme="dark"] .ai-chat .aic-btn-p{color:#fff;background-color:var(--ai-a)}
+html[data-theme="dark"] .ai-chat .ai-a .ai-bub{background:hsl(222 33% 19%);color:var(--ai-ink);border-color:var(--ai-line);box-shadow:0 10px 22px -16px rgba(0,0,0,.7)}
+html[data-theme="dark"] .ai-chat .ai-u .ai-bub{color:#fff;background-color:var(--ai-a);border:0;box-shadow:0 10px 20px -12px rgba(0,0,0,.7)}
+html[data-theme="dark"] .ai-chat .ai-msg.is-error .ai-bub{background:hsl(4 36% 17%);border-color:hsl(4 40% 30%)}
+html[data-theme="dark"] .ai-chat .ai-bub code{background:rgba(148,163,184,.2)}
+html[data-theme="dark"] .ai-chat .aic-code{background:#0b1220;border:1px solid hsl(222 28% 24%)}
+html[data-theme="dark"] .ai-chat .aic-code code{background:none}
+html[data-theme="dark"] .ai-chat .ai-tw{background:hsl(222 33% 19%)}
+html[data-theme="dark"] .ai-chat .ai-tbl th,html[data-theme="dark"] .ai-chat .ai-tbl td{border:0;border-bottom:1px solid var(--ai-line)}
+html[data-theme="dark"] .ai-chat .ai-tbl th{background:var(--ai-t2);color:var(--ai-at)}
+html[data-theme="dark"] .ai-chat .ai-tbl tbody tr:last-child td{border-bottom:0}
+html[data-theme="dark"] .ai-chat .ai-tbl tbody tr:nth-child(even) td{background:rgba(148,163,184,.07)}
+html[data-theme="dark"] .ai-chat .ai-src{background:hsl(222 33% 19%);border:1px solid var(--ai-line);color:var(--ai-ink)}
+html[data-theme="dark"] .ai-chat .aic-sn,html[data-theme="dark"] .ai-chat .aic-send,html[data-theme="dark"] .ai-chat .aic-rb.on{color:#fff}
+html[data-theme="dark"] .ai-chat .aic-rb{background:hsl(222 36% 17%)}
+html[data-theme="dark"] .ai-chat .aic-rb:hover{background:var(--ai-t2)}
+html[data-theme="dark"] .ai-chat .aic-rb.on{background:var(--ai-a)}
+html[data-theme="dark"] .ai-chat .aic-note{color:hsl(38 90% 74%);background:hsl(38 45% 17%)}
+html[data-theme="dark"] .ai-chat .aic-note.s-refused{color:hsl(262 90% 84%);background:hsl(262 33% 21%)}
+html[data-theme="dark"] .ai-chat .aic-note.s-filtered,html[data-theme="dark"] .ai-chat .aic-note.s-error{color:hsl(4 90% 82%);background:hsl(4 38% 20%)}
+html[data-theme="dark"] .ai-chat .aic-why{color:hsl(38 80% 80%);background:hsl(38 38% 15%);border-color:hsl(38 35% 28%)}
+html[data-theme="dark"] .ai-chat .aic-why input[type=text]{color:var(--ai-ink);background:hsl(222 38% 14.5%);border-color:var(--ai-line2)}
+html[data-theme="dark"] .ai-chat .aic-sug{background:hsl(222 33% 19%)}
+html[data-theme="dark"] .ai-chat .aic-sug:hover{background:var(--ai-t2)}
+html[data-theme="dark"] .ai-chat .aic-hl button{background:hsl(222 33% 19%)}
+html[data-theme="dark"] .ai-chat .aic-hl button:hover,html[data-theme="dark"] .ai-chat .aic-hl button.on{background:var(--ai-t2)}
+html[data-theme="dark"] .ai-chat .aic-hmsg.is-bad{color:hsl(4 90% 76%)}
+html[data-theme="dark"] .ai-chat .aic-jump{background:hsl(222 36% 17%);box-shadow:0 10px 22px -8px rgba(0,0,0,.7)}
+html[data-theme="dark"] .ai-chat .aic-alert{color:hsl(4 90% 82%);background:hsl(4 36% 17%);border-color:hsl(4 36% 28%)}
+html[data-theme="dark"] .ai-chat .aic-alert.is-warn{color:hsl(38 90% 76%);background:hsl(38 40% 15%);border-color:hsl(38 36% 28%)}
+html[data-theme="dark"] .ai-chat .aic-alert.is-lock{color:#cbd5e1;background:hsl(222 28% 19%);border-color:var(--ai-line)}
+html[data-theme="dark"] .ai-chat .aic-box{background:hsl(222 36% 17%)}
+html[data-theme="dark"] .ai-chat .ai-form textarea{color:var(--ai-ink);background:transparent;border:0}
+html[data-theme="dark"] .ai-chat .ai-form textarea::placeholder{color:#9aa8c2}
+html[data-theme="dark"] .ai-chat .ai-cnt{color:var(--ai-mute)}
+html[data-theme="dark"] .ai-chat .ai-cnt.near{color:hsl(38 90% 66%)}
+html[data-theme="dark"] .ai-chat .ai-cnt.over{color:hsl(4 76% 70%)}
+html[data-theme="dark"] .ai-chat.is-locked .aic-box{background:hsl(222 28% 19%)}
+html[data-theme="dark"] .ai-chat .ai-typing i{background:var(--ai-at)}
+html[data-theme="dark"] a.dc-card.aic-card{--aic-t1:color-mix(in srgb,var(--cct,var(--cc)) 10%,transparent);--aic-t2:color-mix(in srgb,var(--cct,var(--cc)) 18%,transparent);background-color:hsl(222 38% 14.5%)}
+html[data-theme="dark"] a.dc-card.aic-card .aic-deco{color:var(--cct,var(--cc));opacity:.12}
+html[data-theme="dark"] a.dc-card.aic-card .aic-cardp,html[data-theme="dark"] a.dc-card.aic-card .aic-cardm{color:hsl(222 19% 78%)}
+html[data-theme="dark"] a.dc-card.aic-card .aic-cardm svg{color:#4ade80}
+html[data-theme="dark"] a.dc-card.aic-card .dc-ct>span{color:#fff;background:linear-gradient(135deg,rgba(255,255,255,.3),rgba(255,255,255,0) 55%),var(--cc)}
+html[data-theme="dark"] a.dc-card.aic-card .dc-go{color:#fff;background:var(--cc)}
+
+/* ===== 5) الأجهزة القديمة (متصفحات بلا color-mix) والحركة المخفّضة ===== */
+@supports not (color:color-mix(in srgb,red,blue)){
+  .ai-chat{--ai-t1:rgba(100,116,139,.07);--ai-t2:rgba(100,116,139,.13);--ai-t3:rgba(100,116,139,.26)}
+  html[data-theme="dark"] .ai-chat{--ai-t1:rgba(148,163,184,.09);--ai-t2:rgba(148,163,184,.16);--ai-t3:rgba(148,163,184,.32)}
+  a.dc-card.aic-card{--aic-t1:rgba(100,116,139,.07);--aic-t2:rgba(100,116,139,.14)}
+  html[data-theme="dark"] a.dc-card.aic-card{--aic-t1:rgba(148,163,184,.1);--aic-t2:rgba(148,163,184,.18)}
+  .ai-form textarea:focus{box-shadow:0 0 0 3px rgba(20,87,214,.18)}
+}
+@media(prefers-reduced-motion:reduce){
+  .ai-chat *,.ai-chat *::before,.ai-chat *::after,a.dc-card.aic-card,a.dc-card.aic-card *{animation:none!important;transition:none!important}
+  .ai-chat .ai-typing i{opacity:.7}
+  .ai-chat .ai-log{scroll-behavior:auto}
+}

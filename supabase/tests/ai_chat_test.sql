@@ -8,7 +8,7 @@ declare
   u_exp uuid := gen_random_uuid(); u_oth uuid := gen_random_uuid(); u_susp uuid := gen_random_uuid();
   a_capm uuid; a_pmp uuid; a_rmp uuid; v jsonb; r jsonb; n int; n2 int; e text; ok boolean;
   conv uuid; conv_b uuid; conv_pmp uuid; um uuid; am uuid; am_b uuid; s_capm uuid; s_pmp uuid; ver1 uuid;
-  cl text;
+  cl text; conv_h uuid; h_txt text;
   procedure_dummy int;
 begin
   select id into adm from profiles where role = 'admin' limit 1;
@@ -37,7 +37,11 @@ begin
 
   -- ---------- before publishing: nobody (learner) gets the capm assistant
   v := _ai_chat_access(u_full, 'capm', null);
-  out := out || E'\n' || case when not (v ->> 'allowed')::boolean and v ->> 'reason' = 'assistant_unavailable' then 'PASS' else 'FAIL' end || ' unpublished assistant hidden from subscriber: ' || v::text;
+  if exists (select 1 from ai_assistants where id = a_capm and published_instruction_id is not null) then
+    out := out || E'\nSKIP unpublished assistant hidden from subscriber (the live capm assistant is already published, so this precondition does not exist)';
+  else
+    out := out || E'\n' || case when not (v ->> 'allowed')::boolean and v ->> 'reason' = 'assistant_unavailable' then 'PASS' else 'FAIL' end || ' unpublished assistant hidden from subscriber: ' || v::text;
+  end if;
 
   -- ---------- admin publishes instructions (as admin JWT)
   perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
@@ -225,6 +229,32 @@ begin
   v := ai_unanswered_summary('capm');
   out := out || E'\n' || case when (v ->> 'total')::int >= 3 then 'PASS' else 'FAIL' end || ' unanswered summary (' || (v ->> 'total') || ')';
   reset role;
+
+  -- ---------- answer policy (migration ai_answer_policy_defaults): which assistant turns feed the model's short history.
+  -- (placed after the admin-list checks because the admin list filters on ANY message status of a conversation)
+  -- H1 = a REAL answer produced although nothing was retrieved (stored no_source, model set, retrieved_count 0) -> kept;
+  -- H2 = strict-mode canned reply (no model call) and H3 = NO_ANSWER marker reply (excerpts were retrieved) -> excluded; H4 = refusal -> excluded.
+  v := _ai_chat_begin(u_none, a_capm, null, 'learner', 'H1 question answered without retrieval'); conv_h := (v ->> 'conversation_id')::uuid;
+  perform _ai_chat_record(jsonb_build_object('conversation_id', conv_h, 'user_message_id', v ->> 'message_id', 'user_id', u_none, 'answer', 'H1 REAL answer from professional knowledge',
+    'answer_status', 'no_source', 'model', 'gemini-3.5-flash-lite', 'input_tokens', 10, 'output_tokens', 10, 'retrieved_count', 0, 'provider_called', true, 'provider_ok', true, 'unanswered_reason', 'no_source'));
+  v := _ai_chat_begin(u_none, a_capm, conv_h, 'learner', 'H2 strict question');
+  perform _ai_chat_record(jsonb_build_object('conversation_id', conv_h, 'user_message_id', v ->> 'message_id', 'user_id', u_none, 'answer', 'H2 canned neutral reply',
+    'answer_status', 'no_source', 'retrieved_count', 0, 'provider_called', false, 'unanswered_reason', 'no_source'));
+  v := _ai_chat_begin(u_none, a_capm, conv_h, 'learner', 'H3 marker question');
+  perform _ai_chat_record(jsonb_build_object('conversation_id', conv_h, 'user_message_id', v ->> 'message_id', 'user_id', u_none, 'answer', 'H3 canned marker reply',
+    'answer_status', 'no_source', 'model', 'gemini-3.5-flash-lite', 'input_tokens', 10, 'output_tokens', 10, 'retrieved_count', 2, 'provider_called', true, 'provider_ok', true, 'unanswered_reason', 'no_source'));
+  v := _ai_chat_begin(u_none, a_capm, conv_h, 'learner', 'H4 unrelated question');
+  perform _ai_chat_record(jsonb_build_object('conversation_id', conv_h, 'user_message_id', v ->> 'message_id', 'user_id', u_none, 'answer', 'H4 refused politely',
+    'answer_status', 'refused', 'model', 'gemini-3.5-flash-lite', 'input_tokens', 10, 'output_tokens', 10, 'retrieved_count', 0, 'provider_called', true, 'provider_ok', true, 'unanswered_reason', 'refused'));
+  v := _ai_chat_context(a_capm, u_none, conv_h, 'learner', 'published');
+  select string_agg(x ->> 'content', ' | ') into h_txt from jsonb_array_elements(v -> 'history') x;
+  out := out || E'\n' || case when jsonb_array_length(v -> 'history') = 5 and h_txt like '%H1 REAL answer%' then 'PASS' else 'FAIL' end || ' history keeps a REAL no_source answer (model set, nothing retrieved): ' || jsonb_array_length(v -> 'history') || ' turns';
+  out := out || E'\n' || case when h_txt not like '%H2 canned%' and h_txt not like '%H3 canned%' then 'PASS' else 'FAIL' end || ' history excludes canned neutral replies (no model call / NO_ANSWER marker with excerpts)';
+  out := out || E'\n' || case when h_txt not like '%H4 refused%' then 'PASS' else 'FAIL' end || ' history still excludes refusals';
+  select count(*) into n from ai_messages where conversation_id = conv_h and role = 'assistant' and answer_status = 'no_source' and model is not null and retrieved_count = 0 and content like 'H1 REAL%';
+  out := out || E'\n' || case when n = 1 then 'PASS' else 'FAIL' end || ' a no-retrieval answer is stored as no_source WITH the real answer text and its model';
+  select count(*) into n from ai_unanswered_questions where course_id = 'capm' and reason = 'no_source' and question_text like 'H1 question%';
+  out := out || E'\n' || case when n = 1 then 'PASS' else 'FAIL' end || ' the no-retrieval question is still recorded for admins as unanswered (no_source)';
 
   -- ---------- limits
   update ai_assistants set max_messages_per_user_day = 3 where id = a_capm;   -- u_full already sent 1

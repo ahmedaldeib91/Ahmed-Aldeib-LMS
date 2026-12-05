@@ -2069,6 +2069,15 @@ html[data-theme="dark"] .sy-card.sy-cur{background:linear-gradient(135deg,#0b2a6
 .aim-kind{display:inline-flex;border-radius:8px;padding:1px 8px;font-size:.76rem;font-weight:700;white-space:nowrap;background:#EEF2F8;color:#46566a}
 .aim-kind.k-qa{background:#F1EAFE;color:#6d28d9}
 .aim-kind.k-lesson_file{background:#E6F6F4;color:#0f766e}
+.aim-kind.k-url{background:#FFF1E6;color:#b45309}
+.aim-url{max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.aim-kprog{display:grid;gap:3px;margin-top:6px;min-width:150px;max-width:240px}
+.aim-kprog small{font-size:.74rem;color:#5b6b82}
+.aim-kbar{display:block;height:6px;border-radius:99px;background:#E3E9F3;overflow:hidden;position:relative}
+.aim-kbar i{display:block;height:100%;border-radius:inherit;background:var(--blue);transition:width .4s}
+.aim-kbar.ind i{position:absolute;inset-inline-start:0;animation:aimInd 1.4s ease-in-out infinite}
+@keyframes aimInd{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
+@media (prefers-reduced-motion:reduce){.aim-kbar.ind i{animation:none}}
 .aim-kerr{display:block;color:#b91c1c;font-size:.78rem;margin-top:4px;max-width:260px;overflow-wrap:anywhere}
 .aim-appr{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;color:#667489;white-space:nowrap}
 .aim-appr.ok{color:#15803d}
@@ -2185,3 +2194,8 @@ html[data-theme="dark"] .sy-card.sy-cur{background:linear-gradient(135deg,#0b2a6
 .aim-cvlog{max-height:65vh}
 .aim-cvdlg .ai-msg{max-width:100%}
 .aim-fb{margin:4px 0 0;font-size:.85rem}
+.aim-bulk{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0;font-size:.9rem}
+.aim-bulk label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.aim-bulk .danger{color:#B42318;border-color:#F1B6B0}
+.aim-inl{display:inline-block;width:70px;height:8px;border-radius:99px;background:#EEF1F6;overflow:hidden;vertical-align:middle}
+.aim-inl i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#1F7BFF,#38C8FF)}

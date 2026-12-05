@@ -462,6 +462,8 @@ html[data-theme="dark"] .aim-kst.k-pending{background:hsl(42 50% 17%);color:hsl(
 html[data-theme="dark"] .aim-kind{background:hsl(216 23% 17%);color:hsl(222 20% 78%)}
 html[data-theme="dark"] .aim-kind.k-qa{background:hsl(261 50% 17%)}
 html[data-theme="dark"] .aim-kind.k-lesson_file{background:hsl(173 26% 17%);color:hsl(175 77% 66%)}
+html[data-theme="dark"] .aim-kind.k-url{background:hsl(26 50% 17%);color:hsl(26 85% 66%)}
+html[data-theme="dark"] .aim-kbar{background:hsl(217 22% 17%)}
 html[data-theme="dark"] .aim-kerr{color:hsl(0 74% 66%)}
 html[data-theme="dark"] .aim-appr.ok{color:hsl(142 72% 66%)}
 html[data-theme="dark"] .aim-okb{color:hsl(142 72% 66%)}
@@ -508,3 +510,5 @@ html[data-theme="dark"] .theme-btn{color:#fff}
 html[data-theme="dark"] .cert2 h1.c2-title{color:#0f2447}
 html[data-theme="dark"] .aim-chart .gr{stroke:#24304a}html[data-theme="dark"] .aim-chart .ax{stroke:#3a4866}html[data-theme="dark"] .aim-chart .tk{fill:#9fb0c9}
 html[data-theme="dark"] .aim-chip.on{color:#fff}html[data-theme="dark"] .aim-tip{background:#e6ecf8;color:#0b1b3a}
+html[data-theme="dark"] .aim-inl{background:hsl(218 17% 17%)}
+html[data-theme="dark"] .aim-bulk .danger{color:#F97066;border-color:#7A2E2A}

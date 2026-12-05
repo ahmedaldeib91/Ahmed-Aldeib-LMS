@@ -105,6 +105,16 @@
     return { exDone, exTot, exReady, ready: pk.ex ? exReady : !pk.ex && pr.total > 0 && pr.done === pr.total, s, p, pid, units, pr, nx, dl, pk, color, cmap, es, dom, full, mis, attempts, eavg, lessonsDone, lessonsAll, mins, dp, dt, lockedFull, done: !pk.ex && pr.total > 0 && pr.done === pr.total, name: p ? p.name.ar : pid, cert: cmap[pid], hasCert: !!(cmap[pid] && cmap[pid].status === "valid") };
   }
   const AI_SVG = '<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';
+  /* بطاقة المساعد الذكي: أيقونة متدرجة + سطر وصف + نقطتان + زر دعوة (التنسيق في css/ai-chat.css). النص من الخادم يُهرَّب، واللغة من #view */
+  const AI_DECO = '<svg class="aic-deco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';
+  const AI_TICK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>';
+  const aiCard = (c, ai) => {
+    const v = document.getElementById("view"), en = !!v && String(v.getAttribute("lang") || "ar").toLowerCase().indexOf("en") === 0, b2 = (ar, e) => (en ? e : ar);
+    return `<a class="dc-card dc-sum aic-card" href="#/dashboard/c/${esc(c.pid)}/ai">${AI_DECO}<h4 class="dc-ct"><span>${AI_SVG}</span> ${b2("المساعد الذكي", "AI Assistant")}<small class="aic-pill">AI</small></h4>
+      <p class="aic-cardp"><b>${esc(ai.name || b2("مساعد الدورة", "Course assistant"))}</b> — ${b2("اسأل عن أي مفهوم في مادة هذه الدورة، والإجابات مدعومة بمصادرها.", "Ask about any concept in this course's material; every answer comes with its sources.")}</p>
+      <ul class="aic-cardm"><li>${AI_TICK}${b2("إجابات من مادة الدورة", "Answers from the course")}</li><li>${AI_TICK}${b2("ذكر المصادر", "Cited sources")}</li></ul>
+      <div class="dc-go">${b2("افتح المساعد", "Open the assistant")} <span aria-hidden="true">${en ? "→" : "←"}</span></div></a>`;
+  };
   const stat = (n, l, i) => `<div class="db-stat"><span>${ic(i, 20)}</span><b>${n}</b><small>${l}</small></div>`;
   const lessonHref = (c) => { if (c.nx && !c.done) return c.nx.href; const u = c.units.find((x) => leaves(x).length); return u ? "#/lesson/" + u.id + "/" + leaves(u)[0].idx : "#/dashboard/c/" + c.pid; };
   const sumCard = (c, sec, icon, title, body, foot) => `<a class="dc-card dc-sum" href="${sec === "content" ? esc(lessonHref(c)) : "#/dashboard/c/" + esc(c.pid) + "/" + sec}"><h4 class="dc-ct"><span>${ic(icon, 20)}</span> ${title}</h4>${body}<div class="dc-go">${foot} <span aria-hidden="true">${"←"}</span></div></a>`;
@@ -124,7 +134,7 @@
     cards.push(sumCard(c, "cert", "award", "الشهادة وإحصاءاتي", c.hasCert ? `<p class="dc-certok">🎓 شهادتك جاهزة <small dir="ltr">${esc(c.cert.serial)}</small></p>` : c.cert ? '<p class="db-warn">هذه الشهادة ملغاة.</p>' : c.ready ? '<p class="dc-certok">🎓 يمكنك الحصول على شهادة الدورة</p>' : (pk.ex ? `<p class="db-muted">تُمنح الشهادة عند اجتياز كل الاختبارات (${N(c.exDone)} من ${N(c.exTot)}).</p>` : `<p class="db-muted">تُمنح الشهادة عند إتمام كل الدروس. تقدمك الآن ${N(c.pr.pct)}٪.</p>`) + `<ul class="db-mini"><li>متوسط الاختبارات: ${c.eavg == null ? "—" : N(c.eavg) + "٪"}</li><li>${N(c.attempts)} محاولة</li></ul>`, "عرض الشهادة والإحصاءات"));
     /* المساعد الذكي: آخر قسم في الدورة (بعد الاختبارات ونتائجي)، ويظهر فقط إن أكّد الخادم الإتاحة */
     const ai = D.ai && D.ai[c.pid];
-    if (ai) cards.push(sumCard(c, "ai", "spark", "المساعد الذكي", `<p class="db-muted ai-cardp">${esc(ai.name || "مساعد الدورة")} — اسأل عن أي مفهوم في مادة هذه الدورة، والإجابات مدعومة بمصادرها.</p><ul class="db-mini"><li>إجابات من مادة الدورة</li><li>ذكر المصادر</li></ul>`, "افتح المساعد").replace('class="dc-card dc-sum"', 'class="dc-card dc-sum ai-card"').replace(ic("spark", 20), AI_SVG));
+    if (ai) cards.push(aiCard(c, ai));
     return `<h3 class="db-h">اشتراكاتي <small class="db-sub">${N(subs.length)} ${subs.length > 1 ? "دورات — اختر الدورة لعرض بطاقاتها" : "دورة"}</small></h3><div class="dc-strip" role="tablist" aria-label="اشتراكاتي">${chips}</div>
       <section class="dc-ws" data-pid="${esc(c.pid)}" style="--cc:${c.color}" aria-label="${esc(c.name)}">${wsHeader(c, "")}
         ${c.dl != null && c.dl <= 14 && c.dl > 0 ? `<p class="db-warn" style="margin:12px 0 0">⏳ ينتهي اشتراكك خلال ${N(c.dl)} يومًا</p>` : ""}

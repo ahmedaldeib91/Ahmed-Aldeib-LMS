@@ -1,7 +1,6 @@
-/* إدارة المساعد الذكي (لوحة الإدارة) — المراحل 1-3. المرحلة 3: «التعليمات» (مسودة/نسخ منشورة/استعادة، قوالب)، «ساحة التجربة»
+/* إدارة المساعد الذكي (لوحة الإدارة) — المراحل 1-4. المرحلة 4: «أسئلة بلا إجابة» (مراجعة وتصفية وفرز ووسم «تمت المراجعة» وحذف، وزر لإضافة جواب معتمد) و«الاستهلاك التفصيلي» (طلبات ورموز وتكلفة بتصفية وتجميع حسب اليوم/الدورة/المساعد/النموذج/النوع/المزوّد/المستخدم/الخطأ، وسجل الطلبات، وتصدير CSV). المرحلة 3: «التعليمات» (مسودة/نسخ منشورة/استعادة، قوالب)، «ساحة التجربة»
    (ai-chat بوضع playground: النموذج والمقاطع المسترجعة ودرجاتها وزمن الاستجابة والرموز، مقارنة نموذجين، واعتماد ونشر)،
-   و«المحادثات» (تصفية وبحث، وفتح المحادثة يُسجَّل في سجل التدقيق). «أسئلة بلا إجابة» و«الاستهلاك التفصيلي» = المرحلة 4.
-   الأصل —مجموعة جانبية ومسارات #/admin/ai/<tab>.
+   و«المحادثات» (تصفية وبحث، وفتح المحادثة يُسجَّل في سجل التدقيق).    الأصل —مجموعة جانبية ومسارات #/admin/ai/<tab>.
    التبويبات العاملة: نظرة عامة · المساعدون · إعدادات الذكاء الاصطناعي (المزوّدون والمفتاح والأسعار واختبار الاتصال) · سجلات النظام
    · مصادر الدورة والمعرفة (المرحلة 2: رفع ملفات PDF/DOCX/TXT/MD، نص مباشر، أسئلة وأجوبة معتمدة، استيراد ملفات الدروس،
    المعالجة والفهرسة عبر ai-process-source، الاعتماد، إعادة الفهرسة، الحذف، واختبار الاسترجاع المعزول لكل دورة).
@@ -26,8 +25,8 @@
     ["instructions", "doc", "التعليمات", "Instructions", 0],
     ["playground", "flask", "ساحة التجربة", "Playground", 0],
     ["conversations", "msg", "المحادثات", "Conversations", 0],
-    ["unanswered", "help", "أسئلة بلا إجابة", "Unanswered questions", 4],
-    ["usage", "chart", "الاستهلاك التفصيلي", "Detailed usage", 4]
+    ["unanswered", "help", "أسئلة بلا إجابة", "Unanswered questions", 0],
+    ["usage", "chart", "الاستهلاك التفصيلي", "Detailed usage", 0]
   ];
   const SVG = {
     spark: '<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
@@ -141,7 +140,9 @@
     courses: null,
     ins: { aid: "", data: null, versions: [], text: "", note: "", dirty: false, err: "" },
     pg: { aid: "", src: "draft", model: "", model2: "", compare: false, override: "", conv: null, turns: [], busy: false, err: "" },
-    cv: { rows: null, next: null, loading: false, err: "", f: { course: "", assistant: "", user_q: "", keyword: "", rating: "", answer_status: "", mode: "learner", from: "", to: "" } }
+    cv: { rows: null, next: null, loading: false, err: "", f: { course: "", assistant: "", user_q: "", keyword: "", rating: "", answer_status: "", mode: "learner", from: "", to: "" } },
+    ua: { rows: null, summary: null, total: 0, more: false, loading: false, err: "", seq: 0, sel: new Set(), f: { course: "", assistant: "", reason: "", status: "new", q: "", from: "", to: "", sort: "recent" } },
+    us: { range: "30d", from: "", to: "", data: null, loading: false, err: "", seq: 0, f: { course: "", assistant: "", provider: "", model: "", kind: "", ok: "", user_q: "", group_by: "day" }, raw: { open: false, rows: [], next: null, loading: false, err: "", seq: 0 } }
   };
   let root = null;
 
@@ -172,6 +173,8 @@
     else if (k === "instructions") h = head(b("تعليمات المساعد", "Assistant instructions"), b("تعليمات النظام لكل مساعد بنسخ: مسودة للعمل، ونسخ «منشورة» ثابتة. المتعلمون لا يرون التعليمات أبدًا، ويستخدم المساعد النسخة المنشورة فقط.", "System instructions per assistant with versions: a working draft and immutable PUBLISHED versions. Learners never see instructions; the assistant only uses the published version."), refreshBtn()) + `<div id="aim-body"></div>`;
     else if (k === "playground") h = head(b("ساحة التجربة", "Playground"), b("جرّب المساعد قبل النشر: المسودة أو نسخة معدّلة مؤقتًا، أي نموذج محادثة، مع المقاطع المسترجعة ودرجاتها وزمن الاستجابة والرموز. لا يصل شيء للمتعلمين قبل «اعتماد ونشر».", "Test before publishing: the draft or a temporary override, any chat model, with retrieved chunks and scores, latency and tokens. Nothing reaches learners before “Approve & publish”."), refreshBtn()) + `<div id="aim-body"></div>`;
     else if (k === "conversations") h = head(b("محادثات المتعلمين", "Learner conversations"), b("قائمة المحادثات مع التصفية والبحث. فتح أي محادثة يُسجَّل في سجل التدقيق (خصوصية المتعلمين).", "Conversations with filters and search. Opening a conversation is recorded in the audit log (learner privacy)."), refreshBtn()) + `<div id="aim-body"></div>`;
+    else if (k === "unanswered") h = head(b("أسئلة المتعلمين بلا إجابة", "Unanswered learner questions"), b("أسئلة لم يجد لها المساعد جوابًا في مادة الدورة أو رفضها أو نالت تقييمًا سلبيًا، مجمّعة بعد توحيد صياغتها. لا تظهر هوية المتعلم هنا. استخدمها لإضافة أجوبة معتمدة أو مصادر ناقصة.", "Questions the assistant could not answer from the course material, refused, or that got a negative rating, grouped after normalising their wording. No learner identity is shown. Use them to add approved answers or missing sources."), refreshBtn()) + `<div id="aim-body"></div>`;
+    else if (k === "usage") h = head(b("الاستهلاك التفصيلي", "Detailed usage"), b("طلبات المزوّد والرموز والتكلفة التقديرية مع التصفية والتجميع. لا تُخزَّن نصوص الأسئلة أو الإجابات في هذا السجل. الطلبات بلا سعر لا تُحسب في التكلفة وتُعرض بعلامة تنبيه.", "Provider requests, tokens and estimated cost with filtering and grouping. No question or answer text is stored in this log. Unpriced requests are not counted in the cost and are flagged."), refreshBtn()) + `<div class="aim-range" role="group" aria-label="${b("الفترة", "Period")}">${rangeBar(S.us, "us")}</div><div id="aim-body"></div>`;
     else if (k === "logs") h = head(b("سجلات نظام المساعد الذكي", "AI system logs"), b("أحداث تشغيلية مختصرة (اختبارات الاتصال وتغييرات الحالة). لا تحتوي نصوص الأسئلة أو المفاتيح.", "Short operational events (connection tests, status changes). They never contain prompts or keys."), refreshBtn()) + `<div id="aim-body"></div>`;
     return `<div id="aim-root" class="aim">${h}</div>`;
   }
@@ -192,25 +195,28 @@
     else if (k === "instructions") loadIns();
     else if (k === "playground") loadPg();
     else if (k === "conversations") loadCv(false);
+    else if (k === "unanswered") loadUa(false);
+    else if (k === "usage") loadUs();
   }
   const body = () => root && root.isConnected && root.querySelector("#aim-body");
   const cur = () => (root && root.isConnected ? key(window.AAI._sec || "") : "");
 
   /* =====================================================================  نظرة عامة */
   const RANGES = [["today", "اليوم", "Today"], ["7d", "7 أيام", "7 days"], ["30d", "30 يومًا", "30 days"], ["month", "هذا الشهر", "This month"], ["custom", "مخصص", "Custom"]];
-  function rangeBar() {
-    const o = S.ov;
-    return RANGES.map((r) => `<button type="button" class="aim-chip ${o.range === r[0] ? "on" : ""}" aria-pressed="${o.range === r[0]}" data-ai="range" data-r="${r[0]}">${b(r[1], r[2])}</button>`).join("") +
-      `<span class="aim-custom" ${o.range === "custom" ? "" : "hidden"}><label>${b("من", "From")} <input type="date" id="aim-from" value="${esc(o.from)}"></label><label>${b("إلى", "To")} <input type="date" id="aim-to" value="${esc(o.to)}"></label><button type="button" class="btn btn-line sm" data-ai="apply">${b("تطبيق", "Apply")}</button></span>`;
+  function rangeBar(o, pre) {
+    o = o || S.ov; pre = pre || "";
+    return RANGES.map((r) => `<button type="button" class="aim-chip ${o.range === r[0] ? "on" : ""}" aria-pressed="${o.range === r[0]}" data-ai="${pre}range" data-r="${r[0]}">${b(r[1], r[2])}</button>`).join("") +
+      `<span class="aim-custom" ${o.range === "custom" ? "" : "hidden"}><label>${b("من", "From")} <input type="date" id="aim-from" value="${esc(o.from)}"></label><label>${b("إلى", "To")} <input type="date" id="aim-to" value="${esc(o.to)}"></label><button type="button" class="btn btn-line sm" data-ai="${pre}apply">${b("تطبيق", "Apply")}</button></span>`;
   }
-  function rangeArgs() {
+  function rangeArgs(o) {
+    o = o || S.ov;
     const now = new Date(), tomorrow = new Date(dayStart(now).getTime() + 86400000); let from;
-    const r = S.ov.range;
+    const r = o.range;
     if (r === "today") from = dayStart(now);
     else if (r === "7d") from = new Date(dayStart(now).getTime() - 6 * 86400000);
     else if (r === "month") from = new Date(now.getFullYear(), now.getMonth(), 1);
     else if (r === "custom") {
-      const f = S.ov.from, t = S.ov.to; if (!f || !t) return null;
+      const f = o.from, t = o.to; if (!f || !t) return null;
       const [fy, fm, fd] = f.split("-").map(Number), [ty, tm, td] = t.split("-").map(Number);
       const a = new Date(fy, fm - 1, fd), z = new Date(ty, tm - 1, td + 1);
       if (!(a < z)) return null;
@@ -236,7 +242,7 @@
     const rated = (sat.up || 0) + (sat.down || 0);
     return stat("msg", N(d.conversations), b("محادثات المتعلمين", "Learner conversations"), b(N(d.chat_users) + " متعلم استخدم المساعد", N(d.chat_users) + " learner(s) used the assistant")) +
       stat("help", N(d.questions), b("أسئلة المتعلمين", "Learner questions"), b(N(ans.answered) + " مُجاب · " + N(ans.no_source) + " بلا مصدر · " + N(ans.refused) + " مرفوض · " + N((ans.error || 0) + (ans.filtered || 0)) + " خطأ/محجوب", N(ans.answered) + " answered · " + N(ans.no_source) + " no source · " + N(ans.refused) + " refused · " + N((ans.error || 0) + (ans.filtered || 0)) + " error/filtered"), ans.no_source ? "sy-warning" : "") +
-      stat("help", N(d.unanswered), b("أسئلة بلا إجابة (مسجّلة)", "Unanswered (recorded)"), b("مراجعتها في المرحلة 4", "Review page in phase 4")) +
+      stat("help", N(d.unanswered), b("أسئلة بلا إجابة (مسجّلة)", "Unanswered (recorded)"), `<a href="#/admin/ai/unanswered" data-ai="gotab" data-t="unanswered">${b("افتح صفحة المراجعة", "Open the review page")}</a>`) +
       stat("spark", rated ? N(sat.pct) + "%" : "—", b("رضا المتعلمين", "Learner satisfaction"), rated ? "👍 " + N(sat.up) + " · 👎 " + N(sat.down) : b("لا تقييمات في الفترة", "No ratings in period"));
   }
   function paintOverview() {
@@ -603,14 +609,30 @@
 
   /* =====================================================================  مصادر المعرفة (المرحلة 2) */
   const KST = { pending: ["بانتظار المعالجة", "Pending"], processing: ["قيد المعالجة", "Processing"], indexed: ["مفهرس", "Indexed"], failed: ["فشل", "Failed"], updating: ["قيد إعادة الفهرسة", "Re-indexing"] };
-  const KKIND = { file: ["ملف مرفوع", "Uploaded file"], text: ["نص مباشر", "Direct text"], qa: ["سؤال وجواب معتمد", "Approved Q&A"], lesson_file: ["ملف درس", "Lesson file"] };
+  const KKIND = { file: ["ملف مرفوع", "Uploaded file"], text: ["نص مباشر", "Direct text"], qa: ["سؤال وجواب معتمد", "Approved Q&A"], lesson_file: ["ملف درس", "Lesson file"], url: ["رابط", "Link"] };
   const KERR = Object.assign({}, ERRC, {
     no_text_extracted: ["لم يُستخرج نص من الملف (غالبًا PDF ممسوح ضوئيًا كصور). لا يوجد OCR: ارفع ملفًا نصيًا (PDF نصي أو DOCX) أو الصق النص مباشرة.", "No text could be extracted (probably a scanned PDF). OCR is not supported: upload a text-based PDF/DOCX or paste the text."],
     type_mismatch: ["محتوى الملف لا يطابق نوعه المعلن.", "The file content does not match its declared type."],
     unsupported_type: ["نوع ملف غير مدعوم (PDF أو DOCX أو TXT أو MD فقط).", "Unsupported file type (PDF, DOCX, TXT or MD only)."],
-    empty_file: ["الملف فارغ.", "The file is empty."], file_too_large: ["الملف أكبر من 10 ميغابايت.", "The file is larger than 10 MiB."],
+    empty_file: ["الملف فارغ.", "The file is empty."], file_too_large: ["الملف أكبر من 50 ميغابايت.", "The file is larger than 50 MiB."],
     bad_encoding: ["الملف النصي ليس بترميز UTF-8.", "The text file is not UTF-8."], bad_document: ["تعذّر فتح الملف (تالف أو محمي بكلمة مرور).", "The file could not be opened (damaged or password-protected)."],
-    too_many_pages: ["عدد صفحات PDF يتجاوز 500؛ قسّم الملف.", "The PDF has more than 500 pages; split it."], too_many_chunks: ["النص أطول من الحد (600 مقطع)؛ قسّم الملف.", "The text exceeds the limit (600 chunks); split the file."],
+    too_many_pages: ["عدد صفحات PDF يتجاوز الحد (1500 صفحة أو أقل حسب الإعدادات)؛ قسّم الملف.", "The PDF has more pages than allowed (1500 or the lower limit in AI Settings); split it."], too_many_chunks: ["النص أطول من الحد (5000 مقطع أو أقل حسب الإعدادات)؛ قسّم الملف.", "The text exceeds the limit (5000 chunks or the lower limit in AI Settings); split the file."],
+    blocked_address: ["الرابط يشير إلى عنوان داخلي أو محجوز أو منفذ غير مسموح (المسموح: مواقع عامة عبر المنفذين 80 و443).", "The link points to an internal/reserved address or a non-standard port (only public sites on ports 80/443)."],
+    too_large: ["المحتوى أكبر من الحد المسموح (الصفحة 5 ميغابايت، أو نص DOCX مفكوك أكبر من 40 ميغابايت).", "The content is larger than allowed (page 5 MB, or the unpacked DOCX text over 40 MB)."],
+    http_error: ["ردّ الموقع بخطأ (مثل 404 أو صفحة تتطلب تسجيل دخول).", "The site answered with an error (e.g. 404 or a login-protected page)."],
+    invalid_url: ["رابط غير صالح: يجب أن يبدأ بـ http:// أو https:// وبدون اسم مستخدم أو كلمة مرور.", "Invalid link: it must start with http:// or https:// and contain no user name or password."],
+    dns_failed: ["تعذّر العثور على الموقع (اسم النطاق غير موجود).", "The site could not be found (the domain does not resolve)."],
+    too_many_redirects: ["الموقع يعيد التوجيه أكثر من 3 مرات.", "The site redirects more than 3 times."],
+    domain_not_allowed: ["الموقع ليس ضمن قائمة النطاقات المسموح بها في «إعدادات الذكاء الاصطناعي».", "The site is not in the allowed domain list (AI Settings)."],
+    fetch_failed: ["تعذّر الاتصال بالموقع.", "The site could not be reached."],
+    daily_budget_exceeded: ["استُهلكت ميزانية التضمين اليومية لحسابك؛ أعد المحاولة لاحقًا وسيُستأنف من حيث توقف.", "Your daily embedding budget is used up; retry later — processing resumes where it stopped."],
+    source_budget_exceeded: ["المصدر يحتاج رموز تضمين أكثر من حد المصدر الواحد؛ قسّمه أو ارفع الحد في الإعدادات.", "The source needs more embedding tokens than the per-source budget; split it or raise the limit in AI Settings."],
+    content_changed: ["تغيّر المحتوى أثناء المعالجة؛ أعد المحاولة لتبدأ من جديد.", "The content changed during processing; retry to start over."],
+    model_changed: ["تغيّر نموذج التضمين أثناء المعالجة؛ أعد المحاولة لتبدأ من جديد.", "The embedding model changed during processing; retry to start over."],
+    cancelled: ["أُلغيت المعالجة بواسطة المدير.", "Processing was cancelled by an admin."],
+    batch_retries_exhausted: ["فشلت الدفعة نفسها عدة مرات؛ أعد المحاولة لاحقًا وسيُستأنف من حيث توقف.", "The same batch failed several times; retry later — progress is kept."],
+    busy: ["دفعة أخرى قيد التنفيذ الآن.", "Another batch is running right now."], not_processing: ["المصدر ليس قيد المعالجة.", "The source is not being processed."],
+    not_estimable: ["لا يلزم تقدير لهذا النوع من المصادر.", "No estimate is needed for this kind of source."],
     file_missing: ["تعذّرت قراءة الملف من التخزين (حُذف أو نُقل؟).", "The file could not be read from storage (deleted or moved?)."],
     model_not_found: ["نموذج التضمين غير متاح لدى Google. غيّر نموذج Embeddings في «إعدادات الذكاء الاصطناعي» (مثل gemini-embedding-001).", "The embedding model is not available at Google. Change the Embeddings model in AI Settings (e.g. gemini-embedding-001)."],
     bad_dimensions: ["نموذج التضمين لا يعيد 768 بُعدًا؛ اختر نموذجًا آخر في الإعدادات.", "The embedding model does not return 768 dimensions; choose another model in AI Settings."],
@@ -624,7 +646,7 @@
   });
   const kerr = (code, msg) => (code && KERR[code] ? L2(KERR, code) : msg || code || "—");
   const MIMES = { pdf: "application/pdf", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", txt: "text/plain", md: "text/markdown" };
-  const MAXF = 10 * 1024 * 1024;
+  const MAXF = 50 * 1024 * 1024, BIGF = 10 * 1024 * 1024;   /* 50 MiB = حد الحاوية (والحد الأعلى العام للخطة المجانية) · أكبر من 10 MiB = تقدير وتأكيد قبل المعالجة */
   const fsize = (n) => (n == null ? "—" : n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " KB" : (n / 1048576).toFixed(2) + " MB");
   const kstBadge = (r) => `<span class="aim-kst k-${esc(r.status)}"><i></i>${esc(L2(KST, r.status))}</span>${r.stale ? `<small class="aim-warn">${b("متوقفة منذ أكثر من 10 دقائق — أعد المحاولة", "stalled for 10+ min — retry")}</small>` : ""}`;
   const ctitleOf = (c) => (c ? (X.isAr() ? c.title_ar || c.title_en : c.title_en || c.title_ar) || c.id : "—");
@@ -634,6 +656,28 @@
     asst: null, mat: {}, test: { assistant: "", q: "", limit: 8, busy: false, r: null, err: "" } };
   const KS = S.ks;
   const isActive = (r) => (r.status === "pending" || r.status === "processing" || r.status === "updating") && !r.stale;
+  /* تقدّم المعالجة على دفعات (صفحات PDF أو مقاطع) من آخر مهمة؛ لا أرقام مختلقة: بلا إجمالي = شريط غير محدد */
+  function kprog(r) {
+    const j = r.last_job; if (!j || r.status !== "processing" || j.status !== "running") return "";
+    const tot = j.pages_total || j.est_chunks || 0, done = j.pages_total ? j.pages_done || 0 : j.chunks_done || 0;
+    const pct = tot ? Math.min(100, Math.round(done * 100 / tot)) : null;
+    const lbl = j.phase === "fetch" ? b("جلب الرابط…", "Fetching the link…") : j.pages_total ? b("صفحات ", "Pages ") + N(done) + " / " + N(tot) : tot ? b("مقاطع ", "Chunks ") + N(done) + " / " + N(tot) : b("جارٍ التحضير…", "Preparing…");
+    const idle = !j.lease_active && j.idle_secs > 45 ? `<small class="aim-warn">${b("متوقفة مؤقتًا — تُستأنف تلقائيًا", "paused — resumes automatically")}</small>` : "";
+    return `<div class="aim-kprog" role="progressbar" aria-label="${b("تقدّم المعالجة", "Processing progress")}" ${pct == null ? "" : `aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"`}><span class="aim-kbar${pct == null ? " ind" : ""}"><i style="width:${pct == null ? 35 : pct}%"></i></span><small>${esc(lbl)}${pct == null ? "" : " · " + pct + "%"}${j.batches ? " · " + b("دفعات ", "batches ") + N(j.batches) : ""}</small>${idle}</div>`;
+  }
+  /* إعادة تحميل جدول المصادر إن كان معروضًا */
+  function ksRefresh() { if (cur() === "sources") loadSources(true); }
+  /* استئناف تلقائي للمهام المتوقفة (انقطعت السلسلة: انتهت الجلسة أو توقف العامل) — الخادم يمنح دفعة واحدة فقط في كل وقت */
+  const kicked = {};
+  function autoContinue(rows) {
+    (rows || []).forEach((r) => {
+      const j = r.last_job;
+      if (r.status !== "processing" || r.stale || !j || j.status !== "running" || j.lease_active || !(j.idle_secs > 45)) return;
+      if (kicked[r.id] && Date.now() - kicked[r.id] < 60000) return;
+      kicked[r.id] = Date.now();
+      kbEdge({ action: "continue", source_id: r.id }).catch(() => { /* retried on the next poll */ });
+    });
+  }
 
   async function loadAssistantsLite() { if (!KS.asst) KS.asst = (await rpc("ai_assistants_list")) || []; return KS.asst; }
   async function loadMaterial(course) { if (!KS.mat[course]) KS.mat[course] = await rpc("ai_kb_course_material", { p_course: course }); return KS.mat[course]; }
@@ -651,7 +695,7 @@
       if (my !== KS.seq) return;
       KS.rows = more ? (KS.rows || []).concat(d.rows || []) : d.rows || []; KS.next = d.next || null; KS.model = d.embedding_model || ""; KS.stats = st; KS.err = "";
     } catch (e) { if (my !== KS.seq) return; KS.err = errMsg(e); }
-    KS.loading = false; paintSources(); schedulePoll();
+    KS.loading = false; paintSources(); autoContinue(KS.rows); schedulePoll();
   }
   function schedulePoll() {
     clearTimeout(KS.poll); KS.poll = null;
@@ -676,26 +720,32 @@
       <select id="aim-kst" aria-label="${b("حالة المعالجة", "Processing status")}">${opt("", b("كل الحالات", "All statuses"), f.status)}${Object.keys(KST).map((k) => opt(k, L2(KST, k), f.status)).join("")}</select>
       <select id="aim-kap" aria-label="${b("الاعتماد", "Approval")}">${opt("", b("معتمد وغير معتمد", "Approved or not"), f.approved)}${opt("1", b("معتمد", "Approved"), f.approved)}${opt("0", b("غير معتمد", "Not approved"), f.approved)}</select></div>`;
   }
-  function ksRow(r) {
-    const id = esc(r.id), acts = [];
+  /* صف مصدر مشترك بين صفحة المصادر وتبويب «المصادر» في إعدادات المساعد (o.dlg: بدون عمود الدورة) */
+  function ksRow(r, o) {
+    o = o || {};
+    const id = esc(r.id), acts = [], busy = r.status === "pending" || r.status === "processing" || r.status === "updating", j = r.last_job || {};
     acts.push(`<button type="button" class="btn btn-line sm" data-ai="ksdet" data-kid="${id}">${ic("eye", 15)} ${b("التفاصيل", "Details")}</button>`);
     if (r.approved) acts.push(`<button type="button" class="btn btn-line sm" data-ai="ksunapprove" data-kid="${id}">${ic("xmark", 15)} ${b("سحب الاعتماد", "Unapprove")}</button>`);
     else if (r.status === "indexed") acts.push(`<button type="button" class="btn btn-line sm aim-okb" data-ai="ksapprove" data-kid="${id}">${ic("check", 15)} ${b("اعتماد", "Approve")}</button>`);
-    if (r.status === "indexed") acts.push(`<button type="button" class="btn btn-line sm" data-ai="ksreindex" data-kid="${id}">${ic("refresh", 15)} ${b("إعادة الفهرسة", "Re-index")}</button>`);
-    else if (r.status === "failed" || r.status === "pending" || r.status === "updating" || r.stale) acts.push(`<button type="button" class="btn btn-line sm" data-ai="ksprocess" data-kid="${id}">${ic("play", 15)} ${r.status === "failed" ? b("إعادة المحاولة", "Retry") : b("معالجة الآن", "Process now")}</button>`);
+    if (r.status === "indexed") acts.push(r.kind === "url" ? `<button type="button" class="btn btn-line sm" data-ai="ksreindex" data-kid="${id}">${ic("refresh", 15)} ${b("تحديث الرابط", "Refresh link")}</button>`
+      : `<button type="button" class="btn btn-line sm" data-ai="ksreindex" data-kid="${id}">${ic("refresh", 15)} ${b("إعادة الفهرسة", "Re-index")}</button>`);
+    else if (r.status === "failed" || r.status === "pending" || r.status === "updating" || r.stale) acts.push(`<button type="button" class="btn btn-line sm" data-ai="ksprocess" data-kid="${id}">${ic("play", 15)} ${r.status === "failed" ? (j.resumable ? b("استئناف", "Resume") : b("إعادة المحاولة", "Retry")) : r.stale ? b("استئناف", "Resume") : b("معالجة الآن", "Process now")}</button>`);
+    if (busy) acts.push(`<button type="button" class="btn btn-line sm aim-del" data-ai="kscancel" data-kid="${id}">${ic("xmark", 15)} ${b("إلغاء المعالجة", "Cancel")}</button>`);
     if (r.kind === "file") acts.push(`<button type="button" class="btn btn-line sm" data-ai="ksreplace" data-kid="${id}">${ic("upload", 15)} ${b("تحديث الملف", "Replace file")}</button>`);
     if (r.kind === "text" || r.kind === "qa") acts.push(`<button type="button" class="btn btn-line sm" data-ai="ksedit" data-kid="${id}">${ic("edit", 15)} ${b("تعديل المحتوى", "Edit content")}</button>`);
     acts.push(`<button type="button" class="btn btn-line sm" data-ai="ksmeta" data-kid="${id}">${ic("link", 15)} ${b("الربط بمحاضرة", "Link to lecture")}</button>`);
     acts.push(`<button type="button" class="btn btn-line sm aim-del" data-ai="ksdel" data-kid="${id}">${ic("trash", 15)} ${b("حذف", "Delete")}</button>`);
     const name = r.kind === "qa" ? r.question || r.title : r.title;
-    const err = r.status === "failed" ? `<small class="aim-kerr" title="${esc(r.error_message || "")}">${esc(kerr(r.error_code, r.error_message))}</small>` : "";
-    return `<tr><td><b>${esc(name)}</b>${r.file_name && r.file_name !== r.title ? `<small class="aim-desc" dir="auto">${esc(r.file_name)}</small>` : ""}<small class="aim-desc">${r.assistant_id ? b("خاص بالمساعد: ", "Assistant: ") + esc(r.assistant_name || "—") : b("لكل مساعدي الدورة", "Course-wide")}</small></td>
+    const err = r.status === "failed" ? `<small class="aim-kerr" title="${esc(r.error_message || "")}">${esc(kerr(r.error_code, r.error_message))}${j.resumable ? b(" — التقدّم محفوظ", " — progress kept") : ""}</small>` : "";
+    const sub = r.kind === "url" ? `<small class="aim-desc aim-url" dir="ltr">${esc(r.url || "")}</small>${r.fetched_at ? `<small class="aim-desc">${b("آخر جلب: ", "Fetched: ")}${esc(dt(r.fetched_at))}${r.http_status ? " · HTTP " + esc(r.http_status) : ""}</small>` : ""}`
+      : r.file_name && r.file_name !== r.title ? `<small class="aim-desc" dir="auto">${esc(r.file_name)}</small>` : "";
+    return `<tr><td><b dir="auto">${esc(name)}</b>${sub}<small class="aim-desc">${r.assistant_id ? b("خاص بالمساعد: ", "Assistant: ") + esc(r.assistant_name || "—") : b("لكل مساعدي الدورة", "Course-wide")}</small></td>
       <td><span class="aim-kind k-${esc(r.kind)}">${esc(L2(KKIND, r.kind))}</span></td>
-      <td>${esc(X.isAr() ? r.course_title_ar || r.course_title_en : r.course_title_en || r.course_title_ar)}</td>
+      ${o.dlg ? "" : `<td>${esc(X.isAr() ? r.course_title_ar || r.course_title_en : r.course_title_en || r.course_title_ar)}</td>`}
       <td>${r.unit_id ? esc(lecLabel(r)) : `<span class="sy-muted">—</span>`}</td>
       <td class="sy-nowrap">${esc(dt(r.created_at))}</td><td class="sy-nowrap">${r.size_bytes != null ? fsize(r.size_bytes) : r.body_len ? N(r.body_len) + b(" حرف", " chars") : "—"}</td>
       <td>${r.page_count != null ? N(r.page_count) : "—"}</td><td>${r.status === "indexed" || r.chunk_count ? N(r.chunk_count) : "—"}</td>
-      <td>${kstBadge(r)}${err}${r.status === "indexed" && KS.model && r.embedding_model && r.embedding_model !== KS.model ? `<small class="aim-warn">${b("فُهرس بنموذج آخر", "indexed with another model")}</small>` : ""}</td>
+      <td>${kstBadge(r)}${kprog(r)}${err}${r.status === "indexed" && KS.model && r.embedding_model && r.embedding_model !== KS.model ? `<small class="aim-warn">${b("فُهرس بنموذج آخر", "indexed with another model")}</small>` : ""}</td>
       <td>${r.approved ? `<span class="aim-appr ok">${ic("check", 14)} ${b("معتمد", "Approved")}</span>` : `<span class="aim-appr">${b("غير معتمد", "Not approved")}</span>`}${r.approval_note ? `<small class="aim-note">${esc(r.approval_note)}</small>` : ""}</td>
       <td class="sy-nowrap">${esc(dt(r.updated_at))}</td><td><div class="aim-acts">${acts.join("")}</div></td></tr>`;
   }
@@ -746,11 +796,50 @@
     try {
       const r = await kbEdge({ action: action || "process", source_id: id });
       if (r && r.ok === false) X.toast(kerr(r.error_code, r.message), true);
-      else X.toast(b("بدأت المعالجة؛ تتحدّث الحالة تلقائيًا.", "Processing started; the status refreshes automatically."));
+      else X.toast(r && r.resumed ? b("استُؤنفت المعالجة من حيث توقفت.", "Processing resumed where it stopped.") : b("بدأت المعالجة؛ تتحدّث الحالة تلقائيًا.", "Processing started; the status refreshes automatically."));
     } catch (e) { X.toast(errMsg(e), true); }
-    kickPoll(); loadSources(true);
+    kickPoll(); ksRefresh();
   }
   const cleanup = () => { kbEdge({ action: "cleanup" }).catch(() => { /* retried by the next delete */ }); };
+  /* ملف كبير (> 10 MiB): تقدير الصفحات والمقاطع ورموز التضمين قبل البدء ثم تأكيد */
+  async function estimateConfirm(id, title) {
+    let r; try { r = await kbEdge({ action: "estimate", source_id: id }); } catch (e) { X.toast(errMsg(e), true); return false; }
+    if (!r || r.ok === false) { if (r && r.error_code !== "not_estimable") { X.toast(kerr(r.error_code, r.message), true); return false; } return true; }
+    const bu = r.budget || {}, over = r.est_tokens > Number(bu.remaining), overSrc = r.est_tokens > Number(bu.max_tokens_per_source);
+    const rows = [[b("الحجم", "Size"), fsize(r.size_bytes)], [b("الصفحات", "Pages"), r.pages == null ? "—" : N(r.pages)], [b("المقاطع المتوقعة", "Expected chunks"), (r.exact ? "" : "≈ ") + N(r.est_chunks)],
+      [b("رموز التضمين التقريبية", "Approx. embedding tokens"), "≈ " + N(r.est_tokens)], [b("المتبقي من ميزانيتك اليومية", "Your remaining daily budget"), N(bu.remaining) + " / " + N(bu.daily_limit)]];
+    return X.confirmDlg(b("معالجة ملف كبير؟", "Process a large file?"),
+      `<p>${esc(title || "")}</p><dl class="sy-kv sm">${rows.map((x) => `<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join("")}</dl>
+       <p class="hint">${b("تُعالَج على دفعات (صفحات PDF أو مقاطع) ويظهر التقدّم في الجدول. لا يُستخدم أي جزء قبل انتهاء الفهرسة كاملة ثم اعتمادك.", "It is processed in batches (PDF pages or chunks) with progress in the table. Nothing is used before the whole index is built and you approve it.")}</p>
+       ${over || overSrc ? `<p class="adm-err" role="alert">${over ? b("التقدير أكبر من ميزانيتك اليومية المتبقية: ستتوقف المعالجة عند نفادها وتُستأنف لاحقًا.", "The estimate exceeds your remaining daily budget: processing pauses when it runs out and resumes later.") : ""} ${overSrc ? b("التقدير أكبر من حد المصدر الواحد؛ قسّم الملف أو ارفع الحد في الإعدادات.", "The estimate exceeds the per-source budget; split the file or raise the limit in AI Settings.") : ""}</p>` : ""}`,
+      b("ابدأ المعالجة", "Start processing"), false);
+  }
+  async function processAction(r) {
+    const resumable = r.last_job && r.last_job.resumable;
+    if ((r.kind === "file" || r.kind === "lesson_file") && r.size_bytes > BIGF && !resumable && r.status !== "indexed") { if (!(await estimateConfirm(r.id, r.title))) return; }
+    return startProcess(r.id, r.status === "indexed" ? "reindex" : "process");
+  }
+  async function cancelProcessing(r) {
+    if (!(await X.confirmDlg(b("إلغاء المعالجة؟", "Cancel processing?"), esc(b("تتوقف معالجة «" + r.title + "» ويُحذف ما جُهّز منها. لا يتأثر أي فهرس سابق إلا أنه لا يُستخدم حتى تعيد المعالجة.", "Processing of “" + r.title + "” stops and its prepared batches are discarded. A previous index is kept but not used until you process again.")), b("إلغاء المعالجة", "Cancel processing"), true))) return;
+    try { await rpc("ai_source_cancel_processing", { p_id: r.id }); X.toast(b("أُلغيت المعالجة.", "Processing cancelled.")); } catch (x) { X.toast(errMsg(x), true); }
+    ksRefresh();
+  }
+  /* إجراءات صف المصدر (مشتركة بين الصفحة وتبويب المساعد) */
+  function ksAction(a, ks) {
+    if (a === "ksdet") return detailsDialog(ks.id);
+    if (a === "ksapprove") return approveAction(ks, true);
+    if (a === "ksunapprove") return approveAction(ks, false);
+    if (a === "ksreindex") return X.confirmDlg(ks.kind === "url" ? b("تحديث الرابط؟", "Refresh link?") : b("إعادة الفهرسة؟", "Re-index?"), esc(ks.kind === "url"
+        ? b("تُجلب الصفحة من جديد وتُفهرس. لا يُستخدم أثناء ذلك؛ وإن تغيّر المحتوى يُسحب الاعتماد.", "The page is fetched again and re-indexed. It is not used meanwhile; if the content changed, approval is withdrawn.")
+        : b("يُعاد استخراج «" + ks.title + "» وفهرسته. لا يُستخدم أثناء ذلك؛ وإن تغيّر المحتوى يُسحب الاعتماد.", "“" + ks.title + "” is extracted and indexed again. It is not used meanwhile; if the content changed, approval is withdrawn.")),
+      ks.kind === "url" ? b("تحديث", "Refresh") : b("إعادة الفهرسة", "Re-index"), false).then((ok) => { if (ok) startProcess(ks.id, "reindex"); });
+    if (a === "ksprocess") return processAction(ks);
+    if (a === "kscancel") return cancelProcessing(ks);
+    if (a === "ksreplace") return replaceDialog(ks);
+    if (a === "ksedit") return editContentDialog(ks);
+    if (a === "ksmeta") return metaDialog(ks);
+    if (a === "ksdel") return deleteSource(ks);
+  }
 
   /* ---------- نماذج الإضافة / التعديل ---------- */
   function scopeOpts(course, cur2) {
@@ -769,14 +858,16 @@
     const courses = (S.courses || []).filter((c) => !c.archived_at), c0 = KS.f.course && courses.some((c) => c.id === KS.f.course) ? KS.f.course : "";
     let mode = "file", mat = null;
     const d = H.wide(X.dialog(`<form class="adm-dlgf aim-dlg" id="aim-kaf" novalidate><h3>${b("إضافة مصدر معرفة", "Add a knowledge source")}</h3>
-      <div class="aim-modes" role="tablist" aria-label="${b("نوع المصدر", "Source type")}">${[["file", "upload", "رفع ملف", "Upload file"], ["text", "doc", "نص مباشر", "Direct text"], ["qa", "help", "سؤال وجواب معتمد", "Approved Q&A"]].map((m) => `<button type="button" role="tab" class="aim-chip ${m[0] === "file" ? "on" : ""}" aria-selected="${m[0] === "file"}" data-mode="${m[0]}">${ic(m[1], 15)} ${b(m[2], m[3])}</button>`).join("")}</div>
+      <div class="aim-modes" role="tablist" aria-label="${b("نوع المصدر", "Source type")}">${[["file", "upload", "رفع ملف", "Upload file"], ["text", "doc", "نص مباشر", "Direct text"], ["qa", "help", "سؤال وجواب معتمد", "Approved Q&A"], ["url", "link", "رابط صفحة", "Web link"]].map((m) => `<button type="button" role="tab" class="aim-chip ${m[0] === "file" ? "on" : ""}" aria-selected="${m[0] === "file"}" data-mode="${m[0]}">${ic(m[1], 15)} ${b(m[2], m[3])}</button>`).join("")}</div>
       <div class="adm-2c"><div><label for="aim-kc">${b("الدورة", "Course")} *</label><select id="aim-kc" required>${opt("", b("اختر الدورة", "Choose a course"), c0)}${courses.map((c) => opt(c.id, ctitleOf(c) + " (" + c.id + ")", c0)).join("")}</select></div>
         <div><label for="aim-ka">${b("النطاق", "Scope")}</label><select id="aim-ka">${scopeOpts(c0, "")}</select></div></div>
       <div class="adm-2c"><div><label for="aim-kl">${b("المحاضرة (اختياري)", "Lecture (optional)")}</label><select id="aim-kl">${lectureOpts(null)}</select></div>
         <div><label for="aim-kt">${b("العنوان", "Title")}</label><input id="aim-kt" type="text" maxlength="200" placeholder="${b("يُستخدم اسم الملف إن تُرك فارغًا", "File name is used when empty")}"></div></div>
       <div data-pane="file"><label for="aim-kf">${b("الملف", "File")} *</label><input id="aim-kf" type="file" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown">
-        <p class="hint">${b("PDF أو DOCX أو TXT أو MD حتى 10 ميغابايت. ملفات PDF الممسوحة ضوئيًا (صور) لا تُقرأ: لا يوجد OCR. النص العربي داخل PDF قد يُستخرج بترتيب غير سليم في بعض الملفات؛ راجع «التفاصيل» قبل الاعتماد.", "PDF, DOCX, TXT or MD up to 10 MiB. Scanned (image) PDFs cannot be read: no OCR. Arabic text inside some PDFs may be extracted out of order; check “Details” before approving.")}</p></div>
+        <p class="hint">${b("PDF أو DOCX أو TXT أو MD حتى 50 ميغابايت (الأكبر من 10 ميغابايت يُقدَّر حجمه ويُطلب تأكيدك قبل المعالجة). ملفات PDF الممسوحة ضوئيًا (صور) لا تُقرأ: لا يوجد OCR. النص العربي داخل PDF قد يُستخرج بترتيب غير سليم في بعض الملفات؛ راجع «التفاصيل» قبل الاعتماد.", "PDF, DOCX, TXT or MD up to 50 MiB (files over 10 MiB are estimated and need your confirmation before processing). Scanned (image) PDFs cannot be read: no OCR. Arabic text inside some PDFs may be extracted out of order; check “Details” before approving.")}</p></div>
       <div data-pane="text" hidden><label for="aim-kx">${b("النص", "Text")} *</label><textarea id="aim-kx" rows="8" maxlength="200000" dir="auto"></textarea><p class="hint" id="aim-kxc"></p></div>
+      <div data-pane="url" hidden><label for="aim-ku">${b("الرابط", "Link")} *</label><input id="aim-ku" type="url" dir="ltr" maxlength="2048" inputmode="url" placeholder="https://example.com/article">
+        <p class="hint">${b("صفحة عامة عبر http أو https (HTML أو نص أو Markdown أو PDF حتى 5 ميغابايت). يجلبها الخادم مرة واحدة ويحفظ نسخة منها، ويمكن «تحديث الرابط» لاحقًا. لا تُدعم الصفحات التي تُبنى بجافاسكربت أو تتطلب تسجيل دخول، ولا صفحات الفيديو (مثل YouTube)، ولا العناوين الداخلية.", "A public page over http or https (HTML, text, Markdown or PDF up to 5 MB). The server fetches it once and stores a copy; use “Refresh link” later. Pages built by JavaScript, login-protected pages, video pages (e.g. YouTube) and internal addresses are not supported.")}</p></div>
       <div data-pane="qa" hidden><label for="aim-kqq">${b("السؤال", "Question")} *</label><textarea id="aim-kqq" rows="2" maxlength="2000" dir="auto"></textarea>
         <label for="aim-kqa">${b("الإجابة المعتمدة", "Approved answer")} *</label><textarea id="aim-kqa" rows="5" maxlength="20000" dir="auto"></textarea></div>
       <p class="hint">${b("بعد الحفظ يُعالَج المصدر تلقائيًا، ثم يجب «اعتماده» ليستخدمه المساعد.", "After saving, the source is processed automatically; it must then be APPROVED before the assistant uses it.")}</p>
@@ -801,7 +892,7 @@
           if (!f) throw new Error(b("اختر ملفًا.", "Choose a file."));
           const ext = (f.name.split(".").pop() || "").toLowerCase();
           if (!MIMES[ext]) throw new Error(b("نوع غير مدعوم: PDF أو DOCX أو TXT أو MD فقط.", "Unsupported type: PDF, DOCX, TXT or MD only."));
-          if (f.size > MAXF) throw new Error(b("الملف أكبر من 10 ميغابايت.", "The file is larger than 10 MiB."));
+          if (f.size > MAXF) throw new Error(b("الملف أكبر من 50 ميغابايت.", "The file is larger than 50 MiB."));
           if (!f.size) throw new Error(b("الملف فارغ.", "The file is empty."));
           path = course + "/" + crypto.randomUUID() + "/file." + ext;
           say(b("جارٍ رفع الملف…", "Uploading the file…"));
@@ -814,6 +905,10 @@
           if (!title) throw new Error(b("العنوان مطلوب للنص المباشر.", "A title is required for direct text."));
           if (t.length < 20) throw new Error(b("النص قصير جدًا (20 حرفًا على الأقل).", "The text is too short (at least 20 characters)."));
           src = await rpc("ai_source_create_text", { p_course: course, p_assistant: assistant, p_unit_id: unit, p_lesson_idx: lesson, p_title: title, p_content: t });
+        } else if (mode === "url") {
+          const u = $("#aim-ku").value.trim();
+          if (!/^https?:\/\/\S+$/i.test(u) || u.length > 2048) throw new Error(b("أدخل رابطًا صحيحًا يبدأ بـ http:// أو https://.", "Enter a valid link starting with http:// or https://."));
+          src = await rpc("ai_source_create_url", { p_course: course, p_assistant: assistant, p_unit_id: unit, p_lesson_idx: lesson, p_title: title || null, p_url: u });
         } else {
           const q = $("#aim-kqq").value.trim(), a = $("#aim-kqa").value.trim();
           if (q.length < 3 || !a) throw new Error(b("أدخل السؤال والإجابة.", "Enter the question and the answer."));
@@ -824,7 +919,11 @@
         prog.hidden = true; er.textContent = errMsg(x); btn.disabled = false; return;
       }
       d.close(); X.toast(b("حُفظ المصدر.", "Source saved."));
-      KS.mat = {}; if (src && src.id) startProcess(src.id, "process"); else loadSources(true);
+      KS.mat = {};
+      if (!src || !src.id) return loadSources(true);
+      /* ملف كبير: تقدير ثم تأكيد؛ إن رفض المدير يبقى المصدر «بانتظار المعالجة» ويمكن بدؤه لاحقًا */
+      if (mode === "file" && Number(src.size_bytes) > BIGF) { if (await estimateConfirm(src.id, src.title)) startProcess(src.id, "process"); else ksRefresh(); return; }
+      startProcess(src.id, "process");
     };
   }
 
@@ -832,7 +931,7 @@
     try { await Promise.all([loadCourses(), loadAssistantsLite()]); } catch (e) { X.toast(errMsg(e), true); return; }
     const courses = (S.courses || []).filter((c) => !c.archived_at), c0 = KS.f.course || "";
     const d = H.wide(X.dialog(`<form class="adm-dlgf aim-dlg" id="aim-kif" novalidate><h3>${b("استيراد من ملفات الدروس", "Import from lesson files")}</h3>
-      <p class="hint">${b("يُستورد مرجع للملف الموجود (لا يُنسخ ولا يُحذف ملف الدرس). المدعوم: PDF وDOCX وTXT وMD حتى 10 ميغابايت.", "A reference to the existing file is imported (the lesson file is never copied or deleted). Supported: PDF, DOCX, TXT, MD up to 10 MiB.")}</p>
+      <p class="hint">${b("يُستورد مرجع للملف الموجود (لا يُنسخ ولا يُحذف ملف الدرس). المدعوم: PDF وDOCX وTXT وMD حتى 50 ميغابايت.", "A reference to the existing file is imported (the lesson file is never copied or deleted). Supported: PDF, DOCX, TXT, MD up to 50 MiB.")}</p>
       <div class="adm-2c"><div><label for="aim-kic">${b("الدورة", "Course")} *</label><select id="aim-kic">${opt("", b("اختر الدورة", "Choose a course"), c0)}${courses.map((c) => opt(c.id, ctitleOf(c) + " (" + c.id + ")", c0)).join("")}</select></div>
         <div><label for="aim-kia">${b("النطاق", "Scope")}</label><select id="aim-kia">${scopeOpts(c0, "")}</select></div></div>
       <div id="aim-kil" class="aim-flist"></div>
@@ -929,7 +1028,7 @@
       if (!f) { er.textContent = b("اختر ملفًا.", "Choose a file."); return; }
       const ext = (f.name.split(".").pop() || "").toLowerCase();
       if (!MIMES[ext]) { er.textContent = b("نوع غير مدعوم.", "Unsupported type."); return; }
-      if (f.size > MAXF || !f.size) { er.textContent = b("الحجم بين 1 بايت و10 ميغابايت.", "Size must be 1 byte to 10 MiB."); return; }
+      if (f.size > MAXF || !f.size) { er.textContent = b("الحجم بين 1 بايت و50 ميغابايت.", "Size must be 1 byte to 50 MiB."); return; }
       btn.disabled = true; const prog = d.querySelector(".aim-prog"); prog.hidden = false; prog.querySelector("span").textContent = b("جارٍ الرفع…", "Uploading…");
       const path = r.course_id + "/" + crypto.randomUUID() + "/file." + ext;
       const up = await X.db.storage.from("ai-knowledge").upload(path, f, { contentType: MIMES[ext], upsert: false });
@@ -1183,12 +1282,217 @@
     d.querySelector("[data-close]").onclick = () => d.close();
   }
 
+  /* =====================================================================  أسئلة بلا إجابة (المرحلة 4) */
+  const UREASON = { no_source: ["لا مصدر في مادة الدورة", "No source in the course material"], low_confidence: ["ثقة منخفضة", "Low confidence"], negative_feedback: ["تقييم سلبي 👎", "Negative rating 👎"], refused: ["مرفوض (خارج الموضوع)", "Refused (off-topic)"] };
+  const UCLS = { no_source: "no_source", low_confidence: "filtered", negative_feedback: "error", refused: "refused" };
+  const uBadge = (k) => `<span class="aim-ast a-${esc(UCLS[k] || "error")}">${esc(L2(UREASON, k))}</span>`;
+  const ctitleRow = (r) => (X.isAr() ? r.course_title_ar || r.course_title_en : r.course_title_en || r.course_title_ar) || r.course_id || "—";
+  async function loadUa(more) {
+    const u = S.ua, box = body(); if (!box) return;
+    const my = ++u.seq;
+    if (!more) { u.rows = null; u.sel = new Set(); box.innerHTML = H.loading(); }
+    u.loading = true; u.err = "";
+    try {
+      await Promise.all([ensureAssistants(), loadCourses()]);
+      const f = u.f, p = { limit: 50, offset: more ? (u.rows || []).length : 0, sort: f.sort || "recent" };
+      ["course", "assistant", "reason", "status", "q"].forEach((k) => { if (f[k] && String(f[k]).trim()) p[k] = String(f[k]).trim(); });
+      if (f.from) p.from = dayISO(f.from); if (f.to) p.to = dayISO(f.to, true);
+      const r = await rpc("ai_unanswered_admin_list", { p });
+      if (my !== u.seq) return;
+      u.rows = (more ? u.rows || [] : []).concat(r.rows || []); u.summary = r.summary || null; u.total = r.total || 0; u.more = !!r.has_more;
+    } catch (e) { if (my !== u.seq) return; u.err = errMsg(e); }
+    u.loading = false; paintUa();
+  }
+  function uaSelSync() {
+    const n = S.ua.sel.size, bar = root && root.querySelector("#aim-uabulk"); if (!bar) return;
+    bar.querySelector(".n").textContent = N(n); bar.querySelectorAll("button").forEach((x) => { x.disabled = !n; });
+    const all = root.querySelector("#aim-uaall"), rows = S.ua.rows || []; if (all) all.checked = !!rows.length && rows.every((r) => S.ua.sel.has(Number(r.id)));
+  }
+  function paintUa() {
+    const u = S.ua, box = body(); if (!box) return; const f = u.f;
+    if (u.err && !u.rows) { box.innerHTML = H.errBox(u.err, "reload").replace(/data-sy=/g, "data-ai="); return; }
+    const sm = u.summary || {}, br = sm.by_reason || {};
+    const stats = `<div class="adm-stats aim-stats">${stat("help", N(sm.total), b("أسئلة مختلفة (حسب الفلاتر)", "Distinct questions (filtered)"), b(N(sm.occurrences) + " مرة سُئلت", N(sm.occurrences) + " times asked"))}
+      ${stat("eye", N(sm.new), b("بحاجة إلى مراجعة", "To review"), b(N(sm.reviewed) + " تمت مراجعتها", N(sm.reviewed) + " reviewed"), sm.new ? "sy-warning" : "")}
+      ${stat("book", N(br.no_source), b("بلا مصدر في المادة", "No source in material"), b("أضف مصدرًا أو جوابًا معتمدًا", "Add a source or approved answer"))}
+      ${stat("msg", N((br.negative_feedback || 0) + (br.low_confidence || 0)), b("تقييم سلبي / ثقة منخفضة", "Negative / low confidence"), b(N(br.refused) + " مرفوض", N(br.refused) + " refused"))}</div>`;
+    const asst = (S.as.rows || []).filter((a) => !f.course || a.course_id === f.course);
+    const tools = `<div class="adm-tools aim-cvtools">
+      <label class="adm-search">${X.ic("search", 18)}<input id="aim-uaq" type="search" value="${esc(f.q)}" placeholder="${b("ابحث في نص السؤال", "Search the question text")}" aria-label="${b("بحث", "Search")}" maxlength="100"></label>
+      <select id="aim-uaco" aria-label="${b("الدورة", "Course")}">${opt("", b("كل الدورات", "All courses"), f.course)}${(S.courses || []).map((x) => opt(x.id, ctitleOf(x), f.course)).join("")}</select>
+      <select id="aim-uaas" aria-label="${b("المساعد", "Assistant")}">${opt("", b("كل المساعدين", "All assistants"), f.assistant)}${asst.map((a) => opt(a.id, a.name, f.assistant)).join("")}</select>
+      <select id="aim-uars" aria-label="${b("السبب", "Reason")}">${opt("", b("كل الأسباب", "All reasons"), f.reason)}${Object.keys(UREASON).map((k) => opt(k, L2(UREASON, k), f.reason)).join("")}</select>
+      <select id="aim-uast" aria-label="${b("الحالة", "Status")}">${[["", "كل الحالات", "All statuses"], ["new", "بحاجة إلى مراجعة", "To review"], ["reviewed", "تمت المراجعة", "Reviewed"]].map((x) => opt(x[0], b(x[1], x[2]), f.status)).join("")}</select>
+      <select id="aim-uaso" aria-label="${b("الترتيب", "Sort")}">${[["recent", "الأحدث أولًا", "Newest first"], ["count", "الأكثر تكرارًا", "Most asked"], ["oldest", "الأقدم أولًا", "Oldest first"]].map((x) => opt(x[0], b(x[1], x[2]), f.sort)).join("")}</select>
+      <label class="aim-dt">${b("من", "From")} <input type="date" id="aim-uafr" value="${esc(f.from)}"></label><label class="aim-dt">${b("إلى", "To")} <input type="date" id="aim-uato" value="${esc(f.to)}"></label></div>`;
+    const rows = u.rows || [];
+    const bulk = `<div class="aim-bulk" id="aim-uabulk"><label><input type="checkbox" id="aim-uaall" aria-label="${b("تحديد كل المعروض", "Select all shown")}"> ${b("تحديد المعروض", "Select shown")}</label>
+      <span>${b("المحدد: ", "Selected: ")}<b class="n">0</b></span>
+      <button type="button" class="btn btn-line sm" data-ai="uabulk" data-s="reviewed" disabled>${ic("check", 14)} ${b("تمت المراجعة", "Mark reviewed")}</button>
+      <button type="button" class="btn btn-line sm" data-ai="uabulk" data-s="new" disabled>${ic("undo", 14)} ${b("إعادة للمراجعة", "Back to review")}</button>
+      <button type="button" class="btn btn-line sm danger" data-ai="uabulk" data-s="delete" disabled>${ic("trash", 14)} ${b("حذف", "Delete")}</button></div>`;
+    const tbl = !u.rows ? H.loading() : !rows.length ? `<div class="adm-empty sm">${ic("help", 28)}<p>${b("لا توجد أسئلة مطابقة. هذا خبر جيد: المساعد يجد أجوبة لما يُسأل عنه.", "No matching questions. Good news: the assistant finds answers for what is asked.")}</p></div>` :
+      `<div class="adm-tblw"><table class="adm-tbl aim-tbl"><thead><tr><th><span class="sr">${b("تحديد", "Select")}</span></th><th>${b("السؤال", "Question")}</th><th>${b("الدورة / المساعد", "Course / assistant")}</th><th>${b("السبب", "Reason")}</th><th>${b("التكرار", "Times")}</th><th>${b("آخر مرة", "Last seen")}</th><th>${b("الحالة", "Status")}</th><th><span class="sr">${b("إجراءات", "Actions")}</span></th></tr></thead><tbody>${rows.map((r) => `<tr>
+        <td><input type="checkbox" data-ai="uasel" data-id="${esc(r.id)}" ${u.sel.has(Number(r.id)) ? "checked" : ""} aria-label="${b("تحديد", "Select")}"></td>
+        <td><span dir="auto">${esc(r.question_text)}</span></td><td>${esc(ctitleRow(r))}<small class="aim-sub">${esc(r.assistant_name || "—")}</small></td><td>${uBadge(r.reason)}</td>
+        <td>${N(r.count)}</td><td class="sy-nowrap">${esc(dt(r.last_seen))}<small class="aim-sub">${b("أول مرة ", "first ")}${esc(dt(r.first_seen))}</small></td>
+        <td><span class="aim-st s-${r.status === "reviewed" ? "active" : "paused"}"><i></i>${r.status === "reviewed" ? b("تمت المراجعة", "Reviewed") : b("بحاجة إلى مراجعة", "To review")}</span></td>
+        <td class="sy-nowrap"><button type="button" class="btn btn-line sm" data-ai="kscourse" data-course="${esc(r.course_id)}" title="${b("افتح مصادر هذه الدورة لإضافة جواب معتمد أو مصدر", "Open this course's sources to add an approved answer or a source")}">${ic("plus", 14)} ${b("إضافة جواب", "Add answer")}</button>
+          <button type="button" class="btn btn-line sm" data-ai="uacopy" data-id="${esc(r.id)}" aria-label="${b("نسخ السؤال", "Copy question")}">${ic("import", 14)}</button>
+          <button type="button" class="btn btn-line sm" data-ai="uamark" data-id="${esc(r.id)}" data-s="${r.status === "reviewed" ? "new" : "reviewed"}">${r.status === "reviewed" ? ic("undo", 14) + " " + b("إعادة", "Reopen") : ic("check", 14) + " " + b("تمت المراجعة", "Reviewed")}</button></td></tr>`).join("")}</tbody></table></div>`;
+    box.innerHTML = `${stats}<p class="sy-note sm">${ic("eye", 15)} ${b("السؤال يعود تلقائيًا إلى «بحاجة إلى مراجعة» إذا سُئل مرة أخرى بعد وسمه. نصوص الأسئلة مختصرة (حتى 500 حرف) ومنزوعة الأسرار، ولا ترتبط بمتعلم بعينه.", "A question goes back to “To review” if it is asked again after being marked. Texts are trimmed (up to 500 characters), redacted of secrets, and not linked to a learner.")}</p>
+      <div class="adm-list">${tools}${u.err ? `<p class="adm-err" role="alert">${esc(u.err)}</p>` : ""}${rows.length ? bulk : ""}${tbl}</div>
+      ${u.more ? `<p class="aim-more"><button type="button" class="btn btn-line sm" data-ai="uamore" ${u.loading ? "disabled" : ""}>${b("تحميل المزيد", "Load more")} (${N(rows.length)} / ${N(u.total)})</button></p>` : ""}`;
+    uaSelSync();
+  }
+  async function uaApply(ids, s) {
+    if (!ids.length) return;
+    if (s === "delete") {
+      const ok = await X.confirmDlg(b("حذف الأسئلة المحددة؟", "Delete the selected questions?"), esc(b("سيُحذف " + ids.length + " سؤال نهائيًا. إن سُئل السؤال مجددًا سيُسجَّل من جديد.", ids.length + " question(s) will be deleted permanently. If asked again it will be recorded again.")), b("حذف", "Delete"), true);
+      if (!ok) return;
+      try { const r = await rpc("ai_unanswered_delete", { p_ids: ids }); X.toast(b("حُذف ", "Deleted ") + N(r.deleted)); } catch (e) { X.toast(errMsg(e), true); return; }
+    } else {
+      try { const r = await rpc("ai_unanswered_set_status", { p_ids: ids, p_status: s }); X.toast(b("تم تحديث ", "Updated ") + N(r.updated)); } catch (e) { X.toast(errMsg(e), true); return; }
+    }
+    S.ua.sel = new Set(); loadUa(false);
+  }
+
+  /* =====================================================================  الاستهلاك التفصيلي (المرحلة 4) */
+  const GROUPS = [["day", "اليوم", "Day"], ["course", "الدورة", "Course"], ["assistant", "المساعد", "Assistant"], ["model", "النموذج", "Model"], ["kind", "النوع", "Kind"], ["provider", "المزوّد", "Provider"], ["user", "المستخدم", "User"], ["error", "رمز الخطأ", "Error code"]];
+  const KINDS = { chat: ["محادثة", "Chat"], embed: ["تضمين (فهرسة/بحث)", "Embedding"], test: ["اختبار اتصال", "Connection test"], admin: ["إدارة/تجربة", "Admin"] };
+  function usArgs() {
+    const u = S.us, a = rangeArgs(u); if (!a) return null;
+    const p = { from: a.p_from, to: a.p_to, tz: a.p_tz };
+    ["course", "assistant", "provider", "model", "kind", "ok", "user_q"].forEach((k) => { const v = String(u.f[k] || "").trim(); if (v) p[k] = v; });
+    return p;
+  }
+  async function loadUs() {
+    const u = S.us, box = body(); if (!box) return;
+    const p = usArgs();
+    if (!p) { box.innerHTML = `<p class="adm-err" role="alert">${b("اختر تاريخي البداية والنهاية (البداية قبل النهاية).", "Pick a start and end date (start before end).")}</p>`; return; }
+    const my = ++u.seq; u.loading = true; u.err = ""; if (!u.data) box.innerHTML = H.loading(); else paintUs();
+    try {
+      await Promise.all([ensureAssistants(), loadCourses()]);
+      const d = await rpc("ai_usage_summary", { p: Object.assign({ group_by: u.f.group_by || "day" }, p) });
+      if (my !== u.seq) return; u.data = d;
+    } catch (e) { if (my !== u.seq) return; u.err = errMsg(e); }
+    u.loading = false; paintUs();
+    if (u.raw.open) loadUsRaw(false);
+  }
+  async function loadUsRaw(more) {
+    const r = S.us.raw, p = usArgs(); if (!p) return;
+    const my = ++r.seq; r.loading = true; r.err = ""; if (!more) { r.rows = []; r.next = null; } paintUsRaw();
+    try {
+      const q = Object.assign({ limit: 50 }, p); delete q.tz;
+      if (more && r.next) { q.before_at = r.next.before_at; q.before_id = r.next.before_id; }
+      const d = await rpc("ai_usage_logs_list", { p: q });
+      if (my !== r.seq) return; r.rows = (more ? r.rows : []).concat(d.rows || []); r.next = d.next || null;
+    } catch (e) { if (my !== r.seq) return; r.err = errMsg(e); }
+    r.loading = false; paintUsRaw();
+  }
+  function grpLabel(r, by) {
+    const t = X.isAr() ? r.label_ar || r.label_en : r.label_en || r.label_ar;
+    if (by === "course") return r.key ? t || r.key : b("(بلا دورة)", "(no course)");
+    if (by === "assistant") return r.key ? t || b("(مساعد محذوف)", "(deleted assistant)") : b("(بلا مساعد)", "(no assistant)");
+    if (by === "user") return r.key ? t || r.sub || b("(مستخدم محذوف)", "(deleted user)") : b("(بلا مستخدم)", "(no user)");
+    if (by === "kind") return KINDS[r.key] ? L2(KINDS, r.key) : r.key;
+    if (by === "error") return r.key || b("(بلا خطأ)", "(no error)");
+    return r.key || "—";
+  }
+  const csvCell = (v) => { let s = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n\r;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const csvText = (rows) => "\ufeff" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n");
+  function csvDownload(name, rows) {
+    const url = URL.createObjectURL(new Blob([csvText(rows)], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+  function paintUs() {
+    const u = S.us, box = body(); if (!box) return; const f = u.f;
+    if (u.err && !u.data) { box.innerHTML = H.errBox(u.err, "reload").replace(/data-sy=/g, "data-ai="); return; }
+    const d = u.data; if (!d) { box.innerHTML = H.loading(); return; }
+    const t = d.totals || {}, by = d.group_by || "day", any = (t.requests || 0) > 0;
+    const tools = `<div class="adm-tools aim-cvtools">
+      <label class="adm-search">${X.ic("search", 18)}<input id="aim-usu" type="search" value="${esc(f.user_q)}" placeholder="${b("اسم المستخدم أو بريده", "User name or e-mail")}" aria-label="${b("بحث بالمستخدم", "Search user")}" maxlength="100"></label>
+      <select id="aim-usco" aria-label="${b("الدورة", "Course")}">${opt("", b("كل الدورات", "All courses"), f.course)}${opt("__none", b("طلبات بلا دورة (اختبارات الاتصال…)", "Requests without a course"), f.course)}${(S.courses || []).map((x) => opt(x.id, ctitleOf(x), f.course)).join("")}</select>
+      <select id="aim-usas" aria-label="${b("المساعد", "Assistant")}">${asstOpts(f.assistant, true)}</select>
+      <select id="aim-uspr" aria-label="${b("المزوّد", "Provider")}">${opt("", b("كل المزوّدين", "All providers"), f.provider)}${["google", "openai", "anthropic"].map((x) => opt(x, x, f.provider)).join("")}</select>
+      <label class="adm-search"><input id="aim-usmo" type="search" dir="ltr" value="${esc(f.model)}" placeholder="${b("النموذج (مطابق تمامًا)", "Model (exact)")}" aria-label="${b("النموذج", "Model")}" maxlength="80"></label>
+      <select id="aim-uski" aria-label="${b("النوع", "Kind")}">${opt("", b("كل الأنواع", "All kinds"), f.kind)}${Object.keys(KINDS).map((k) => opt(k, L2(KINDS, k), f.kind)).join("")}</select>
+      <select id="aim-usok" aria-label="${b("النتيجة", "Outcome")}">${[["", "ناجح وفاشل", "OK and failed"], ["ok", "الناجح فقط", "OK only"], ["failed", "الفاشل فقط", "Failed only"]].map((x) => opt(x[0], b(x[1], x[2]), f.ok)).join("")}</select>
+      <select id="aim-usgb" aria-label="${b("تجميع حسب", "Group by")}">${GROUPS.map((g) => opt(g[0], b("تجميع: " + g[1], "Group: " + g[2]), f.group_by)).join("")}</select></div>`;
+    const costSub = t.unpriced_requests ? b(N(t.unpriced_requests) + " طلب بلا سعر (" + N(t.unpriced_tokens) + " رمز) غير محسوب", N(t.unpriced_requests) + " unpriced request(s) (" + N(t.unpriced_tokens) + " tokens) not counted") : b("كل الطلبات التي بها رموز مسعّرة", "Every request with tokens is priced");
+    const stats = `<div class="adm-stats aim-stats">
+      ${stat("chart", N(t.requests), b("الطلبات", "Requests"), b(N(t.ok) + " ناجح · " + N(t.failed) + " فاشل", N(t.ok) + " ok · " + N(t.failed) + " failed"), t.failed ? "sy-warning" : "")}
+      ${stat("list", N((t.input_tokens || 0) + (t.output_tokens || 0)), b("الرموز", "Tokens"), b("دخل " + N(t.input_tokens) + " · خرج " + N(t.output_tokens), "in " + N(t.input_tokens) + " · out " + N(t.output_tokens)))}
+      ${stat("gauge", usd(t.cost), b("التكلفة التقديرية (USD)", "Estimated cost (USD)"), costSub, t.unpriced_requests ? "sy-warning" : "")}
+      ${stat("spark", t.avg_latency_ms == null ? "—" : `<span dir="ltr">${N(t.avg_latency_ms)} ms</span>`, b("متوسط زمن الطلبات الناجحة", "Avg latency (ok requests)"), t.estimated_token_requests ? b(N(t.estimated_token_requests) + " طلب برموز مقدَّرة وليست من المزوّد", N(t.estimated_token_requests) + " request(s) with estimated, not provider-reported, tokens") : b("الرموز من المزوّد", "Tokens as reported by the provider"))}</div>`;
+    const daily = d.daily || [];
+    const charts = `<div class="sy-grid2 aim-charts">
+      <section class="sy-card"><div class="sy-ch"><h3>${b("الطلبات يوميًا", "Requests per day")}</h3><span class="aim-legend"><i class="lg-ok"></i>${b("ناجح", "OK")} <i class="lg-bad"></i>${b("فاشل", "Failed")}</span></div>${any ? barsChart(daily) : emptyChart()}</section>
+      <section class="sy-card"><div class="sy-ch"><h3>${b("الرموز عبر الزمن", "Tokens over time")}</h3><span class="aim-legend"><i class="lg-in"></i>${b("دخل", "Input")} <i class="lg-out"></i>${b("خرج", "Output")}</span></div>${any ? lineChart(daily) : emptyChart()}</section></div>`;
+    const gs = d.groups || [], max = Math.max(0, ...gs.map((g) => Number(g.cost) || 0));
+    const gname = (GROUPS.find((g) => g[0] === by) || GROUPS[0]);
+    const gtbl = !gs.length ? `<div class="adm-empty sm">${ic("chart", 28)}<p>${b("لا توجد طلبات مطابقة في هذه الفترة.", "No matching requests in this period.")}</p></div>` :
+      `<div class="adm-tblw"><table class="adm-tbl aim-tbl"><thead><tr><th>${b(gname[1], gname[2])}</th><th>${b("الطلبات", "Requests")}</th><th>${b("فاشل", "Failed")}</th><th>${b("دخل", "In")}</th><th>${b("خرج", "Out")}</th><th>${b("التكلفة", "Cost")}</th><th>${b("زمن متوسط", "Avg latency")}</th></tr></thead><tbody>${gs.map((g) => {
+        const pct = max ? Math.max(2, (Number(g.cost) || 0) / max * 100) : 0, lbl = grpLabel(g, by);
+        return `<tr><td><span dir="auto">${esc(lbl)}</span>${g.sub && by !== "course" ? `<small class="aim-sub" dir="ltr">${esc(g.sub)}</small>` : ""}</td><td>${N(g.requests)}</td><td>${g.failed ? `<b class="aim-warn">${N(g.failed)}</b>` : "0"}</td><td>${N(g.input_tokens)}</td><td>${N(g.output_tokens)}</td>
+          <td class="sy-nowrap"><span class="cb aim-inl"><i style="width:${pct.toFixed(1)}%"></i></span> ${usd(g.cost)}${g.unpriced ? ` <em class="aim-warn" title="${b("طلبات بلا سعر غير محسوبة", "Unpriced requests not counted")}">+${N(g.unpriced)}?</em>` : ""}</td><td dir="ltr">${g.avg_latency_ms == null ? "—" : N(g.avg_latency_ms) + " ms"}</td></tr>`;
+      }).join("")}</tbody></table></div>${d.truncated ? `<p class="sy-muted">${b("عُرضت أول 400 مجموعة فقط؛ ضيّق الفترة أو الفلاتر.", "Only the first 400 groups are shown; narrow the period or filters.")}</p>` : ""}`;
+    box.innerHTML = `${tools}${u.err ? `<p class="adm-err" role="alert">${esc(u.err)}</p>` : ""}${stats}${charts}
+      <section class="sy-card aim-mt"><div class="sy-ch"><h3>${b("التفصيل حسب: ", "Breakdown by: ")}${b(gname[1], gname[2])}</h3><button type="button" class="btn btn-line sm" data-ai="uscsv" ${gs.length ? "" : "disabled"}>${ic("import", 14)} ${b("تصدير CSV", "Export CSV")}</button></div>${gtbl}</section>
+      <section class="sy-card aim-mt"><div class="sy-ch"><h3>${b("سجل الطلبات", "Request log")}</h3><button type="button" class="btn btn-line sm" data-ai="usraw">${S.us.raw.open ? b("إخفاء", "Hide") : b("عرض السجل", "Show log")}</button></div><div id="aim-usraw">${S.us.raw.open ? "" : `<p class="sy-muted">${b("كل طلب للمزوّد (بلا أي نص أسئلة أو أجوبة). يُحمَّل عند الطلب.", "Every provider request (never any question or answer text). Loaded on demand.")}</p>`}</div></section>
+      <div class="aim-tip" role="status" aria-live="polite" hidden></div>
+      <p class="sy-muted aim-foot">${b("الفترة", "Period")}: ${esc(dt(d.range && d.range.from))} → ${esc(dt(d.range && d.range.to))} · ${b("المنطقة الزمنية", "Time zone")}: ${esc(d.range && d.range.tz)} · ${b("يشمل اختبارات الاتصال والفهرسة.", "Includes connection tests and indexing.")}</p>`;
+    if (u.raw.open) paintUsRaw();
+  }
+  function paintUsRaw() {
+    const r = S.us.raw, box = root && root.querySelector("#aim-usraw"); if (!box || !r.open) return;
+    if (r.err && !r.rows.length) { box.innerHTML = `<p class="adm-err" role="alert">${esc(r.err)}</p>`; return; }
+    if (r.loading && !r.rows.length) { box.innerHTML = H.loading(); return; }
+    if (!r.rows.length) { box.innerHTML = `<div class="adm-empty sm">${ic("list", 28)}<p>${b("لا توجد طلبات مطابقة.", "No matching requests.")}</p></div>`; return; }
+    box.innerHTML = `<div class="adm-tblw"><table class="adm-tbl aim-tbl"><thead><tr><th>${b("الوقت", "Time")}</th><th>${b("النوع", "Kind")}</th><th>${b("النموذج", "Model")}</th><th>${b("الدورة / المساعد", "Course / assistant")}</th><th>${b("المستخدم", "User")}</th><th>${b("الرموز", "Tokens")}</th><th>${b("الزمن", "Latency")}</th><th>${b("التكلفة", "Cost")}</th><th>${b("النتيجة", "Outcome")}</th></tr></thead><tbody>${r.rows.map((x) => `<tr>
+      <td class="sy-nowrap">${esc(dt(x.created_at))}</td><td>${esc(L2(KINDS, x.kind))}</td><td dir="ltr">${esc(x.provider)}<small class="aim-sub">${esc(x.model || "—")}</small></td>
+      <td>${esc(x.course_id ? ctitleRow(x) : "—")}<small class="aim-sub">${esc(x.assistant_name || "—")}</small></td><td>${esc(x.user_name || "—")}<small class="aim-sub" dir="ltr">${esc(x.user_email || "")}</small></td>
+      <td dir="ltr">${N(x.input_tokens)} / ${N(x.output_tokens)}${x.tokens_estimated ? ` <em class="aim-warn" title="${b("رموز مقدَّرة", "Estimated tokens")}">~</em>` : ""}</td><td dir="ltr">${x.latency_ms == null ? "—" : N(x.latency_ms) + " ms"}</td><td>${x.cost == null ? ((x.input_tokens || 0) + (x.output_tokens || 0) > 0 ? `<em class="aim-warn">${b("بلا سعر", "unpriced")}</em>` : "—") : usd(x.cost)}</td>
+      <td>${x.ok ? b("ناجح", "OK") : `<b class="aim-warn">${b("فاشل", "Failed")}</b><small class="aim-sub" dir="ltr">${esc(x.error_code || "")}</small>`}</td></tr>`).join("")}</tbody></table></div>
+      <p class="aim-more">${r.next ? `<button type="button" class="btn btn-line sm" data-ai="usrawmore" ${r.loading ? "disabled" : ""}>${b("تحميل المزيد", "Load more")}</button> ` : ""}<button type="button" class="btn btn-line sm" data-ai="usrawcsv">${ic("import", 14)} ${b("تصدير المحمَّل CSV", "Export loaded rows CSV")} (${N(r.rows.length)})</button></p>`;
+  }
+  /* نقرات الصفحتين الجديدتين: يعيد true إذا عالج الإجراء */
+  function uaUsClick(a, t) {
+    if (a === "uamore") { loadUa(true); return true; }
+    if (a === "uamark") { uaApply([Number(t.dataset.id)], t.dataset.s); return true; }
+    if (a === "uabulk") { uaApply(Array.from(S.ua.sel), t.dataset.s); return true; }
+    if (a === "uacopy") {
+      const r = (S.ua.rows || []).find((x) => String(x.id) === t.dataset.id); if (!r) return true;
+      const ok = () => X.toast(b("نُسخ السؤال.", "Question copied."));
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(r.question_text).then(ok, () => X.toast(b("تعذّر النسخ.", "Could not copy."), true)); else X.toast(b("تعذّر النسخ.", "Could not copy."), true);
+      return true;
+    }
+    if (a === "usraw") { const r = S.us.raw; r.open = !r.open; paintUs(); if (r.open) loadUsRaw(false); return true; }
+    if (a === "usrawmore") { loadUsRaw(true); return true; }
+    if (a === "uscsv") {
+      const d = S.us.data; if (!d) return true; const by = d.group_by || "day";
+      csvDownload("ai-usage-" + by + "-" + ymd(new Date()) + ".csv", [[by, "key", "requests", "ok", "failed", "input_tokens", "output_tokens", "cost_usd", "unpriced_requests", "avg_latency_ms", "estimated_token_requests"]]
+        .concat((d.groups || []).map((g) => [grpLabel(g, by), g.key, g.requests, g.ok, g.failed, g.input_tokens, g.output_tokens, g.cost, g.unpriced, g.avg_latency_ms, g.estimated])));
+      return true;
+    }
+    if (a === "usrawcsv") {
+      csvDownload("ai-usage-requests-" + ymd(new Date()) + ".csv", [["time", "kind", "provider", "model", "course", "assistant", "user_email", "input_tokens", "output_tokens", "tokens_estimated", "latency_ms", "cost_usd", "ok", "error_code"]]
+        .concat(S.us.raw.rows.map((x) => [x.created_at, x.kind, x.provider, x.model, x.course_id, x.assistant_name, x.user_email, x.input_tokens, x.output_tokens, x.tokens_estimated, x.latency_ms, x.cost, x.ok, x.error_code])));
+      return true;
+    }
+    return false;
+  }
+
   /* =====================================================================  الأحداث */
   let qt = null;
   function onClick(e) {
     const t = e.target.closest("[data-ai]"); if (!t || !root.contains(t)) return;
     const a = t.dataset.ai, k = cur();
-    if (a === "reload") { if (k === "overview") loadOverview(); else if (k === "assistants") { S.courses = null; loadAssistants(); } else if (k === "providers") loadProviders(); else if (k === "sources") { S.courses = null; KS.asst = null; KS.mat = {}; kickPoll(); loadSources(false); } else if (k === "instructions") { S.as.rows = null; loadIns(); } else if (k === "playground") { S.as.rows = null; S.pv.data = null; loadPg(); } else if (k === "conversations") { S.as.rows = null; loadCv(false); } else loadLogs(false); return; }
+    if (a === "reload") { if (k === "overview") loadOverview(); else if (k === "assistants") { S.courses = null; loadAssistants(); } else if (k === "providers") loadProviders(); else if (k === "sources") { S.courses = null; KS.asst = null; KS.mat = {}; kickPoll(); loadSources(false); } else if (k === "instructions") { S.as.rows = null; loadIns(); } else if (k === "playground") { S.as.rows = null; S.pv.data = null; loadPg(); } else if (k === "conversations") { S.as.rows = null; loadCv(false); } else if (k === "unanswered") { S.as.rows = null; S.courses = null; loadUa(false); } else if (k === "usage") { S.as.rows = null; S.courses = null; loadUs(); } else loadLogs(false); return; }
+    if (a === "gotab") { e.preventDefault(); const nb = document.querySelector('[data-sec="ai:' + t.dataset.t + '"]'); if (nb) nb.click(); return; }
+    if (a === "usrange") { S.us.range = t.dataset.r; const rb = root.querySelector(".aim-range"); if (rb) rb.innerHTML = rangeBar(S.us, "us"); if (S.us.range !== "custom") loadUs(); return; }
+    if (a === "usapply") { S.us.from = (root.querySelector("#aim-from") || {}).value || ""; S.us.to = (root.querySelector("#aim-to") || {}).value || ""; loadUs(); return; }
+    if (/^(ua|us)[a-z]+$/.test(a) && uaUsClick(a, t)) return;
     if (a === "instpl") { const tp = TPL.find((x) => x[0] === t.dataset.t), ta = root.querySelector("#aim-itx"); if (!tp || !ta) return; const go = () => { ta.value = tp[3]; S.ins.text = ta.value; S.ins.dirty = true; root.querySelector("#aim-icnt").textContent = N(ta.value.length) + " / 20,000"; ta.focus(); }; if (ta.value.trim() && ta.value.trim() !== tp[3]) X.confirmDlg(b("استبدال النص الحالي؟", "Replace the current text?"), esc(b("سيملأ القالب المحرر فقط؛ لن يُحفظ أو يُنشر حتى تضغط حفظ أو اعتماد.", "The template only fills the editor; nothing is saved or published until you save or approve.")), b("استبدال", "Replace"), false).then((ok) => { if (ok) go(); }); else go(); return; }
     if (a === "insdraft") return insSave(false);
     if (a === "inspub") return insSave(true);
@@ -1210,16 +1514,8 @@
     if (a === "ksimport") return importDialog();
     if (a === "ksmore") return loadSources(true, true);
     const ks = t.dataset.kid && (KS.rows || []).find((x) => x.id === t.dataset.kid);
-    if (ks) {
-      if (a === "ksdet") return detailsDialog(ks.id);
-      if (a === "ksapprove") return approveAction(ks, true);
-      if (a === "ksunapprove") return approveAction(ks, false);
-      if (a === "ksreindex") return X.confirmDlg(b("إعادة الفهرسة؟", "Re-index?"), esc(b("يُعاد استخراج «" + ks.title + "» وفهرسته. لا يُستخدم أثناء ذلك؛ وإن تغيّر المحتوى يُسحب الاعتماد.", "“" + ks.title + "” is extracted and indexed again. It is not used meanwhile; if the content changed, approval is withdrawn.")), b("إعادة الفهرسة", "Re-index"), false).then((ok) => { if (ok) startProcess(ks.id, "reindex"); });
-      if (a === "ksprocess") return startProcess(ks.id, ks.status === "indexed" ? "reindex" : "process");
-      if (a === "ksreplace") return replaceDialog(ks);
-      if (a === "ksedit") return editContentDialog(ks);
-      if (a === "ksmeta") return metaDialog(ks);
-      if (a === "ksdel") return deleteSource(ks);
+    if (ks && /^ks(det|approve|unapprove|reindex|process|cancel|replace|edit|meta|del)$/.test(a)) {
+      return ksAction(a, ks);
     }
     if (a === "range") { S.ov.range = t.dataset.r; const rb = root.querySelector(".aim-range"); if (rb) rb.innerHTML = rangeBar(); if (S.ov.range !== "custom") loadOverview(); return; }
     if (a === "apply") { S.ov.from = (root.querySelector("#aim-from") || {}).value || ""; S.ov.to = (root.querySelector("#aim-to") || {}).value || ""; loadOverview(); return; }
@@ -1250,6 +1546,12 @@
     }
     if (id === "aim-pga") { S.pg.aid = e.target.value; S.pg.conv = null; S.pg.turns = []; S.pg.model = ""; paintPg(); return; }
     if (["aim-pgi", "aim-pgm", "aim-pgc", "aim-pgm2"].includes(id)) { pgReadForm(); if (id !== "aim-pgm2") S.pg.conv = null; paintPg(); return; }
+    if (e.target.dataset && e.target.dataset.ai === "uasel") { const id = Number(e.target.dataset.id); if (e.target.checked) S.ua.sel.add(id); else S.ua.sel.delete(id); uaSelSync(); return; }
+    if (id === "aim-uaall") { (S.ua.rows || []).forEach((r) => { if (e.target.checked) S.ua.sel.add(Number(r.id)); else S.ua.sel.delete(Number(r.id)); }); paintUa(); return; }
+    const uam = { "aim-uaco": "course", "aim-uaas": "assistant", "aim-uars": "reason", "aim-uast": "status", "aim-uaso": "sort", "aim-uafr": "from", "aim-uato": "to" }[id];
+    if (uam) { S.ua.f[uam] = e.target.value; if (uam === "course") S.ua.f.assistant = ""; loadUa(false); return; }
+    const usm = { "aim-usco": "course", "aim-usas": "assistant", "aim-uspr": "provider", "aim-uski": "kind", "aim-usok": "ok", "aim-usgb": "group_by" }[id];
+    if (usm) { S.us.f[usm] = e.target.value; loadUs(); return; }
     const cm = { "aim-cvco": "course", "aim-cvas": "assistant", "aim-cvr": "rating", "aim-cvs": "answer_status", "aim-cvm": "mode", "aim-cvf": "from", "aim-cvt": "to" }[id];
     if (cm) { S.cv.f[cm] = e.target.value; loadCv(false); }
   }
@@ -1260,6 +1562,8 @@
     if (e.target.id === "aim-itx") { S.ins.text = e.target.value; S.ins.dirty = true; const c = root.querySelector("#aim-icnt"); if (c) c.textContent = N(e.target.value.length) + " / 20,000"; }
     if (e.target.id === "aim-pgq") { const c = root.querySelector("#aim-pgcnt"); if (c) c.textContent = e.target.value.length + " / 2000"; }
     if (e.target.id === "aim-pgo") S.pg.override = e.target.value;
+    const uaq = { "aim-uaq": [S.ua.f, "q", () => loadUa(false)], "aim-usmo": [S.us.f, "model", () => loadUs()], "aim-usu": [S.us.f, "user_q", () => loadUs()] }[e.target.id];
+    if (uaq) { uaq[0][uaq[1]] = e.target.value; clearTimeout(qt); qt = setTimeout(() => { const pos = e.target.selectionStart, idn = e.target.id; Promise.resolve(uaq[2]()).then(() => { const i = root && root.querySelector("#" + idn); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (z) { /* ignore */ } } }); }, 400); return; }
     const cq = { "aim-cvu": "user_q", "aim-cvk": "keyword" }[e.target.id];
     if (cq) { S.cv.f[cq] = e.target.value; clearTimeout(qt); qt = setTimeout(() => { const pos = e.target.selectionStart, idn = e.target.id; loadCv(false).then(() => { const i = root && root.querySelector("#" + idn); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (z) { /* ignore */ } } }); }, 400); }
   }
@@ -1289,6 +1593,6 @@
     _sec: "",
     init(ctx) { X = ctx; H = window.ASYS && window.ASYS.H ? window.ASYS.H : null; },
     navHtml, view, wire, label, isAi, syncHash, fromHash,
-    _test: { S, rangeArgs, barsChart, lineChart, courseChart, testHtml, errMsg, TABS, ksRow, kerr, ksArgs, pgTurn, chatStats, TPL, cerr }
+    _test: { S, rangeArgs, barsChart, lineChart, courseChart, testHtml, errMsg, TABS, ksRow, kerr, ksArgs, pgTurn, chatStats, TPL, cerr, UREASON, usArgs, csvText, grpLabel }
   };
 })();

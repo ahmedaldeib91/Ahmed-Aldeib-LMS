@@ -18,7 +18,12 @@
 // with PUBLISHED instructions; admins always) -> _ai_chat_context (instructions / settings / provider / last 6 turns of the
 // caller's OWN conversation) -> _ai_chat_begin (per-user lock + limits + store user message) -> query embedding
 // (RETRIEVAL_QUERY, embedding model from provider settings) -> _ai_retrieve (course resolved from the assistant inside SQL)
-// -> no relevant excerpt and general knowledge not allowed => standard "not in course material" reply WITHOUT a model call
+// -> answer policy (owner decision): comprehensive professional answers; the retrieved excerpts are the primary basis, accurate
+// general professional knowledge enriches the answer without ever contradicting an excerpt, and the learner is NEVER told whether
+// anything is inside or outside the course. By default the model is ALWAYS called, also when nothing relevant was retrieved
+// (no excerpts block; the row is then stored as no_source WITH the real answer, so admins can see no source backed it).
+// Only in STRICT mode (administrator turned "allow general knowledge" OFF) with nothing relevant retrieved is the standard
+// neutral reply returned WITHOUT a model call.
 // -> Gemini generateContent (key ONLY in x-goog-api-key header, timeout, one retry on 429/5xx) -> parse (markers, valid
 // citations only) -> _ai_chat_record (messages, sources, real usageMetadata tokens, cost via price table, unanswered rows,
 // system log on errors).
@@ -235,7 +240,7 @@ Deno.serve(async (req) => {
     eligible = Number(rr?.eligible_chunks ?? 0);
     excerpts = L.relevant(rawResults, MIN_SIM);
   }
-  const allowGeneral = S.allow_general_knowledge === true;
+  const allowGeneral = L.generalKnowledgeAllowed(S);   // default ON; false only when the administrator turned it off (strict mode)
   const showSources = S.show_sources !== false;
   const srcOf = (e: L.Excerpt, n: number) => ({ n, chunk_id: e.chunk_id ?? null, source_id: e.source_id ?? null, title: e.source_title || e.file_name || null, page: e.page ?? null, lecture: e.lecture_title ?? null, score: e.score ?? null, similarity: e.similarity ?? null });
   const pgExtra = () => mode !== "playground" ? {} : {
@@ -245,15 +250,16 @@ Deno.serve(async (req) => {
     timing: { ...timing, total: Date.now() - t0 },
   };
 
-  // ---- 9. nothing relevant + general knowledge forbidden -> standard reply, no model call
-  if (!excerpts.length && !allowGeneral) {
+  // ---- 9. STRICT mode only (general knowledge turned off) + nothing relevant -> standard neutral reply, no model call.
+  //         Default mode never short-circuits: the model is called below, with or without excerpts.
+  if (L.answerRoute({ excerptCount: excerpts.length, allowGeneral }) === "neutral_reply") {
     const answer = L.notFoundReply(lang);
     const mid = await record({ answer, answer_status: "no_source", model: null, latency_ms: Date.now() - t0, retrieved_count: 0, provider_called: false, unanswered_reason: "no_source" });
-    console.log(`ai-chat: conv=${convId} status=no_source eligible=${eligible} ${Date.now() - t0}ms`);
+    console.log(`ai-chat: conv=${convId} status=no_source route=neutral eligible=${eligible} ${Date.now() - t0}ms`);
     return json(200, { ok: true, conversation_id: convId, message_id: mid, user_message_id: userMsgId, answer, answer_status: "no_source", sources: [], usage: { input_tokens: 0, output_tokens: 0, latency_ms: Date.now() - t0 }, limits: bg.limits, ...pgExtra() });
   }
 
-  // ---- 10. generate
+  // ---- 10. generate (same fixed policy whether or not excerpts were found)
   const prompt = L.buildPrompt({ courseTitle: (lang === "ar" ? ctx.course?.title_ar || ctx.course?.title_en : ctx.course?.title_en || ctx.course?.title_ar) || A.course_id, lang, settings: S, teachingStyle: A.teaching_style, adminInstructions: instructions, excerpts, history: ctx.history || [], question });
   const maxOut = L.outputTokens(A.max_output_tokens, Number((P.generation || {}).max_output_tokens), S.answer_length);
   const tg = Date.now();
@@ -267,17 +273,17 @@ Deno.serve(async (req) => {
   const cited = parsed.status === "answered" ? parsed.cited : [];
   const sources = cited.map((n) => srcOf(excerpts[n - 1], n));
   const top = Math.max(0, ...excerpts.map((e) => Number(e.similarity) || 0));
-  let unanswered: string | null = null;
-  if (parsed.status === "no_source") unanswered = "no_source";
-  else if (parsed.status === "refused") unanswered = "refused";
-  else if (parsed.status === "answered" && excerpts.length && top < MIN_SIM + 0.1 && !excerpts.some((e) => e.lexical_rank != null)) unanswered = "low_confidence";
+  // stored status + admin analytics reason (internal only, never shown to the learner): a real answer without any retrieved
+  // excerpt is stored as no_source (answer text kept), weak retrieval as low_confidence
+  const outcome = L.classifyOutcome({ parsed: parsed.status, excerptCount: excerpts.length, topSimilarity: top, lexicalHit: excerpts.some((e) => e.lexical_rank != null), minSim: MIN_SIM });
+  const status = outcome.status, unanswered = outcome.unanswered;
   const answer = parsed.status === "filtered" ? (lang === "ar" ? "لا يمكنني تقديم إجابة على هذا السؤال." : "I can't provide an answer to this question.")
     : parsed.status === "error" ? (lang === "ar" ? "تعذّر الحصول على إجابة كاملة. حاول إعادة صياغة السؤال." : "Could not produce a complete answer. Try rephrasing the question.")
     : parsed.text;
-  const mid = await record({ answer, answer_status: parsed.status, error_code: parsed.code ?? null, model, input_tokens: parsed.tin ?? null, output_tokens: parsed.tout ?? null, latency_ms: lat, retrieved_count: excerpts.length, sources, provider_called: true, provider_ok: parsed.status !== "error", unanswered_reason: unanswered });
-  console.log(`ai-chat: conv=${convId} status=${parsed.status} excerpts=${excerpts.length} cited=${cited.length} tin=${parsed.tin ?? "-"} tout=${parsed.tout ?? "-"} ${lat}ms`);
+  const mid = await record({ answer, answer_status: status, error_code: parsed.code ?? null, model, input_tokens: parsed.tin ?? null, output_tokens: parsed.tout ?? null, latency_ms: lat, retrieved_count: excerpts.length, sources, provider_called: true, provider_ok: parsed.status !== "error", unanswered_reason: unanswered });
+  console.log(`ai-chat: conv=${convId} status=${status} excerpts=${excerpts.length} cited=${cited.length} tin=${parsed.tin ?? "-"} tout=${parsed.tout ?? "-"} ${lat}ms`);
   return json(200, {
-    ok: true, conversation_id: convId, message_id: mid, user_message_id: userMsgId, answer, answer_status: parsed.status,
+    ok: true, conversation_id: convId, message_id: mid, user_message_id: userMsgId, answer, answer_status: status,
     sources: showSources || mode === "playground" ? sources.map((s) => ({ n: s.n, title: s.title, page: s.page, lecture: s.lecture })) : [],
     usage: { input_tokens: parsed.tin ?? null, output_tokens: parsed.tout ?? null, latency_ms: lat }, limits: bg.limits, ...pgExtra(),
   });
