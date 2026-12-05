@@ -151,7 +151,7 @@
     const c = C(); if (!c || !c.enabled || !c.user) return;
     try { if (!c.profile && c.loadProfile) await c.loadProfile(); } catch (e) { /* ignore */ }
     const conf = await loadCfg();
-    if (!el.isConnected || !conf || !conf.enabled || isAdmin()) return;
+    if (!el.isConnected || !conf || !conf.enabled || (isAdmin() && !conf.apply_to_admins)) return;
     ctx = { el, course: info && info.course, lesson: info && info.lesson };
     el.setAttribute("data-prot", "1");
     if (conf.copy_protection) el.classList.add("prot-on");

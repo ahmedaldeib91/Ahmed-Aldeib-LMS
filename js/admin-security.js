@@ -88,6 +88,7 @@
       ${tg("sc-cap", b("رصد التقاط الشاشة المدعوم", "Supported screen-capture detection"), c.capture_detection, b("مفتاح PrintScreen واختصارات ماك فقط؛ لا يمكن رصد كل اللقطات.", "PrintScreen key and Mac shortcuts only; not all captures can be detected."))}
       ${tg("sc-blur", b("تعتيم المحتوى عند مغادرة النافذة", "Blur content when the window loses focus"), c.blur_on_leave, b("قد يزعج التنقل بين النوافذ؛ معطّل افتراضيًا.", "May annoy window switching; off by default."))}
       ${tg("sc-log", b("تسجيل الأحداث الأمنية", "Security event logging"), c.logging)}
+      ${tg("sc-adm", b("تطبيق الحماية على حسابات المديرين (للاختبار)", "Apply protection to admin accounts (for testing)"), c.apply_to_admins, b("افتراضيًا المديرون مستثنون من الحماية والتسجيل. فعّله لتجرّب التحذير وتراه في التقرير، ثم أطفئه.", "By default admins are exempt from protection and logging. Turn it on to try the warning and see it in the report, then turn it off."))}
       <fieldset class="sc-ev"><legend>${b("الأحداث المراقبة", "Monitored events")}</legend>${[["copy", "محاولات النسخ", "Copy attempts"], ["select", "تحديد النص", "Text selection"], ["contextmenu", "النقر يمين", "Right-click"], ["capture", "التقاط الشاشة", "Screen capture"], ["print", "الطباعة", "Print"]].map((e) => tg("sc-ev-" + e[0], b(e[1], e[2]), ev[e[0]] !== false)).join("")}</fieldset>
       <div class="sc-row"><label for="sc-secs">${b("مدة ظهور التنبيه (ثوانٍ، 2–60)", "Warning duration (seconds, 2–60)")}</label><input type="number" id="sc-secs" min="2" max="60" step="1" value="${esc(c.warn_seconds)}"></div>
       <div class="sc-row"><label for="sc-tar">${b("عنوان التنبيه (عربي)", "Warning title (Arabic)")}</label><input type="text" id="sc-tar" maxlength="120" value="${esc(c.title_ar)}"></div>
@@ -107,7 +108,7 @@
   /* ---------- الحفظ والتصدير ---------- */
   async function save(root) {
     const g = (id) => root.querySelector("#" + id), msg = g("sc-msg"); if (!g("sc-form") || S.saving) return;
-    const p = { enabled: g("sc-enabled").checked, copy_protection: g("sc-copy").checked, watermark: g("sc-wm").checked, capture_detection: g("sc-cap").checked, blur_on_leave: g("sc-blur").checked, logging: g("sc-log").checked,
+    const p = { enabled: g("sc-enabled").checked, copy_protection: g("sc-copy").checked, watermark: g("sc-wm").checked, capture_detection: g("sc-cap").checked, blur_on_leave: g("sc-blur").checked, logging: g("sc-log").checked, apply_to_admins: g("sc-adm").checked,
       log_events: { copy: g("sc-ev-copy").checked, select: g("sc-ev-select").checked, contextmenu: g("sc-ev-contextmenu").checked, capture: g("sc-ev-capture").checked, print: g("sc-ev-print").checked },
       warn_seconds: parseInt(g("sc-secs").value, 10), title_ar: g("sc-tar").value.trim(), title_en: g("sc-ten").value.trim(), message_ar: g("sc-mar").value.trim(), message_en: g("sc-men").value.trim() };
     if (!(p.warn_seconds >= 2 && p.warn_seconds <= 60)) { msg.textContent = b("مدة التنبيه بين 2 و60 ثانية.", "Warning duration must be 2–60 seconds."); return; }
