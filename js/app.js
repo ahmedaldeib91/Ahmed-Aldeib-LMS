@@ -422,7 +422,7 @@
     if (key === "article") return [H, [t("المدونة", "Blog"), "#/blog"], [last || t("مقال", "Article")]];
     if (key === "program") { const pg = pgOf(id); return [H, [t("البرامج", "Programs"), "#/programs"], [last || pName(pg) || id]]; }
     if (key === "course" || key === "lesson") { const pg = pgOf(id), u = course(id), a = [H, dash]; if (pg) a.push([pName(pg), key === "lesson" ? "#/dashboard/c/" + pg.id : "#/program/" + pg.id]); if (key === "lesson") { a.push([u ? u.title : id, "#/course/" + id]); const l = u && (u.lessons || []).find((x) => String(x.idx) === String(p[2])); a.push([last || (l ? l.title : t("الدرس", "Lesson"))]); } else a.push([last || (u ? u.title : id)]); return a; }
-    if (key === "dashboard" && p[1] === "c" && p[2]) { const pg = pgOf(p[2]), secs = { content: t("محتوى الدورة", "Course content"), exams: t("اختبارات الدورة ونتائجي", "Exams & results"), cert: t("الشهادة وإحصاءاتي", "Certificate & stats"), ai: t("المساعد الذكي", "AI Assistant") }; return p[3] ? [H, dash, [pName(pg), "#/dashboard/c/" + p[2]], [secs[p[3]] || p[3]]] : [H, dash, [pName(pg)]]; }
+    if (key === "dashboard" && p[1] === "c" && p[2]) { const pg = pgOf(p[2]), secs = { plan: t("خطة الدراسة", "Study plan"), content: t("محتوى الدورة", "Course content"), exams: t("اختبارات الدورة ونتائجي", "Exams & results"), cert: t("الشهادة وإحصاءاتي", "Certificate & stats"), ai: t("المساعد الذكي", "AI Assistant") }; return p[3] ? [H, dash, [pName(pg), "#/dashboard/c/" + p[2]], [secs[p[3]] || p[3]]] : [H, dash, [pName(pg)]]; }
     if (key === "certificate") { const pg = pgOf(id); return [H, dash, [last || t("شهادة ", "Certificate ") + pName(pg)]]; }
     if (key === "exam") return [H, [t("الاختبارات", "Exams"), "#/exams"], [last || t("الاختبار", "Exam")]];
     return null;
@@ -433,6 +433,8 @@
     setTbh();
     view.classList.remove("page"); void view.offsetWidth; view.classList.add("page");
     if (p[0] !== "lesson") window.scrollTo(0, 0);
+    /* الحماية (منع النسخ/التحديد/الطباعة + رصد اللقطات + علامة مائية) تشمل الدروس والاختبارات والمساعد الذكي لا غيرها */
+    if (window.PROT && p[0] !== "lesson") { const sf = p[0] === "exam" && p[2] !== "review" ? "exam" : p[0] === "exam" ? "exam" : p[0] === "dashboard" && p[1] === "c" && p[3] === "ai" ? "ai" : null; if (sf) PROT.mount(view, { surface: sf }); else PROT.unmount(); }
     trackNav(); addBack(p); addCrumbs(p);
     /* لون الدورة على صفحات الدورة (برنامج/دورة/درس/اختبار قصير/شهادة) */
     if (window.COURSE_COLOR) window.COURSE_COLOR.apply(view, ["program", "course", "lesson", "quiz", "certificate"].includes(p[0]) ? p[1] : "");

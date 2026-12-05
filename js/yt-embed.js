@@ -36,15 +36,18 @@
   }
 
   /* عنوان الـ iframe: معلمات مسموحة فقط؛ enablejsapi لقراءة أخطاء المشغّل لا غير */
-  const src = (id) => "https://www.youtube-nocookie.com/embed/" + id + "?rel=0&playsinline=1&controls=1&iv_load_policy=3&enablejsapi=1&origin=" + encodeURIComponent(location.origin);
+  const src = (id) => "https://www.youtube-nocookie.com/embed/" + id + "?rel=0&playsinline=1&controls=1&iv_load_policy=3&modestbranding=1&autoplay=1&enablejsapi=1&origin=" + encodeURIComponent(location.origin);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const spin = () => '<div class="yt-load" role="status" aria-live="polite"><span class="yt-spin" aria-hidden="true"></span><span>' + (ar() ? "جارٍ تحميل الفيديو…" : "Loading video…") + "</span></div>";
+
+  /* غلاف المنصة قبل التشغيل: صورة الفيديو وزر تشغيل خاص بنا، فلا تظهر عبارات يوتيوب ("Watch on YouTube") ولا عنوان القناة */
+  const poster = (id) => '<button type="button" class="yt-poster" data-yt-play aria-label="' + (ar() ? "تشغيل الفيديو" : "Play video") + '"><img src="https://i.ytimg.com/vi/' + id + '/hqdefault.jpg" alt="" loading="lazy" decoding="async"><span class="yt-play" aria-hidden="true"></span></button>';
 
   /* قالب الحاوية؛ يُفعَّل بـ mount(root). لا يظهر أي نص للرابط */
   function html(url) {
     const p = parse(url);
     if (!p.ok) return '<div class="yt-box yt-err" role="alert"><div class="yt-msg"><p>' + esc(p.error) + "</p></div></div>";
-    return '<div class="yt-box' + (p.kind === "shorts" ? " yt-v" : "") + '" data-yt="' + p.id + '">' + spin() + "</div>";
+    return '<div class="yt-box' + (p.kind === "shorts" ? " yt-v" : "") + '" data-yt="' + p.id + '">' + poster(p.id) + "</div>";
   }
 
   function fail(box, code) {
@@ -76,14 +79,13 @@
     box.appendChild(f);
   }
 
-  /* تحميل كسول: لا يُنشأ الـ iframe إلا قرب ظهور الصندوق، مرة واحدة */
+  /* لا يُنشأ الـ iframe إلا عند ضغط المتدرب على زر التشغيل (مرة واحدة) */
   function mount(root) {
     (root || document).querySelectorAll(".yt-box[data-yt]:not([data-yt-m])").forEach((b) => {
       b.setAttribute("data-yt-m", "1");
-      if ("IntersectionObserver" in window) {
-        const io = new IntersectionObserver((en) => { if (en.some((x) => x.isIntersecting)) { io.disconnect(); load(b); } }, { rootMargin: "300px" });
-        io.observe(b);
-      } else load(b);
+      const btn = b.querySelector("[data-yt-play]");
+      if (btn) btn.onclick = () => { b.innerHTML = spin(); load(b); };
+      else load(b);
     });
   }
 

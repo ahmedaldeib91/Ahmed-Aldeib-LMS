@@ -30,6 +30,7 @@
     })();
     return cfgP;
   }
+  const SF = () => (ctx && ctx.surface) || "lesson";
   const isAdmin = () => { const c = C(); return !!(c && c.isAdmin && c.isAdmin()); };
   const editable = (el) => { while (el && el.nodeType === 1) { const t = el.tagName; if (t === "INPUT" || t === "TEXTAREA" || t === "SELECT" || el.isContentEditable) return true; el = el.parentElement; } return false; };
   const inProt = (n) => { const el = n && n.nodeType === 3 ? n.parentElement : n; return !!(ctx && ctx.el.isConnected && el && el.closest && el.closest("[data-prot]")) && !editable(el); };
@@ -82,18 +83,18 @@
     if (bound) return; bound = true;
     const on = (t, f, o) => document.addEventListener(t, f, o || true);
     const copyOn = () => !!(ctx && ctx.el.isConnected && cfg && cfg.enabled && cfg.copy_protection);
-    on("copy", (e) => { if (!copyOn() || !(selInProt() || inProt(e.target))) return; e.preventDefault(); try { e.clipboardData && e.clipboardData.setData("text/plain", ""); } catch (z) { /* ignore */ } hit("copy_attempt", { via: "copy_event", surface: "lesson" }, true); });
-    on("cut", (e) => { if (!copyOn() || !(selInProt() || inProt(e.target))) return; e.preventDefault(); hit("copy_attempt", { via: "cut_event", surface: "lesson" }, true); });
-    on("contextmenu", (e) => { if (!copyOn() || !inProt(e.target)) return; e.preventDefault(); hit("contextmenu_attempt", { surface: "lesson", touch: e.pointerType === "touch" }, true); });
-    on("selectstart", (e) => { if (!copyOn() || !inProt(e.target)) return; e.preventDefault(); hit("select_attempt", { surface: "lesson" }, false); });
+    on("copy", (e) => { if (!copyOn() || !(selInProt() || inProt(e.target))) return; e.preventDefault(); try { e.clipboardData && e.clipboardData.setData("text/plain", ""); } catch (z) { /* ignore */ } hit("copy_attempt", { via: "copy_event", surface: SF() }, true); });
+    on("cut", (e) => { if (!copyOn() || !(selInProt() || inProt(e.target))) return; e.preventDefault(); hit("copy_attempt", { via: "cut_event", surface: SF() }, true); });
+    on("contextmenu", (e) => { if (!copyOn() || !inProt(e.target)) return; e.preventDefault(); hit("contextmenu_attempt", { surface: SF(), touch: e.pointerType === "touch" }, true); });
+    on("selectstart", (e) => { if (!copyOn() || !inProt(e.target)) return; e.preventDefault(); hit("select_attempt", { surface: SF() }, false); });
     on("dragstart", (e) => { if (copyOn() && inProt(e.target)) e.preventDefault(); });
     on("keydown", (e) => {
       if (!ctx || !ctx.el.isConnected || !cfg || !cfg.enabled || editable(e.target)) return;
       const mod = e.ctrlKey || e.metaKey, k = (e.key || "").toLowerCase();
       if (cfg.copy_protection && mod && !e.altKey) {
-        if ((k === "c" || k === "x") && selInProt()) { e.preventDefault(); hit("copy_attempt", { via: "shortcut", key: k, surface: "lesson" }, true); }
-        else if (k === "a" && inProt(document.activeElement && document.activeElement !== document.body ? document.activeElement : ctx.el)) { e.preventDefault(); hit("select_attempt", { via: "shortcut", key: "a", surface: "lesson" }, false); }
-        else if (k === "p") { e.preventDefault(); hit("print_attempt", { via: "shortcut", surface: "lesson" }, true); }
+        if ((k === "c" || k === "x") && selInProt()) { e.preventDefault(); hit("copy_attempt", { via: "shortcut", key: k, surface: SF() }, true); }
+        else if (k === "a" && inProt(document.activeElement && document.activeElement !== document.body ? document.activeElement : ctx.el)) { e.preventDefault(); hit("select_attempt", { via: "shortcut", key: "a", surface: SF() }, false); }
+        else if (k === "p") { e.preventDefault(); hit("print_attempt", { via: "shortcut", surface: SF() }, true); }
       }
       /* لقطة شاشة ماك (Cmd+Shift+3/4/5): تُرصد إن وصلت الأحداث للصفحة؛ النظام قد يبتلعها */
       if (cfg.capture_detection && e.metaKey && e.shiftKey && ["3", "4", "5"].includes(e.key)) hit("screen_capture", { via: "mac_shortcut", key: e.key }, true);
@@ -106,13 +107,12 @@
         try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(" ").catch(() => {}); } catch (z) { /* ignore */ }
       }
     });
-    window.addEventListener("beforeprint", () => { if (copyOn() || (ctx && cfg && cfg.enabled)) hit("print_attempt", { via: "beforeprint", surface: "lesson" }, false); });
+    window.addEventListener("beforeprint", () => { if (copyOn() || (ctx && cfg && cfg.enabled)) hit("print_attempt", { via: "beforeprint", surface: SF() }, false); });
     /* إخفاء المحتوى عند مغادرة النافذة (اختياري): يغطي أدوات اللقطة التي تسحب التركيز */
     const hideOn = () => { if (ctx && ctx.el.isConnected && cfg && cfg.enabled && cfg.blur_on_leave) ctx.el.classList.add("prot-hide"); };
     const hideOff = () => { if (ctx) ctx.el.classList.remove("prot-hide"); };
     document.addEventListener("visibilitychange", () => (document.hidden ? hideOn() : hideOff()));
     window.addEventListener("blur", hideOn); window.addEventListener("focus", hideOff);
-    window.addEventListener("hashchange", () => { if (ctx && !/^#\/lesson\//.test(location.hash || "")) unmount(); });
   }
 
   /* ---------- العلامة المائية ---------- */
@@ -152,7 +152,7 @@
     try { if (!c.profile && c.loadProfile) await c.loadProfile(); } catch (e) { /* ignore */ }
     const conf = await loadCfg();
     if (!el.isConnected || !conf || !conf.enabled || (isAdmin() && !conf.apply_to_admins)) return;
-    ctx = { el, course: info && info.course, lesson: info && info.lesson };
+    ctx = { el, course: info && info.course, lesson: info && info.lesson, surface: (info && info.surface) || "lesson" };
     el.setAttribute("data-prot", "1");
     if (conf.copy_protection) el.classList.add("prot-on");
     bind(); ensureWm();

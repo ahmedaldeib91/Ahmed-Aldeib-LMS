@@ -130,6 +130,7 @@
     }).join("");
     const c = ctx(D, D.selCourse), p = c.p, pk = c.pk;
     const cards = [];
+    cards.push(sumCard(c, "plan", "layers", "خطة الدراسة", '<ul class="db-mini"><li>خارطة تعلّم تفاعلية: الوحدات والدروس، اختبارات الوحدات، ثم الاختبارات الشاملة</li><li>تقدّمك الحقيقي والنشاط التالي المقترح</li></ul>', "افتح خطتك"));
     if (!pk.ex) cards.push(sumCard(c, "content", "book", "محتوى الدورة", `<div class="db-prog"><div class="bar-p"><i style="width:${c.pr.pct}%"></i></div><span><b>${N(c.pr.pct)}٪</b> · ${N(c.lessonsDone)} من ${N(c.lessonsAll)} درسًا</span></div><ul class="db-mini"><li>${ic("layers", 15)} ${N(c.units.length)} وحدات</li>${c.nx && !c.done ? `<li>التالي: ${esc(c.nx.title)}</li>` : c.done ? "<li>✓ أكملت الدورة</li>" : ""}</ul>`, c.done ? "مراجعة الدروس" : c.lessonsDone ? "متابعة التعلّم" : "ابدأ التعلّم"));
     cards.push(sumCard(c, "exams", "check", "اختبارات الدورة ونتائجي", c.es.length ? `<ul class="db-mini"><li>${N(c.dom.length)} اختبار مجال</li><li>${N(c.full.length)} اختبار شامل</li><li>${N(c.attempts)} محاولة</li></ul><div class="db-prog"><div class="bar-p"><i style="width:${c.dt ? Math.round((c.dp / c.dt) * 100) : 0}%"></i></div><span>المجالات المجتازة: <b>${N(c.dp)}/${N(c.dt)}</b></span></div>${c.mis.length && c.mis[0].question_count ? `<p class="db-warn">↻ ${N(c.mis[0].question_count)} سؤالًا للمراجعة في «اختبر أخطاءك»</p>` : ""}${c.full.length ? `<p class="db-muted">${c.lockedFull ? "🔒 الشاملة تُفتح بعد اجتياز المجالات" : "✓ الاختبارات الشاملة مفتوحة"}</p>` : ""}` : `<p class="db-muted">لا توجد اختبارات منشورة بعد.</p>`, "فتح الاختبارات"));
     cards.push(sumCard(c, "cert", "award", "الشهادة وإحصاءاتي", c.hasCert ? `<p class="dc-certok">🎓 شهادتك جاهزة <small dir="ltr">${esc(c.cert.serial)}</small></p>` : c.cert ? '<p class="db-warn">هذه الشهادة ملغاة.</p>' : c.ready ? '<p class="dc-certok">🎓 يمكنك الحصول على شهادة الدورة</p>' : (pk.ex ? `<p class="db-muted">تُمنح الشهادة عند اجتياز كل الاختبارات (${N(c.exDone)} من ${N(c.exTot)}).</p>` : `<p class="db-muted">تُمنح الشهادة عند إتمام كل الدروس. تقدمك الآن ${N(c.pr.pct)}٪.</p>`) + `<ul class="db-mini"><li>متوسط الاختبارات: ${c.eavg == null ? "—" : N(c.eavg) + "٪"}</li><li>${N(c.attempts)} محاولة</li></ul>`, "عرض الشهادة والإحصاءات"));
@@ -159,6 +160,9 @@
           <ol class="dc-ls">${lf.map((l) => `<li class="${d.has(l.idx) ? "ok" : ""}"><span class="dc-ck">${d.has(l.idx) ? "✓" : ""}</span><a href="#/lesson/${esc(u.id)}/${l.idx}">${esc(l.title)}</a>${l.mins ? `<small>${N(l.mins)} د</small>` : ""}</li>`).join("")}</ol></details>`;
       }).join("");
       body = `<div class="db-stats">${tiles}</div><div class="dc-card dc-flat"><div class="db-act">${c.nx && !c.done ? `<a class="btn" href="${esc(c.nx.href)}">${c.nx.label}</a><small class="db-muted">${esc(c.nx.title)}</small>` : c.done ? `<a class="btn alt" href="#/course/${esc(c.units[0] ? c.units[0].id : c.pid)}">مراجعة الدروس</a><button type="button" class="btn alt" data-restart="${esc(c.pid)}">↻ ابدأ من جديد</button>` : ""}</div></div><div class="dc-uwrap">${unitsHtml || '<p class="db-muted">لا وحدات بعد.</p>'}</div>`;
+    } else if (sub.sec === "plan") {
+      title = "خطة الدراسة";
+      body = `<div class="sp-host" data-sp-pid="${esc(c.pid)}"></div>`;
     } else if (sub.sec === "ai") {
       title = "المساعد الذكي";
       body = D.ai && D.ai[c.pid] ? `<div class="dc-card dc-flat ai-host" data-ai-pid="${esc(c.pid)}"></div>` : `<div class="dc-card dc-flat"><div class="db-empty sm"><p>المساعد الذكي غير متاح لهذه الدورة حاليًا.</p></div></div>`;
@@ -246,6 +250,7 @@
     const draw = () => {
       if (sub && sub.sec) {
         view.innerHTML = '<div class="db db-sub">' + (D.loaded ? subPage(D, sub) : '<div class="wrap"><p class="db-muted" aria-busy="true" style="padding:40px 0">جارٍ التحميل…</p></div>') + "</div>"; bind();
+        const sph = view.querySelector(".sp-host"); if (sph && window.STUDYPLAN) window.STUDYPLAN.mount(sph, sph.dataset.spPid);
         const host = view.querySelector(".ai-host"); if (host && window.AICHAT && D.ai && D.ai[host.dataset.aiPid]) window.AICHAT.mount(host, { pid: host.dataset.aiPid, status: D.ai[host.dataset.aiPid] });
         if (window.LMS && window.LMS.decorate) window.LMS.decorate(); return;
       }
