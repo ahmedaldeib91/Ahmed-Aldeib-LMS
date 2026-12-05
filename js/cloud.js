@@ -61,9 +61,8 @@
   };
   C.videoEmbed = (url) => {
     const u = String(url || ""), esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    let m = u.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/);
-    if (m) return '<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/' + m[1] + '" title="video" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
-    m = u.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+    if (window.YTU && /youtu/i.test(u)) return YTU.html(u);
+    let m = u.match(/vimeo\.com\/(?:video\/)?(\d+)/);
     if (m) return '<div class="vid"><iframe src="https://player.vimeo.com/video/' + m[1] + '" title="video" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
     return /^https?:\/\//.test(u) ? '<p><a class="btn" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">▶ فتح الفيديو</a></p>' : "";
   };

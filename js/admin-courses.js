@@ -572,11 +572,15 @@
         ${chk("l-pub", b("منشور", "Published"), l.status === "published")}${chk("l-hid", b("مخفي عن المتدربين", "Hidden from learners"), l.hidden)}${chk("l-req", b("درس إلزامي لإكمال الدورة", "Required to complete the course"), l.required)}
         <label for="l-av">${b("تاريخ الإتاحة (اختياري)", "Available from (optional)")}</label><input id="l-av" type="date" value="${esc(l.available_from)}"><p class="hint">${b("تاريخ الإتاحة محفوظ للمرجع ولا يُطبَّق على المتدربين بعد.", "The availability date is stored for reference; it is not enforced for learners yet.")}</p>
         <label for="l-ds">${b("وصف مختصر", "Short description")}</label><input id="l-ds" type="text" maxlength="1000" value="${esc(l.description)}"><label for="l-ob">${b("أهداف الدرس", "Lesson objectives")}</label><textarea id="l-ob" rows="2" maxlength="2000">${esc(l.objectives)}</textarea><label for="l-nt">${b("ملاحظات المدرب (لا تظهر للمتدربين)", "Instructor notes (not shown to learners)")}</label><textarea id="l-nt" rows="2" maxlength="5000">${esc(l.notes)}</textarea></div>
-      <div class="kc-pane" data-lp="media" hidden><label for="l-v">${b("رابط الفيديو (YouTube أو Vimeo أو رابط مباشر)", "Video link (YouTube, Vimeo or direct link)")}</label><input id="l-v" type="text" dir="ltr" placeholder="https://…" value="${esc(l.video_url)}"><label for="l-u">${b("رابط خارجي أو ملف (PDF/Word/…)", "External link or file (PDF/Word/…)")}</label><input id="l-u" type="text" dir="ltr" placeholder="https://…" value="${esc(l.link_url)}">
-        <p class="hint">${b("الفيديو يُضاف كرابط استضافة (يوتيوب، فيميو…). لإرفاق ملفات (PDF، Word، PowerPoint، Excel، صور…) يُنزّلها المتدرب، استخدم تبويب «الملفات».", "Video is added as a hosting link (YouTube, Vimeo…). To attach downloadable files (PDF, Word, PowerPoint, Excel, images…), use the “Files” tab.")}</p></div>
+      <div class="kc-pane" data-lp="media" hidden><label for="l-v">${b("رابط فيديو الدرس (يوتيوب)", "Lesson video URL (YouTube)")}</label><div class="yt-fld"><input id="l-v" type="url" dir="ltr" autocomplete="off" placeholder="https://www.youtube.com/watch?v=…" value="${esc(ytShow(l.video_url))}"><button type="button" class="btn btn-line sm" id="l-vx" ${l.video_url ? "" : "hidden"}>${b("إزالة الفيديو", "Remove video")}</button></div><p id="l-vm" class="hint" role="status"></p><div id="l-vp" class="yt-prev"></div><label for="l-u">${b("رابط خارجي أو ملف (PDF/Word/…)", "External link or file (PDF/Word/…)")}</label><input id="l-u" type="text" dir="ltr" placeholder="https://…" value="${esc(l.link_url)}">
+        <p class="hint">${b("الصق رابط الفيديو كاملًا (watch أو youtu.be أو Shorts أو Live)؛ يُحوَّل تلقائيًا إلى مشغّل داخل الدرس. لإرفاق ملفات (PDF، Word، PowerPoint، Excel، صور…) يُنزّلها المتدرب، استخدم تبويب «الملفات».", "Paste the full video link (watch, youtu.be, Shorts or Live); it is converted to an in-lesson player automatically. To attach downloadable files (PDF, Word, PowerPoint, Excel, images…), use the “Files” tab.")}</p></div>
       <div class="kc-pane" data-lp="files" hidden>${filesPane(l)}</div>
       <p id="l-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="button" class="btn btn-line sm" data-lt-prev>${b("معاينة", "Preview")}</button><button type="submit" class="btn btn-gold sm">${b("حفظ الدرس", "Save lesson")}</button></div></form>`);
     d.classList.add("wide"); const rte = $("#l-rte", d), src = $("#l-src", d); let srcMode = false; wireFiles(d, l);
+    { const vi = $("#l-v", d), vm = $("#l-vm", d), vp = $("#l-vp", d), vx = $("#l-vx", d); let tm;
+      const upd = () => { vp.innerHTML = ""; vm.className = "hint"; const t = vi.value.trim(); vx.hidden = !t; if (!t) { vm.textContent = ""; return; } const r = YTU.parse(t); if (!r.ok) { vm.textContent = r.error; vm.className = "hint adm-err"; return; } vm.textContent = b("رابط صحيح — معاينة المشغّل أدناه. تحقق أن الفيديو يعمل قبل الحفظ.", "Valid link — player preview below. Check the video plays before saving."); vp.innerHTML = YTU.html(t); YTU.mount(vp); };
+      vi.oninput = () => { clearTimeout(tm); tm = setTimeout(upd, 350); }; vi.onchange = upd;
+      vx.onclick = () => { vi.value = ""; upd(); vi.focus(); }; upd(); }
     $("[data-close]", d).onclick = () => { if (isNew && !l.title) { B().modules[mi].lessons.splice(li, 1); } d.close(); paintB(); };
     $$("[data-lt]", d).forEach((t) => (t.onclick = () => { $$("[data-lt]", d).forEach((x) => x.classList.toggle("on", x === t)); $$("[data-lp]", d).forEach((p) => (p.hidden = p.dataset.lp !== t.dataset.lt)); }));
     $("#l-ty", d).onchange = () => { const f = $("#l-ty", d).value === "file"; $("#l-minsw", d).hidden = f; $("#l-pagesw", d).hidden = !f; };
@@ -596,13 +600,15 @@
     $("#lf", d).onsubmit = (e) => {
       e.preventDefault(); const v = read(), err = $("#l-err", d); err.textContent = "";
       if (!v.title) { err.textContent = b("عنوان الدرس مطلوب.", "A lesson title is required."); return; }
-      if ((v.video_url && !/^https?:\/\//i.test(v.video_url)) || (v.link_url && !/^https?:\/\//i.test(v.link_url))) { err.textContent = b("الروابط يجب أن تبدأ بـ http أو https.", "Links must start with http or https."); return; }
+      if (v.video_url) { const yp = YTU.parse(v.video_url); if (!yp.ok) { err.textContent = yp.error; $("#l-v", d).focus(); return; } v.video_url = yp.embedUrl; }
+      if ((v.link_url && !/^https?:\/\//i.test(v.link_url))) { err.textContent = b("الروابط يجب أن تبدأ بـ http أو https.", "Links must start with http or https."); return; }
       delete l._new; mut(isNew ? b("إضافة درس: ", "Add lesson: ") + v.title : b("تعديل درس: ", "Edit lesson: ") + v.title, () => { const was = l.html; Object.assign(l, v); l.htmlDirty = l.htmlDirty || v.html !== was; }); d.close();
     };
   }
   const C = () => X.C;
+  const ytShow = (u) => { const r = u && window.YTU ? YTU.parse(u) : null; return r && r.ok ? r.watchUrl : u || ""; };
   function lessonPreview(v) {
-    const d = X.dialog(`<div class="adm-dlgf wide"><h3>${esc(v.title || "")}</h3><div class="article">${v.video_url ? C().videoEmbed(v.video_url) : ""}${C().cleanHtml(v.html || "")}${v.link_url ? `<p><a class="btn alt" href="${esc(v.link_url)}" target="_blank" rel="noopener noreferrer">${b("رابط مرتبط ↗", "Linked resource ↗")}</a></p>` : ""}</div><div class="adm-fa"><form method="dialog"><button class="btn btn-gold sm">${b("إغلاق", "Close")}</button></form></div></div>`); d.classList.add("wide");
+    const d = X.dialog(`<div class="adm-dlgf wide"><h3>${esc(v.title || "")}</h3><div class="article">${v.video_url ? C().videoEmbed(v.video_url) : ""}${C().cleanHtml(v.html || "")}${v.link_url ? `<p><a class="btn alt" href="${esc(v.link_url)}" target="_blank" rel="noopener noreferrer">${b("رابط مرتبط ↗", "Linked resource ↗")}</a></p>` : ""}</div><div class="adm-fa"><form method="dialog"><button class="btn btn-gold sm">${b("إغلاق", "Close")}</button></form></div></div>`); d.classList.add("wide"); if (window.YTU) YTU.mount(d);
   }
   function moduleDlg(mi) {
     const m = B().modules[mi]; const isNew = !!m._new;

@@ -99,6 +99,7 @@
           <button class="btn" id="mark">${l.group ? "التالي" : d.has(idx) ? "تم إكماله ✓" : last ? "أكمل الدرس" : "أكمل الدرس والتالي"}</button>
         </div>
       </article></div>`;
+    if (window.YTU) YTU.mount(view);
     /* بدء عدّاد الدرس على الخادم (أول فتح فقط)؛ لا يؤثر على العرض إن فشل */
     if (!l.group && !d.has(idx) && window.CLOUD && CLOUD.user) CLOUD.openLesson(id, idx).catch(() => {});
     $("#mark").onclick = async () => {

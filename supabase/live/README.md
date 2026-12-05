@@ -135,3 +135,4 @@ snapshot, re-run the catalog queries described above and overwrite these files; 
 **Added 2026-12-05 for Overview v2** (migration `20261205220000_admin_overview_program`, APPLIED to production): new file `17_admin_overview_program.sql` replaces `admin_overview(p jsonb)` adding the optional `program` filter and richer `series`. Rollback: re-apply `15_admin_overview.sql`.
 
 **Added 2026-12-06 for per-PDF watermark placement** (migration `20261206100000_pdf_watermark_config`, APPLIED to production): new file `18_pdf_watermark_config.sql`. Table `pdf_watermark_configs` (RLS: admins all, learners only approved rows of files they can see; writes only via `admin_pdf_watermark_save` / `admin_pdf_watermark_reset`). Rollback in the file header.
+20_lesson_video_youtube.sql — YouTube validation (yt_normalize + trigger)

@@ -1,0 +1,13 @@
+/* مشغّل يوتيوب المدمج: 16:9 متجاوب، عمودي للـ Shorts، مؤشر تحميل ورسائل خطأ */
+.yt-box{position:relative;width:100%;aspect-ratio:16/9;margin:0 0 18px;border-radius:14px;overflow:hidden;background:#0b0b0f;color:#fff;display:flex;align-items:center;justify-content:center}
+.yt-box iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.yt-box.yt-v{aspect-ratio:9/16;max-width:min(100%,380px);max-height:80vh;margin-inline:auto}
+.yt-load{display:flex;gap:10px;align-items:center;font-size:.9rem;opacity:.85}
+.yt-spin{width:22px;height:22px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;animation:ytspin .8s linear infinite}
+@keyframes ytspin{to{transform:rotate(360deg)}}
+.yt-box.yt-err{aspect-ratio:auto;min-height:120px;padding:20px;background:var(--card,#1a1a22);border:1px solid var(--line,#444)}
+.yt-msg{text-align:center;display:grid;gap:10px;justify-items:center}.yt-msg p{margin:0}
+@media (prefers-reduced-motion:reduce){.yt-spin{animation:none}}
+@media (max-width:600px){.yt-box{border-radius:10px}}
+.yt-fld{display:flex;gap:8px;align-items:center}.yt-fld input{flex:1;min-width:0}
+.yt-prev{margin-top:8px;max-width:560px}.yt-prev .yt-box{margin-bottom:0}
