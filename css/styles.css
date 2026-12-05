@@ -524,6 +524,7 @@ input[type=text]:focus,input[type=number]:focus,input[type=email]:focus,input[ty
 .checks li{display:flex;align-items:flex-start;gap:10px;color:#dbe6f8}
 .checks .ic{color:var(--cyan);flex:none;margin-top:3px}
 .hero-checks{margin:0 0 2px}.hero-checks li{font-weight:500}
+.hero-feat-h{margin:14px 0 8px;font-weight:700;font-size:.98rem;color:#fff;opacity:.95}
 
 /* صفحة البرنامج */
 .crumbs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.85rem;color:#9fb2d4;margin-bottom:18px}

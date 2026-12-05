@@ -10,6 +10,7 @@
     ["settings", "gear", "إعدادات المنصة", "Platform Settings"],
     ["health", "pulse", "فحص المنصة", "Platform Check"],
     ["audit", "clipboard", "سجل التدقيق", "Audit Logs"],
+    ["security", "shield", "الحماية والمراقبة الأمنية", "Content Protection & Security"],
     ["integrations", "plug", "التكاملات", "Integrations"],
     ["seb", "lock", "اختبارات آمنة SEB", "Safe Exam Browser"],
     ["devreports", "branch", "تقارير التطوير", "Development Reports"]
@@ -103,7 +104,7 @@
   }
 
   /* ---------- التوجيه ---------- */
-  const MODS = { audit: () => window.AAUDIT, seb: () => window.ASEB };
+  const MODS = { audit: () => window.AAUDIT, security: () => window.ASECMON, seb: () => window.ASEB };
   /* محتوى كل تبويب في الصفحات المركّبة: وحدة موجودة تُعرض مضمَّنة (view({embedded:true})) وتُربط على حاوية التبويب،
      أو html جاهز بلا ربط (سجل الإصدارات يُرسم من admin.js ويعالج زر PDF هناك) */
   const PANES = {
@@ -183,7 +184,7 @@
   }
 
   window.ASYS = {
-    init(ctx) { X = ctx; ["AAUDIT", "AHEALTH", "ADEVR"].forEach((n) => { if (window[n]) window[n].init(ctx, H); }); },
+    init(ctx) { X = ctx; ["AAUDIT", "AHEALTH", "ADEVR", "ASECMON"].forEach((n) => { if (window[n]) window[n].init(ctx, H); }); },
     navHtml, view, wire, label, isSys, syncHash, fromHash, redirect, H
   };
 })();

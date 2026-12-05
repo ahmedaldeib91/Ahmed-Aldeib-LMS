@@ -122,6 +122,8 @@
     const lall = $("#lsb-all"); if (lall) lall.onclick = () => { const ds = [...document.querySelectorAll(".lsb-u")], open = ds.some((x) => !x.open); ds.forEach((x) => (x.open = open)); };
     const curEl = document.querySelector(".lsb a[aria-current=page]"); if (curEl && window.innerWidth > 900) setTimeout(() => curEl.scrollIntoView({ block: "center" }), 0);
     lessonFilesCard(id, idx);
+    /* حماية المحتوى (النسخ/العلامة المائية/التسجيل) للمتدرب؛ تتجاهلها وحدة PROT للمدير وتعمل بإعدادات الخادم */
+    if (window.PROT) PROT.mount(document.querySelector(".lesson-wrap .article"), { course: id, lesson: idx });
     window.scrollTo(0, 0);
   }
 
