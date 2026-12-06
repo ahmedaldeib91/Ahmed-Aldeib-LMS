@@ -160,3 +160,11 @@ html.dark .jm-one,[data-theme=dark] .jm-one{background-image:none}
 .k-ms.st-progress .jm-ring{--rc:#d97706}
 .k-ms .jm-t{color:#b45309;font-weight:800}
 .k-ms::after{content:"";position:absolute;top:-14px;width:2px;height:14px;background:#d97706;opacity:.0}
+
+/* خريطة الدورة: تنسيق بلا تداخل — عناوين بسطرين كحد أقصى، شارة الوحدة بسطر واحد، وارتفاع الصفوف يُحسب تلقائيًا */
+.jm-n{gap:3px}
+.jm-t{overflow-wrap:anywhere;word-break:normal;hyphens:auto;min-height:2.6em;align-content:start}
+.jm-ub{-webkit-line-clamp:1;max-width:100%;box-sizing:border-box;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.jm-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.k-ms{width:auto}.k-ms .jm-t{min-height:0}
+.jm-here{top:-28px}

@@ -128,7 +128,7 @@
     const lbk = $("#lsb-back"); if (lbk) lbk.onclick = (e) => { e.preventDefault(); goBack(); };
     const lall = $("#lsb-all"); if (lall) lall.onclick = () => { const ds = [...document.querySelectorAll(".lsb-u")], open = ds.some((x) => !x.open); ds.forEach((x) => (x.open = open)); };
     const curEl = document.querySelector(".lsb a[aria-current=page]"); if (curEl && window.innerWidth > 900) setTimeout(() => curEl.scrollIntoView({ block: "center" }), 0);
-    lessonFilesCard(id, idx);
+    lessonFilesCard(id, idx, l.type === "file");
     /* آخر درس في الوحدة: «التالي» ينتقل إلى الأنشطة (البطاقات ثم الخريطة) ثم صفحة إكمال الوحدة، لا إلى الوحدة التالية مباشرة */
     if (prog && !c.lessons[pos + 1] && window.UPATH && window.CLOUD && CLOUD.user) UPATH.tail(prog.id, id).then((h) => { if (!h || location.hash.indexOf("#/lesson/" + id + "/") !== 0) return; tailHref = h; const vn = view.querySelector(".vnav a.btn:not(.alt)"); if (vn) { vn.setAttribute("href", h); vn.textContent = h.indexOf("#/resource/") === 0 ? "الأنشطة ←" : "إكمال الوحدة ←"; } }).catch(() => {});
     /* حماية المحتوى (النسخ/العلامة المائية/التسجيل) للمتدرب؛ تتجاهلها وحدة PROT للمدير وتعمل بإعدادات الخادم */
@@ -137,15 +137,32 @@
   }
 
   /* بطاقة «ملفات الدرس»: تُجلب بعد الرسم (RLS تحدد من يراها) وتُخفى إن لم توجد ملفات */
-  async function lessonFilesCard(unit, idx) {
+  /* قارئ PDF مضمّن: النسخة المختومة تُجلب عبر خدمة التسليم ثم تُرسم صفحاتها (pdf.js) داخل الصفحة بتحميل كسول */
+  async function pdfReader(host, f) {
+    host.innerHTML = '<p class="db-muted" aria-busy="true">جارٍ تحضير الملف للقراءة…</p>'; host.hidden = false;
+    try {
+      const [lib, blob] = await Promise.all([window.PDFWM.libJs(), CLOUD.deliverBytes({ id: f.id })]);
+      const doc = await lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
+      if (!host.isConnected) return;
+      host.innerHTML = `<div class="pdf-rd" dir="ltr" aria-label="${esc(f.file_name)}"></div><p class="db-muted" style="text-align:center">${N(doc.numPages)} صفحة</p>`;
+      const box = host.querySelector(".pdf-rd"), W = Math.min(box.clientWidth || 800, 1000), first = await doc.getPage(1), v1 = first.getViewport({ scale: 1 }), ratio = v1.height / v1.width;
+      const io = new IntersectionObserver((es) => es.forEach((en) => { if (!en.isIntersecting) return; io.unobserve(en.target); const n = +en.target.dataset.p; doc.getPage(n).then((pg) => { const sc = (W / pg.getViewport({ scale: 1 }).width), vp = pg.getViewport({ scale: sc * Math.min(2, window.devicePixelRatio || 1) }), cv = document.createElement("canvas"); cv.width = vp.width; cv.height = vp.height; cv.style.cssText = "width:100%;height:auto;display:block"; en.target.textContent = ""; en.target.appendChild(cv); pg.render({ canvasContext: cv.getContext("2d"), viewport: vp }); }); }), { rootMargin: "600px 0px" });
+      for (let n = 1; n <= doc.numPages; n++) { const d = document.createElement("div"); d.className = "pdf-pg"; d.dataset.p = n; d.style.cssText = `width:100%;max-width:${W}px;margin:0 auto 10px;aspect-ratio:${v1.width} / ${v1.height};background:#fff;border:1px solid var(--line,#ddd);border-radius:6px;overflow:hidden;display:grid;place-content:center;color:#94a3b8`; d.textContent = n; box.appendChild(d); io.observe(d); }
+    } catch (x) { host.innerHTML = `<p class="badc">${esc(x && x.message && !/^(Failed|Load|Network)/i.test(x.message) ? x.message : "تعذّر عرض الملف للقراءة. يمكنك تنزيله.")}</p>`; }
+  }
+  async function lessonFilesCard(unit, idx, auto) {
     if (!window.CLOUD || !CLOUD.enabled || !CLOUD.user || !CLOUD.lessonFiles) return;
+    const isPdfF = (f) => !!(window.PDFWM && window.PDFWM.isPdf(f.file_name, f.mime_type));
     let files = [];
     try { files = await CLOUD.lessonFiles(unit, idx); } catch (x) { return; }
     const box = $("#lfiles");
     if (!box || box.dataset.u !== String(unit) || box.dataset.i !== String(idx) || !files.length) return;
-    box.innerHTML = `<h2 id="lfiles-h">ملفات الدرس <small>(${N(files.length)})</small></h2><ul class="lf-items">${files.map((f) => `<li class="lf-item"><span class="lf-ic lf-${CLOUD.fileKind(f.file_name, f.mime_type)}" aria-hidden="true">${esc(CLOUD.fileTag(f.file_name, f.mime_type))}</span><span class="lf-meta"><b dir="auto">${esc(f.file_name)}</b><small>${esc(CLOUD.fileTag(f.file_name, f.mime_type))} · <span dir="ltr">${esc(CLOUD.fmtSize(f.size_bytes))}</span></small></span><button type="button" class="btn alt sm lf-dl" data-id="${esc(f.id)}" data-mime="${esc(f.mime_type || "")}" data-path="${esc(f.storage_path)}" data-src="${esc(f.source || "supabase")}" data-name="${esc(f.file_name)}" aria-label="تنزيل ${esc(f.file_name)}">⬇ تنزيل</button></li>`).join("")}</ul>`;
+    box.innerHTML = `<h2 id="lfiles-h">ملفات الدرس <small>(${N(files.length)})</small></h2><ul class="lf-items">${files.map((f) => `<li class="lf-item"><span class="lf-ic lf-${CLOUD.fileKind(f.file_name, f.mime_type)}" aria-hidden="true">${esc(CLOUD.fileTag(f.file_name, f.mime_type))}</span><span class="lf-meta"><b dir="auto">${esc(f.file_name)}</b><small>${esc(CLOUD.fileTag(f.file_name, f.mime_type))} · <span dir="ltr">${esc(CLOUD.fmtSize(f.size_bytes))}</span></small></span><button type="button" class="btn alt sm lf-dl" data-id="${esc(f.id)}" data-mime="${esc(f.mime_type || "")}" data-path="${esc(f.storage_path)}" data-src="${esc(f.source || "supabase")}" data-name="${esc(f.file_name)}" aria-label="تنزيل ${esc(f.file_name)}">⬇ تنزيل</button>${isPdfF(f) ? `<button type="button" class="btn sm lf-read" data-id="${esc(f.id)}" data-name="${esc(f.file_name)}">📖 قراءة</button>` : ""}</li>`).join("")}</ul><div class="lf-reader" hidden></div>`;
     box.hidden = false;
+    const rd = box.querySelector(".lf-reader"), openRd = (b) => { const on = rd.dataset.id === b.dataset.id && !rd.hidden; if (on) { rd.hidden = true; rd.innerHTML = ""; rd.dataset.id = ""; b.textContent = "📖 قراءة"; return; } box.querySelectorAll(".lf-read").forEach((x) => (x.textContent = "📖 قراءة")); rd.dataset.id = b.dataset.id; b.textContent = "✕ إخفاء"; pdfReader(rd, { id: b.dataset.id, file_name: b.dataset.name }); };
+    if (auto) { const b0 = box.querySelector(".lf-read"); if (b0) openRd(b0); }
     box.onclick = async (e) => {
+      const rb = e.target.closest(".lf-read"); if (rb) { openRd(rb); return; }
       const btn = e.target.closest(".lf-dl"); if (!btn || btn.disabled) return;
       const label = btn.textContent; btn.disabled = true; btn.textContent = "جارٍ التحضير…";
       try {

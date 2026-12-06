@@ -69,12 +69,16 @@
 
   function layout(map) {
     const W = map.clientWidth; if (!W) return;
-    const rtl = getComputedStyle(map).direction === "rtl", nodes = [...map.querySelectorAll(".jm-n")], slot = W < 520 ? 150 : 170, cols = Math.max(2, Math.min(6, Math.floor(W / slot))), rowH = W < 520 ? 168 : 176, pts = [];
+    const rtl = getComputedStyle(map).direction === "rtl", nodes = [...map.querySelectorAll(".jm-n")], slot = W < 520 ? 150 : 170, cols = Math.max(2, Math.min(6, Math.floor(W / slot))), cw = W / cols, pts = [];
+    /* عرض البطاقة يتبع عرض العمود حتى لا تتداخل النصوص، وارتفاع الصف يُقاس من أطول بطاقة (لا تداخل مهما طالت العناوين) */
+    const nw = Math.max(96, Math.min(138, Math.floor(cw - 14)));
+    nodes.forEach((el) => { el.style.width = nw + "px"; const t = el.querySelector(".jm-t"), u = el.querySelector(".jm-ub"); if (t) t.style.maxWidth = nw + "px"; if (u) u.style.maxWidth = nw + "px"; });
+    const mh = nodes.reduce((m, el) => Math.max(m, el.offsetHeight), 0), rowH = Math.max(W < 520 ? 150 : 160, mh + 44), top = 52;
     nodes.forEach((el, i) => {
-      const r = Math.floor(i / cols), c = i % cols, cc = (r % 2 ? cols - 1 - c : c), x = (rtl ? cols - 1 - cc + 0.5 : cc + 0.5) * (W / cols), y = 68 + r * rowH + (i % 2 ? 16 : -6);
+      const r = Math.floor(i / cols), c = i % cols, cc = (r % 2 ? cols - 1 - c : c), x = (rtl ? cols - 1 - cc + 0.5 : cc + 0.5) * cw, y = top + r * rowH;
       el.style.left = x + "px"; el.style.top = y + "px"; pts.push([x, y, r]);
     });
-    const rows = Math.ceil(nodes.length / cols), H = rows * rowH + 86; map.style.height = H + "px";
+    const rows = Math.ceil(nodes.length / cols), H = (rows - 1) * rowH + top + mh + 8; map.style.height = H + "px";
     const pathOf = (P) => { let dd = P.length ? "M" + P[0][0] + " " + P[0][1] : "";
       for (let i = 1; i < P.length; i++) {
         const a = P[i - 1], b = P[i];
