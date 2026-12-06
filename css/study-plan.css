@@ -63,13 +63,23 @@ html.dark .jm-body,[data-theme=dark] .jm-body{background:none}
 .rv-mm img{max-width:100%;height:auto;display:inline-block;transition:max-width .2s;-webkit-user-drag:none}.rv-mm.zoom img{max-width:none;width:200%}
 .rv-tools{display:flex;gap:8px;flex-wrap:wrap}
 .rv-fc{display:grid;gap:14px;justify-items:center}
-.rv-card{perspective:1000px;width:min(100%,640px);height:300px;cursor:pointer;border:0;background:none;padding:0;font:inherit;color:inherit}
-.rv-in{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}.rv-card.flip .rv-in{transform:rotateY(180deg)}
-.rv-f,.rv-b{position:absolute;inset:0;display:grid;place-content:center;padding:24px;text-align:center;border-radius:18px;border:1px solid var(--line,#e2e8f0);background:var(--card,#fff);backface-visibility:hidden;font-size:1.15rem;line-height:1.7;overflow:auto;box-shadow:0 8px 24px rgba(15,23,42,.1)}
-.rv-b{transform:rotateY(180deg);background:rgba(21,128,61,.07);border-color:var(--spok,#15803d)}
-.rv-f small,.rv-b small{display:block;color:var(--muted,#64748b);font-size:.75rem;margin-bottom:8px}
+.rv-card{perspective:1200px;width:min(100%,640px);height:340px;cursor:pointer;border:0;background:none;padding:0;font:inherit;color:inherit;border-radius:24px}
+/* styles.css يعكس أي عنصر .flip في RTL (للأيقونات) فتنعكس كتابة الجواب؛ نلغي ذلك للبطاقة */
+.rv-fc .rv-card.flip{transform:none}
+.rv-card:focus-visible{outline:3px solid #f5b942;outline-offset:4px}
+.rv-in{position:relative;width:100%;height:100%}
+/* بطاقة زجاجية. القلب بلا دوران 180°: يظهر وجه واحد فقط ويدخل بحركة قصيرة، فلا تنعكس الكتابة أبدًا */
+@keyframes rv-turn{from{transform:rotateY(90deg)}to{transform:rotateY(0)}}
+.rv-f,.rv-b{position:absolute;inset:0;display:grid;align-content:safe center;padding:20px;text-align:center;border-radius:24px;overflow:auto;color:#fff;font-size:1.2rem;line-height:1.8;border:1px solid rgba(255,255,255,.35);box-shadow:0 18px 40px rgba(49,46,129,.28),inset 0 1px 0 rgba(255,255,255,.45)}
+.rv-f{background:radial-gradient(circle at 12% 15%,rgba(255,255,255,.32),transparent 34%),radial-gradient(circle at 90% 92%,#db2777,transparent 55%),linear-gradient(135deg,#312e81,#6d28d9)}
+.rv-b{visibility:hidden;background:radial-gradient(circle at 88% 12%,rgba(255,255,255,.3),transparent 34%),radial-gradient(circle at 8% 95%,#0e7490,transparent 60%),linear-gradient(135deg,#064e3b,#0f766e)}
+.rv-card.flip .rv-f{visibility:hidden}.rv-card.flip .rv-b{visibility:visible;animation:rv-turn .35s ease-out}
+.rv-f>div,.rv-b>div{padding:22px 24px;border-radius:18px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);text-shadow:0 1px 2px rgba(0,0,0,.28);overflow-wrap:anywhere}
+.rv-f small,.rv-b small{display:table;margin:0 auto 12px;padding:1px 14px;border-radius:999px;background:rgba(255,255,255,.92);color:#4c1d95;font-size:.75rem;font-weight:700;text-shadow:none}
+.rv-b small{color:#065f46}
+@media (max-width:520px){.rv-card{height:400px}.rv-f,.rv-b{padding:12px;font-size:1.05rem}.rv-f>div,.rv-b>div{padding:16px}}
 .rv-pr{display:flex;gap:12px;align-items:center}.rv-bar{width:min(100%,640px)}
-@media (prefers-reduced-motion:reduce){.rv-in{transition:none}.rv-mm img{transition:none}}
+@media (prefers-reduced-motion:reduce){.rv-card.flip .rv-b{animation:none}.rv-mm img{transition:none}}
 .kr-card{display:flex;gap:6px;margin:6px 0}.kr-card input{flex:1;min-width:0}
 .kr-fs{border:1px solid var(--line,#e2e8f0);border-radius:12px;padding:10px 14px;margin:10px 0}.kr-fs legend{padding:0 6px;font-weight:700}
 
