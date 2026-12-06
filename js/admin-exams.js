@@ -90,7 +90,7 @@
     const chips = (o, lf) => Object.entries(o).map(([k, v]) => `<span class="abadge ss-expired">${esc(lf ? lf(k) : k)}: ${N(v)}</span>`).join(" ");
     const list = bankFiltered(), per = 15, pages = Math.max(1, Math.ceil(list.length / per)); if (E.page > pages) E.page = pages; const slice = list.slice((E.page - 1) * per, E.page * per);
     const opt = (v, l, cur) => `<option value="${esc(v)}" ${cur === v ? "selected" : ""}>${l}</option>`, f = E.f;
-    return `${back()}<div class="adm-hbtns kc-tb"><button type="button" class="btn btn-gold sm" data-k="x_qnew">${ic("plus", 16)} ${b("إضافة سؤال", "Add question")}</button><button type="button" class="btn btn-line sm" data-k="x_import">${ic("upload", 16)} ${b("استيراد أسئلة", "Import questions")}</button><button type="button" class="btn btn-line sm" data-k="x_autoclass">${ic("layers", 16)} ${b("صنّف الأسئلة وفقًا للمجالات", "Classify by domains")}</button><button type="button" class="btn btn-line sm" data-k="x_fullsplit">${ic("trophy", 16)} ${b("صنّف الأسئلة وفقًا للاختبارات الشاملة", "Distribute into full exams")}</button><button type="button" class="btn btn-line sm" data-k="x_export">${ic("download", 16)} ${b("تصدير الأسئلة", "Export questions")}</button><button type="button" class="btn btn-line sm" data-k="x_scen">${b("السيناريوهات", "Scenarios")} (${N(E.scen.length)})</button></div>
+    return `${back()}<div class="adm-hbtns kc-tb"><button type="button" class="btn btn-gold sm" data-k="x_qnew">${ic("plus", 16)} ${b("إضافة سؤال", "Add question")}</button><button type="button" class="btn btn-line sm" data-k="x_import">${ic("upload", 16)} ${b("استيراد أسئلة", "Import questions")}</button><button type="button" class="btn btn-line sm" data-k="x_unitclass">${ic("layers", 16)} ${b("صنّف الأسئلة وفقًا للوحدات", "Classify by units")}</button><button type="button" class="btn btn-line sm" data-k="x_fullsplit">${ic("trophy", 16)} ${b("صنّف الأسئلة وفقًا للاختبارات الشاملة", "Distribute into full exams")}</button><button type="button" class="btn btn-line sm" data-k="x_export">${ic("download", 16)} ${b("تصدير الأسئلة", "Export questions")}</button><button type="button" class="btn btn-line sm" data-k="x_scen">${b("السيناريوهات", "Scenarios")} (${N(E.scen.length)})</button></div>
       ${(() => { const pn = all.filter((r) => !(r.correct || []).length && r.qtype !== "hotspot").length; return pn ? `<div class="adm-note x-pendnote"><b>${N(pn)}</b> ${b("سؤالًا بانتظار تحديد الإجابة الصحيحة (مستورد بلا إجابات): مؤرشف فلا يظهر للمتدربين. استورد ملف Moodle XML بالإجابات لتحديثها وتفعيلها، أو عدّل كل سؤال.", "questions await a correct answer (imported without a key): archived, hidden from learners. Import a Moodle XML file with answers to update and activate them, or edit each question.")} <button type="button" class="btn btn-line sm" data-k="x_fpending">${b("عرضها", "Show them")}</button></div>` : ""; })()}
       <div class="adm-stats kc-stats">${st(all.length, b("إجمالي الأسئلة", "Total"))}${st(all.filter((r) => r.source === "imported").length, b("مستوردة", "Imported"))}${st(all.filter((r) => r.source === "manual").length, b("يدوية", "Manual"))}${st(all.filter((r) => used.has(r.id)).length, b("مستخدمة في اختبارات", "Used in exams"))}${st(all.filter((r) => !used.has(r.id)).length, b("غير مستخدمة", "Unused"))}</div>
       <div class="x-chips"><div><small>${b("حسب اختبارات الوحدات", "By domain exams")}</small> ${examChipsRow("domain")}</div><div><small>${b("حسب الاختبارات الشاملة", "By full exams")}</small> ${examChipsRow("full")}</div></div>
@@ -226,6 +226,42 @@
         }
       } catch (x) { err.textContent = errT(x); btn.disabled = false; repaint(); return; }
       d.close(); repaint(); X.toast(N(moved) + b(" سؤال صُنّف", " questions classified") + (addEx ? " · " + N(added) + b(" سؤال وُضع في اختبارات الوحدات بعد التصفير", " questions placed in the rebuilt domain exams") : ""));
+    };
+  }
+  /* تصنيف أسئلة البنك وفقًا لوحدات الدورة: مطابقة كلمات السؤال وخياراته مع عنوان كل وحدة وعناوين دروسها (تقريبي، معاينة ثم تطبيق بعد التأكيد) */
+  async function unitClassDlg() {
+    const units = (X.unitsOf ? X.unitsOf(E.course) : []) || [];
+    if (!units.length) return X.toast(b("لا توجد وحدات لهذه الدورة بعد. أضف وحدات من تبويب «الدروس».", "This course has no units yet. Add units from the Lessons tab."), true);
+    const norm = (t) => String(t || "").toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه"), STOP = new Set(["من", "في", "على", "الى", "عن", "ان", "او", "ما", "هو", "هي", "التي", "الذي", "هذا", "هذه", "the", "and", "for", "that", "with", "are", "was", "you", "what", "which", "اي", "كل", "عند", "مع", "ثم", "بين", "هل", "لا", "نعم", "الدرس", "الاول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "اختبار", "المجال"]);
+    const tok = (t) => norm(t).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2 && !STOP.has(w)), stem = (w) => (w.length > 4 && w.startsWith("ال") ? w.slice(2) : w);
+    let lessons = []; try { const r = await X.db.from("lesson_outline").select("course_id,title").in("course_id", units.map((u) => u.course_id)); lessons = r.data || []; } catch (z) { lessons = []; }
+    const prof = units.map((u) => { const words = new Map(); [u.title, u.title, u.summary, ...lessons.filter((l) => l.course_id === u.course_id).map((l) => l.title)].forEach((t) => tok(t).forEach((w) => words.set(stem(w), (words.get(stem(w)) || 0) + 1))); return { u, words }; });
+    const df = new Map(); prof.forEach((p) => p.words.forEach((_, w) => df.set(w, (df.get(w) || 0) + 1)));
+    const score = (q, p) => { let sc = 0; new Set(tok([q.stem, q.explanation, ...(Array.isArray(q.options) ? q.options.map((o) => (o && o.text) || o) : [])].join(" ")).map(stem)).forEach((w) => { if (p.words.has(w)) sc += (1 + Math.log(1 + p.words.get(w))) / (df.get(w) || 1); }); return sc; };
+    let scope = "unset", addEx = false;
+    const d = X.dialog('<form class="adm-dlgf wide" id="ucf"></form>'); d.classList.add("wide"); const f = $("#ucf", d), titles = new Set(units.map((u) => u.title));
+    const calc = () => { const pool = E.bank.filter((q) => q.status !== "archived" && (scope === "all" || !titles.has(q.domain))), by = {}; let none = 0, same = 0;
+      pool.forEach((q) => { let best = null, bs = 0; prof.forEach((p) => { const sc = score(q, p); if (sc > bs) { bs = sc; best = p; } }); if (!best || bs < 0.5) none++; else if (best.u.title === q.domain) same++; else (by[best.u.title] = by[best.u.title] || []).push(q.id); });
+      return { pool, by, none, same }; };
+    const paint = () => { const c = calc(), n = Object.values(c.by).reduce((a, x) => a + x.length, 0);
+      f.innerHTML = `<h3>${b("تصنيف الأسئلة وفقًا لوحدات الدورة", "Classify questions by course units")}</h3><p class="hint">${b("يقارن نص كل سؤال وخياراته بعنوان كل وحدة وعناوين دروسها ويضعه في أقرب وحدة. التصنيف تقريبي؛ راجع النتيجة وعدّل أي سؤال من نافذته. الأسئلة غير المتطابقة تبقى كما هي.", "Matches each question against every unit's title and lesson titles. Approximate; review the result. Unmatched questions are left unchanged.")}</p>
+        <label for="uc-sc">${b("النطاق", "Scope")}</label><select id="uc-sc"><option value="unset" ${scope === "unset" ? "selected" : ""}>${b("الأسئلة غير المصنفة على وحدة", "Questions not yet assigned to a unit")}</option><option value="all" ${scope === "all" ? "selected" : ""}>${b("كل الأسئلة (إعادة التصنيف)", "All questions (reclassify)")}</option></select>
+        <div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("الوحدة", "Unit")}</th><th>${b("أسئلة ستنتقل إليها", "Questions to move in")}</th></tr></thead><tbody>${units.map((u) => `<tr><td>${esc(u.title)}</td><td>${N((c.by[u.title] || []).length)}</td></tr>`).join("")}<tr><td>${b("لا تطابق (تبقى كما هي)", "No match (unchanged)")}</td><td>${N(c.none)}</td></tr></tbody></table></div>
+        <label class="chk"><input id="uc-ex" type="checkbox" ${addEx ? "checked" : ""}> ${b("أضف الأسئلة المنقولة إلى اختبار الوحدة المرتبط بها (إن وُجد) دون حذف أي سؤال فيه", "Also add moved questions to the linked unit exam (if any), without removing any existing question")}</label>
+        <p id="uc-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إغلاق", "Close")}</button><button type="submit" class="btn btn-gold sm" ${n ? "" : "disabled"}>${b("تطبيق على", "Apply to")} ${N(n)} ${b("سؤال", "questions")}</button></div>`;
+      $("[data-close]", d).onclick = () => d.close(); $("#uc-sc", d).onchange = (e) => { scope = e.target.value; addEx = $("#uc-ex", d).checked; paint(); }; $("#uc-ex", d).onchange = (e) => { addEx = e.target.checked; }; };
+    paint();
+    f.onsubmit = async (e) => {
+      e.preventDefault(); const c = calc(), err = $("#uc-err", d), btn = $("[type=submit]", d); addEx = $("#uc-ex", d).checked; btn.disabled = true; let moved = 0, added = 0;
+      try {
+        for (const [dom, ids] of Object.entries(c.by)) {
+          for (let k = 0; k < ids.length; k += 100) { const part = ids.slice(k, k + 100), { error } = await X.db.from("qb_questions").update({ domain: dom, updated_at: new Date().toISOString() }).in("id", part); if (error) throw error; E.bank = E.bank.map((q) => (part.includes(q.id) ? { ...q, domain: dom } : q)); moved += part.length; }
+          if (addEx) { const u = units.find((x) => x.title === dom), ex = u && E.exams.find((x) => x.kind === "domain" && x.unit_id === u.course_id && x.status !== "archived");
+            if (ex) { const have = new Set(E.eq.filter((r) => r.exam_id === ex.id).map((r) => r.question_id)), base = have.size, rows = ids.filter((id) => !have.has(id)).map((id, i) => ({ exam_id: ex.id, question_id: id, pos: base + i + 1 }));
+              for (let k = 0; k < rows.length; k += 500) { const { error } = await X.db.from("exam_questions").insert(rows.slice(k, k + 500)); if (error) throw error; } E.eq.push(...rows); added += rows.length; } }
+        }
+      } catch (x) { err.textContent = errT(x); btn.disabled = false; repaint(); return; }
+      d.close(); repaint(); X.toast(N(moved) + b(" سؤال صُنّف على الوحدات", " questions assigned to units") + (addEx ? " · " + N(added) + b(" أُضيف لاختبارات الوحدات", " added to unit exams") : ""));
     };
   }
   /* توزيع البنك على اختبارات شاملة تحاكي الامتحان الحقيقي: حجم الاختبار ومدته ودرجة النجاح قابلة للضبط */
@@ -662,7 +698,7 @@
     else if (k === "x_fexam") { E.f.exam = E.f.exam === a ? "all" : a; E.page = 1; repaint(); }
     else if (k === "x_page") { E.page = +a; repaint(); }
     else if (k === "x_learner") learnerDlg(a);
-    else if (k === "x_autoclass") autoClassDlg();
+    else if (k === "x_unitclass") unitClassDlg();
     else if (k === "x_fullsplit") fullSplitDlg();
     else if (k === "x_mistsave") saveMist();
     else if (k === "x_mistst") { X.db.from("exams").update({ status: a, updated_at: new Date().toISOString() }).eq("id", E.mist.id).select().single().then(({ data, error }) => { if (error) return X.toast(errT(error), true); E.mist = data; repaint(); X.toast(a === "published" ? b("تم تفعيل اختبر أخطاءك.", "Mistakes exam enabled.") : b("تم إيقافه.", "Turned off.")); }); }
