@@ -846,8 +846,8 @@ input[type=text]:focus,input[type=number]:focus,input[type=email]:focus,input[ty
 .adm-dlgf>p{color:#5b6b82;margin:0 0 8px}
 .adm-dlgf .chk{display:flex;gap:8px;align-items:center;margin-top:14px}
 .adm-dlgf .chk input{width:18px;height:18px;accent-color:var(--blue)}
-.adm-toast{position:fixed;inset-block-end:24px;inset-inline-start:50%;translate:-50% 20px;opacity:0;pointer-events:none;background:var(--ink);color:#fff;padding:12px 20px;border-radius:12px;box-shadow:0 14px 40px rgba(5,11,26,.35);z-index:120;transition:opacity .25s,translate .25s var(--ease)}
-.adm-toast.show{opacity:1;translate:-50% 0}
+.adm-toast{position:fixed;inset-block-end:24px;inset-inline:0;margin-inline:auto;width:fit-content;max-width:min(92vw,520px);text-align:center;line-height:1.6;translate:0 20px;opacity:0;pointer-events:none;background:var(--ink);color:#fff;padding:12px 20px;border-radius:12px;box-shadow:0 14px 40px rgba(5,11,26,.35);z-index:120;transition:opacity .25s,translate .25s var(--ease)}
+.adm-toast.show{opacity:1;translate:0 0}
 .adm-toast.bad{background:#b91c1c}
 @media(prefers-reduced-motion:reduce){.adm-panel,.adm-dlg[open],.kmenu{animation:none}}
 
