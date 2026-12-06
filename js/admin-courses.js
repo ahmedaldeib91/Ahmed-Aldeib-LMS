@@ -221,7 +221,7 @@
   }
   function quizzesTab(c) {
     const sub = K.qsub || "home", chip = (k, ar, en) => `<button type="button" class="btn ${sub === k ? "btn-gold" : "btn-line"} sm" data-k="qsub" data-a="${k}">${b(ar, en)}</button>`;
-    return `<div class="adm-hbtns kc-tb">${chip("home", "نظرة عامة", "Overview")}${chip("bank", "بنك الأسئلة", "Question bank")}${chip("domain", "اختبارات المجالات", "Domain exams")}${chip("full", "الاختبارات الشاملة", "Full-length exams")}${chip("mist", "اختبر أخطاءك", "Test your mistakes")}</div>` + `<div id="x-root">${window.KEX.render(c.id, sub === "units" ? "home" : sub)}</div>`;
+    return `<div class="adm-hbtns kc-tb">${chip("home", "نظرة عامة", "Overview")}${chip("bank", "بنك الأسئلة", "Question bank")}${chip("domain", "اختبارات الوحدات", "Unit exams")}${chip("full", "الاختبارات الشاملة", "Full-length exams")}${chip("mist", "اختبر أخطاءك", "Test your mistakes")}</div>` + `<div id="x-root">${window.KEX.render(c.id, sub === "units" ? "home" : sub)}</div>`;
   }
   async function loadQcount() {
     const { data } = await X.db.from("quiz_content").select("course_id"); K.qcount = {}; (data || []).forEach((r) => (K.qcount[r.course_id] = (K.qcount[r.course_id] || 0) + 1));
