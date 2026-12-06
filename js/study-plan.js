@@ -62,9 +62,10 @@
   }
 
   /* ---------- الرسم ---------- */
-  const nodeHtml = (n, i) => `<${n.href ? "a" : "button type=\"button\""} class="jm-n k-${n.kind} st-${n.state}${n.cur ? " cur" : ""}${n.flag ? " flg" : ""}" data-i="${i}" ${n.href ? `href="${esc(n.href)}"` : `aria-disabled="true" data-lock="${esc(n.lock || LBL.locked)}"`} aria-label="${esc(n.num + " — " + n.title + " — " + (LBL[n.state] || ""))}">
+  const nodeHtml = (n, i) => n.ms ? `<div class="jm-n k-ms st-${n.state}" data-i="${i}" role="img" tabindex="0" aria-label="${esc(n.title + " — " + n.sub + " — " + (LBL[n.state] || ""))}"><span class="jm-ring" style="--p:${n.pct || 0}"><span class="${n.state === "done" ? "jm-ck" : "jm-ic"}">${n.state === "done" ? ICON.check : ICON.full}</span></span><span class="jm-num">محطة</span><span class="jm-t">${esc(n.title)}</span><small class="jm-sub">${esc(n.sub)}</small></div>`
+  : `<${n.href ? "a" : "button type=\"button\""} class="jm-n k-${n.kind} st-${n.state}${n.cur ? " cur" : ""}${n.flag ? " flg" : ""}" data-i="${i}"${n.start ? ` data-start="${esc(n.start)}"` : ""} ${n.href ? `href="${esc(n.href)}"` : `aria-disabled="true" data-lock="${esc(n.lock || LBL.locked)}"`} aria-label="${esc(n.num + " — " + n.title + " — " + (LBL[n.state] || ""))}">
     <span class="jm-ring" style="--p:${n.pct || 0}">${n.state === "done" ? `<span class="jm-ck">${ICON.check}</span>` : `<span class="jm-ic">${ICON[n.kind] || ICON.lesson}</span>`}${n.state === "locked" ? `<span class="jm-lk">${ICON.lock}</span>` : n.state === "failed" ? `<span class="jm-wn">${ICON.warn}</span>` : ""}${n.flag ? '<span class="jm-fl" aria-hidden="true"></span>' : ""}</span>
-    ${n.cur ? '<span class="jm-here">أنت هنا</span>' : ""}<span class="jm-num">${esc(n.num)}</span><span class="jm-t">${esc(n.title)}</span>${n.sub ? `<small class="jm-sub">${esc(n.sub)}</small>` : ""}</${n.href ? "a" : "button"}>`;
+    ${n.cur ? '<span class="jm-here">أنت هنا</span>' : ""}${n.ub ? `<span class="jm-ub">${esc(n.ub)}</span>` : ""}<span class="jm-num">${esc(n.num)}</span><span class="jm-t">${esc(n.title)}</span>${n.sub ? `<small class="jm-sub">${esc(n.sub)}</small>` : ""}</${n.href ? "a" : "button"}>`;
 
   function layout(map) {
     const W = map.clientWidth; if (!W) return;
@@ -74,14 +75,15 @@
       el.style.left = x + "px"; el.style.top = y + "px"; pts.push([x, y, r]);
     });
     const rows = Math.ceil(nodes.length / cols), H = rows * rowH + 86; map.style.height = H + "px";
-    let dd = pts.length ? "M" + pts[0][0] + " " + pts[0][1] : "";
-    for (let i = 1; i < pts.length; i++) {
-      const a = pts[i - 1], b = pts[i];
-      if (a[2] === b[2]) { const m = (a[0] + b[0]) / 2; dd += ` C${m} ${a[1]} ${m} ${b[1]} ${b[0]} ${b[1]}`; }
-      else { const s = a[0] > W / 2 ? 1 : -1, B = Math.min(70, W / cols * 0.6); dd += ` C${a[0] + s * B} ${a[1]} ${b[0] + s * B} ${b[1]} ${b[0]} ${b[1]}`; }
-    }
+    const pathOf = (P) => { let dd = P.length ? "M" + P[0][0] + " " + P[0][1] : "";
+      for (let i = 1; i < P.length; i++) {
+        const a = P[i - 1], b = P[i];
+        if (a[2] === b[2]) { const m = (a[0] + b[0]) / 2; dd += ` C${m} ${a[1]} ${m} ${b[1]} ${b[0]} ${b[1]}`; }
+        else { const sg = a[0] > W / 2 ? 1 : -1, B = Math.min(70, W / cols * 0.6); dd += ` C${a[0] + sg * B} ${a[1]} ${b[0] + sg * B} ${b[1]} ${b[0]} ${b[1]}`; }
+      } return dd; };
+    const dd = pathOf(pts), kd = Math.min(pts.length, +map.dataset.done || 0), pg = kd > 0 ? pathOf(pts.slice(0, Math.max(1, kd))) : "";
     const svg = map.querySelector(".jm-svg"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("width", W); svg.setAttribute("height", H);
-    svg.querySelectorAll("path").forEach((p) => p.setAttribute("d", dd));
+    svg.querySelectorAll(".jm-road,.jm-dash").forEach((p) => p.setAttribute("d", dd)); const pe = svg.querySelector(".jm-pg"); if (pe) pe.setAttribute("d", pg);
   }
 
   function render(host, d, pid) {
@@ -89,6 +91,13 @@
     const key = "jm.st." + pid; let prev = {}; try { prev = JSON.parse(sessionStorage.getItem(key) || "{}"); } catch (e) { /* ignore */ }
     const seen = {}; secs.forEach((s) => s.nodes.forEach((n, i) => { const k = s.id + ":" + i; seen[k] = n.state; if (prev[k] && prev[k] !== n.state && (n.state === "done" || prev[k] === "locked")) n.fresh = true; }));
     try { sessionStorage.setItem(key, JSON.stringify(seen)); } catch (e) { /* ignore */ }
+    /* خريطة واحدة متصلة لكل الدورة: عقد الوحدات تتبعها «محطة إنجاز» (Milestone) ثم الوحدة التالية حتى النهاية */
+    const flat = [];
+    secs.forEach((sc) => {
+      sc.nodes.forEach((n, i) => flat.push({ ...n, sec: sc.id, start: i === 0 ? sc.id : "", ub: i === 0 && sc.id !== "final" ? sc.label + " · " + sc.title : "" }));
+      if (sc.id !== "final") { const pc = sc.total ? Math.round((sc.done / sc.total) * 100) : 0; flat.push({ ms: true, kind: "ms", state: sc.state === "done" ? "done" : sc.done ? "progress" : "new", title: "إنجاز " + sc.label, sub: N(sc.done) + " من " + N(sc.total) + " · " + N(pc) + "٪", pct: pc, sec: sc.id }); }
+    });
+    let kdone = 0; while (kdone < flat.length && flat[kdone].state === "done") kdone++;
     const curSec = secs.find((s) => s.cur) || secs.find((s) => s.state !== "done" && s.id !== "final") || secs[secs.length - 1];
     const nxLine = nx ? (nx.type === "lesson" ? `${nx.resume ? "أكمل الدرس" : "ابدأ الدرس"}: <b>${esc(nx.title)}</b>` : nx.type === "resource" ? `${nx.kind === "mindmap" ? "راجع الخريطة الذهنية" : "راجع بطاقات التعلّم"}: <b>${esc(nx.title)}</b>` : `${nx.resume ? "تابع الاختبار" : "الاختبار التالي"}: <b>${esc(nx.title)}</b>`) : (d.stage === 4 ? "أنجزت كل أنشطة الدورة. أحسنت!" : "لا يوجد نشاط متاح حاليًا.");
     const nxHref = nx ? (nx.type === "lesson" ? "#/lesson/" + nx.unit + "/" + nx.idx : nx.type === "resource" ? "#/resource/" + nx.id : "#/exam/" + nx.id) : "";
@@ -103,19 +112,16 @@
       ${!d.lessons_enabled ? '<p class="db-muted">باقتك تشمل الاختبارات فقط، لذلك لا تتضمن رحلتك دروسًا.</p>' : ""}
       <nav class="jm-chips" aria-label="التنقّل بين الوحدات">${secs.map((s) => `<button type="button" class="jm-chip st-${s.state}" data-go="${s.id}"><b>${esc(s.label)}</b><i style="--p:${s.total ? Math.round((s.done / s.total) * 100) : 0}"></i></button>`).join("")}</nav>
       <p class="jm-hint" role="status" aria-live="polite"></p>
-      ${secs.map((s) => { const open = true, pc = s.total ? Math.round((s.done / s.total) * 100) : 0; return `<section class="jm-sec st-${s.state}${open ? " open" : ""}" id="jm-${s.id}">
-        <button type="button" class="jm-sh" aria-expanded="${open}" data-tg="${s.id}"><span class="jm-badge">${esc(s.label)}</span><b>${esc(s.title)}</b><small>${N(s.done)} من ${N(s.total)} · ${N(pc)}٪</small><span class="sp-chev" aria-hidden="true"></span></button>
-        <div class="jm-body"><div class="jm-map" data-sec="${s.id}"><svg class="jm-svg" aria-hidden="true"><path class="jm-road"/><path class="jm-dash"/></svg>${s.nodes.map((n, i) => nodeHtml(n, i).replace('class="jm-n', n.fresh ? 'class="jm-n fresh' : 'class="jm-n')).join("")}</div></div></section>`; }).join("")}
+      <div class="jm-one"><div class="jm-map" data-done="${kdone}"><svg class="jm-svg" aria-hidden="true"><path class="jm-road"/><path class="jm-pg"/><path class="jm-dash"/></svg>${flat.map((n, i) => nodeHtml(n, i).replace('class="jm-n', n.fresh ? 'class="jm-n fresh' : 'class="jm-n')).join("")}</div></div>
     </section>`;
-    const maps = () => [...host.querySelectorAll(".jm-sec.open .jm-map")];
+    const maps = () => [...host.querySelectorAll(".jm-map")];
     const relayout = () => maps().forEach(layout);
     const hint = host.querySelector(".jm-hint");
     host.addEventListener("click", (ev) => {
       const lk = ev.target.closest("[data-lock]"); if (lk) { hint.textContent = "🔒 " + lk.dataset.lock; hint.classList.add("on"); lk.focus(); return; }
-      const tg = ev.target.closest("[data-tg]"); if (tg) { const sec = tg.closest(".jm-sec"), o = sec.classList.toggle("open"); tg.setAttribute("aria-expanded", o); if (o) requestAnimationFrame(relayout); return; }
-      const go = ev.target.closest("[data-go]"); if (go) { const sec = host.querySelector("#jm-" + go.dataset.go); if (!sec) return; sec.classList.add("open"); sec.querySelector("[data-tg]").setAttribute("aria-expanded", "true"); requestAnimationFrame(() => { relayout(); sec.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "start" }); }); }
+      const go = ev.target.closest("[data-go]"); if (go) { const el = host.querySelector('[data-start="' + go.dataset.go + '"]'); if (el) el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "center" }); }
     });
-    requestAnimationFrame(() => { relayout(); const c = host.querySelector(".jm-n.cur"); if (c && c.closest(".jm-sec.open") && matchMedia("(min-width:0)").matches) { /* لا نمرّر الصفحة تلقائيًا */ } });
+    requestAnimationFrame(() => { relayout(); const c = host.querySelector(".jm-n.cur"); if (c) { /* لا نمرّر الصفحة تلقائيًا */ } });
     if ("ResizeObserver" in window) { const ro = new ResizeObserver(() => { if (!host.isConnected) { ro.disconnect(); return; } relayout(); }); ro.observe(host); }
     else window.addEventListener("resize", relayout);
   }

@@ -147,3 +147,16 @@ html.embed body{background:transparent}
 .tc-blk>h5::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--kc);flex:none}
 .tc-blk .tc-it a,.tc-blk .tc-it .tc-d{border-color:color-mix(in srgb,var(--kc) 30%,transparent)}
 .tc-blk .tc-it.st-new .tc-ck,.tc-blk .tc-it.st-progress .tc-ck{border-color:var(--kc);color:var(--kc)}
+
+/* خريطة واحدة متصلة لكل الدورة + محطات الإنجاز */
+.jm-one{border:1px solid var(--line,#e2e8f0);border-radius:18px;background:var(--card,#fff);padding:6px 6px 14px;background-image:radial-gradient(1200px 300px at 50% 0,rgba(245,236,214,.45),transparent)}
+html.dark .jm-one,[data-theme=dark] .jm-one{background-image:none}
+.jm-pg{fill:none;stroke:var(--spok);stroke-width:14;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.jm-ub{max-width:128px;padding:2px 8px;border-radius:99px;background:var(--spc);color:#fff;font-size:.68rem;font-weight:700;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px}
+.k-ms{cursor:default;width:132px}
+.k-ms .jm-ring{width:80px;height:80px;box-shadow:0 8px 22px rgba(180,83,9,.28)}
+.k-ms .jm-ic{color:#b45309}
+.k-ms.st-done .jm-ring{background:linear-gradient(135deg,#f59e0b,#d97706)}.k-ms.st-done .jm-ring::before{background:transparent}
+.k-ms.st-progress .jm-ring{--rc:#d97706}
+.k-ms .jm-t{color:#b45309;font-weight:800}
+.k-ms::after{content:"";position:absolute;top:-14px;width:2px;height:14px;background:#d97706;opacity:.0}
