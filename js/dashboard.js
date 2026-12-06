@@ -135,6 +135,7 @@
     cards.push(sumCard(c, "exams", "check", "اختبارات الدورة ونتائجي", c.es.length ? `<ul class="db-mini"><li>${N(c.dom.length)} اختبار مجال</li><li>${N(c.full.length)} اختبار شامل</li><li>${N(c.attempts)} محاولة</li></ul><div class="db-prog"><div class="bar-p"><i style="width:${c.dt ? Math.round((c.dp / c.dt) * 100) : 0}%"></i></div><span>المجالات المجتازة: <b>${N(c.dp)}/${N(c.dt)}</b></span></div>${c.mis.length && c.mis[0].question_count ? `<p class="db-warn">↻ ${N(c.mis[0].question_count)} سؤالًا للمراجعة في «اختبر أخطاءك»</p>` : ""}${c.full.length ? `<p class="db-muted">${c.lockedFull ? "🔒 الشاملة تُفتح بعد اجتياز المجالات" : "✓ الاختبارات الشاملة مفتوحة"}</p>` : ""}` : `<p class="db-muted">لا توجد اختبارات منشورة بعد.</p>`, "فتح الاختبارات"));
     cards.push(sumCard(c, "cert", "award", "الشهادة وإحصاءاتي", c.hasCert ? `<p class="dc-certok">🎓 شهادتك جاهزة <small dir="ltr">${esc(c.cert.serial)}</small></p>` : c.cert ? '<p class="db-warn">هذه الشهادة ملغاة.</p>' : c.ready ? '<p class="dc-certok">🎓 يمكنك الحصول على شهادة الدورة</p>' : (pk.ex ? `<p class="db-muted">تُمنح الشهادة عند اجتياز كل الاختبارات (${N(c.exDone)} من ${N(c.exTot)}).</p>` : `<p class="db-muted">تُمنح الشهادة عند إتمام كل الدروس. تقدمك الآن ${N(c.pr.pct)}٪.</p>`) + `<ul class="db-mini"><li>متوسط الاختبارات: ${c.eavg == null ? "—" : N(c.eavg) + "٪"}</li><li>${N(c.attempts)} محاولة</li></ul>`, "عرض الشهادة والإحصاءات"));
     /* المساعد الذكي: آخر قسم في الدورة (بعد الاختبارات ونتائجي)، ويظهر فقط إن أكّد الخادم الإتاحة */
+    if (!pk.ex) cards.push(sumCard(c, "activities", "clipboard", "الأنشطة", '<ul class="db-mini"><li>بطاقات تعليمية لكل وحدة</li><li>خرائط ذهنية لكل وحدة (مجال)</li></ul>', "افتح الأنشطة"));
     const ai = D.ai && D.ai[c.pid];
     if (ai) cards.push(aiCard(c, ai));
     return `<h3 class="db-h">اشتراكاتي <small class="db-sub">${N(subs.length)} ${subs.length > 1 ? "دورات — اختر الدورة لعرض بطاقاتها" : "دورة"}</small></h3><div class="dc-strip" role="tablist" aria-label="اشتراكاتي">${chips}</div>
@@ -163,6 +164,9 @@
     } else if (sub.sec === "plan") {
       title = "خطة الدراسة";
       body = `<div class="sp-host" data-sp-pid="${esc(c.pid)}"></div>`;
+    } else if (sub.sec === "activities" && !c.pk.ex) {
+      title = "الأنشطة";
+      body = `<div class="ac-host" data-ac-pid="${esc(c.pid)}"></div>`;
     } else if (sub.sec === "ai") {
       title = "المساعد الذكي";
       body = D.ai && D.ai[c.pid] ? `<div class="dc-card dc-flat ai-host" data-ai-pid="${esc(c.pid)}"></div>` : `<div class="dc-card dc-flat"><div class="db-empty sm"><p>المساعد الذكي غير متاح لهذه الدورة حاليًا.</p></div></div>`;
@@ -251,6 +255,7 @@
       if (sub && sub.sec) {
         view.innerHTML = '<div class="db db-sub">' + (D.loaded ? subPage(D, sub) : '<div class="wrap"><p class="db-muted" aria-busy="true" style="padding:40px 0">جارٍ التحميل…</p></div>') + "</div>"; bind();
         const sph = view.querySelector(".sp-host"); if (sph && window.STUDYPLAN) window.STUDYPLAN.mount(sph, sph.dataset.spPid);
+        const ach = view.querySelector(".ac-host"); if (ach && window.ACT) window.ACT.mount(ach, ach.dataset.acPid);
         const host = view.querySelector(".ai-host"); if (host && window.AICHAT && D.ai && D.ai[host.dataset.aiPid]) window.AICHAT.mount(host, { pid: host.dataset.aiPid, status: D.ai[host.dataset.aiPid] });
         if (window.LMS && window.LMS.decorate) window.LMS.decorate(); return;
       }

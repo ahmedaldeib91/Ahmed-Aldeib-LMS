@@ -14,7 +14,7 @@
     catch (e) { v.innerHTML = `<div class="rv"><div class="db-empty"><h3>${esc(msg(e))}</h3><a class="btn" href="#/dashboard">لوحتي</a></div></div>`; return; }
     if (location.hash.indexOf(id) < 0) return;
     const back = "#/dashboard/c/" + esc(r.program || "") + "/plan";
-    v.innerHTML = `<div class="rv"><div class="rv-h"><a class="btn alt sm" href="${back}">→ خطة الدراسة</a><h2>${esc(r.title)}</h2></div><p class="db-muted" style="margin:0">${esc(r.unit_title)} · ${r.kind === "mindmap" ? "الخريطة الذهنية" : "بطاقات التعلّم"}${r.required ? " · مطلوبة" : ""}</p><div id="rv-body"></div><p id="rv-st" class="db-muted" role="status" aria-live="polite"></p></div>`;
+    v.innerHTML = `<div class="rv"><div class="rv-h"><a class="btn alt sm" href="#/dashboard/c/${esc(r.program || "")}/activities">→ الأنشطة</a><a class="btn alt sm" href="${back}">خطة الدراسة</a><h2>${esc(r.title)}</h2></div><p class="db-muted" style="margin:0">${esc(r.unit_title)} · ${r.kind === "mindmap" ? "الخريطة الذهنية" : "بطاقات التعلّم"}${r.required ? " · مطلوبة" : ""}</p><div id="rv-body"></div><p id="rv-st" class="db-muted" role="status" aria-live="polite"></p></div>`;
     const body = v.querySelector("#rv-body"), st = v.querySelector("#rv-st");
     let done = !!r.done;
     const finish = async (btn) => {
@@ -23,7 +23,10 @@
       catch (e) { btn.disabled = false; st.textContent = msg(e); }
     };
     const doneBtn = (en) => done ? `<a class="btn alt" href="${back}">✓ أُنجزت سابقًا — العودة إلى الخطة</a>` : `<button type="button" class="btn" id="rv-done" ${en ? "" : "disabled"}>أنهيت المراجعة</button>`;
-    if (r.kind === "mindmap") {
+    if (r.kind === "mindmap" && r.map && window.MM) {
+      body.innerHTML = `<div class="rv-tools"><span id="rv-d">${doneBtn(true)}</span></div><div id="rv-m"></div>`;
+      window.MM.render(body.querySelector("#rv-m"), r.map);
+    } else if (r.kind === "mindmap") {
       body.innerHTML = `<div class="rv-tools"><button type="button" class="btn alt sm" id="rv-z">تكبير / تصغير</button><span id="rv-d">${doneBtn(false)}</span></div><div class="rv-mm" id="rv-m"><img alt="${esc(r.title)}" referrerpolicy="no-referrer" draggable="false"></div>`;
       const img = body.querySelector("img"), box = body.querySelector("#rv-m");
       img.onload = () => { const b = body.querySelector("#rv-done"); if (b) b.disabled = false; };
