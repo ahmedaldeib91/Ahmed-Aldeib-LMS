@@ -503,7 +503,7 @@
   function filesPane(l) {
     if (!l.ref) return `<div class="lf-drop is-off" aria-disabled="true">${ic("file", 28)}<b>${b("إرفاق ملفات", "Attach files")}</b><p class="hint">${b("احفظ الدرس أولًا (زر «حفظ الدرس» ثم انتظر «تم الحفظ»)، ثم أعد فتحه لإرفاق الملفات.", "Save the lesson first (“Save lesson”, then wait for “Saved”), then reopen it to attach files.")}</p></div>`;
     return `<div class="lf-drop" tabindex="0" role="button" aria-describedby="lf-help">${ic("file", 28)}<b>${b("إرفاق ملفات", "Attach files")}</b><span>${b("اسحب الملفات وأفلتها هنا أو اضغط للاختيار", "Drag & drop files here or click to choose")}</span><input type="file" id="lf-in" multiple hidden accept="${Object.keys(C().FILE_TYPES).map((e) => "." + e).join(",")}"></div>
-      <p class="hint" id="lf-help">${b("المسموح: PDF، Word، PowerPoint، Excel، CSV، TXT، ZIP، PNG، JPG، WEBP — حتى 25 ميجابايت للملف. تُحفظ الملفات فورًا ويراها المشتركون فقط.", "Allowed: PDF, Word, PowerPoint, Excel, CSV, TXT, ZIP, PNG, JPG, WEBP — up to 25 MB each. Files save immediately and only subscribers can see them.")}</p>
+      <p class="hint" id="lf-help">${b("المسموح: PDF، Word، PowerPoint، Excel، CSV، TXT، ZIP، PNG، JPG، WEBP — حتى 50 ميجابايت للملف. تُحفظ الملفات فورًا ويراها المشتركون فقط.", "Allowed: PDF, Word, PowerPoint, Excel, CSV, TXT, ZIP, PNG, JPG, WEBP — up to 50 MB each. Files save immediately and only subscribers can see them.")}</p>
       <div class="lf-ext"><label for="lf-gd">${b("أو اربط ملفًا من Google Drive", "Or link a file from Google Drive")}</label><div class="yt-fld"><input id="lf-gd" type="url" dir="ltr" autocomplete="off" placeholder="https://drive.google.com/file/d/…/view"><button type="button" class="btn btn-line sm" id="lf-gdb">${b("ربط", "Link")}</button></div><p class="hint" id="lf-gdm" role="status">${b("يُعالَج بنفس محرك العلامة المائية. شارك الملف مع حساب خدمة المنصة (للقراءة فقط) أولًا.", "Processed by the same watermark engine. Share the file (read-only) with the platform service account first.")}</p></div>
       <ul class="lf-up" id="lf-up" aria-live="polite"></ul><ul class="lf-items lf-admin" id="lf-list"><li class="hint">${b("جارٍ التحميل…", "Loading…")}</li></ul>`;
   }
@@ -537,7 +537,7 @@
         const li = document.createElement("li"); li.className = "lf-uprow"; li.innerHTML = `<span dir="auto">${esc(name)}</span><progress max="100" value="0"></progress><small></small>`; up.appendChild(li);
         const msg = (t, bad) => { li.querySelector("small").textContent = t; li.classList.toggle("bad", !!bad); };
         if (!mime) { msg(b("نوع غير مسموح", "File type not allowed"), true); continue; }
-        if (file.size > C().FILE_MAX) { msg(b("أكبر من 25 ميجابايت", "Larger than 25 MB"), true); continue; }
+        if (file.size > C().FILE_MAX) { msg(b("أكبر من 50 ميجابايت", "Larger than 50 MB"), true); continue; }
         if (!file.size) { msg(b("ملف فارغ", "Empty file"), true); continue; }
         const path = ref.u + "/" + ref.i + "/" + uuid() + "-" + keyName(name), pg = li.querySelector("progress");
         try {
@@ -580,7 +580,7 @@
           if (!res.ok || !j.ok) { const M = { drive_not_configured: b("لم يُضبط حساب خدمة Google Drive على الخادم بعد (السر GDRIVE_SERVICE_ACCOUNT_JSON).", "The Google Drive service account is not configured on the server yet (secret GDRIVE_SERVICE_ACCOUNT_JSON)."), drive_access_denied: b("الملف غير مشارك مع حساب الخدمة.", "The file is not shared with the service account."), file_not_found: b("الملف غير موجود.", "File not found."), unsupported_drive_type: b("ملفات Google Docs/Sheets غير مدعومة؛ صدّرها PDF أولًا.", "Google Docs/Sheets are not supported; export to PDF first."), drive_auth_failed: b("فشل تفويض Google Drive.", "Google Drive authorization failed.") }; throw new Error(M[j.code] || b("تعذّر التحقق من الملف.", "Could not verify the file.")); }
           const mime = j.mime === "application/pdf" || /\.pdf$/i.test(j.name) ? "application/pdf" : C().FILE_TYPES[C().fileExt(j.name)];
           if (!mime) throw new Error(b("نوع الملف غير مسموح.", "File type not allowed."));
-          if (!j.size || j.size > C().FILE_MAX) throw new Error(b("حجم الملف غير مسموح (حتى 25 ميجابايت).", "File size not allowed (up to 25 MB)."));
+          if (!j.size || j.size > C().FILE_MAX) throw new Error(b("حجم الملف غير مسموح (حتى 50 ميجابايت).", "File size not allowed (up to 50 MB)."));
           const { error } = await X.db.rpc("admin_lesson_file_link_external", { p_unit: l.ref.u, p_idx: l.ref.i, p_source: "gdrive", p_ref: id, p_name: showName(j.name), p_mime: mime, p_size: j.size });
           if (error) throw error;
           gi.value = ""; gm.textContent = b("تم ربط الملف ✓", "File linked ✓"); await load();

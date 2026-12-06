@@ -14,7 +14,7 @@ import { fileResponse, json, CORS } from "./delivery.ts";
 import { begin, end } from "./logger.ts";
 import { isPdfBytes, watermark } from "./watermark.ts";
 
-const MAX_BYTES = 25 * 1024 * 1024;   // same cap as lesson-files uploads
+const MAX_BYTES = 50 * 1024 * 1024;   // same cap as lesson-files uploads
 const TIMEOUT_MS = 45_000;            // whole request (fetch + stamp)
 const MAX_CONCURRENT = 4;             // per isolate; more → 429 with Retry-After
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

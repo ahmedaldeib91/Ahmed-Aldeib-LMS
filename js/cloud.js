@@ -88,7 +88,7 @@
   /* ملفات الدروس: حاوية تخزين خاصة (lesson-files). القائمة تخضع لنفس صلاحية نص الدرس (RLS)،
      والتنزيل عبر رابط موقّع مؤقت (ساعة) يُطلب عند الضغط فقط — لا روابط عامة. */
   C.FILE_BUCKET = "lesson-files";
-  C.FILE_MAX = 25 * 1024 * 1024;
+  C.FILE_MAX = 50 * 1024 * 1024;
   C.FILE_TYPES = { pdf: "application/pdf", doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", ppt: "application/vnd.ms-powerpoint", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", xls: "application/vnd.ms-excel", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", csv: "text/csv", txt: "text/plain", zip: "application/zip", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" };
   C.fileExt = (name) => { const m = String(name || "").toLowerCase().match(/\.([a-z0-9]{1,5})$/); return m ? m[1] : ""; };
   C.fileTag = (name, mime) => { const e = C.fileExt(name); if (e) return e === "jpeg" ? "JPG" : e.toUpperCase(); const k = Object.keys(C.FILE_TYPES).find((x) => C.FILE_TYPES[x] === mime); return k ? k.toUpperCase() : "FILE"; };
