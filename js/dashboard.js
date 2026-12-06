@@ -133,6 +133,7 @@
     cards.push(sumCard(c, "plan", "layers", "خطة الدراسة", '<ul class="db-mini"><li>خارطة تعلّم تفاعلية: الوحدات والدروس، اختبارات الوحدات، ثم الاختبارات الشاملة</li><li>تقدّمك الحقيقي والنشاط التالي المقترح</li></ul>', "افتح خطتك"));
     cards.push(sumCard(c, "content", "book", "المحتوى التدريبي", pk.ex ? '<ul class="db-mini"><li>اختبارات الوحدات</li><li>الاختبارات الشاملة ونتائجي</li></ul>' : `<div class="db-prog"><div class="bar-p"><i style="width:${c.pr.pct}%"></i></div><span><b>${N(c.pr.pct)}٪</b> · ${N(c.lessonsDone)} من ${N(c.lessonsAll)} درسًا</span></div><ul class="db-mini"><li>${ic("layers", 15)} ${N(c.units.length)} وحدات · دروس وملفات وأنشطة واختبارات</li>${c.nx && !c.done ? `<li>التالي: ${esc(c.nx.title)}</li>` : c.done ? "<li>✓ أكملت الدورة</li>" : ""}</ul>`, pk.ex ? "افتح الاختبارات" : c.done ? "مراجعة المحتوى" : c.lessonsDone ? "متابعة التعلّم" : "ابدأ التعلّم"));
     cards.push(sumCard(c, "cert", "award", "الشهادة وإحصاءاتي", c.hasCert ? `<p class="dc-certok">🎓 شهادتك جاهزة <small dir="ltr">${esc(c.cert.serial)}</small></p>` : c.cert ? '<p class="db-warn">هذه الشهادة ملغاة.</p>' : c.ready ? '<p class="dc-certok">🎓 يمكنك الحصول على شهادة الدورة</p>' : (pk.ex ? `<p class="db-muted">تُمنح الشهادة عند اجتياز كل الاختبارات (${N(c.exDone)} من ${N(c.exTot)}).</p>` : `<p class="db-muted">تُمنح الشهادة عند إتمام كل الدروس. تقدمك الآن ${N(c.pr.pct)}٪.</p>`) + `<ul class="db-mini"><li>متوسط الاختبارات: ${c.eavg == null ? "—" : N(c.eavg) + "٪"}</li><li>${N(c.attempts)} محاولة</li></ul>`, "عرض الشهادة والإحصاءات"));
+    cards.push(sumCard(c, "results", "clipboard", "نتائج اختباراتي", `<div class="db-prog"><span><b>${N(c.attempts)}</b> محاولة${c.eavg == null ? "" : " · متوسط <b>" + N(c.eavg) + "٪</b>"}</span></div><ul class="db-mini"><li>سجلّ كل اختباراتك ونتائجها</li><li>بحث وتصفية ومراجعة كل محاولة</li></ul>`, "عرض نتائجي"));
     /* المساعد الذكي: آخر قسم في الدورة (بعد الاختبارات ونتائجي)، ويظهر فقط إن أكّد الخادم الإتاحة */
     const ai = D.ai && D.ai[c.pid];
     if (ai) cards.push(aiCard(c, ai));
@@ -168,6 +169,9 @@
     } else if (sub.sec === "activities" && !c.pk.ex) {
       title = "الأنشطة";
       body = `<div class="ac-host" data-ac-pid="${esc(c.pid)}"></div>`;
+    } else if (sub.sec === "results") {
+      title = "نتائج اختباراتي";
+      body = `<div class="mr-host" data-mr-pid="${esc(c.pid)}"></div>`;
     } else if (sub.sec === "ai") {
       title = "المساعد الذكي";
       body = D.ai && D.ai[c.pid] ? `<div class="dc-card dc-flat ai-host" data-ai-pid="${esc(c.pid)}"></div>` : `<div class="dc-card dc-flat"><div class="db-empty sm"><p>المساعد الذكي غير متاح لهذه الدورة حاليًا.</p></div></div>`;
@@ -270,6 +274,7 @@
           pop.addEventListener("keydown", (ev) => { if (ev.key === "Escape") set(false); });
         }
         const sph = view.querySelector(".sp-host"); if (sph && window.STUDYPLAN) window.STUDYPLAN.mount(sph, sph.dataset.spPid);
+        const mrh = view.querySelector(".mr-host"); if (mrh && window.MYRES) window.MYRES.mount(mrh, mrh.dataset.mrPid);
         const ach = view.querySelector(".ac-host"); if (ach && window.ACT) window.ACT.mount(ach, ach.dataset.acPid);
         const host = view.querySelector(".ai-host"); if (host && window.AICHAT && D.ai && D.ai[host.dataset.aiPid]) window.AICHAT.mount(host, { pid: host.dataset.aiPid, status: D.ai[host.dataset.aiPid] });
         if (window.LMS && window.LMS.decorate) window.LMS.decorate(); return;
