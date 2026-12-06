@@ -9,7 +9,8 @@
   const STAGES = ["المقدمة والوحدات", "اختبارات الوحدات", "الاختبارات الشاملة", "اكتملت الدورة"];
   const sv = (p, d) => `<svg viewBox="0 0 24 24" width="${d || 22}" height="${d || 22}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const ICON = {
-    lesson: sv('<path d="M5 4h10a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M9 8h6M9 12h6"/>'),
+    lesson: sv('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.2 9.2v5.6l4.6-2.8z"/>'),
+    filelesson: sv('<path d="M7 3h7l5 5v11a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'),
     intro: sv('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'),
     mindmap: sv('<circle cx="12" cy="12" r="2.6"/><circle cx="5" cy="6" r="1.8"/><circle cx="19" cy="6" r="1.8"/><circle cx="5" cy="18" r="1.8"/><circle cx="19" cy="18" r="1.8"/><path d="M10 10.5L6.4 7.2M14 10.5l3.6-3.3M10 13.5l-3.6 3.3M14 13.5l3.6 3.3"/>'),
     flashcards: sv('<rect x="3" y="7" width="14" height="11" rx="2"/><path d="M7 7V5a2 2 0 012-2h10a2 2 0 012 2v9a2 2 0 01-2 2h-2"/>'),
@@ -45,7 +46,7 @@
       const nodes = []; let seq = 0;
       u.lessons.forEach((l) => {
         if (l.state === "group") return; seq += 1;
-        nodes.push({ kind: intro && seq === 1 ? "intro" : "lesson", state: l.state, title: l.title, num: (intro ? "" : no + ".") + seq, href: "#/lesson/" + u.id + "/" + l.idx, pct: l.state === "done" ? 100 : l.state === "progress" ? 50 : 0,
+        nodes.push({ kind: intro && seq === 1 ? "intro" : l.type === "file" ? "filelesson" : "lesson", state: l.state, title: l.title, num: (intro ? "" : no + ".") + seq, href: "#/lesson/" + u.id + "/" + l.idx, pct: l.state === "done" ? 100 : l.state === "progress" ? 50 : 0,
           sub: l.completed_at ? "أُكمل " + fmt(l.completed_at) : l.mins ? N(l.mins) + " د" : "", cur: nx.type === "lesson" && nx.unit === u.id && nx.idx === l.idx });
       });
       (u.resources || []).forEach((r) => nodes.push({ kind: r.kind, state: r.state, title: r.title, num: r.kind === "mindmap" ? "الخريطة الذهنية" : "بطاقات التعلّم", href: r.state === "locked" ? "" : "#/resource/" + r.id,
@@ -73,9 +74,9 @@
     /* عرض البطاقة يتبع عرض العمود حتى لا تتداخل النصوص، وارتفاع الصف يُقاس من أطول بطاقة (لا تداخل مهما طالت العناوين) */
     const nw = Math.max(96, Math.min(138, Math.floor(cw - 14)));
     nodes.forEach((el) => { el.style.width = nw + "px"; const t = el.querySelector(".jm-t"), u = el.querySelector(".jm-ub"); if (t) t.style.maxWidth = nw + "px"; if (u) u.style.maxWidth = nw + "px"; });
-    const mh = nodes.reduce((m, el) => Math.max(m, el.offsetHeight), 0), rowH = Math.max(W < 520 ? 150 : 160, mh + 44), top = 52;
+    const mh = nodes.reduce((m, el) => Math.max(m, el.offsetHeight), 0), amp = W < 520 ? 12 : 20, rowH = Math.max(W < 520 ? 150 : 160, mh + 44) + amp * 2, top = 52 + amp;
     nodes.forEach((el, i) => {
-      const r = Math.floor(i / cols), c = i % cols, cc = (r % 2 ? cols - 1 - c : c), x = (rtl ? cols - 1 - cc + 0.5 : cc + 0.5) * cw, y = top + r * rowH;
+      const r = Math.floor(i / cols), c = i % cols, cc = (r % 2 ? cols - 1 - c : c), x = (rtl ? cols - 1 - cc + 0.5 : cc + 0.5) * cw, y = top + r * rowH + Math.sin(i * 1.15) * amp; /* التواء خفيف يحاكي طريقًا حقيقيًا */
       el.style.left = x + "px"; el.style.top = y + "px"; pts.push([x, y, r]);
     });
     const rows = Math.ceil(nodes.length / cols), H = (rows - 1) * rowH + top + mh + 8; map.style.height = H + "px";

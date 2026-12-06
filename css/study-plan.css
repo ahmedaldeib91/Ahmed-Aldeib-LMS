@@ -217,3 +217,6 @@ html.dark .jm-one,[data-theme=dark] .jm-one{background-image:none}
 /* عنوان الاختبار: حجم مناسب للقراءة بدل العنوان العملاق */
 .ex-title{font-size:clamp(1.25rem,2.4vw,1.75rem)!important;line-height:1.45;font-weight:800;margin:0 0 .6em;overflow-wrap:anywhere}
 .ex-head .ex-title{margin:0}
+
+/* أيقونات الدروس تتميّز عن الأنشطة والاختبارات: لون وشكل مختلفان */
+.k-lesson .jm-ic,.k-filelesson .jm-ic{color:#0e7490}.k-filelesson .jm-ic{color:#4f46e5}.st-locked.k-lesson .jm-ic,.st-locked.k-filelesson .jm-ic{color:#94a3b8}.st-progress.k-lesson .jm-ic,.st-progress.k-filelesson .jm-ic{color:var(--spb)}
