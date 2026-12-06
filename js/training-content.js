@@ -5,12 +5,19 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const N = (n) => Number(n || 0).toLocaleString("en-US");
   const fmt = (d) => { if (!d) return ""; const x = new Date(d); return isNaN(x) ? "" : x.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "short", year: "numeric" }); };
+  /* وضع التضمين: الصفحة تُفتح داخل إطار «المحتوى التدريبي» بلا ترويسة ولا تذييل؛ الروابط خارج الدورة تُمرَّر للصفحة الأم */
+  const EMB = /[?&]embed=1/.test(location.search);
+  if (EMB) {
+    document.documentElement.classList.add("embed");
+    window.addEventListener("hashchange", () => { try { parent.postMessage({ t: "tc-nav", h: location.hash }, location.origin); } catch (e) { /* ignore */ } });
+    document.addEventListener("click", (ev) => { const a = ev.target.closest && ev.target.closest("a[href^='#/dashboard'],a[href^='#/programs'],a[href^='#/exams'],a[href='#/']"); if (!a) return; ev.preventDefault(); try { parent.postMessage({ t: "tc-top", h: a.getAttribute("href") }, location.origin); } catch (e) { location.hash = a.getAttribute("href"); } }, true);
+  }
   const KIND = { mindmap: "خريطة ذهنية", flashcards: "بطاقات تعليمية" };
 
   const row = (st, label, sub, href, lock, ind) => {
     const ic = st === "done" ? "✓" : st === "locked" ? "🔒" : st === "failed" ? "!" : st === "progress" ? "◐" : "○";
     const body = `<span class="tc-ck">${ic}</span><span class="tc-lb">${esc(label)}</span>${sub ? `<small>${esc(sub)}</small>` : ""}`;
-    return `<li class="tc-it st-${st}${ind ? " sub" : ""}">${href && !lock ? `<a href="${esc(href)}">${body}</a>` : `<span class="tc-d"${lock ? ` title="${esc(lock)}"` : ""}>${body}</span>`}${lock ? `<p class="tc-lk">${esc(lock)}</p>` : ""}</li>`;
+    return `<li class="tc-it st-${st}${ind ? " sub" : ""}">${href && !lock ? `<a href="${esc(href)}" data-emb="${esc(href)}">${body}</a>` : `<span class="tc-d"${lock ? ` title="${esc(lock)}"` : ""}>${body}</span>`}${lock ? `<p class="tc-lk">${esc(lock)}</p>` : ""}</li>`;
   };
   const exRow = (e) => {
     let st = e.status === "passed" ? "done" : e.status === "attempted" ? "failed" : e.status, lock = "";
@@ -23,6 +30,7 @@
   };
 
   function render(host, d, pid, mis) {
+    const was = [...host.querySelectorAll(".tc-un")].map((x) => x.classList.contains("open"));
     const T = d.totals, units = d.units || [], exams = d.exams || [], nx = d.next || {};
     const byUnit = {}, loose = [], full = [];
     exams.forEach((e) => { if (e.kind === "full") full.push(e); else if (e.unit_id && units.some((u) => u.id === e.unit_id)) (byUnit[e.unit_id] = byUnit[e.unit_id] || []).push(e); else loose.push(e); });
@@ -63,16 +71,28 @@
         <ul class="tc-ls">${exRow({ ...mx, status: mx.locked ? "locked" : mx.in_progress ? "progress" : "new", lock_reason: "domain_tests", best_pct: null, attempts_used: 0 }).replace("تُفتح بعد إكمال كل وحدات الدورة واجتياز اختبارات الوحدات.", "يُفتح بعد اجتياز اختبارات الوحدات.")}</ul></div></section>` : "";
     const noLessons = !d.lessons_enabled ? '<p class="db-muted">باقتك تشمل الاختبارات فقط، لذلك لا تتضمن دروسًا.</p>' : "";
     host.innerHTML = `<div class="tc"><div class="tc-top"><div class="tc-ring" style="--p:${pct}"><b>${N(pct)}٪</b><small>الإنجاز</small></div><div><p class="tc-t">المسار: الدروس ← الملفات ← الأنشطة ← اختبار الوحدة ← الاختبارات الشاملة</p><p class="db-muted" style="margin:4px 0 0">الإنجاز يُحسب من الأنشطة المكتملة فعليًا فقط؛ فتح الدرس لا يكمله.</p></div></div>${noLessons}${unitHtml}${looseHtml}${fullTaken ? fullHtml + misHtml : misHtml + fullHtml}</div>`;
+    const ns = host.querySelectorAll(".tc-un"); if (was.length === ns.length) ns.forEach((x, i) => { x.classList.toggle("open", was[i]); const b = x.querySelector("[data-tg]"); if (b) b.setAttribute("aria-expanded", was[i]); });
     host.onclick = (ev) => { const t = ev.target.closest("[data-tg]"); if (!t || !host.contains(t)) return; const s = t.closest(".tc-un"), o = s.classList.toggle("open"); t.setAttribute("aria-expanded", o); };
   }
 
+  async function load(list, pid) {
+    const [{ data, error }, ex] = await Promise.all([window.CLOUD.client.rpc("study_plan", { p_program: pid }), window.CLOUD.client.rpc("exams_for_course", { p_course: pid }).then((r) => r, () => ({ data: [] }))]);
+    if (error) throw error;
+    if (list.isConnected) render(list, data, pid, (Array.isArray(ex && ex.data) ? ex.data : []).filter((e) => e.kind === "mistakes"));
+  }
+  /* الصفحة بعمودين: القائمة (الدروس/الملفات/الأنشطة/الاختبارات) والعارض؛ النقر على أي عنصر يعرضه في العارض دون مغادرة الصفحة */
   async function mount(host, pid) {
-    host.innerHTML = '<p class="db-muted" aria-busy="true" style="padding:24px 0">جارٍ تحميل المحتوى التدريبي…</p>';
-    try {
-      const [{ data, error }, ex] = await Promise.all([window.CLOUD.client.rpc("study_plan", { p_program: pid }), window.CLOUD.client.rpc("exams_for_course", { p_course: pid }).then((r) => r, () => ({ data: [] }))]);
-      if (error) throw error;
-      if (host.isConnected) render(host, data, pid, ((ex && ex.data) || []).filter((e) => e.kind === "mistakes"));
-    } catch (e) { if (host.isConnected) host.innerHTML = '<div class="db-empty sm"><p>تعذّر تحميل المحتوى التدريبي الآن. حدّث الصفحة وحاول مجددًا.</p></div>'; }
+    host.innerHTML = '<div class="tc-grid"><div class="tc-lst"><p class="db-muted" aria-busy="true" style="padding:24px 0">جارٍ تحميل المحتوى التدريبي…</p></div><aside class="tc-vw" hidden aria-label="العارض"><div class="tc-vh"><b id="tc-vt"></b><button type="button" class="btn alt sm" data-vc>✕ إغلاق</button></div><iframe class="tc-fr" title="المحتوى" allow="fullscreen; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></aside></div>';
+    const list = host.querySelector(".tc-lst"), vw = host.querySelector(".tc-vw"), fr = vw.querySelector("iframe"); let cur = "", tm = 0;
+    const base = location.href.split("#")[0].split("?")[0];
+    const mark = (h) => { cur = h || cur; list.querySelectorAll(".tc-it.act").forEach((x) => x.classList.remove("act")); [...list.querySelectorAll("a[data-emb]")].filter((a) => a.dataset.emb === cur).forEach((a) => a.closest(".tc-it").classList.add("act")); };
+    const refresh = () => { clearTimeout(tm); tm = setTimeout(() => load(list, pid).then(() => mark()).catch(() => {}), 900); };
+    const open = (h, t) => { cur = h; vw.hidden = false; host.querySelector(".tc-grid").classList.add("tc-open"); document.body.classList.add("tc-lock"); vw.querySelector("#tc-vt").textContent = t || ""; fr.src = base + "?embed=1" + h; mark(h); if (matchMedia("(min-width:1000px)").matches) vw.scrollIntoView({ block: "nearest" }); };
+    const close = () => { vw.hidden = true; fr.src = "about:blank"; host.querySelector(".tc-grid").classList.remove("tc-open"); document.body.classList.remove("tc-lock"); cur = ""; mark(); refresh(); };
+    host.addEventListener("click", (ev) => { const a = ev.target.closest("a[data-emb]"); if (a && list.contains(a)) { ev.preventDefault(); open(a.dataset.emb, (a.querySelector(".tc-lb") || {}).textContent); return; } if (ev.target.closest("[data-vc]")) close(); });
+    const onMsg = (ev) => { if (ev.origin !== location.origin || !host.isConnected) { if (!host.isConnected) window.removeEventListener("message", onMsg); return; } const m = ev.data || {}; if (m.t === "tc-nav") { cur = m.h; mark(); refresh(); } else if (m.t === "tc-top") { close(); location.hash = m.h; } };
+    window.addEventListener("message", onMsg);
+    try { await load(list, pid); } catch (e) { console.warn("TCONT", e); if (list.isConnected) list.innerHTML = '<div class="db-empty sm"><p>تعذّر تحميل المحتوى التدريبي الآن. حدّث الصفحة وحاول مجددًا.</p></div>'; }
   }
   window.TCONT = { mount };
 })();

@@ -113,3 +113,26 @@ html.dark .jm-body,[data-theme=dark] .jm-body{background:none}
 .ud-ok,.ud-wait{padding:14px 16px;border-radius:14px;border:1px solid var(--line,rgba(128,128,128,.25))}
 .ud-ok h2,.ud-wait h2{margin:0 0 4px;font-size:1.15rem}
 .tc-mis .tc-badge{background:#b45309;color:#fff}
+
+/* المحتوى التدريبي: قائمة + عارض في نفس الصفحة */
+.tc-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.tc-vw{border:1px solid var(--line,rgba(128,128,128,.25));border-radius:16px;background:var(--card,#fff);overflow:hidden;display:flex;flex-direction:column}
+.tc-vw[hidden]{display:none}
+.tc-vh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line,rgba(128,128,128,.25))}
+.tc-vh b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tc-fr{width:100%;border:0;flex:1;min-height:70vh;background:transparent}
+.tc-it.act>a,.tc-it.act>.tc-d{outline:2px solid #1d6fe5;outline-offset:-2px;border-radius:10px}
+@media(min-width:1000px){
+  .tc-grid.tc-open{grid-template-columns:minmax(300px,380px) minmax(0,1fr)}
+  .tc-grid.tc-open .tc-vw{position:sticky;top:86px;height:calc(100vh - 110px)}
+  .tc-grid.tc-open .tc-lst{max-height:calc(100vh - 110px);overflow:auto}
+}
+@media(max-width:999px){
+  .tc-vw{position:fixed;inset:0;z-index:200;border-radius:0}
+  .tc-fr{min-height:0;height:100%}
+  body.tc-lock{overflow:hidden}
+}
+/* وضع التضمين داخل العارض */
+html.embed #top,html.embed #foot,html.embed .topbar,html.embed .pg-backbar,html.embed .lsb-wrap,html.embed .ai-fab,html.embed .ai-pop,html.embed .wa-fab{display:none!important}
+html.embed .lesson-wrap{grid-template-columns:minmax(0,1fr)!important;padding-block:12px}
+html.embed body{background:transparent}
