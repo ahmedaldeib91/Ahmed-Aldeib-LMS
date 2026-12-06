@@ -421,7 +421,7 @@
         break;
       }
       case "exams":
-        title = b("الاختبارات التجريبية", "Practice Exams");
+        title = b("الاختبارات", "Exams");
         html = pageHead(title, b("لكل دورة ثلاثة أنواع من الاختبارات: اختبارات المجالات، والاختبارات الشاملة (تُفتح بعد اجتياز اختبارات المجالات)، واختبر أخطاءك الذي يجمع كل الأسئلة التي أخطأت فيها لتعيد الإجابة عنها.", "Each course has three kinds of exams: domain exams, full-length exams (unlocked after passing the domain exams), and Test Your Mistakes, which gathers every question you missed so you can retry them."));
         break;
       case "knowledge": {

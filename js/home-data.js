@@ -81,7 +81,6 @@ window.STEPS = [
 
 window.KCATS = [
   { slug: "blog", icon: "file", href: "#/blog", t: { ar: "المدونة", en: "Blog" } },
-  { slug: "exams", icon: "check", href: "#/exams", noArticles: true, t: { ar: "الاختبارات التجريبية", en: "Practice Exams" } },
   { slug: "templates", icon: "clipboard", t: { ar: "النماذج والقوالب", en: "Templates & Forms" } },
   { slug: "case-studies", icon: "chart", t: { ar: "دراسات الحالة", en: "Case Studies" } },
   { slug: "glossary", icon: "book", t: { ar: "المصطلحات المهنية", en: "Professional Glossary" } }
