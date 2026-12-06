@@ -45,10 +45,10 @@
       const jobs = [], mt = $("#kr-mt", d).value.trim(), mu = $("#kr-mu", d).value.trim(), ft = $("#kr-ft", d).value.trim();
       if (mt || mu || mapObj) { if (!mt) { err.textContent = b("عنوان الخريطة الذهنية مطلوب.", "Mind map title is required."); return; } if (mu && !/^https:\/\/\S+$/i.test(mu)) { err.textContent = b("رابط الصورة يجب أن يبدأ بـ https://", "Image link must start with https://"); return; }
         if ($("#kr-mp2", d).checked && !mu && !mapObj) { err.textContent = b("أضف بيانات الخريطة أو رابط الصورة قبل النشر.", "Add the map data or image link before publishing."); return; }
-        jobs.push({ unit_id: unitId, kind: "mindmap", title: mt, url: mu || null, map: mapObj, cards: [], required: $("#kr-mr", d).checked, status: $("#kr-mp2", d).checked ? "published" : "draft", sort: 1, updated_at: new Date().toISOString() }); }
+        jobs.push({ unit_id: unitId, kind: "mindmap", title: mt, url: mu || null, map: mapObj, cards: [], required: $("#kr-mr", d).checked, status: $("#kr-mp2", d).checked ? "published" : "draft", ...(mm.id ? {} : { sort: 2 }), updated_at: new Date().toISOString() }); }
       if (ft || rows.length) { if (!ft) { err.textContent = b("عنوان البطاقات مطلوب.", "Flashcards title is required."); return; }
         if ($("#kr-fp", d).checked && !rows.length) { err.textContent = b("أضف بطاقة واحدة على الأقل قبل النشر.", "Add at least one card before publishing."); return; }
-        jobs.push({ unit_id: unitId, kind: "flashcards", title: ft, url: null, cards: rows.slice(0, 300), required: $("#kr-fr", d).checked, status: $("#kr-fp", d).checked ? "published" : "draft", sort: 2, updated_at: new Date().toISOString() }); }
+        jobs.push({ unit_id: unitId, kind: "flashcards", title: ft, url: null, cards: rows.slice(0, 300), required: $("#kr-fr", d).checked, status: $("#kr-fp", d).checked ? "published" : "draft", ...(fc.id ? {} : { sort: 1 }), updated_at: new Date().toISOString() }); }
       const btn = $("[type=submit]", d); btn.disabled = true;
       try {
         for (const j of jobs) { const { error: ue } = await X.db.from("unit_resources").upsert(j, { onConflict: "unit_id,kind" }); if (ue) throw ue; }
@@ -83,11 +83,11 @@
   }
   /* لوحة الأنشطة داخل وحدة (تبويب المحتوى التدريبي): بطاقتان — الخريطة الذهنية والبطاقات التعليمية — بالحالة والنشر والإلزام والتحرير */
   async function modPaint(el) {
-    const uid = el.dataset.kaUnit, { data, error } = await X.db.from("unit_resources").select("id,kind,title,required,status,cards,map,url").eq("unit_id", uid);
+    const uid = el.dataset.kaUnit, { data, error } = await X.db.from("unit_resources").select("id,kind,title,required,status,cards,map,url,sort").eq("unit_id", uid);
     if (error) { el.textContent = error.message || "error"; return; }
-    const kinds = [["mindmap", b("الخريطة الذهنية", "Mind map")], ["flashcards", b("البطاقات التعليمية", "Flashcards")]];
-    el.innerHTML = '<div class="ka-two">' + kinds.map(([k, kl]) => { const r = (data || []).find((x) => x.kind === k), n = r ? (k === "flashcards" ? (Array.isArray(r.cards) ? r.cards.length : 0) + " " + b("بطاقة", "cards") : r.map ? b("خريطة منظّمة", "Structured map") : r.url ? b("صورة", "Image") : "—") : b("لم تُنشأ بعد", "Not created yet");
-      return `<div class="ka-c"><h5>${kl}</h5><p>${chipSt(r)} <small>${n}${r ? " · " + (r.required ? b("مطلوبة", "Required") : b("اختيارية", "Optional")) : ""}</small></p><div class="adm-hbtns">${r ? `<button type="button" class="btn btn-line sm" data-ka="tg" data-id="${r.id}" data-st="${r.status}">${r.status === "published" ? b("إلغاء النشر", "Unpublish") : b("نشر", "Publish")}</button><button type="button" class="btn btn-line sm" data-ka="rq" data-id="${r.id}" data-rq="${r.required ? 1 : 0}">${r.required ? b("جعلها اختيارية", "Make optional") : b("جعلها مطلوبة", "Make required")}</button><a class="btn btn-line sm" href="#/resource/${r.id}" target="_blank" rel="noopener">${b("معاينة", "Preview")}</a>` : ""}<button type="button" class="btn btn-gold sm" data-ka="ed">${b("تحرير", "Edit")}</button></div></div>`; }).join("") + "</div>";
+    const kinds = [["mindmap", b("الخريطة الذهنية", "Mind map")], ["flashcards", b("البطاقات التعليمية", "Flashcards")]].sort((x, y) => { const rx = (data || []).find((r) => r.kind === x[0]), ry = (data || []).find((r) => r.kind === y[0]), dx = rx ? rx.sort : x[0] === "flashcards" ? 1 : 2, dy = ry ? ry.sort : y[0] === "flashcards" ? 1 : 2; return dx - dy; });
+    el.innerHTML = '<p class="hint">' + b("اسحب النشاط (⠿) وضعه قبل قرينه لتغيير ترتيب ظهوره للمتدرب.", "Drag an activity (⠿) before its peer to change the order learners see.") + '</p><div class="ka-two">' + kinds.map(([k, kl]) => { const r = (data || []).find((x) => x.kind === k), n = r ? (k === "flashcards" ? (Array.isArray(r.cards) ? r.cards.length : 0) + " " + b("بطاقة", "cards") : r.map ? b("خريطة منظّمة", "Structured map") : r.url ? b("صورة", "Image") : "—") : b("لم تُنشأ بعد", "Not created yet");
+      return `<div class="ka-c" ${r ? `data-rid="${r.id}" data-rgroup="act:${esc(uid)}"` : ""}><h5>${r && window.REORD ? window.REORD.grip(b("اسحب لتغيير ترتيب النشاط (أو Alt + السهم)", "Drag to reorder (or Alt + arrow)")) + " " : ""}${kl}${r && window.REORD ? " " + window.REORD.mv(b("أعلى", "Up"), b("أسفل", "Down")) : ""}</h5><p>${chipSt(r)} <small>${n}${r ? " · " + (r.required ? b("مطلوبة", "Required") : b("اختيارية", "Optional")) : ""}</small></p><div class="adm-hbtns">${r ? `<button type="button" class="btn btn-line sm" data-ka="tg" data-id="${r.id}" data-st="${r.status}">${r.status === "published" ? b("إلغاء النشر", "Unpublish") : b("نشر", "Publish")}</button><button type="button" class="btn btn-line sm" data-ka="rq" data-id="${r.id}" data-rq="${r.required ? 1 : 0}">${r.required ? b("جعلها اختيارية", "Make optional") : b("جعلها مطلوبة", "Make required")}</button><a class="btn btn-line sm" href="#/resource/${r.id}" target="_blank" rel="noopener">${b("معاينة", "Preview")}</a>` : ""}<button type="button" class="btn btn-gold sm" data-ka="ed">${b("تحرير", "Edit")}</button></div></div>`; }).join("") + "</div>";
     el.onclick = async (e) => {
       const t = e.target.closest("[data-ka]"); if (!t) return; const a = t.dataset.ka;
       if (a === "ed") { open(uid, el.dataset.kaTitle || ""); return; }
@@ -105,6 +105,11 @@
     el.insertAdjacentHTML("beforeend", `<div class="adm-hbtns"><button type="button" class="btn btn-gold sm" data-k="kx_new" data-a="${esc2(uid)}">+ ${b("إنشاء اختبار جديد", "Create new exam")}</button><button type="button" class="btn btn-line sm" data-k="quiz" data-a="${esc2(uid)}">${b("إدارة الأسئلة", "Manage questions")}</button></div>`);
   }
   const exPanel = () => { setTimeout(() => document.querySelectorAll(".kx-mod").forEach(exPaint), 0); return `<p class="hint" aria-busy="true">${b("جارٍ التحميل…", "Loading…")}</p>`; };
+  if (window.REORD) window.REORD.on("act", async (ids) => {
+    const res = await Promise.all(ids.map((id, i) => X.db.from("unit_resources").update({ sort: i + 1 }).eq("id", id)));
+    if (res.some((r) => r && r.error)) { X.toast(b("تعذّر حفظ الترتيب.", "Could not save the order."), true); refresh(); return; }
+    X.toast(b("تم حفظ ترتيب الأنشطة.", "Activity order saved."));
+  });
   const panel = () => { setTimeout(() => document.querySelectorAll(".ka-mod").forEach(modPaint), 0); return `<p class="hint" aria-busy="true">${b("جارٍ التحميل…", "Loading…")}</p>`; };
   const refresh = () => { paint(); document.querySelectorAll(".ka-mod").forEach(modPaint); };
   function tab(cid) { TC = cid; setTimeout(paint, 0); return `<div id="ka-root"><p class="hint" aria-busy="true">${b("جارٍ التحميل…", "Loading…")}</p></div>`; }

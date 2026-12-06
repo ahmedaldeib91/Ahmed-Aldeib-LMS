@@ -62,7 +62,7 @@
     if (!es.length) return '<p class="db-muted">لا توجد اختبارات منشورة في هذه الدورة حاليًا.</p>';
     const dp = (es[0] || {}).domain_passed || 0, dt = (es[0] || {}).domain_total || dom.length, lockedFull = full.some((e) => e.locked);
     const att = (D.attempts || []).filter((a) => a.program_id === pid);
-    const tabs = [["domain", "اختبارات المجالات", dom.length], ["full", "الاختبارات الشاملة", full.length], ["mist", "اختبر أخطاءك", mis.length ? (mis[0].question_count || 0) : 0], ["res", "النتائج", att.length]];
+    const tabs = [["domain", "اختبارات المجالات", dom.length], ["full", "الاختبارات الشاملة", full.length], ["mist", "اختبر أخطاءك", mis.reduce((n, e) => n + (e.question_count || 0), 0)], ["res", "النتائج", att.length]];
     let cur = D.exTab || "domain"; if (!tabs.some((t) => t[0] === cur)) cur = "domain";
     const bar = '<div class="dc-xtabs" role="tablist" aria-label="أقسام الاختبارات">' + tabs.map((t) => '<button type="button" role="tab" aria-selected="' + (t[0] === cur) + '" class="dc-xtab ' + (t[0] === cur ? "on" : "") + '" data-xt="' + t[0] + '">' + t[1] + ' <small>' + N(t[2]) + '</small></button>').join("") + "</div>";
     const list = (arr, empty) => (arr.length ? '<div class="dc-xlist">' + arr.map(examCard).join("") + "</div>" : '<div class="db-empty sm"><p>' + empty + "</p></div>");

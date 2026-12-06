@@ -73,10 +73,11 @@
     const rb = $("#restart-prog"); if (rb) rb.onclick = async () => { if (!confirm(RESTART_MSG)) return; const pid = rb.dataset.pid, pg = (window.PROGRAMS || []).find((p) => p.id === pid); await restartProgram(pid); const first = pg && pg.courses[0]; location.hash = "#/course/" + (first || id); route(); };
   }
 
-  /* ملف الدرس المرتبط برابط Google Drive: عارض مضمّن للقراءة داخل الصفحة (يتطلب أن يكون الملف مشاركًا بالرابط) */
+  /* ملف الدرس المرتبط برابط Google Drive: يُقرأ داخل الموقع فقط (قارئ PDF بنسخة مختومة بالبريد) وزر تنزيل باسم الملف؛ لا فتح خارجي للرابط */
+  const isDriveLesson = (l) => l.type === "file" && /^https:\/\/drive\.google\.com\/file\/d\/[\w-]{10,}/.test(l.link_url || "");
   function driveEmbed(l) {
-    const m = l.type === "file" && /^https:\/\/drive\.google\.com\/file\/d\/([\w-]{10,})/.exec(l.link_url || ""); if (!m) return "";
-    return `<div class="file-view" style="margin:14px 0"><iframe src="https://drive.google.com/file/d/${m[1]}/preview" title="${esc(l.title)}" loading="lazy" allow="autoplay" allowfullscreen sandbox="allow-scripts allow-same-origin allow-popups" referrerpolicy="no-referrer" style="width:100%;height:min(80vh,820px);border:1px solid var(--line,#ddd);border-radius:12px;background:#fff"></iframe></div>`;
+    if (!isDriveLesson(l)) return "";
+    return `<section class="lf-drive" id="lf-drive" style="margin:14px 0"><div class="lf-dtb no-print" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><button type="button" class="btn sm" id="lfd-dl" aria-label="تنزيل ${esc(l.title)}">⬇ ${esc(l.title)}</button></div><div class="lf-reader" id="lfd-rd"></div></section>`;
   }
   function lessonPage(id, idx) {
     const c = course(id), pos = c ? c.lessons.findIndex((x) => x.idx === +idx) : -1;
@@ -98,7 +99,7 @@
       ${side}
       <article class="article">
         <div class="crumbs">الدرس ${N(pos + 1)} من ${N(c.lessons.length)} · ${l.type === "file" ? (l.pages ? N(l.pages) + " صفحة" : "ملف") : N(l.mins) + " دقيقة"}</div>
-        <h1>${esc(l.title)}</h1>${l.video_url ? CLOUD.videoEmbed(l.video_url) + vnav : ""}${l.html || ""}${driveEmbed(l)}${l.link_url && /^https?:\/\//.test(l.link_url) ? `<p><a class="btn alt" href="${esc(l.link_url)}" target="_blank" rel="noopener noreferrer">رابط مرتبط بالدرس ↗</a></p>` : ""}
+        <h1>${esc(l.title)}</h1>${l.video_url ? CLOUD.videoEmbed(l.video_url) + vnav : ""}${l.html || ""}${driveEmbed(l)}${l.link_url && /^https?:\/\//.test(l.link_url) && !isDriveLesson(l) ? `<p><a class="btn alt" href="${esc(l.link_url)}" target="_blank" rel="noopener noreferrer">رابط مرتبط بالدرس ↗</a></p>` : ""}
         <section class="lfiles" id="lfiles" data-u="${esc(id)}" data-i="${idx}" aria-labelledby="lfiles-h" hidden></section>
         <div class="pager">
           ${prevRef ? `<a class="btn alt" href="${href(prevRef)}">→ الدرس السابق</a>` : "<span></span>"}
@@ -129,6 +130,8 @@
     const lall = $("#lsb-all"); if (lall) lall.onclick = () => { const ds = [...document.querySelectorAll(".lsb-u")], open = ds.some((x) => !x.open); ds.forEach((x) => (x.open = open)); };
     const curEl = document.querySelector(".lsb a[aria-current=page]"); if (curEl && window.innerWidth > 900) setTimeout(() => curEl.scrollIntoView({ block: "center" }), 0);
     lessonFilesCard(id, idx, l.type === "file");
+    if (isDriveLesson(l)) { const rdh = $("#lfd-rd"), dlb = $("#lfd-dl"), ref = { lesson: { unit: id, idx }, file_name: l.title + ".pdf" }; if (rdh) pdfReader(rdh, ref);
+      if (dlb) dlb.onclick = async () => { const t = dlb.textContent; dlb.disabled = true; dlb.textContent = "جارٍ التحضير…"; try { await CLOUD.deliverFile(ref); } catch (x) { lessonToast(x && x.message ? x.message : "تعذّر تنزيل الملف."); } dlb.disabled = false; dlb.textContent = t; }; }
     /* آخر درس في الوحدة: «التالي» ينتقل إلى الأنشطة (البطاقات ثم الخريطة) ثم صفحة إكمال الوحدة، لا إلى الوحدة التالية مباشرة */
     if (prog && !c.lessons[pos + 1] && window.UPATH && window.CLOUD && CLOUD.user) UPATH.tail(prog.id, id).then((h) => { if (!h || location.hash.indexOf("#/lesson/" + id + "/") !== 0) return; tailHref = h; const vn = view.querySelector(".vnav a.btn:not(.alt)"); if (vn) { vn.setAttribute("href", h); vn.textContent = h.indexOf("#/resource/") === 0 ? "الأنشطة ←" : "إكمال الوحدة ←"; } }).catch(() => {});
     /* حماية المحتوى (النسخ/العلامة المائية/التسجيل) للمتدرب؛ تتجاهلها وحدة PROT للمدير وتعمل بإعدادات الخادم */
@@ -141,14 +144,26 @@
   async function pdfReader(host, f) {
     host.innerHTML = '<p class="db-muted" aria-busy="true">جارٍ تحضير الملف للقراءة…</p>'; host.hidden = false;
     try {
-      const [lib, blob] = await Promise.all([window.PDFWM.libJs(), CLOUD.deliverBytes({ id: f.id })]);
+      const [lib, blob] = await Promise.all([window.PDFWM.libJs(), CLOUD.deliverBytes(f.lesson ? f : { id: f.id })]);
       const doc = await lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
       if (!host.isConnected) return;
-      host.innerHTML = `<div class="pdf-rd" dir="ltr" aria-label="${esc(f.file_name)}"></div><p class="db-muted" style="text-align:center">${N(doc.numPages)} صفحة</p>`;
-      const box = host.querySelector(".pdf-rd"), W = Math.min(box.clientWidth || 800, 1000), first = await doc.getPage(1), v1 = first.getViewport({ scale: 1 }), ratio = v1.height / v1.width;
-      const io = new IntersectionObserver((es) => es.forEach((en) => { if (!en.isIntersecting) return; io.unobserve(en.target); const n = +en.target.dataset.p; doc.getPage(n).then((pg) => { const sc = (W / pg.getViewport({ scale: 1 }).width), vp = pg.getViewport({ scale: sc * Math.min(2, window.devicePixelRatio || 1) }), cv = document.createElement("canvas"); cv.width = vp.width; cv.height = vp.height; cv.style.cssText = "width:100%;height:auto;display:block"; en.target.textContent = ""; en.target.appendChild(cv); pg.render({ canvasContext: cv.getContext("2d"), viewport: vp }); }); }), { rootMargin: "600px 0px" });
-      for (let n = 1; n <= doc.numPages; n++) { const d = document.createElement("div"); d.className = "pdf-pg"; d.dataset.p = n; d.style.cssText = `width:100%;max-width:${W}px;margin:0 auto 10px;aspect-ratio:${v1.width} / ${v1.height};background:#fff;border:1px solid var(--line,#ddd);border-radius:6px;overflow:hidden;display:grid;place-content:center;color:#94a3b8`; d.textContent = n; box.appendChild(d); io.observe(d); }
-    } catch (x) { host.innerHTML = `<p class="badc">${esc(x && x.message && !/^(Failed|Load|Network)/i.test(x.message) ? x.message : "تعذّر عرض الملف للقراءة. يمكنك تنزيله.")}</p>`; }
+      host.innerHTML = `<div class="pdf-tb no-print" dir="rtl" style="display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:8px"><button type="button" class="btn alt sm" data-z="-1" aria-label="تصغير">−</button><span class="db-muted" data-zl aria-live="polite">100%</span><button type="button" class="btn alt sm" data-z="1" aria-label="تكبير">+</button><button type="button" class="btn alt sm" data-z="0">ملاءمة العرض</button><button type="button" class="btn alt sm" data-fs>⛶ ملء الشاشة</button><span class="db-muted">${N(doc.numPages)} صفحة</span></div><div class="pdf-rd" dir="ltr" aria-label="${esc(f.file_name)}" style="overflow:auto;max-height:min(85vh,1000px)"></div>`;
+      const box = host.querySelector(".pdf-rd"), zl = host.querySelector("[data-zl]"), first = await doc.getPage(1), v1 = first.getViewport({ scale: 1 });
+      let zoom = 1, io = null;
+      const paint = () => {
+        if (io) io.disconnect(); box.textContent = ""; zl.textContent = Math.round(zoom * 100) + "%";
+        const W = Math.min(box.clientWidth || 800, 1000) * zoom;
+        io = new IntersectionObserver((es) => es.forEach((en) => { if (!en.isIntersecting) return; io.unobserve(en.target); const n = +en.target.dataset.p; doc.getPage(n).then((pg) => { if (!en.target.isConnected) return; const sc = W / pg.getViewport({ scale: 1 }).width, vp = pg.getViewport({ scale: sc * Math.min(2, window.devicePixelRatio || 1) }), cv = document.createElement("canvas"); cv.width = vp.width; cv.height = vp.height; cv.style.cssText = "width:100%;height:auto;display:block"; en.target.textContent = ""; en.target.appendChild(cv); pg.render({ canvasContext: cv.getContext("2d"), viewport: vp }); }); }), { root: box, rootMargin: "600px 0px" });
+        for (let n = 1; n <= doc.numPages; n++) { const d = document.createElement("div"); d.className = "pdf-pg"; d.dataset.p = n; d.style.cssText = `width:${W}px;margin:0 auto 10px;aspect-ratio:${v1.width} / ${v1.height};background:#fff;border:1px solid var(--line,#ddd);border-radius:6px;overflow:hidden;display:grid;place-content:center;color:#94a3b8`; d.textContent = n; box.appendChild(d); io.observe(d); }
+      };
+      host.querySelector(".pdf-tb").onclick = (e) => {
+        const z = e.target.closest("[data-z]"), fs = e.target.closest("[data-fs]");
+        if (z) { const d = +z.dataset.z; zoom = d === 0 ? 1 : Math.max(0.5, Math.min(3, Math.round((zoom + d * 0.25) * 100) / 100)); paint(); }
+        else if (fs) { if (document.fullscreenElement) document.exitFullscreen(); else if (host.requestFullscreen) host.requestFullscreen().catch(() => {}); }
+      };
+      host.style.background = "var(--bg,#fff)";
+      paint();
+    } catch (x) { host.innerHTML = `<p class="badc">${esc(x && x.message && !/^(Failed|Load|Network)/i.test(x.message) ? x.message : "تعذّر عرض الملف للقراءة.")}</p>`; }
   }
   async function lessonFilesCard(unit, idx, auto) {
     if (!window.CLOUD || !CLOUD.enabled || !CLOUD.user || !CLOUD.lessonFiles) return;

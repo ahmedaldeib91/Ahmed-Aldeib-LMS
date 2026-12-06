@@ -1,6 +1,7 @@
 // pdf-deliver — central secure delivery of lesson files (and the ONLY path to PDF originals for trainees).
 //
 // POST { "file_id": "<uuid>" }                       → the file (watermarked when mandatory) as an attachment
+// POST { "lesson": { "unit": "<course id>", "idx": <n> } }   → the PDF of a lesson linked via a shared Google Drive URL (authorized by has_course_access + lesson_visible; watermarked)
 // POST { "action": "probe", "source": "gdrive", "ref": "<drive id>" }   (admins) → { ok, name, mime, size }  (validates a linked file)
 // Pipeline: authorize (caller JWT + RLS) → log begin (dup/rate guard) → adapter.fetch (original, unchanged) → watermark (central)
 //           → deliver (no-store attachment) → log end. Any failure when a watermark is required = error; the original is NEVER sent.
@@ -46,6 +47,44 @@ Deno.serve(async (req) => {
       const m = await withTimeout(adapterFor(src, admin).probe(src === "gdrive" ? { externalId: ref } : { path: ref }, ac.signal), 20_000, ac);
       return json({ ok: true, ...m });
     } catch (e) { return fail(e); }
+  }
+
+  /* ---- trainee/admin: a lesson whose file is a shared Google Drive link (lesson_content.link_url) — same protection pipeline, no storage row needed ---- */
+  if (body.lesson && typeof body.lesson === "object") {
+    const L = body.lesson as Record<string, unknown>, unit = String(L.unit || ""), idx = Number(L.idx);
+    if (!/^[\w-]{1,80}$/.test(unit) || !Number.isInteger(idx) || idx < 0) return json({ ok: false, code: "bad_request" }, 400);
+    if (running >= MAX_CONCURRENT) return json({ ok: false, code: "busy" }, 429, { "retry-after": "5" });
+    running++;
+    const ac = new AbortController();
+    try {
+      const user = createClient(url, anon, { global: { headers: { Authorization: auth } }, auth: { persistSession: false, autoRefreshToken: false } });
+      const { data: u, error: ue } = await user.auth.getUser();
+      if (ue || !u?.user?.id || !u.user.email) throw new DeliveryError("unauthenticated", 401);
+      const email = u.user.email;
+      const [{ data: adm }, { data: acc }, { data: vis }, { data: prot }] = await Promise.all([
+        user.rpc("is_admin"), user.rpc("has_course_access", { p_course: unit }), user.rpc("lesson_visible", { p_unit: unit, p_idx: idx }), user.rpc("content_protection_config")]);
+      if (adm !== true && !(acc === true && vis === true)) throw new DeliveryError("forbidden", 403);
+      const { data: lc } = await admin.from("lesson_content").select("title,link_url").eq("course_id", unit).eq("lesson_idx", idx).maybeSingle();
+      const m = /^https:\/\/drive\.google\.com\/file\/d\/([\w-]{10,100})/.exec(String(lc?.link_url || ""));
+      if (!m) throw new DeliveryError("file_not_found", 404);
+      const p = (prot || {}) as Record<string, unknown>;
+      const exempt = adm === true && (p.apply_to_admins !== true || body.raw === true);
+      const mandatory = p.enabled !== false && p.watermark !== false && !exempt;
+      const work = (async () => {
+        const r = await fetch(`https://drive.usercontent.google.com/download?id=${m[1]}&export=download&confirm=t`, { signal: ac.signal, redirect: "follow" });
+        if (!r.ok) throw new DeliveryError("drive_access_denied", 502);
+        if (Number(r.headers.get("content-length") || 0) > MAX_BYTES) throw new DeliveryError("file_too_large", 413);
+        const rd = r.body!.getReader(), parts: Uint8Array[] = []; let n = 0;
+        for (;;) { const { done, value } = await rd.read(); if (done) break; n += value.length; if (n > MAX_BYTES) { await rd.cancel(); throw new DeliveryError("file_too_large", 413); } parts.push(value); }
+        const bytes = new Uint8Array(n); let o = 0; for (const x of parts) { bytes.set(x, o); o += x.length; }
+        if (!isPdfBytes(bytes)) throw new DeliveryError("unsupported_file", 415);
+        if (!mandatory) return { bytes, wm: false };
+        return { bytes: await watermark(bytes, null, email), wm: true };
+      })();
+      const out = await withTimeout(work, TIMEOUT_MS, ac);
+      const nm = String(lc?.title || "file").replace(/[\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) || "file";
+      return fileResponse(out.bytes, nm + ".pdf", "application/pdf", out.wm);
+    } catch (e) { return fail(e); } finally { running--; }
   }
 
   /* ---- trainee/admin download ---- */

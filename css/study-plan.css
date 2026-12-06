@@ -201,3 +201,19 @@ html.dark .jm-one,[data-theme=dark] .jm-one{background-image:none}
 @media (max-width:1000px){.mr-row{grid-template-columns:auto minmax(0,1fr) minmax(150px,.8fr)}.mr-ms,.mr-go{grid-column:1/-1}.mr-fl{grid-template-columns:1fr 1fr}.mr-fl .mr-s{grid-column:1/-1}}
 @media (max-width:560px){.mr-stats{grid-template-columns:repeat(2,1fr);width:100%}.mr-row{grid-template-columns:auto 1fr}.mr-sc{grid-column:1/-1}.mr-top,.mr-body{padding:14px}}
 .mr .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.mr-s{display:block}
+
+/* ترتيب بالسحب (لوحة المدرب) */
+[data-rid]{position:relative}
+.rord-grip{cursor:grab;display:inline-grid;place-content:center;width:28px;height:28px;border-radius:8px;color:#8a99b0;font-size:1.15rem;line-height:1;user-select:none;border:1px dashed transparent;flex:0 0 auto}
+.rord-grip:hover,.rord-grip:focus-visible{color:var(--cc,#1457d6);border-color:currentColor;outline:0}.rord-grip:active{cursor:grabbing}
+.rord-mv{display:inline-flex;gap:4px}.rord-btn{width:28px;height:28px;border:1px solid var(--line,#e2e8f0);border-radius:8px;background:var(--card,#fff);color:inherit;cursor:pointer;font:inherit;line-height:1}.rord-btn:hover{border-color:var(--cc,#1457d6)}
+.rord-drag{opacity:.4}
+.rord-b::before,.rord-a::after{content:"";position:absolute;top:0;bottom:0;width:4px;border-radius:4px;background:var(--cc,#1457d6);z-index:3}
+.rord-b::before{inset-inline-start:-8px}.rord-a::after{inset-inline-end:-8px}
+.rord-yb::before,.rord-ya::after{content:"";position:absolute;inset-inline:0;height:4px;border-radius:4px;background:var(--cc,#1457d6);z-index:3}
+.rord-yb::before{top:-8px}.rord-ya::after{bottom:-8px}
+.rord-bar{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+
+/* عنوان الاختبار: حجم مناسب للقراءة بدل العنوان العملاق */
+.ex-title{font-size:clamp(1.25rem,2.4vw,1.75rem)!important;line-height:1.45;font-weight:800;margin:0 0 .6em;overflow-wrap:anywhere}
+.ex-head .ex-title{margin:0}

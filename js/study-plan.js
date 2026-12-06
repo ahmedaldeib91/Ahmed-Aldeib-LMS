@@ -48,7 +48,7 @@
         nodes.push({ kind: intro && seq === 1 ? "intro" : "lesson", state: l.state, title: l.title, num: (intro ? "" : no + ".") + seq, href: "#/lesson/" + u.id + "/" + l.idx, pct: l.state === "done" ? 100 : l.state === "progress" ? 50 : 0,
           sub: l.completed_at ? "أُكمل " + fmt(l.completed_at) : l.mins ? N(l.mins) + " د" : "", cur: nx.type === "lesson" && nx.unit === u.id && nx.idx === l.idx });
       });
-      (u.resources || []).slice().sort((a, b) => (a.kind === "flashcards" ? 0 : 1) - (b.kind === "flashcards" ? 0 : 1)).forEach((r) => nodes.push({ kind: r.kind, state: r.state, title: r.title, num: r.kind === "mindmap" ? "الخريطة الذهنية" : "بطاقات التعلّم", href: r.state === "locked" ? "" : "#/resource/" + r.id,
+      (u.resources || []).forEach((r) => nodes.push({ kind: r.kind, state: r.state, title: r.title, num: r.kind === "mindmap" ? "الخريطة الذهنية" : "بطاقات التعلّم", href: r.state === "locked" ? "" : "#/resource/" + r.id,
         lock: r.state === "locked" ? "أكمل كل دروس هذه الوحدة المطلوبة لتُفتح الخريطة الذهنية والبطاقات." : "", pct: r.state === "done" ? 100 : 0, sub: r.required ? "مطلوبة" : "", cur: nx.type === "resource" && nx.id === r.id }));
       exs.forEach((e) => nodes.push(exNode(e, "exam")));
       sections.push({ id: "u" + i, title: u.title, label: intro ? "المقدمة" : "الوحدة " + N(no), state: u.state, done: u.lessons_done + (u.resources || []).filter((r) => r.state === "done").length, total: u.lessons_total + (u.resources || []).length, nodes, cur: nodes.some((n) => n.cur) });

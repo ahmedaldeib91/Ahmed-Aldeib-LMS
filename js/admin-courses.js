@@ -507,7 +507,7 @@
     const inp = $("#lf-in", d), list = $("#lf-list", d), up = $("#lf-up", d); let rows = [];
     const syncCount = () => { l.nfiles = rows.length; const t = $('[data-lt="files"]', d); if (t) t.textContent = b("الملفات", "Files") + (rows.length ? ` (${N(rows.length)})` : ""); paintB(); };
     const paint = () => {
-      list.innerHTML = rows.length ? rows.map((f, i) => `<li class="lf-item"><span class="lf-ic lf-${C().fileKind(f.file_name, f.mime_type)}" aria-hidden="true">${esc(C().fileTag(f.file_name, f.mime_type))}</span><span class="lf-meta"><b dir="auto">${esc(f.file_name)}</b><small>${esc(C().fileTag(f.file_name, f.mime_type))} · <span dir="ltr">${esc(C().fmtSize(f.size_bytes, X.isAr()))}</span></small></span>
+      list.innerHTML = rows.length ? rows.map((f, i) => `<li class="lf-item" data-rid="${esc(f.id)}" data-rgroup="lf:${esc(l.ref.u)}:${l.ref.i}">${window.REORD ? window.REORD.grip() : ""}<span class="lf-ic lf-${C().fileKind(f.file_name, f.mime_type)}" aria-hidden="true">${esc(C().fileTag(f.file_name, f.mime_type))}</span><span class="lf-meta"><b dir="auto">${esc(f.file_name)}</b><small>${esc(C().fileTag(f.file_name, f.mime_type))} · <span dir="ltr">${esc(C().fmtSize(f.size_bytes, X.isAr()))}</span></small></span>
         <span class="lf-acts"><button type="button" class="btn btn-line sm" data-lf="up" data-i="${i}" ${i ? "" : "disabled"} aria-label="${b("أعلى", "Move up")}">↑</button><button type="button" class="btn btn-line sm" data-lf="down" data-i="${i}" ${i < rows.length - 1 ? "" : "disabled"} aria-label="${b("أسفل", "Move down")}">↓</button><button type="button" class="btn btn-line sm" data-lf="ren" data-i="${i}" aria-label="${b("إعادة تسمية", "Rename")}">${ic("edit", 14)}</button><button type="button" class="btn btn-line sm" data-lf="dl" data-i="${i}" aria-label="${b("تنزيل", "Download")}">⬇</button><button type="button" class="btn btn-line sm lf-del" data-lf="del" data-i="${i}" aria-label="${b("حذف", "Delete")}">${ic("trash", 14)}</button></span></li>`).join("")
         : `<li class="hint">${b("لا توجد ملفات مرفقة بهذا الدرس.", "No files attached to this lesson.")}</li>`;
     };
@@ -557,6 +557,11 @@
       const res = await Promise.all(rows.map((r, k) => (r.sort_order === k ? null : X.db.from("lesson_files").update({ sort_order: k }).eq("id", r.id))).filter(Boolean));
       rows.forEach((r, k) => (r.sort_order = k)); if (res.some((r) => r && r.error)) { X.toast(b("تعذّر حفظ الترتيب.", "Could not save the order."), true); load(); }
     };
+    if (window.REORD) window.REORD.on("lf", async (ids) => {
+      rows = ids.map((id) => rows.find((r) => r.id === id)).filter(Boolean);
+      const res = await Promise.all(rows.map((r, k) => (r.sort_order === k ? null : X.db.from("lesson_files").update({ sort_order: k }).eq("id", r.id))).filter(Boolean));
+      rows.forEach((r, k) => (r.sort_order = k)); if (res.some((r) => r && r.error)) { X.toast(b("تعذّر حفظ الترتيب.", "Could not save the order."), true); load(); } else paint();
+    });
     { const gi = $("#lf-gd", d), gb = $("#lf-gdb", d), gm = $("#lf-gdm", d);
       const gid = (u) => { const m = String(u || "").match(/^https:\/\/(?:drive|docs)\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([A-Za-z0-9_-]{10,100})/); return m ? m[1] : null; };
       gb.onclick = async () => {
