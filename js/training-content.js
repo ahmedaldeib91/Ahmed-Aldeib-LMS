@@ -51,13 +51,13 @@
       const done = u.lessons_done + res.filter((r) => r.state === "done").length + ex.filter((e) => e.status === "passed").length, total = u.lessons_total + res.length + ex.length, pc = total ? Math.round((done / total) * 100) : 0;
       const exDone = ex.length && ex.every((e) => e.status === "passed"), complete = u.complete && (!ex.length || exDone);
       const open = (nx.unit === u.id || (nx.type === "resource" && res.some((r) => r.id === nx.id)) || (nx.type === "exam" && ex.some((e) => e.id === nx.id))) || (!complete && !units.slice(0, i).some((p) => !(p.complete)) && false);
-      const blk = (t, inner) => `<div class="tc-blk"><h5>${t}</h5>${inner}</div>`;
+      const blk = (t, inner, k) => `<div class="tc-blk k-${k}"><h5>${t}</h5>${inner}</div>`;
       return `<section class="tc-un st-${complete ? "done" : done ? "progress" : "new"}${open ? " open" : ""}"><button type="button" class="tc-uh" aria-expanded="${open}" data-tg><span class="tc-badge">الوحدة ${N(i + 1)}</span><b>${esc(u.title)}</b><small>${N(done)} من ${N(total)} · ${N(pc)}٪</small><span class="tc-st">${complete ? "✓ مكتملة" : done ? "قيد التنفيذ" : "لم تبدأ"}</span><i class="tc-chev" aria-hidden="true"></i></button>
         <div class="tc-ub"><div class="tc-bar"><i style="width:${pc}%"></i></div>
-          ${blk("دروس الوحدة | Module Lessons", `<ul class="tc-ls">${les.map(lr).join("") || '<li class="tc-none">لا دروس بعد.</li>'}</ul>`)}
-          ${fil.length ? blk("ملفات الوحدة | Module Files", `<ul class="tc-ls">${fil.map(lr).join("")}</ul>`) : ""}
-          ${res.length ? blk("أنشطة الوحدة | Module Activities", `<ul class="tc-ls">${res.map((r) => row(r.state, r.title || KIND[r.kind] || r.kind, (KIND[r.kind] || "") + (r.required ? " · مطلوبة" : ""), "#/resource/" + r.id, r.state === "locked" ? "أكمل دروس هذه الوحدة المطلوبة لتُفتح الأنشطة." : "")).join("")}</ul>`) : ""}
-          ${blk("اختبار الوحدة | Module Assessment", ex.length ? `<ul class="tc-ls">${ex.map(exRow).join("")}</ul>` : '<p class="tc-none">لا يوجد اختبار مرتبط بهذه الوحدة.</p>')}
+          ${blk("دروس الوحدة | Module Lessons", `<ul class="tc-ls">${les.map(lr).join("") || '<li class="tc-none">لا دروس بعد.</li>'}</ul>`, "les")}
+          ${fil.length ? blk("ملفات الوحدة | Module Files", `<ul class="tc-ls">${fil.map(lr).join("")}</ul>`, "fil") : ""}
+          ${blk("أنشطة الوحدة | Module Activities", res.length ? `<ul class="tc-ls">${res.slice().sort((a, b) => (a.kind === "flashcards" ? 0 : 1) - (b.kind === "flashcards" ? 0 : 1)).map((r) => row(r.state, r.title || KIND[r.kind] || r.kind, (KIND[r.kind] || "") + (r.required ? " · مطلوبة" : ""), "#/resource/" + r.id, r.state === "locked" ? "أكمل دروس هذه الوحدة المطلوبة لتُفتح الأنشطة." : "")).join("")}</ul>` : '<p class="tc-none">لا أنشطة (بطاقات تعليمية أو خريطة ذهنية) لهذه الوحدة بعد.</p>', "act")}
+          ${blk("اختبار الوحدة | Module Assessment", ex.length ? `<ul class="tc-ls">${ex.map(exRow).join("")}</ul>` : '<p class="tc-none">لا يوجد اختبار مرتبط بهذه الوحدة.</p>', "exm")}
         </div></section>`;
     }).join("");
     const looseHtml = loose.length ? `<section class="tc-un open"><button type="button" class="tc-uh" aria-expanded="true" data-tg><span class="tc-badge">اختبارات</span><b>اختبارات المجالات</b><small>${N(loose.filter((e) => e.status === "passed").length)} من ${N(loose.length)}</small><span class="tc-st"></span><i class="tc-chev" aria-hidden="true"></i></button><div class="tc-ub"><ul class="tc-ls">${loose.map(exRow).join("")}</ul></div></section>` : "";

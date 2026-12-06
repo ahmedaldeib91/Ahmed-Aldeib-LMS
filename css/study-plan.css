@@ -136,3 +136,14 @@ html.dark .jm-body,[data-theme=dark] .jm-body{background:none}
 html.embed #top,html.embed #foot,html.embed .topbar,html.embed .pg-backbar,html.embed .lsb-wrap,html.embed .ai-fab,html.embed .ai-pop,html.embed .wa-fab{display:none!important}
 html.embed .lesson-wrap{grid-template-columns:minmax(0,1fr)!important;padding-block:12px}
 html.embed body{background:transparent}
+
+/* ألوان وخطوط مميّزة لكل نوع داخل الوحدة: الدرس / الملف / النشاط / الاختبار */
+.tc-blk{--kc:#1d6fe5;border-inline-start:4px solid var(--kc);border-radius:12px;padding:10px 12px 12px;background:color-mix(in srgb,var(--kc) 7%,transparent);margin-top:12px}
+.tc-blk.k-les{--kc:#1d6fe5}
+.tc-blk.k-fil{--kc:#d97706}
+.tc-blk.k-act{--kc:#7c3aed}
+.tc-blk.k-exm{--kc:#e11d48}
+.tc-blk>h5{display:flex;align-items:center;gap:8px;color:var(--kc);margin:0 0 8px}
+.tc-blk>h5::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--kc);flex:none}
+.tc-blk .tc-it a,.tc-blk .tc-it .tc-d{border-color:color-mix(in srgb,var(--kc) 30%,transparent)}
+.tc-blk .tc-it.st-new .tc-ck,.tc-blk .tc-it.st-progress .tc-ck{border-color:var(--kc);color:var(--kc)}
