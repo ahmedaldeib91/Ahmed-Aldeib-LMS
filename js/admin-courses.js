@@ -176,7 +176,7 @@
 
   /* ---------- مساحة عمل الدورة ---------- */
   const CTABS = ["lessons", "files", "acts"]; /* تبويبات المحتوى على مستوى الدورة: تعرض كل الوحدات بنوع واحد */
-  const WTABS = [["overview", "نظرة عامة", "Overview", "layers"], ["lessons", "الدروس", "Lessons", "book"], ["files", "الملفات", "Files", "book"], ["acts", "الأنشطة", "Activities", "layers"], ["quizzes", "الاختبارات", "Quizzes", "check"], ["students", "المتدربون", "Learners", "users"], ["groups", "المجموعات التدريبية", "Training groups", "layers"], ["reports", "التقارير", "Reports", "chart"], ["settings", "إعدادات الدورة", "Settings", "shield"]];
+  const WTABS = [["overview", "نظرة عامة", "Overview", "layers"], ["plan", "خطة الدراسة", "Study plan", "calendar"], ["lessons", "الدروس", "Lessons", "book"], ["files", "الملفات", "Files", "book"], ["acts", "الأنشطة", "Activities", "layers"], ["quizzes", "الاختبارات", "Quizzes", "check"], ["students", "المتدربون", "Learners", "users"], ["groups", "المجموعات التدريبية", "Training groups", "layers"], ["reports", "التقارير", "Reports", "chart"], ["settings", "إعدادات الدورة", "Settings", "shield"]];
   function workspaceView() {
     const c = course(K.wc); if (!c) { K.wc = null; return listView(); }
     const s = eff(c);
@@ -190,7 +190,7 @@
       <div class="adm-tabs kc-tabs" role="tablist">${WTABS.map((t) => `<button type="button" role="tab" class="${K.wtab === t[0] ? "on" : ""}" aria-selected="${K.wtab === t[0]}" data-k="wtab" data-a="${t[0]}">${ic(t[3], 15)} ${b(t[1], t[2])}</button>`).join("")}</div>
       <div class="kc-body" id="k-body">${tabBody(c)}</div>`;
   }
-  const tabBody = (c) => ({ overview: overviewTab, lessons: curriculumTab, files: curriculumTab, acts: curriculumTab, quizzes: quizzesTab, activities: (c) => (window.KRES ? window.KRES.tab(c.id) : ""), students: studentsTab, groups: groupsTab, reports: reportsTab, settings: settingsTab }[K.wtab](c));
+  const tabBody = (c) => ({ overview: overviewTab, plan: (c) => (window.KSP ? window.KSP.tab(c.id) : ""), lessons: curriculumTab, files: curriculumTab, acts: curriculumTab, quizzes: quizzesTab, activities: (c) => (window.KRES ? window.KRES.tab(c.id) : ""), students: studentsTab, groups: groupsTab, reports: reportsTab, settings: settingsTab }[K.wtab](c));
 
   function overviewTab(c) {
     const us = unitsOf(c.id), ls = lessonsOf(c.id), pub = ls.filter((l) => l.status === "published" && !l.hidden), subs = subsOf(c.id);
@@ -798,7 +798,7 @@
   }
 
   window.KADM = {
-    init(ctx, view) { X = ctx; X.unitsOf = unitsOf; if (window.KEX) window.KEX.init(X); if (window.KRES) window.KRES.init(X); if (window.KGRP) window.KGRP.init(X); bind(view); },
+    init(ctx, view) { X = ctx; X.unitsOf = unitsOf; if (window.KEX) window.KEX.init(X); if (window.KRES) window.KRES.init(X); if (window.KGRP) window.KGRP.init(X); if (window.KSP) window.KSP.init(X); bind(view); },
     load, list: adapter, titleOf: (id) => { const c = course(id); return c ? title(c) : id; }, courseOf: course, checkEnroll,
     view: () => (K.wc ? workspaceView() : listView()), count: () => K.courses.length,
     crumbs: () => { if (!K.wc) return []; const c = course(K.wc), a = [{ l: c ? title(c) : K.wc, go: "k:ws" }]; if (K.wtab !== "overview") { const t = WTABS.find((x) => x[0] === K.wtab); a.push({ l: t ? b(t[1], t[2]) : K.wtab, go: "k:tab" }); } if (K.wtab === "quizzes" && window.KEX) a.push(...window.KEX.crumbs()); return a; },

@@ -91,8 +91,21 @@
     svg.querySelectorAll(".jm-road,.jm-dash").forEach((p) => p.setAttribute("d", dd)); const pe = svg.querySelector(".jm-pg"); if (pe) pe.setAttribute("d", pg);
   }
 
-  function render(host, d, pid) {
-    const T = d.totals, secs = build(d, pid), cur = d.stage - 1, nx = d.next;
+  /* إعدادات المدير للعرض فقط (study_plan_settings): إخفاء عناصر من الخريطة وتسمية الوحدات ومددها */
+  function applyCfg(secs, d, cfg) {
+    const U = cfg.units || {};
+    return secs.map((s) => {
+      const u = /^u\d+$/.test(s.id) ? d.units[+s.id.slice(1)] : null, o = (u && U[u.id]) || {};
+      if (o.hidden) return null;
+      const nodes = s.nodes.filter((n) => !(cfg.show_resources === false && (n.kind === "mindmap" || n.kind === "flashcards")) && !(cfg.show_unit_exams === false && n.kind === "exam") && !(cfg.show_full_exams === false && n.kind === "full"));
+      if (!nodes.length) return null;
+      return { ...s, nodes, label: (o.label || s.label) + (o.days ? " (" + N(o.days) + " يوم)" : "") };
+    }).filter(Boolean);
+  }
+
+  function render(host, d, pid, cfg) {
+    cfg = cfg || {};
+    const T = d.totals, secs = applyCfg(build(d, pid), d, cfg), cur = d.stage - 1, nx = d.next;
     const key = "jm.st." + pid; let prev = {}; try { prev = JSON.parse(sessionStorage.getItem(key) || "{}"); } catch (e) { /* ignore */ }
     const seen = {}; secs.forEach((s) => s.nodes.forEach((n, i) => { const k = s.id + ":" + i; seen[k] = n.state; if (prev[k] && prev[k] !== n.state && (n.state === "done" || prev[k] === "locked")) n.fresh = true; }));
     try { sessionStorage.setItem(key, JSON.stringify(seen)); } catch (e) { /* ignore */ }
@@ -100,7 +113,7 @@
     const flat = [];
     secs.forEach((sc) => {
       sc.nodes.forEach((n, i) => flat.push({ ...n, sec: sc.id, start: i === 0 ? sc.id : "", ub: i === 0 && sc.id !== "final" ? sc.label + " · " + sc.title : "" }));
-      if (sc.id !== "final") { const pc = sc.total ? Math.round((sc.done / sc.total) * 100) : 0; flat.push({ ms: true, kind: "ms", state: sc.state === "done" ? "done" : sc.done ? "progress" : "new", title: "إنجاز " + sc.label, sub: N(sc.done) + " من " + N(sc.total) + " · " + N(pc) + "٪", pct: pc, sec: sc.id }); }
+      if (sc.id !== "final" && cfg.show_milestones !== false) { const pc = sc.total ? Math.round((sc.done / sc.total) * 100) : 0; flat.push({ ms: true, kind: "ms", state: sc.state === "done" ? "done" : sc.done ? "progress" : "new", title: "إنجاز " + sc.label, sub: N(sc.done) + " من " + N(sc.total) + " · " + N(pc) + "٪", pct: pc, sec: sc.id }); }
     });
     let kdone = 0; while (kdone < flat.length && flat[kdone].state === "done") kdone++;
     const curSec = secs.find((s) => s.cur) || secs.find((s) => s.state !== "done" && s.id !== "final") || secs[secs.length - 1];
@@ -111,6 +124,7 @@
     host.innerHTML = `<section class="sp jm" aria-label="خريطة رحلة التعلّم">
       <div class="sp-top"><div class="sp-ring" style="--p:${T.pct}"><b>${N(T.pct)}٪</b><small>الإنجاز</small></div>
         <div class="sp-next"><small>${d.stage === 4 ? "اكتملت الدورة" : "المرحلة الحالية: " + STAGES[cur]}${curSec && d.stage !== 4 ? " · موضعك: " + esc(curSec.label) : ""}</small><p>${nxLine}</p>${nx ? `<a class="btn" href="${esc(nxHref)}">متابعة التعلّم</a>` : ""}</div></div>
+      ${cfg.note || cfg.weeks ? `<p class="sp-note">${cfg.weeks ? "المدة المقترحة: <b>" + N(cfg.weeks) + " أسبوع</b>. " : ""}${esc(cfg.note || "").replace(/\n/g, "<br>")}</p>` : ""}
       <div class="sp-tiles">${d.lessons_enabled ? tile(N(T.units_done) + "/" + N(T.units_total), "وحدات مكتملة") + tile(N(T.lessons_done) + "/" + N(T.lessons_total), "دروس مكتملة") + (T.resources_total ? tile(N(T.resources_done) + "/" + N(T.resources_total), "مصادر تعلّم مكتملة") : "") : ""}${tile(N(T.domain_passed) + "/" + N(T.domain_total), "اختبارات وحدات مُجتازة")}${tile(N(T.full_passed) + "/" + N(T.full_total), "اختبارات شاملة مُجتازة")}${tile(N(remaining), "أنشطة متبقية")}</div>
       <ul class="jm-legend" aria-label="دليل الحالات"><li><i class="lg st-done"></i>مكتمل</li><li><i class="lg st-progress"></i>قيد التنفيذ</li><li><i class="lg st-new"></i>لم يبدأ</li><li><i class="lg st-locked"></i>مقفل</li><li><i class="lg st-failed"></i>لم يُجتز</li></ul>
       <p class="sp-note">الإنجاز يُحسب من الأنشطة المكتملة فعليًا فقط؛ فتح الدرس لا يكمله، والاختبارات الشاملة لا تُفتح إلا بعد اجتياز اختبارات كل الوحدات.</p>
@@ -131,12 +145,16 @@
     else window.addEventListener("resize", relayout);
   }
 
-  async function mount(host, pid) {
+  async function mount(host, pid, preview) {
     host.innerHTML = '<p class="db-muted" aria-busy="true" style="padding:24px 0">جارٍ تحميل رحلتك…</p>';
     try {
       const { data, error } = await window.CLOUD.client.rpc("study_plan", { p_program: pid });
       if (error) throw error;
-      if (host.isConnected) render(host, data, pid);
+      let cfg = preview;
+      if (!cfg) { const r = await window.CLOUD.client.rpc("study_plan_settings_get", { p_program: pid }); cfg = r.data || {}; }
+      if (!host.isConnected) return;
+      if (!preview && cfg.enabled === false) { host.innerHTML = '<div class="db-empty sm"><p>خطة الدراسة غير متاحة لهذه الدورة حاليًا.</p></div>'; return; }
+      render(host, data, pid, cfg);
     } catch (e) { if (host.isConnected) host.innerHTML = '<div class="db-empty sm"><p>تعذّر تحميل خطة الدراسة الآن. حدّث الصفحة وحاول مجددًا.</p></div>'; }
   }
   window.STUDYPLAN = { mount };
