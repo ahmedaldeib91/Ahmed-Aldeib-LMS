@@ -2200,3 +2200,13 @@ html[data-theme="dark"] .sy-card.sy-cur{background:linear-gradient(135deg,#0b2a6
 .aim-bulk .danger{color:#B42318;border-color:#F1B6B0}
 .aim-inl{display:inline-block;width:70px;height:8px;border-radius:99px;background:#EEF1F6;overflow:hidden;vertical-align:middle}
 .aim-inl i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#1F7BFF,#38C8FF)}
+
+/* المحتوى التدريبي: بطاقات الوحدة (دروس / ملفات / أنشطة) */
+.mc-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 8px}
+.mc-tabs button{font:inherit;cursor:pointer;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700;font-size:.88rem}
+.mc-tabs button.on{background:var(--teal,#0f766e);border-color:transparent;color:#fff}
+.mc-tabs small{opacity:.8;margin-inline-start:4px}
+.mc-card{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:12px 14px}
+.ka-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.ka-c{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px;align-content:start}
+.ka-c h5{margin:0;font-size:1rem}.ka-c p{margin:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}

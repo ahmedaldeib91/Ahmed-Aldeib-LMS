@@ -81,7 +81,23 @@
       if (ue) { X.toast(ue.message || "error"); t.disabled = false; return; } X.toast(b("تم التحديث.", "Updated.")); paint();
     };
   }
-  const refresh = () => { paint(); };
+  /* لوحة الأنشطة داخل وحدة (تبويب المحتوى التدريبي): بطاقتان — الخريطة الذهنية والبطاقات التعليمية — بالحالة والنشر والإلزام والتحرير */
+  async function modPaint(el) {
+    const uid = el.dataset.kaUnit, { data, error } = await X.db.from("unit_resources").select("id,kind,title,required,status,cards,map,url").eq("unit_id", uid);
+    if (error) { el.textContent = error.message || "error"; return; }
+    const kinds = [["mindmap", b("الخريطة الذهنية", "Mind map")], ["flashcards", b("البطاقات التعليمية", "Flashcards")]];
+    el.innerHTML = '<div class="ka-two">' + kinds.map(([k, kl]) => { const r = (data || []).find((x) => x.kind === k), n = r ? (k === "flashcards" ? (Array.isArray(r.cards) ? r.cards.length : 0) + " " + b("بطاقة", "cards") : r.map ? b("خريطة منظّمة", "Structured map") : r.url ? b("صورة", "Image") : "—") : b("لم تُنشأ بعد", "Not created yet");
+      return `<div class="ka-c"><h5>${kl}</h5><p>${chipSt(r)} <small>${n}${r ? " · " + (r.required ? b("مطلوبة", "Required") : b("اختيارية", "Optional")) : ""}</small></p><div class="adm-hbtns">${r ? `<button type="button" class="btn btn-line sm" data-ka="tg" data-id="${r.id}" data-st="${r.status}">${r.status === "published" ? b("إلغاء النشر", "Unpublish") : b("نشر", "Publish")}</button><button type="button" class="btn btn-line sm" data-ka="rq" data-id="${r.id}" data-rq="${r.required ? 1 : 0}">${r.required ? b("جعلها اختيارية", "Make optional") : b("جعلها مطلوبة", "Make required")}</button><a class="btn btn-line sm" href="#/resource/${r.id}" target="_blank" rel="noopener">${b("معاينة", "Preview")}</a>` : ""}<button type="button" class="btn btn-gold sm" data-ka="ed">${b("تحرير", "Edit")}</button></div></div>`; }).join("") + "</div>";
+    el.onclick = async (e) => {
+      const t = e.target.closest("[data-ka]"); if (!t) return; const a = t.dataset.ka;
+      if (a === "ed") { open(uid, el.dataset.kaTitle || ""); return; }
+      t.disabled = true; const patch = a === "tg" ? { status: t.dataset.st === "published" ? "draft" : "published" } : { required: t.dataset.rq !== "1" };
+      const { error: ue } = await X.db.from("unit_resources").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", t.dataset.id);
+      if (ue) { X.toast(ue.message || "error"); t.disabled = false; return; } X.toast(b("تم التحديث.", "Updated.")); modPaint(el);
+    };
+  }
+  const panel = () => { setTimeout(() => document.querySelectorAll(".ka-mod").forEach(modPaint), 0); return `<p class="hint" aria-busy="true">${b("جارٍ التحميل…", "Loading…")}</p>`; };
+  const refresh = () => { paint(); document.querySelectorAll(".ka-mod").forEach(modPaint); };
   function tab(cid) { TC = cid; setTimeout(paint, 0); return `<div id="ka-root"><p class="hint" aria-busy="true">${b("جارٍ التحميل…", "Loading…")}</p></div>`; }
-  window.KRES = { init(ctx) { X = ctx; }, open, tab };
+  window.KRES = { init(ctx) { X = ctx; }, open, tab, panel };
 })();
