@@ -135,7 +135,7 @@
     const first = nm && nm.indexOf("@") < 0 ? nm.split(/\s+/)[0] : "";
     const welcomeTxt = st.welcome_message || (first ? b("مرحبًا " + first + "!", "Hi " + first + "!") : b("مرحبًا!", "Hi there!")) + " " + b("أنا مساعد هذه الدورة. اسألني عن أي مفهوم في مادتها وسأجيبك مع ذكر المصدر.", "I'm this course's assistant. Ask me about any concept in its material and I'll answer with the source.");
     const T = { ready: b("جاهز للإجابة من مادة الدورة", "Ready · answers from the course material"), busy: b("يكتب الآن…", "Typing…"), off: b("غير متاح حاليًا", "Currently unavailable") };
-    const NOTE = { no_source: b("لم يُعثر على الإجابة في مادة الدورة", "Not found in the course material"), refused: b("خارج نطاق المساعد", "Outside the assistant's scope"), filtered: b("لم تُعرض إجابة", "No answer was shown"), error: b("خطأ", "Error") };
+    const NOTE = { refused: b("خارج نطاق المساعد", "Outside the assistant's scope"), filtered: b("لم تُعرض إجابة", "No answer was shown"), error: b("خطأ", "Error") };
     /* اقتراحات البداية عامة (لا تعتمد على قدرات المساعد) وتكتفي بتعبئة مربع الإدخال دون إرسال */
     const SUGS = [
       [IC.list, b("لخّص لي درسًا من الدورة", "Summarize a lesson for me"), b("لخّص لي درس: ", "Summarize this lesson: ")],

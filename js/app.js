@@ -73,6 +73,11 @@
     const rb = $("#restart-prog"); if (rb) rb.onclick = async () => { if (!confirm(RESTART_MSG)) return; const pid = rb.dataset.pid, pg = (window.PROGRAMS || []).find((p) => p.id === pid); await restartProgram(pid); const first = pg && pg.courses[0]; location.hash = "#/course/" + (first || id); route(); };
   }
 
+  /* ملف الدرس المرتبط برابط Google Drive: عارض مضمّن للقراءة داخل الصفحة (يتطلب أن يكون الملف مشاركًا بالرابط) */
+  function driveEmbed(l) {
+    const m = l.type === "file" && /^https:\/\/drive\.google\.com\/file\/d\/([\w-]{10,})/.exec(l.link_url || ""); if (!m) return "";
+    return `<div class="file-view" style="margin:14px 0"><iframe src="https://drive.google.com/file/d/${m[1]}/preview" title="${esc(l.title)}" loading="lazy" allow="autoplay" allowfullscreen sandbox="allow-scripts allow-same-origin allow-popups" referrerpolicy="no-referrer" style="width:100%;height:min(80vh,820px);border:1px solid var(--line,#ddd);border-radius:12px;background:#fff"></iframe></div>`;
+  }
   function lessonPage(id, idx) {
     const c = course(id), pos = c ? c.lessons.findIndex((x) => x.idx === +idx) : -1;
     if (!c || pos < 0) return notFound();
@@ -93,7 +98,7 @@
       ${side}
       <article class="article">
         <div class="crumbs">الدرس ${N(pos + 1)} من ${N(c.lessons.length)} · ${l.type === "file" ? (l.pages ? N(l.pages) + " صفحة" : "ملف") : N(l.mins) + " دقيقة"}</div>
-        <h1>${esc(l.title)}</h1>${l.video_url ? CLOUD.videoEmbed(l.video_url) + vnav : ""}${l.html || ""}${l.link_url && /^https?:\/\//.test(l.link_url) ? `<p><a class="btn alt" href="${esc(l.link_url)}" target="_blank" rel="noopener noreferrer">رابط مرتبط بالدرس ↗</a></p>` : ""}
+        <h1>${esc(l.title)}</h1>${l.video_url ? CLOUD.videoEmbed(l.video_url) + vnav : ""}${l.html || ""}${driveEmbed(l)}${l.link_url && /^https?:\/\//.test(l.link_url) ? `<p><a class="btn alt" href="${esc(l.link_url)}" target="_blank" rel="noopener noreferrer">رابط مرتبط بالدرس ↗</a></p>` : ""}
         <section class="lfiles" id="lfiles" data-u="${esc(id)}" data-i="${idx}" aria-labelledby="lfiles-h" hidden></section>
         <div class="pager">
           ${prevRef ? `<a class="btn alt" href="${href(prevRef)}">→ الدرس السابق</a>` : "<span></span>"}
