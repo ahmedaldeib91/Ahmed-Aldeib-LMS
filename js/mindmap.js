@@ -1,7 +1,7 @@
 /* MM — المعيار الموحّد لرسم الخرائط الذهنية في المنصة (هوية بصرية واحدة لكل الدورات).
    بيانات الخريطة (unit_resources.map):
    { v:1, center:{ar,en,sub_ar,sub_en}, branches:[ { n:"1.3", icon:"gov|shield|risk|issue|change|improve|org|globe|book|target", ar, en, items:[{ar,en}] } ] }
-   النصف الأول من الفروع في عمود، والبقية في العمود المقابل، والعنوان في الوسط؛ الخطوط تُرسم بحسب مواضع البطاقات الفعلية. */
+   الفروع في عمودين حول العنوان، وكل فرع تتفرّع منه التفريعات للخارج كالشجرة (عمق غير محدود، فتح بالنقر). */
 (function () {
   "use strict";
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -26,38 +26,36 @@
     const c = map.center || {}, br = Array.isArray(map.branches) ? map.branches.slice(0, 12) : [], half = Math.ceil(br.length / 2);
     const pick = (o, k) => (en ? o[k + "_en"] || o.en || o[k + "_ar"] || o.ar : o[k + "_ar"] || o.ar || o.en) || "";
     const t2 = (o) => (en ? o.en || o.ar : o.ar || o.en) || "", t1 = (o) => (en ? o.ar : o.en) || "";
-    /* شجرة التفريعات: عقدة لها items تُفتح بالنقر، وورقة بلا items نص فقط (عمق غير محدود) */
-    const tree = (items, d) => '<ul class="mm-tr d' + Math.min(d, 3) + '">' + items.slice(0, 40).map((x) => { const kids = Array.isArray(x.items) && x.items.length, sub = t1(x);
-      return kids ? '<li class="has"><button type="button" class="mm-t" aria-expanded="false"><span class="mm-ch" aria-hidden="true"></span>' + esc(t2(x)) + "</button><div class=\"mm-k\" hidden>" + tree(x.items, d + 1) + "</div></li>" : "<li>" + esc(t2(x)) + "</li>"; }).join("") + "</ul>";
-    const card = (b, i) => {
+    const trap = (s) => /^(فخاخ|Exam traps)/i.test(s);
+    /* شجرة تتفرّع للخارج: عقدة لها items زر (كبسولة) يفتح فرعها، وورقة نص فقط؛ العمق غير محدود */
+    const tree = (items, k) => '<ul class="mm-tr' + (k ? " mm-k\" hidden" : "\"") + ">" + items.slice(0, 40).map((x) => { const kids = Array.isArray(x.items) && x.items.length, tx = esc(t2(x)), tp = trap(t2(x)) ? " trap" : "";
+      return kids ? '<li class="mm-nd has' + tp + '"><button type="button" class="mm-t" aria-expanded="false"><span class="mm-lb" dir="auto">' + tx + '</span><i class="mm-ch" aria-hidden="true"></i></button>' + tree(x.items, true) + "</li>" : '<li class="mm-nd' + tp + '"><span class="mm-lf" dir="auto">' + tx + "</span></li>"; }).join("") + "</ul>";
+    const branch = (b, i) => {
       const items = Array.isArray(b.items) ? b.items : [], n = items.length;
-      return '<article class="mm-card ' + (i % 2 ? "o" : "y") + '" data-i="' + i + '"><span class="mm-ic">' + (ICONS[b.icon] || ICONS.book) + "</span>" +
-        (b.n ? '<span class="mm-n" dir="ltr">' + esc(b.n) + "</span>" : "") + '<button type="button" class="mm-hd" aria-expanded="false"><h4>' + esc(t2(b)) + "</h4>" + (t1(b) ? '<small class="mm-sub" lang="' + (en ? "ar" : "en") + '">' + esc(t1(b)) + "</small>" : "") + (n ? '<span class="mm-more">' + (en ? n + (n > 1 ? " topics" : " topic") + " — click to expand" : n + " محاور — انقر لعرض التفريعات") + '<i class="mm-ch" aria-hidden="true"></i></span>' : "") + "</button>" + (n ? '<div class="mm-bd" hidden>' + tree(items, 1) + "</div>" : "") + "</article>";
+      return '<section class="mm-br ' + (i % 2 ? "o" : "y") + '"><div class="mm-box"><span class="mm-ic">' + (ICONS[b.icon] || ICONS.book) + "</span>" +
+        (b.n ? '<span class="mm-n" dir="ltr">' + esc(b.n) + "</span>" : "") + '<button type="button" class="mm-hd" aria-expanded="false"><h4 dir="auto">' + esc(t2(b)) + "</h4>" + (t1(b) ? '<small class="mm-sub" lang="' + (en ? "ar" : "en") + '" dir="auto">' + esc(t1(b)) + "</small>" : "") + (n ? '<span class="mm-more">' + (en ? n + (n > 1 ? " topics" : " topic") + " — click to expand" : n + " محاور — انقر لعرض التفريعات") + '<i class="mm-ch" aria-hidden="true"></i></span>' : "") + "</button></div>" + (n ? '<div class="mm-bd" hidden>' + tree(items, false) + "</div>" : "") + "</section>";
     };
-    return '<div class="mm-bar"><button type="button" class="btn alt sm" data-mm="open">' + (en ? "Expand all" : "توسيع الكل") + '</button><button type="button" class="btn alt sm" data-mm="close">' + (en ? "Collapse all" : "طيّ الكل") + '</button><span>' + (en ? "Click any branch to reveal its sub-branches." : "انقر على أي فرع لتظهر تفريعاته.") + '</span></div><div class="mm" role="group" aria-label="' + esc(t2(c)) + '"><svg class="mm-lines" aria-hidden="true" focusable="false"></svg>' +
+    /* النصف الأول من الفروع يبدأ من جهة القراءة (يمين في العربية)، والفروع تنمو للخارج بعيدًا عن العنوان */
+    const col = (arr, off, side, o) => '<div class="mm-col ' + side + " c" + o + '">' + arr.map((b, j) => branch(b, j + off)).join("") + "</div>";
+    const A = col(br.slice(0, half), 0, en ? "L" : "R", 1), B = col(br.slice(half), half, en ? "R" : "L", 2);
+    const mid = '<div class="mm-mid"><div class="mm-title">' + BRAIN + '<small>' + (en ? "Mind map" : "خريطة ذهنية") + "</small><h3>" + esc(t2(c)) + "</h3>" + (t1(c) ? '<span class="mm-ten" lang="' + (en ? "ar" : "en") + '">' + esc(t1(c)) + "</span>" : "") + (pick(c, "sub") ? '<em>' + esc(pick(c, "sub")) + "</em>" : "") + "</div></div>";
+    return '<div class="mm-bar"><button type="button" class="btn alt sm" data-mm="open">' + (en ? "Expand all" : "توسيع الكل") + '</button><button type="button" class="btn alt sm" data-mm="close">' + (en ? "Collapse all" : "طيّ الكل") + '</button><span>' + (en ? "Click any branch to grow its sub-branches outward." : "انقر على أي فرع لتتفرّع منه الفروع للخارج.") + '</span></div><div class="mm" role="group" aria-label="' + esc(t2(c)) + '"><div class="mm-in"><svg class="mm-lines" aria-hidden="true" focusable="false"></svg>' +
       '<span class="mm-dec d1">' + FLOWER + '</span><span class="mm-dec d2">' + FLOWER + '</span><span class="mm-dec d3"></span><span class="mm-dec d4"></span>' +
-      '<div class="mm-grid"><div class="mm-col">' + br.slice(0, half).map((b, i) => card(b, i)).join("") + '</div>' +
-      '<div class="mm-mid"><div class="mm-title">' + BRAIN + '<small>' + (en ? "Mind map" : "خريطة ذهنية") + "</small><h3>" + esc(t2(c)) + "</h3>" + (t1(c) ? '<span class="mm-ten" lang="' + (en ? "ar" : "en") + '">' + esc(t1(c)) + "</span>" : "") + (pick(c, "sub") ? '<em>' + esc(pick(c, "sub")) + "</em>" : "") + "</div></div>" +
-      '<div class="mm-col">' + br.slice(half).map((b, i) => card(b, i + half)).join("") + "</div></div></div>";
+      '<div class="mm-grid">' + (en ? A + mid + B : B + mid + A) + "</div></div></div>";
   }
 
   function lines(root) {
     const svg = root.querySelector(".mm-lines"), grid = root.querySelector(".mm-grid"), mid = root.querySelector(".mm-title"); if (!svg || !grid || !mid) return;
-    const R = root.getBoundingClientRect(), W = Math.round(R.width), H = Math.round(R.height), rel = (el) => { const r = el.getBoundingClientRect(); return { l: r.left - R.left, r: r.right - R.left, t: r.top - R.top, b: r.bottom - R.top, cx: r.left - R.left + r.width / 2, cy: r.top - R.top + r.height / 2, h: r.height }; };
+    if (getComputedStyle(grid).gridTemplateColumns.split(" ").length < 3) { svg.innerHTML = ""; return; }
+    const R = root.getBoundingClientRect(), W = Math.round(R.width), H = Math.round(R.height), rel = (el) => { const r = el.getBoundingClientRect(); return { l: r.left - R.left, r: r.right - R.left, cy: r.top - R.top + r.height / 2 }; };
     svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("width", W); svg.setAttribute("height", H);
-    const m = rel(mid), cards = [].slice.call(root.querySelectorAll(".mm-card")), single = getComputedStyle(grid).gridTemplateColumns.split(" ").length < 3; let d = "", dots = "";
-    if (single) {
-      const last = rel(cards[cards.length - 1] || mid);
-      d = "M" + m.cx + " " + m.b + "V" + last.cy;
-    } else {
-      /* شجرة أقواس نظيفة بلا تقاطع: جذع رأسي لكل جانب في منتصف المسافة بين الأعمدة والعنوان، وكل بطاقة بخط أفقي قصير إليه */
-      const sides = { L: [], R: [] }; cards.forEach((c) => { const r = rel(c); sides[r.cx < m.cx ? "L" : "R"].push(r); });
-      ["L", "R"].forEach((s2) => { const a2 = sides[s2]; if (!a2.length) return;
-        const edge = s2 === "L" ? Math.max.apply(null, a2.map((c) => c.r)) : Math.min.apply(null, a2.map((c) => c.l)), tx = s2 === "L" ? m.l : m.r, trunk = (edge + tx) / 2, ys = a2.map((c) => c.cy).concat([m.cy]), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
-        d += "M" + trunk + " " + y0 + "V" + y1 + "M" + tx + " " + m.cy + "H" + trunk;
-        a2.forEach((c) => { const x = s2 === "L" ? c.r : c.l; d += "M" + x + " " + c.cy + "H" + trunk; dots += '<circle cx="' + x + '" cy="' + c.cy + '" r="4"/>'; });
-        dots += '<circle cx="' + tx + '" cy="' + m.cy + '" r="5"/>'; });
-    }
+    const m = rel(mid); let d = "", dots = "";
+    /* من العنوان إلى صناديق الفروع: جذع رأسي لكل جانب وخط أفقي قصير لكل صندوق (بلا تقاطع) */
+    ["L", "R"].forEach((s2) => { const a2 = [].slice.call(root.querySelectorAll(".mm-col." + s2 + " .mm-box")).map(rel); if (!a2.length) return;
+      const edge = s2 === "L" ? Math.max.apply(null, a2.map((c) => c.r)) : Math.min.apply(null, a2.map((c) => c.l)), tx = s2 === "L" ? m.l : m.r, trunk = (edge + tx) / 2, ys = a2.map((c) => c.cy).concat([m.cy]), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+      d += "M" + trunk + " " + y0 + "V" + y1 + "M" + tx + " " + m.cy + "H" + trunk;
+      a2.forEach((c) => { const x = s2 === "L" ? c.r : c.l; d += "M" + x + " " + c.cy + "H" + trunk; dots += '<circle cx="' + x + '" cy="' + c.cy + '" r="4"/>'; });
+      dots += '<circle cx="' + tx + '" cy="' + m.cy + '" r="5"/>'; });
     svg.innerHTML = '<path d="' + d + '"/>' + dots;
   }
 
@@ -65,11 +63,13 @@
     if (!host) return;
     if (!map || typeof map !== "object" || !Array.isArray(map.branches) || !map.branches.length) { host.innerHTML = '<p class="db-muted">لا توجد بيانات لهذه الخريطة بعد.</p>'; return; }
     host.innerHTML = html(map, lang ? lang === "en" : isEn());
-    const root = host.querySelector(".mm"), go = () => lines(root), redraw = () => requestAnimationFrame(go);
-    const setOpen = (btn, on) => { btn.setAttribute("aria-expanded", on ? "true" : "false"); const body = btn.nextElementSibling; if (body) body.hidden = !on; };
+    const root = host.querySelector(".mm-in"), sc = host.querySelector(".mm"), go = () => lines(root), redraw = () => requestAnimationFrame(go);
+    /* توسيط العنوان أفقيًا في إطار العرض (الشجرة قد تتسع أكثر من الشاشة) */
+    const center = () => { const t = root.querySelector(".mm-title"); if (!t || sc.scrollWidth <= sc.clientWidth) return; const a = t.getBoundingClientRect(), b = sc.getBoundingClientRect(); sc.scrollLeft += a.left + a.width / 2 - (b.left + b.width / 2); };
+    const setOpen = (btn, on) => { btn.setAttribute("aria-expanded", on ? "true" : "false"); const body = btn.classList.contains("mm-hd") ? btn.closest(".mm-br").querySelector(":scope>.mm-bd") : btn.nextElementSibling; if (body) body.hidden = !on; return body; };
     host.onclick = (e) => {
-      const all = e.target.closest("[data-mm]"); if (all) { const on = all.dataset.mm === "open"; host.querySelectorAll(".mm-hd,.mm-t").forEach((b) => setOpen(b, on)); redraw(); return; }
-      const b = e.target.closest(".mm-hd,.mm-t"); if (!b || !host.contains(b)) return; setOpen(b, b.getAttribute("aria-expanded") !== "true"); redraw();
+      const all = e.target.closest("[data-mm]"); if (all) { const on = all.dataset.mm === "open"; host.querySelectorAll(".mm-hd,.mm-t").forEach((b) => setOpen(b, on)); if (!on) sc.scrollLeft = 0; redraw(); requestAnimationFrame(center); return; }
+      const b = e.target.closest(".mm-hd,.mm-t"); if (!b || !host.contains(b)) return; const on1 = b.getAttribute("aria-expanded") !== "true", bd = setOpen(b, on1); redraw(); if (on1 && bd && bd.scrollIntoView) requestAnimationFrame(() => bd.scrollIntoView({ block: "nearest", inline: "nearest" }));
     };
     requestAnimationFrame(go); if (document.fonts && document.fonts.ready) document.fonts.ready.then(go);
     if (window.ResizeObserver) { const ro = new ResizeObserver(go); ro.observe(root); } else window.addEventListener("resize", go);
@@ -84,11 +84,11 @@
     const c = map.center || {}, title = esc((en ? c.en || c.ar : c.ar || c.en) || "Mind map") + " — " + (en ? "Mind map" : "خريطة ذهنية");
     const json = JSON.stringify(map).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
     const run = "(function(){var map=JSON.parse(document.getElementById('d').textContent),h=document.getElementById('h');MM.render(h,map,'" + (en ? "en" : "ar") + "');var o=h.querySelector('[data-mm=open]');if(o)o.click();var b=h.querySelector('.mm-bar');if(b)b.remove();"
-      + "function go(){var H=Math.ceil(Math.max(document.documentElement.scrollHeight,document.body.scrollHeight)),W=2600;if(H>18500){var z=18500/H;document.body.style.zoom=z;H=Math.ceil(H*z);W=Math.ceil(W*z)}var st=document.createElement('style');st.textContent='@page{size:'+W+'px '+H+'px;margin:0}';document.head.appendChild(st);setTimeout(function(){window.print()},300)}"
+      + "function go(){var m=h.querySelector('.mm'),W=Math.ceil(m.scrollWidth)+2,H=Math.ceil(Math.max(m.scrollHeight,document.documentElement.scrollHeight))+2,z=Math.min(1,18500/Math.max(W,H));if(z<1){document.body.style.zoom=z;W=Math.ceil(W*z);H=Math.ceil(H*z)}var st=document.createElement('style');st.textContent='@page{size:'+W+'px '+H+'px;margin:0}';document.head.appendChild(st);setTimeout(function(){window.print()},300)}"
       + "(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){setTimeout(go,900)})})();";
     w.document.open();
     w.document.write('<!doctype html><html lang="' + (en ? "en" : "ar") + '" dir="' + (en ? "ltr" : "rtl") + '"><head><meta charset="utf-8"><title>' + title + "</title>" + css +
-      "<style>html,body{margin:0;background:#fff;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}#h{width:2600px}.mm{width:2600px;border:0;border-radius:0;box-sizing:border-box}.mm-grid{grid-template-columns:minmax(0,1fr) 340px minmax(0,1fr)!important}.mm-mid{order:0!important}.mm-col{gap:44px}</style></head><body><div id=\"h\"></div>" +
+      "<style>html,body{margin:0;background:#fff;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}#h{width:max-content}.mm{overflow:visible;width:max-content;border:0;border-radius:0}.mm-in{padding:50px 40px}</style></head><body><div id=\"h\"></div>" +
       '<script type="application/json" id="d">' + json + "<\/script><script src=\"" + esc(src) + '"><\/script><script>' + run + "<\/script></body></html>");
     w.document.close();
   }
