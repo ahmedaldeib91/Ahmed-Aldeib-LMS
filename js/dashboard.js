@@ -118,7 +118,7 @@
   };
   const stat = (n, l, i) => `<div class="db-stat"><span>${ic(i, 20)}</span><b>${n}</b><small>${l}</small></div>`;
   const lessonHref = (c) => { if (c.nx && !c.done) return c.nx.href; const u = c.units.find((x) => leaves(x).length); return u ? "#/lesson/" + u.id + "/" + leaves(u)[0].idx : "#/dashboard/c/" + c.pid; };
-  const sumCard = (c, sec, icon, title, body, foot) => `<a class="dc-card dc-sum" href="${sec === "content" ? esc(lessonHref(c)) : "#/dashboard/c/" + esc(c.pid) + "/" + sec}"><h4 class="dc-ct"><span>${ic(icon, 20)}</span> ${title}</h4>${body}<div class="dc-go">${foot} <span aria-hidden="true">${"←"}</span></div></a>`;
+  const sumCard = (c, sec, icon, title, body, foot) => `<a class="dc-card dc-sum" href="#/dashboard/c/${esc(c.pid)}/${sec}"><h4 class="dc-ct"><span>${ic(icon, 20)}</span> ${title}</h4>${body}<div class="dc-go">${foot} <span aria-hidden="true">${"←"}</span></div></a>`;
   /* الصفحة الرئيسية للدورة: بطاقات ملخّصة فقط؛ النقر على أي بطاقة يفتح صفحتها المفصولة */
   function ownCourses(D) {
     const subs = D.subs.filter((s) => subState(s) === "active");
@@ -131,11 +131,9 @@
     const c = ctx(D, D.selCourse), p = c.p, pk = c.pk;
     const cards = [];
     cards.push(sumCard(c, "plan", "layers", "خطة الدراسة", '<ul class="db-mini"><li>خارطة تعلّم تفاعلية: الوحدات والدروس، اختبارات الوحدات، ثم الاختبارات الشاملة</li><li>تقدّمك الحقيقي والنشاط التالي المقترح</li></ul>', "افتح خطتك"));
-    if (!pk.ex) cards.push(sumCard(c, "content", "book", "محتوى الدورة", `<div class="db-prog"><div class="bar-p"><i style="width:${c.pr.pct}%"></i></div><span><b>${N(c.pr.pct)}٪</b> · ${N(c.lessonsDone)} من ${N(c.lessonsAll)} درسًا</span></div><ul class="db-mini"><li>${ic("layers", 15)} ${N(c.units.length)} وحدات</li>${c.nx && !c.done ? `<li>التالي: ${esc(c.nx.title)}</li>` : c.done ? "<li>✓ أكملت الدورة</li>" : ""}</ul>`, c.done ? "مراجعة الدروس" : c.lessonsDone ? "متابعة التعلّم" : "ابدأ التعلّم"));
-    cards.push(sumCard(c, "exams", "check", "اختبارات الدورة ونتائجي", c.es.length ? `<ul class="db-mini"><li>${N(c.dom.length)} اختبار مجال</li><li>${N(c.full.length)} اختبار شامل</li><li>${N(c.attempts)} محاولة</li></ul><div class="db-prog"><div class="bar-p"><i style="width:${c.dt ? Math.round((c.dp / c.dt) * 100) : 0}%"></i></div><span>المجالات المجتازة: <b>${N(c.dp)}/${N(c.dt)}</b></span></div>${c.mis.length && c.mis[0].question_count ? `<p class="db-warn">↻ ${N(c.mis[0].question_count)} سؤالًا للمراجعة في «اختبر أخطاءك»</p>` : ""}${c.full.length ? `<p class="db-muted">${c.lockedFull ? "🔒 الشاملة تُفتح بعد اجتياز المجالات" : "✓ الاختبارات الشاملة مفتوحة"}</p>` : ""}` : `<p class="db-muted">لا توجد اختبارات منشورة بعد.</p>`, "فتح الاختبارات"));
+    cards.push(sumCard(c, "content", "book", "المحتوى التدريبي", pk.ex ? '<ul class="db-mini"><li>اختبارات الوحدات</li><li>الاختبارات الشاملة ونتائجي</li></ul>' : `<div class="db-prog"><div class="bar-p"><i style="width:${c.pr.pct}%"></i></div><span><b>${N(c.pr.pct)}٪</b> · ${N(c.lessonsDone)} من ${N(c.lessonsAll)} درسًا</span></div><ul class="db-mini"><li>${ic("layers", 15)} ${N(c.units.length)} وحدات · دروس وملفات وأنشطة واختبارات</li>${c.nx && !c.done ? `<li>التالي: ${esc(c.nx.title)}</li>` : c.done ? "<li>✓ أكملت الدورة</li>" : ""}</ul>`, pk.ex ? "افتح الاختبارات" : c.done ? "مراجعة المحتوى" : c.lessonsDone ? "متابعة التعلّم" : "ابدأ التعلّم"));
     cards.push(sumCard(c, "cert", "award", "الشهادة وإحصاءاتي", c.hasCert ? `<p class="dc-certok">🎓 شهادتك جاهزة <small dir="ltr">${esc(c.cert.serial)}</small></p>` : c.cert ? '<p class="db-warn">هذه الشهادة ملغاة.</p>' : c.ready ? '<p class="dc-certok">🎓 يمكنك الحصول على شهادة الدورة</p>' : (pk.ex ? `<p class="db-muted">تُمنح الشهادة عند اجتياز كل الاختبارات (${N(c.exDone)} من ${N(c.exTot)}).</p>` : `<p class="db-muted">تُمنح الشهادة عند إتمام كل الدروس. تقدمك الآن ${N(c.pr.pct)}٪.</p>`) + `<ul class="db-mini"><li>متوسط الاختبارات: ${c.eavg == null ? "—" : N(c.eavg) + "٪"}</li><li>${N(c.attempts)} محاولة</li></ul>`, "عرض الشهادة والإحصاءات"));
     /* المساعد الذكي: آخر قسم في الدورة (بعد الاختبارات ونتائجي)، ويظهر فقط إن أكّد الخادم الإتاحة */
-    if (!pk.ex) cards.push(sumCard(c, "activities", "clipboard", "الأنشطة", '<ul class="db-mini"><li>بطاقات تعليمية لكل وحدة</li><li>خرائط ذهنية لكل وحدة (مجال)</li></ul>', "افتح الأنشطة"));
     const ai = D.ai && D.ai[c.pid];
     if (ai) cards.push(aiCard(c, ai));
     return `<h3 class="db-h">اشتراكاتي <small class="db-sub">${N(subs.length)} ${subs.length > 1 ? "دورات — اختر الدورة لعرض بطاقاتها" : "دورة"}</small></h3><div class="dc-strip" role="tablist" aria-label="اشتراكاتي">${chips}</div>
@@ -150,9 +148,12 @@
   function subPage(D, sub) {
     const c = ctx(D, sub.pid), back = `<a class="btn alt sm dc-back" href="#/dashboard/c/${esc(sub.pid)}">→ العودة إلى الدورة</a>`;
     if (!c) return `<div class="wrap" style="padding-block:32px"><div class="db-empty"><h3>هذه الدورة غير متاحة في اشتراكاتك</h3><a class="btn" href="#/dashboard">لوحتي</a></div></div>`;
-    if (sub.sec === "content" && !c.pk.ex) { location.replace(lessonHref(c)); return '<div class="wrap"><p class="db-muted" aria-busy="true" style="padding:40px 0">جارٍ فتح الدروس…</p></div>'; }
+
     let title = "", body = "";
-    if (false) {
+    if (sub.sec === "content") {
+      title = "المحتوى التدريبي";
+      body = `<div class="tc-host" data-tc-pid="${esc(c.pid)}"></div>`;
+    } else if (false) {
       title = "محتوى الدورة";
       const tiles = stat(N(c.pr.pct) + "٪", "التقدم", "chart") + stat(N(c.lessonsDone) + "/" + N(c.lessonsAll), "دروس مكتملة", "play") + stat(N(c.units.length), "وحدات", "layers") + stat(N(Math.round((c.mins / 60) * 10) / 10), "ساعة تعلّم", "calendar");
       const fi = c.units.findIndex((u) => leaves(u).some((l) => !L().doneSet(u.id).has(l.idx))), unitsHtml = c.units.map((u, i) => {
@@ -254,6 +255,7 @@
     const draw = () => {
       if (sub && sub.sec) {
         view.innerHTML = '<div class="db db-sub">' + (D.loaded ? subPage(D, sub) : '<div class="wrap"><p class="db-muted" aria-busy="true" style="padding:40px 0">جارٍ التحميل…</p></div>') + "</div>"; bind();
+        const tch = view.querySelector(".tc-host"); if (tch && window.TCONT) window.TCONT.mount(tch, tch.dataset.tcPid);
         const sph = view.querySelector(".sp-host"); if (sph && window.STUDYPLAN) window.STUDYPLAN.mount(sph, sph.dataset.spPid);
         const ach = view.querySelector(".ac-host"); if (ach && window.ACT) window.ACT.mount(ach, ach.dataset.acPid);
         const host = view.querySelector(".ai-host"); if (host && window.AICHAT && D.ai && D.ai[host.dataset.aiPid]) window.AICHAT.mount(host, { pid: host.dataset.aiPid, status: D.ai[host.dataset.aiPid] });
