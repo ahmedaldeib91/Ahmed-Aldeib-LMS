@@ -34,8 +34,9 @@
   async function done(pid, uid) {
     const v = document.getElementById("view"); if (!v) return;
     v.innerHTML = '<div class="rsv"><p class="db-muted" aria-busy="true">جارٍ التحميل…</p></div>';
-    let d; try { d = await plan(pid, true); } catch (e) { v.innerHTML = '<div class="rsv"><div class="db-empty"><h3>تعذّر تحميل الوحدة الآن.</h3><a class="btn" href="#/dashboard">لوحتي</a></div></div>'; return; }
-    if (location.hash.indexOf(uid) < 0) return;
+    const nv = window.NAV.seq;
+    let d; try { d = await plan(pid, true); } catch (e) { if (window.NAV.stale(nv)) return; v.innerHTML = '<div class="rsv"><div class="db-empty"><h3>تعذّر تحميل الوحدة الآن.</h3><a class="btn" href="#/dashboard">لوحتي</a></div></div>'; return; }
+    if (window.NAV.stale(nv)) return;
     const us = d.units || [], i = us.findIndex((x) => x.id === uid), u = us[i];
     if (!u) { v.innerHTML = '<div class="rsv"><div class="db-empty"><h3>هذه الوحدة غير متاحة.</h3><a class="btn" href="#/dashboard">لوحتي</a></div></div>'; return; }
     const ls = leaves(u), les = ls.filter((l) => l.type !== "file"), fil = ls.filter((l) => l.type === "file"), a = acts(u), ex = (d.exams || []).filter((e) => e.unit_id === uid && e.kind === "domain");

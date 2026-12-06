@@ -254,7 +254,8 @@
   let CACHE = null;
   function mount(view, o) {
     const S = L().S, c = C(), uid = c && c.user ? c.user.id : "", fresh = CACHE && CACHE.uid === uid && Date.now() - CACHE.t < 25000, D = fresh ? CACHE.D : { subs: [], exams: [], loaded: false, err: "" }, sub = o && o.sub;
-    if (sub) { D.selCourse = sub.pid; }
+    if (sub) { if (D.selCourse !== sub.pid) D.exTab = null; D.selCourse = sub.pid; }
+    const nv = window.NAV.seq;
     const name = S.name || (c && c.profile && c.profile.full_name) || "";
     const draw = () => {
       if (sub && sub.sec) {
@@ -317,7 +318,7 @@
       const eb = view.querySelector("[data-exback]"); if (eb) eb.onclick = () => { D.exCourse = null; draw(); };
       view.querySelectorAll("[data-restart]").forEach((b3) => (b3.onclick = async () => { if (!confirm("سيُمسح تقدمك في كل دروس هذه الدورة لتبدأ من جديد، وستحتاج إلى إكمالها مرة أخرى للحصول على الشهادة. تبقى الدروس متاحة دائمًا للمراجعة. هل تريد المتابعة؟")) return; await L().restartProgram(b3.dataset.restart); draw(); }));
     };
-    draw(); if (D.loaded && fresh) return; fetchData(D).then(() => { CACHE = { D, uid, t: Date.now() }; if (view.querySelector(".db")) { draw(); if (window.LMS && window.LMS.decorate) window.LMS.decorate(); } });
+    draw(); if (D.loaded && fresh) return; fetchData(D).then(() => { CACHE = { D, uid, t: Date.now() }; if (!window.NAV.stale(nv) && view.querySelector(".db")) { draw(); if (window.LMS && window.LMS.decorate) window.LMS.decorate(); } });
   }
   window.DASH = { mount };
 })();

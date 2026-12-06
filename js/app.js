@@ -110,7 +110,7 @@
     /* بدء عدّاد الدرس على الخادم (أول فتح فقط)؛ لا يؤثر على العرض إن فشل */
     if (!l.group && !d.has(idx) && window.CLOUD && CLOUD.user) CLOUD.openLesson(id, idx).catch(() => {});
     $("#mark").onclick = async () => {
-      const mk = $("#mark"), go = () => { location.hash = tailHref || (nextRef ? href(nextRef) : endHref); };
+      const mk = $("#mark"), go = () => { window.NAV.go(tailHref || (nextRef ? href(nextRef) : endHref)); };
       if (l.group || doneSet(id).has(idx)) return go();
       if (window.CLOUD && CLOUD.enabled && CLOUD.user) {
         mk.disabled = true;
@@ -289,12 +289,14 @@
     };
     if (!(CLOUD.enabled && CLOUD.user)) { if (!progComplete(pg)) return notYet(); if (!S.name) return welcome("#/certificate/" + pg.id); return show(local(), null); }
     view.innerHTML = '<div class="adm-load"><span class="spin"></span></div>';
+    const nv = window.NAV.seq;
     (async () => {
       let rec = null, st = null;
       try {
         const [r, c] = await Promise.all([CLOUD.client.from("certificates").select("*").eq("user_id", CLOUD.user.id).eq("course_id", pg.id).maybeSingle(), CLOUD.client.from("certificate_settings").select("*").eq("course_id", pg.id).maybeSingle()]);
         rec = r.data || null; st = c.data || null;
       } catch (x) {}
+      if (window.NAV.stale(nv)) return;
       if (st && st.enabled === false) return msg("الشهادة غير متاحة", "لا تُصدر شهادات لهذه الدورة حاليًا.");
       if (rec) { if (rec.status === "revoked") return msg("هذه الشهادة ملغاة", "تواصل مع الإدارة لمعرفة التفاصيل."); return show(rec, st); }
       let exo = false;
@@ -303,8 +305,10 @@
       if (!S.name) return welcome("#/certificate/" + pg.id);
       try {
         const { data, error } = await CLOUD.client.rpc("claim_certificate", { p_course: pg.id, p_name: S.name });
+        if (window.NAV.stale(nv)) return;
         if (error) throw error; return show(data, st);
       } catch (x) {
+        if (window.NAV.stale(nv)) return;
         const m = String((x && x.message) || "");
         if (/manual/i.test(m)) return msg("شهادتك قيد الإصدار", "تُصدر شهادات هذه الدورة من الإدارة؛ ستظهر هنا فور إصدارها.");
         if (/exams not passed/i.test(m)) return msg("الشهادة غير متاحة بعد", "تُمنح شهادة هذه الدورة عند اجتياز كل اختبارات المجالات والاختبارات الشاملة. تابع اختباراتك من لوحتي.");
@@ -323,9 +327,10 @@
     const bind = () => { const f = $("#vf"); if (f) f.onsubmit = (e) => { e.preventDefault(); const v = $("#vs").value.trim(); if (v) location.hash = "#/verify/" + encodeURIComponent(v); }; };
     if (!serial) { box(form); return bind(); }
     box(form + '<p class="adm-sub">جارٍ التحقق…</p>'); bind();
+    const nv = window.NAV.seq;
     (async () => {
       try {
-        const { data, error } = await CLOUD.client.rpc("verify_certificate", { p_serial: serial }); if (error) throw error;
+        const { data, error } = await CLOUD.client.rpc("verify_certificate", { p_serial: serial }); if (window.NAV.stale(nv)) return; if (error) throw error;
         const pr = (window.PROGRAMS || []).find((p) => p.id === (data && data.course_id)), cn = (data && data.course_title) || (pr && pr.name && pr.name.ar) || (data && data.course_id) || "";
         if (!data || data.status === "not_found") box(form + '<p class="adm-err" style="font-weight:700">❌ لا توجد شهادة بهذا الرقم.</p>');
         else if (data.status === "revoked") box(form + '<p class="adm-err" style="font-weight:700">⚠️ هذه الشهادة <b>ملغاة</b>.</p><p>' + esc(data.holder_name) + " — " + esc(cn) + "</p>");
@@ -392,6 +397,7 @@
   window.addEventListener("beforeprint", () => { if (document.getElementById("adm-print")) document.documentElement.classList.add("adm-printing"); });
   window.addEventListener("afterprint", () => document.documentElement.classList.remove("adm-printing"));
   function route() {
+    window.NAV.begin(); document.body.classList.remove("tc-lock"); /* قفل تمرير عارض المحتوى لا ينتقل لصفحة أخرى */
     const stale = document.getElementById("adm-print"); if (stale) stale.remove();
     if (window.TS) setTimeout(window.TS.sweep, 0); /* بعد رسم الصفحة الجديدة: أزل widgets التحقق (Turnstile) التي تركت الصفحة */
     const full = location.hash.replace(/^#\/?/, ""), qi = full.indexOf("?"), h = qi < 0 ? full : full.slice(0, qi);
@@ -429,21 +435,8 @@
     }
     finish(p);
   }
-  /* زر «رجوع» في كل الصفحات الداخلية: يعود للصفحة السابقة في تصفحك، وإلا للصفحة الأم */
-  const HKEY = "pmlms.hist";
-  const hist = () => { try { return JSON.parse(sessionStorage.getItem(HKEY) || "[]"); } catch (e) { return []; } };
-  const setHist = (a) => { try { sessionStorage.setItem(HKEY, JSON.stringify(a.slice(-40))); } catch (e) {} };
-  const TKEY = "pmlms.histt", titles = () => { try { return JSON.parse(sessionStorage.getItem(TKEY) || "{}"); } catch (e) { return {}; } };
-  const kindOf = (h) => { const q = h.replace(/^#[/]?/, "").split("?")[0].split("/"); return q[0] === "lesson" ? "lesson/" + q[1] : null; };
-  function trackNav() {
-    const h = location.hash || "#/", st = hist(), top = st[st.length - 1]; if (top === h) return;
-    const i = st.lastIndexOf(h);
-    if (i >= 0) st.length = i + 1; /* رجوع لصفحة زرتها سابقًا: نقطع المسار عندها */
-    else { const k = kindOf(h); if (k && top && kindOf(top) === k) st.pop(); /* دروس الوحدة الواحدة تحتل خانة واحدة */ st.push(h); }
-    setHist(st);
-  }
-  const parentOf = (h) => { const p = h.replace(/^#[/]?/, "").split("?")[0].split("/"); const m = { program: "#/programs", knowledge: "#/knowledge", blog: "#/blog", article: "#/blog", course: "#/dashboard", certificate: "#/dashboard", exams: "#/dashboard", dashboard: "#/", login: "#/", register: "#/" }; return m[p[0]] || "#/"; };
-  function goBack() { const cur = location.hash || "#/", st = hist(); st.pop(); while (st.length && st[st.length - 1] === cur) st.pop(); const prev = st.length ? st[st.length - 1] : parentOf(cur); setHist(st); location.hash = prev; }
+  /* زر «رجوع» في كل الصفحات الداخلية (المنطق في js/nav.js) */
+  const goBack = () => window.NAV.back();
   function addBack(p) {
     const first = p[0] || ""; if (["", "home", "admin", "lesson"].includes(first) || (first === "exam" && view.querySelector("#ex")) || view.querySelector(".pg-backbar")) return;
     const ar = window.HOME && HOME.lang ? HOME.lang() === "ar" : true, bar = document.createElement("div"); bar.className = "pg-backbar no-print";
@@ -479,7 +472,7 @@
     if (p[0] !== "lesson") window.scrollTo(0, 0);
     /* الحماية (منع النسخ/التحديد/الطباعة + رصد اللقطات + علامة مائية) تشمل الدروس والاختبارات والمساعد الذكي لا غيرها */
     if (window.PROT && p[0] !== "lesson") { const sf = p[0] === "exam" ? "exam" : p[0] === "resource" ? "resource" : p[0] === "dashboard" && p[1] === "c" && p[3] === "ai" ? "ai" : null; if (sf) PROT.mount(view, { surface: sf }); else PROT.unmount(); }
-    trackNav(); addBack(p); addCrumbs(p);
+    window.NAV.track(); addBack(p); addCrumbs(p);
     /* لون الدورة على صفحات الدورة (برنامج/دورة/درس/اختبار قصير/شهادة) */
     if (window.COURSE_COLOR) window.COURSE_COLOR.apply(view, ["program", "course", "lesson", "quiz", "certificate"].includes(p[0]) ? p[1] : "");
     view.focus({ preventScroll: true });
@@ -506,6 +499,9 @@
     setName(v) { S.name = v; save(); HOME.renderShell(); location.hash = "#/dashboard"; }
   };
   async function adopt(user) {
+    /* تقدّم محلي يخص حسابًا آخر على نفس الجهاز لا يُدمج ولا يُرسل للحساب الحالي */
+    if (S.uid && S.uid !== user.id) { S.done = {}; S.quiz = {}; }
+    S.uid = user.id;
     S.name = (user.user_metadata && user.user_metadata.full_name) || user.email;
     const r = await CLOUD.pull();
     /* الخادم هو المرجع: الدروس المكتملة محليًا فقط (حُفظت أثناء انقطاع الشبكة) تُرسل عبر lesson_complete؛

@@ -7,7 +7,11 @@
   const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
   const C = () => window.CLOUD;
   let active = null; /* المحاولة الجارية: لتنظيف المؤقتات والمستمعات عند مغادرة الصفحة */
-  const stop = () => { if (active && active.cleanup) active.cleanup(); active = null; };
+  /* مغادرة الاختبار بأي طريقة (رجوع المتصفح/رابط) تحفظ الإجابات أولًا ثم تنظّف المؤقتات */
+  const stop = () => { if (active) { if (active.flush) active.flush().catch(() => {}); if (active.cleanup) active.cleanup(); } active = null; };
+  /* بعد الخروج/التسليم نعود إلى سياق الدورة نفسها لا إلى قائمة كل الدورات */
+  const courseExams = (ex) => (ex && ex.program ? "#/dashboard/c/" + ex.program.id + "/exams" : "#/dashboard");
+  const leaveExam = (ex) => { if (window.NAV.EMB) { try { parent.postMessage({ t: "tc-close" }, location.origin); return; } catch (e) { /* ignore */ } } window.NAV.back(courseExams(ex)); };
   window.addEventListener("hashchange", () => { if (active && !/^#\/exam\//.test(location.hash)) stop(); });
   const toast = (m) => { let t = $("#ex-toast"); if (!t) { t = document.createElement("div"); t.id = "ex-toast"; t.className = "adm-toast"; t.setAttribute("role", "status"); document.body.appendChild(t); } t.textContent = m; t.className = "adm-toast show"; clearTimeout(toast.t); toast.t = setTimeout(() => (t.className = "adm-toast"), 3500); };
   const errMsg = (e) => { const m = String((e && e.message) || e); return ({ "complete unit lessons first": "أكمل الدروس ومصادر الوحدة المطلوبة (الخريطة الذهنية والبطاقات) أولاً ليُفتح هذا الاختبار.", "no access": "لا تملك اشتراكًا فعّالًا في هذه الدورة.", "no attempts left": "استنفدت عدد المحاولات المسموحة.", "not open yet": "الاختبار لم يُفتح بعد.", closed: "أُغلق الاختبار.", "exam not available": "الاختبار غير متاح.", "exam has no questions": "الاختبار بلا أسئلة بعد.", "account suspended": "حسابك موقوف.", "seb required": "هذا الاختبار يُفتح عبر Safe Exam Browser فقط.", "seb invalid": "تعذّر التحقق من Safe Exam Browser المعتمد؛ استخدم ملف الإعداد الرسمي من المنصة.", "complete domain exams first": "الاختبارات الشاملة تُفتح بعد اجتياز كل اختبارات المجالات بدرجة النجاح." })[m] || m; };
@@ -136,11 +140,13 @@
     stop(); const view = $("#view"); view.dir = "rtl"; view.lang = "ar";
     if (!C() || !C().enabled || !C().user) { view.innerHTML = `<div class="welcome panel"><h2>سجّل الدخول للدخول إلى الاختبار</h2><a class="btn" href="#/login">تسجيل الدخول</a></div>`; return; }
     view.innerHTML = `<div class="welcome panel"><p aria-busy="true">جارٍ التحميل…</p></div>`;
-    const ex = await findExam(id);
+    const nv = window.NAV.seq, ex = await findExam(id);
+    if (window.NAV.stale(nv)) return; /* غادر المستخدم قبل وصول الرد */
+    window.NAV.up = courseExams(ex);
     if (!ex) { view.innerHTML = `<div class="welcome panel"><h2>الاختبار غير متاح</h2><p>قد لا يكون منشورًا أو لا تملك اشتراكًا فعّالًا في دورته.</p><a class="btn" href="#/exams">كل الاختبارات</a></div>`; return; }
     document.title = ex.title + " | " + (window.SITE ? window.SITE.name : ""); if (window.COURSE_COLOR && ex.program) window.COURSE_COLOR.apply(view, ex.program.id); if (window.LMS && LMS.addCrumbs) setTimeout(() => LMS.addCrumbs(["exam", id], ex.title), 0);
     const left = ex.max_attempts ? ex.max_attempts - ex.attempts_used : null;
-    view.innerHTML = `<div class="wrap" style="max-width:820px;padding-block:32px"><div class="crumbs"><a href="#/exams">الاختبارات</a> / ${esc(ex.program.code)}</div><h1 class="ex-title">${esc(ex.title)}</h1><p>${esc(ex.description || "")}</p>
+    view.innerHTML = `<div class="wrap" style="max-width:820px;padding-block:32px"><div class="crumbs"><a href="${courseExams(ex)}">اختبارات الدورة</a> / ${esc(ex.program.code)}</div><h1 class="ex-title">${esc(ex.title)}</h1><p>${esc(ex.description || "")}</p>
       <ul class="facts"><li>${N(ex.question_count)} سؤال</li><li>${ex.duration_min ? N(ex.duration_min) + " دقيقة (يُحتسب الوقت في الخادم)" : ex.seconds_per_question ? N(ex.seconds_per_question) + " ثانية لكل سؤال (المجموع " + N(Math.ceil((ex.seconds_per_question * ex.question_count) / 60)) + " دقيقة تقريبًا)" : "بلا مدة"}</li><li>درجة النجاح ${N(ex.pass_pct)}٪</li>${left !== null ? `<li>المحاولات المتبقية: ${N(Math.max(0, left))}</li>` : ""}</ul>
       <div id="ex-info"></div><div class="row"><button class="btn" id="ex-go" ${(left !== null && left <= 0 && !ex.in_progress) || (ex.locked && !ex.in_progress) ? "disabled" : ""}>${ex.in_progress ? "متابعة المحاولة" : ex.locked ? "🔒 مقفل" : "ابدأ الاختبار"}</button>${ex.last_attempt ? `<button class="btn alt" id="ex-last">عرض آخر نتيجة</button>` : ""}</div></div>`;
     /* Safe Exam Browser: إن كان الاختبار يتطلبه وليس المتصفح SEB تظهر بطاقة التحويل ويُعطَّل زر البدء */
@@ -149,9 +155,9 @@
     if (window.SEB) window.SEB.requirement(id).then((r) => { if (!r || !r.required) return; if (window.SEB.inSEB()) sebBox.innerHTML = '<p class="seb-ok">✅ أنت داخل Safe Exam Browser — الاختبار محمي.</p>'; else sebGate(r); });
     $("#ex-go").onclick = async () => {
       $("#ex-go").disabled = true;
-      try { const { data, error } = await C().client.rpc("exam_start", { p_exam: id, p_seb: window.SEB ? await window.SEB.payload() : null }); if (error) throw error; run(view, data, ex); } catch (e) { const m = String((e && e.message) || e); if (/seb (required|invalid)/.test(m)) { sebGate({}, errMsg(e)); } else { toast(errMsg(e)); $("#ex-go").disabled = false; } }
+      try { const { data, error } = await C().client.rpc("exam_start", { p_exam: id, p_seb: window.SEB ? await window.SEB.payload() : null }); if (error) throw error; if (window.NAV.stale(nv)) return; run(view, data, ex); } catch (e) { const m = String((e && e.message) || e); if (/seb (required|invalid)/.test(m)) { sebGate({}, errMsg(e)); } else { toast(errMsg(e)); $("#ex-go").disabled = false; } }
     };
-    const lb = $("#ex-last"); if (lb) lb.onclick = async () => { const { data } = await C().client.rpc("exam_review", { p_attempt: ex.last_attempt }); if (data) reviewView(view, data, ex); else toast("المراجعة غير متاحة لهذا الاختبار."); };
+    const lb = $("#ex-last"); if (lb) lb.onclick = async () => { const { data } = await C().client.rpc("exam_review", { p_attempt: ex.last_attempt }); if (window.NAV.stale(nv)) return; if (data) reviewView(view, data, ex); else toast("المراجعة غير متاحة لهذا الاختبار."); };
     const pr = ex.protection; void pr;
     /* تحذير الحماية قبل البدء: نقرأ إعداد الحماية من نتيجة البدء، لكن نعرض تنبيهًا عامًا هنا إن وُجد */
     $("#ex-info").innerHTML = (ex.locked ? `<p class="db-lockbox">🔒 هذا الاختبار الشامل يُفتح بعد اجتياز كل اختبارات المجالات في الدورة بدرجة النجاح (أنجزت ${N(ex.domain_passed || 0)} من ${N(ex.domain_total || 0)}). <a href="#/dashboard">ارجع إلى اختباراتي</a></p>` : "") + `<p class="hint">قد يكون محتوى هذا الاختبار محميًا: تُسجَّل مغادرة الصفحة، وقد تظهر علامة مائية باسمك. لا تشارك الأسئلة.</p>`;
@@ -181,7 +187,7 @@
         li.addEventListener("click", (e) => { if (e.target.tagName !== "SELECT") put(); });
       });
       const hs = $("[data-hs]", root); if (hs) hs.onclick = (e) => { const r = hs.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; ST.answers[q.id] = { x: Math.round(x * 10000) / 10000, y: Math.round(y * 10000) / 10000 }; ST.dirty = true; paintQ(); }; };
-    const save = async () => { if (!ST.dirty || ST.submitted) return; ST.dirty = false; const ev = ST.events.splice(0); try { const { data } = await C().client.rpc("exam_save", { p_attempt: P.attempt_id, p_answers: ST.answers, p_events: ev }); if (data && data.closed) { ST.submitted = true; cleanup(); toast("انتهى وقت الاختبار وتم تسليمه."); location.hash = "#/exams"; } } catch (e) { ST.dirty = true; ST.events.unshift(...ev); } };
+    const save = async () => { if (!ST.dirty || ST.submitted) return; ST.dirty = false; const ev = ST.events.splice(0); try { const { data } = await C().client.rpc("exam_save", { p_attempt: P.attempt_id, p_answers: ST.answers, p_events: ev }); if (data && data.closed) { ST.submitted = true; cleanup(); toast("انتهى وقت الاختبار وتم تسليمه."); if (/^#\/exam\//.test(location.hash)) leaveExam(ex); } } catch (e) { ST.dirty = true; ST.events.unshift(...ev); } };
     const submit = async (auto) => {
       if (ST.submitted) return; keep(); if (!auto && !confirm("هل تريد تسليم الاختبار الآن؟ لا يمكن التعديل بعد التسليم.")) return; ST.submitted = true; $("#ex-sub").disabled = true;
       try { const { data, error } = await C().client.rpc("exam_submit", { p_attempt: P.attempt_id, p_answers: ST.answers, p_events: ST.events.splice(0) }); if (error) throw error; cleanup(); resultView(view, data, ex); } catch (e) { ST.submitted = false; $("#ex-sub").disabled = false; toast(errMsg(e)); }
@@ -196,18 +202,19 @@
     if (TL.calculator) toolWin("calc", "الآلة الحاسبة", calcHtml(TL.calculator), calcWire(TL.calculator), $("#ex-bcalc"), $("#ex"));
     if (TL.whiteboard) toolWin("wb", "اللوحة البيضاء", wbHtml(), wbWire, $("#ex-bwb"), $("#ex"));
     on(document, "visibilitychange", () => { if (document.hidden) { keep(); ST.dirty = true; save(); } });
-    $("#ex-exit").onclick = async () => { if (!confirm("سيُحفظ تقدمك في هذا الاختبار ويمكنك العودة لمتابعته" + (deadline ? "، لكن المؤقت يستمر ويُسلَّم الاختبار تلقائيًا عند انتهاء الوقت." : ".") + " هل تريد الخروج الآن؟")) return; keep(); ST.dirty = true; await save(); if (ST.submitted) return; cleanup(); toast("تم حفظ تقدمك. تابع الاختبار من قائمة اختباراتك."); location.hash = "#/exams"; };
+    $("#ex-exit").onclick = async () => { if (!confirm("سيُحفظ تقدمك في هذا الاختبار ويمكنك العودة لمتابعته" + (deadline ? "، لكن المؤقت يستمر ويُسلَّم الاختبار تلقائيًا عند انتهاء الوقت." : ".") + " هل تريد الخروج الآن؟")) return; keep(); ST.dirty = true; await save(); if (ST.submitted) return; cleanup(); toast("تم حفظ تقدمك. تابع الاختبار من اختبارات الدورة."); leaveExam(ex); };
     active = { cleanup, flush: async () => { if (ST.submitted) return; keep(); ST.dirty = true; await save(); } }; paintQ();
   }
   function resultView(view, R, ex) {
     const dom = R.domain_scores ? Object.entries(R.domain_scores) : [];
     view.innerHTML = `<div class="wrap" style="max-width:820px;padding-block:32px"><h1 class="ex-title">${esc(ex.title)}</h1><div class="panel result">${R.show_score ? `<div class="score ${R.passed ? "pass" : "fail"}">${N(R.pct)}٪</div><p>${R.passed ? "أحسنت! اجتزت الاختبار." : "لم تبلغ درجة النجاح بعد."} (${N(R.score)} من ${N(R.max_score)} درجة)</p>` : `<p>تم تسليم الاختبار.</p>`}
       ${dom.length && R.show_score ? `<div class="ex-dom">${dom.map(([k, v]) => `<div class="kc-row"><b>${esc(k)}</b><div class="bar-p"><i style="width:${v.max ? Math.round((v.got / v.max) * 100) : 0}%"></i></div><small>${v.max ? N(Math.round((v.got / v.max) * 100)) : 0}٪</small></div>`).join("")}</div>` : ""}
-      <div class="row" style="justify-content:center">${R.can_review ? `<button class="btn" id="ex-rev">مراجعة الإجابات</button>` : ""}<a class="btn alt" href="#/exams">كل الاختبارات</a></div></div></div>`;
-    const rb = $("#ex-rev"); if (rb) rb.onclick = async () => { const { data, error } = await C().client.rpc("exam_review", { p_attempt: R.attempt_id }); if (error) return toast(errMsg(error)); reviewView(view, data, ex); };
+      <div class="row" style="justify-content:center">${R.can_review ? `<button class="btn" id="ex-rev">مراجعة الإجابات</button>` : ""}<button type="button" class="btn" id="ex-done">العودة إلى الدورة</button><a class="btn alt" href="${courseExams(ex)}">اختبارات الدورة</a></div></div></div>`;
+    $("#ex-done").onclick = () => leaveExam(ex);
+    const rb = $("#ex-rev"); if (rb) rb.onclick = async () => { const { data, error } = await C().client.rpc("exam_review", { p_attempt: R.attempt_id }); if (!rb.isConnected) return; if (error) return toast(errMsg(error)); reviewView(view, data, ex); };
   }
   function reviewView(view, items, ex) {
-    view.innerHTML = `<div class="ex-stamp" aria-hidden="true"></div><div class="wrap" style="max-width:820px;padding-block:32px"><div class="crumbs"><a href="#/exams">الاختبارات</a> / مراجعة</div><h1 class="ex-title">${esc(ex.title)} — مراجعة</h1>${items.map((it, i) => `<div class="panel" style="margin-block:14px" data-rv="${i}"><div class="ex-trrow"><button type="button" class="ex-tr" data-rtr="${i}">🌐 Translate to English</button></div>${qHtml({ ...it, correct: it.correct || [], explanation: it.explanation || "", _review: true, _got: it.got }, it.user_answer, i, !!it.correct, it._en)}<p>${it.got != null ? "درجتك: " + N(it.got) + " من " + N(it.points) : ""}</p></div>`).join("")}<a class="btn" href="#/exams">رجوع</a></div>`;
+    view.innerHTML = `<div class="ex-stamp" aria-hidden="true"></div><div class="wrap" style="max-width:820px;padding-block:32px"><div class="crumbs"><a href="${courseExams(ex)}">اختبارات الدورة</a> / مراجعة</div><h1 class="ex-title">${esc(ex.title)} — مراجعة</h1>${items.map((it, i) => `<div class="panel" style="margin-block:14px" data-rv="${i}"><div class="ex-trrow"><button type="button" class="ex-tr" data-rtr="${i}">🌐 Translate to English</button></div>${qHtml({ ...it, correct: it.correct || [], explanation: it.explanation || "", _review: true, _got: it.got }, it.user_answer, i, !!it.correct, it._en)}<p>${it.got != null ? "درجتك: " + N(it.got) + " من " + N(it.points) : ""}</p></div>`).join("")}<a class="btn" href="#/exams">رجوع</a></div>`;
     $$("input,select", view).forEach((x) => (x.disabled = true));
     view.onclick = async (e) => { const b = e.target.closest("[data-rtr]"); if (!b) return; const i = +b.dataset.rtr, it = items[i], box = b.closest("[data-rv]"); if (!it._en && !hasEn(it)) { b.disabled = true; b.textContent = "⏳ Translating…"; if (!(await MT(it))) { b.disabled = false; b.textContent = "تعذّرت الترجمة، أعد المحاولة"; return; } } it._en = !it._en; const trow = `<div class="ex-trrow"><button type="button" class="ex-tr ${it._en ? "on" : ""}" data-rtr="${i}">🌐 ${it._en ? "عرض بالعربية" : "Translate to English"}</button></div>`; box.innerHTML = trow + qHtml({ ...it, correct: it.correct || [], explanation: it.explanation || "", _review: true, _got: it.got }, it.user_answer, i, !!it.correct, it._en) + `<p>${it.got != null ? "درجتك: " + N(it.got) + " من " + N(it.points) : ""}</p>`; $$("input,select", box).forEach((x) => (x.disabled = true)); };
   }
@@ -220,7 +227,8 @@
     stop(); const view = $("#view"); view.dir = "rtl"; view.lang = "ar";
     if (!C() || !C().enabled || !C().user) { view.innerHTML = `<div class="welcome panel"><h2>سجّل الدخول لمراجعة الاختبار</h2><a class="btn" href="#/login">تسجيل الدخول</a></div>`; return; }
     view.innerHTML = `<div class="welcome panel"><p aria-busy="true">جارٍ التحميل…</p></div>`;
-    const ex = (await findExam(examId)) || { title: "الاختبار" }; const { data, error } = await C().client.rpc("exam_review", { p_attempt: attemptId });
+    const nv = window.NAV.seq, ex = (await findExam(examId)) || { title: "الاختبار" }; const { data, error } = await C().client.rpc("exam_review", { p_attempt: attemptId });
+    if (window.NAV.stale(nv)) return;
     if (error || !data) { view.innerHTML = `<div class="welcome panel"><h2>المراجعة غير متاحة</h2><p>لا تتيح إعدادات هذا الاختبار مراجعة الإجابات.</p><a class="btn" href="#/dashboard">لوحتي</a></div>`; return; }
     document.title = ex.title + " | " + (window.SITE ? window.SITE.name : ""); if (window.COURSE_COLOR && ex.program) window.COURSE_COLOR.apply(view, ex.program.id);
     reviewView(view, data, ex); if (window.LMS && LMS.addCrumbs) setTimeout(() => LMS.addCrumbs(["exam", examId], ex.title + " — مراجعة"), 0);
