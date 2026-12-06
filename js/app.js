@@ -408,10 +408,12 @@
   const parentOf = (h) => { const p = h.replace(/^#[/]?/, "").split("?")[0].split("/"); const m = { program: "#/programs", knowledge: "#/knowledge", blog: "#/blog", article: "#/blog", course: "#/dashboard", certificate: "#/dashboard", exams: "#/dashboard", dashboard: "#/", login: "#/", register: "#/" }; return m[p[0]] || "#/"; };
   function goBack() { const cur = location.hash || "#/", st = hist(); st.pop(); while (st.length && st[st.length - 1] === cur) st.pop(); const prev = st.length ? st[st.length - 1] : parentOf(cur); setHist(st); location.hash = prev; }
   function addBack(p) {
-    const first = p[0] || ""; if (["", "home", "admin", "lesson"].includes(first) || (first === "exam" && p[2] !== "review") || view.querySelector(".pg-backbar")) return;
+    const first = p[0] || ""; if (["", "home", "admin", "lesson"].includes(first) || (first === "exam" && view.querySelector("#ex")) || view.querySelector(".pg-backbar")) return;
     const ar = window.HOME && HOME.lang ? HOME.lang() === "ar" : true, bar = document.createElement("div"); bar.className = "pg-backbar no-print";
     bar.innerHTML = '<div class="wrap"><button type="button" class="pg-back">' + (ar ? "→ رجوع" : "← Back") + '</button></div>'; view.prepend(bar); bar.querySelector("button").onclick = goBack;
   }
+  /* صفحات الاختبار تُرسم لاحقًا (غير متزامنة) وتستبدل المحتوى: نعيد شريط «رجوع» بعد كل رسم إلا أثناء أداء الاختبار (#ex) */
+  { let bt = 0; new MutationObserver(() => { if (bt) return; bt = setTimeout(() => { bt = 0; const p = (location.hash || "#/").replace(/^#[/]?/, "").split("?")[0].split("/"); if (p[0] === "exam" && !view.querySelector(".pg-backbar") && !view.querySelector("#ex")) addBack(p); }, 60); }).observe(view, { childList: true }); }
   /* ارتفاع شريط الصيانة/التواصل (يختفي عند التمرير على الجوال) */
   const setTbh = () => { const t = document.querySelector(".topbar"), h = document.querySelector("#top .hdr"), st = document.documentElement.style; st.setProperty("--tbh", (t ? t.offsetHeight : 0) + "px"); st.setProperty("--hdrh", (h ? h.offsetHeight + 1 : 72) + "px"); };
   window.addEventListener("resize", setTbh); window.addEventListener("load", setTbh);
