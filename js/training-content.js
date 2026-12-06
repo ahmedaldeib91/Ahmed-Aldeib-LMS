@@ -29,7 +29,7 @@
     return row(st, e.title, best || (e.status === "progress" ? "محاولة قيد التنفيذ" : "لم تحاول بعد"), "#/exam/" + e.id, lock);
   };
 
-  function render(host, d, pid, mis) {
+  function render(host, d, pid, mis, cert) {
     const was = [...host.querySelectorAll(".tc-un")].map((x) => x.classList.contains("open"));
     const T = d.totals, units = d.units || [], exams = d.exams || [], nx = d.next || {};
     const byUnit = {}, loose = [], full = [];
@@ -70,8 +70,15 @@
       <div class="tc-ub">${mx.locked ? `<p class="tc-lk">${post ? "يُفتح بعد إجراء كل الاختبارات الشاملة، ويجمع أخطاءك فيها." : "يُفتح بعد إكمال الوحدات واجتياز اختبارات الوحدات، وقبل الانتقال إلى الاختبارات الشاملة."}</p>` : `<p class="db-muted">${post ? "يجمع الأسئلة التي أخطأت فيها في الاختبارات الشاملة." : "يجمع الأسئلة التي أخطأت فيها في اختبارات الوحدات."}</p>`}
         <ul class="tc-ls">${exRow({ ...mx, status: mx.locked ? "locked" : mx.in_progress ? "progress" : "new", lock_reason: "domain_tests", best_pct: null, attempts_used: 0 }).replace("تُفتح بعد إكمال كل وحدات الدورة واجتياز اختبارات الوحدات.", post ? "يُفتح بعد إجراء الاختبارات الشاملة." : "يُفتح بعد اجتياز اختبارات الوحدات.")}</ul></div></section>`;
     const misPre = misSec(mPre, false), misPost = misSec(mPost, true);
+    /* الشهادة: آخر عنصر في المسار. تظهر جاهزة عند إكمال كل المتطلبات والاختبارات الشاملة، أو فور إصدار المدير لها في أي وقت */
+    const cr = cert && cert.rec, cOn = !(cert && cert.st && cert.st.enabled === false), allFull = !full.length || full.every((e) => e.status === "passed"), eligible = reqTot > 0 && reqDone >= reqTot && allFull && !remain.length;
+    const certSec = !cOn && !cr ? "" : (() => {
+      const rev = cr && cr.status === "revoked", ready = (cr && !rev) || eligible, st = rev ? "locked" : ready ? "done" : "locked";
+      const inner = rev ? '<p class="tc-lk">هذه الشهادة ملغاة. تواصل مع الإدارة.</p>' : ready ? `<p class="tc-ok">🎓 ${cr ? "شهادتك جاهزة" + (cr.serial ? ' <small dir="ltr">' + esc(cr.serial) + "</small>" : "") : "أتممت الدورة، يمكنك الحصول على شهادتك الآن."}</p><ul class="tc-ls">${row("done", "شهادة إتمام الدورة", "عرض الشهادة وتنزيلها PDF", "#/certificate/" + pid, "")}</ul>` : `<p class="tc-lk">تُفتح الشهادة بعد إكمال كل الدروس والأنشطة واجتياز اختبارات الوحدات والاختبارات الشاملة (${N(pct)}٪ مكتمل).</p>`;
+      return `<section class="tc-un tc-cert st-${st} open"><button type="button" class="tc-uh" aria-expanded="true" data-tg><span class="tc-badge">الختام</span><b>شهادة إتمام الدورة | Certificate</b><small></small><span class="tc-st">${ready && !rev ? "✓ جاهزة" : "🔒 مقفلة"}</span><i class="tc-chev" aria-hidden="true"></i></button><div class="tc-ub">${inner}</div></section>`;
+    })();
     const noLessons = !d.lessons_enabled ? '<p class="db-muted">باقتك تشمل الاختبارات فقط، لذلك لا تتضمن دروسًا.</p>' : "";
-    host.innerHTML = `<div class="tc"><div class="tc-top"><div class="tc-ring" style="--p:${pct}"><b>${N(pct)}٪</b><small>الإنجاز</small></div><div><p class="tc-t">المسار: الدروس ← الملفات ← الأنشطة ← اختبار الوحدة ← الاختبارات الشاملة</p><p class="db-muted" style="margin:4px 0 0">الإنجاز يُحسب من الأنشطة المكتملة فعليًا فقط؛ فتح الدرس لا يكمله.</p></div></div>${noLessons}${unitHtml}${looseHtml}${misPre}${fullHtml}${misPost}</div>`;
+    host.innerHTML = `<div class="tc"><div class="tc-top"><div class="tc-ring" style="--p:${pct}"><b>${N(pct)}٪</b><small>الإنجاز</small></div><div><p class="tc-t">المسار: الدروس ← الملفات ← الأنشطة ← اختبار الوحدة ← الاختبارات الشاملة</p><p class="db-muted" style="margin:4px 0 0">الإنجاز يُحسب من الأنشطة المكتملة فعليًا فقط؛ فتح الدرس لا يكمله.</p></div></div>${noLessons}${unitHtml}${looseHtml}${misPre}${fullHtml}${misPost}${certSec}</div>`;
     const ns = host.querySelectorAll(".tc-un"); if (was.length === ns.length) ns.forEach((x, i) => { x.classList.toggle("open", was[i]); const b = x.querySelector("[data-tg]"); if (b) b.setAttribute("aria-expanded", was[i]); });
     host.onclick = (ev) => { const t = ev.target.closest("[data-tg]"); if (!t || !host.contains(t)) return; const s = t.closest(".tc-un"), o = s.classList.toggle("open"); t.setAttribute("aria-expanded", o); };
   }
@@ -79,7 +86,8 @@
   async function load(list, pid) {
     const [{ data, error }, ex] = await Promise.all([window.CLOUD.client.rpc("study_plan", { p_program: pid }), window.CLOUD.client.rpc("exams_for_course", { p_course: pid }).then((r) => r, () => ({ data: [] }))]);
     if (error) throw error;
-    if (list.isConnected) render(list, data, pid, (Array.isArray(ex && ex.data) ? ex.data : []).filter((e) => e.kind === "mistakes"));
+    let cert = null; try { const cl = window.CLOUD.client, uid = window.CLOUD.user && window.CLOUD.user.id; const [r, c] = await Promise.all([uid ? cl.from("certificates").select("serial,status").eq("user_id", uid).eq("course_id", pid).maybeSingle() : { data: null }, cl.from("certificate_settings").select("enabled").eq("course_id", pid).maybeSingle()]); cert = { rec: r.data || null, st: c.data || null }; } catch (e) {}
+    if (list.isConnected) render(list, data, pid, (Array.isArray(ex && ex.data) ? ex.data : []).filter((e) => e.kind === "mistakes"), cert);
   }
   /* الصفحة بعمودين: القائمة (الدروس/الملفات/الأنشطة/الاختبارات) والعارض؛ النقر على أي عنصر يعرضه في العارض دون مغادرة الصفحة */
   async function mount(host, pid) {

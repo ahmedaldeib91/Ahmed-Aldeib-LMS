@@ -280,7 +280,7 @@
     const msg = (h, t) => { view.innerHTML = '<div class="welcome panel"><h2>' + h + "</h2><p>" + t + '</p><a class="btn" href="#/dashboard">لوحتي</a></div>'; };
     const show = (rec, st) => {
       setTitle("شهادة " + pname);
-      view.innerHTML = '<div class="wrap cert-page"><div class="row no-print" style="justify-content:center;margin-bottom:20px"><button class="btn" onclick="window.print()">طباعة / حفظ PDF</button><a class="btn alt" href="#/dashboard">لوحتي</a></div>' + window.CERTV.html(rec, st, pg) + "</div>";
+      view.innerHTML = '<div class="wrap cert-page"><div class="row no-print" style="justify-content:center;margin-bottom:20px"><button class="btn" onclick="window.print()">⬇ تنزيل الشهادة PDF / طباعة</button><a class="btn alt" href="#/dashboard">لوحتي</a></div>' + window.CERTV.html(rec, st, pg) + "</div>";
     };
     const local = () => ({ holder_name: S.name, issued_at: new Date().toISOString(), hours: progHours(pg), status: "valid" });
     const notYet = () => {
