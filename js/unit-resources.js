@@ -24,8 +24,10 @@
     };
     const doneBtn = (en) => done ? `<a class="btn alt" href="${back}">✓ أُنجزت سابقًا — العودة إلى الخطة</a>` : `<button type="button" class="btn" id="rv-done" ${en ? "" : "disabled"}>أنهيت المراجعة</button>`;
     if (r.kind === "mindmap" && r.map && window.MM) {
-      body.innerHTML = `<div class="rv-tools"><span id="rv-d">${doneBtn(true)}</span></div><div id="rv-m"></div>`;
+      const adm = !!(window.CLOUD && window.CLOUD.isAdmin && window.CLOUD.isAdmin());
+      body.innerHTML = `<div class="rv-tools"><span id="rv-d">${doneBtn(true)}</span>${adm ? '<button type="button" class="btn alt sm" id="rv-pdf">تحميل PDF (صفحة واحدة)</button>' : ""}</div><div id="rv-m"></div>`;
       window.MM.render(body.querySelector("#rv-m"), r.map);
+      const pb = body.querySelector("#rv-pdf"); if (pb) pb.onclick = () => window.MM.pdf(r.map);
     } else if (r.kind === "mindmap") {
       body.innerHTML = `<div class="rv-tools"><button type="button" class="btn alt sm" id="rv-z">تكبير / تصغير</button><span id="rv-d">${doneBtn(false)}</span></div><div class="rv-mm" id="rv-m"><img alt="${esc(r.title)}" referrerpolicy="no-referrer" draggable="false"></div>`;
       const img = body.querySelector("img"), box = body.querySelector("#rv-m");

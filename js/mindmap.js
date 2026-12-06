@@ -26,12 +26,15 @@
     const c = map.center || {}, br = Array.isArray(map.branches) ? map.branches.slice(0, 12) : [], half = Math.ceil(br.length / 2);
     const pick = (o, k) => (en ? o[k + "_en"] || o.en || o[k + "_ar"] || o.ar : o[k + "_ar"] || o.ar || o.en) || "";
     const t2 = (o) => (en ? o.en || o.ar : o.ar || o.en) || "", t1 = (o) => (en ? o.ar : o.en) || "";
+    /* شجرة التفريعات: عقدة لها items تُفتح بالنقر، وورقة بلا items نص فقط (عمق غير محدود) */
+    const tree = (items, d) => '<ul class="mm-tr d' + Math.min(d, 3) + '">' + items.slice(0, 40).map((x) => { const kids = Array.isArray(x.items) && x.items.length, sub = t1(x);
+      return kids ? '<li class="has"><button type="button" class="mm-t" aria-expanded="false"><span class="mm-ch" aria-hidden="true"></span>' + esc(t2(x)) + "</button><div class=\"mm-k\" hidden>" + tree(x.items, d + 1) + "</div></li>" : "<li>" + esc(t2(x)) + "</li>"; }).join("") + "</ul>";
     const card = (b, i) => {
-      const items = (Array.isArray(b.items) ? b.items : []).slice(0, 8).map((x) => "<li>" + esc(t2(x)) + "</li>").join("");
+      const items = Array.isArray(b.items) ? b.items : [], n = items.length;
       return '<article class="mm-card ' + (i % 2 ? "o" : "y") + '" data-i="' + i + '"><span class="mm-ic">' + (ICONS[b.icon] || ICONS.book) + "</span>" +
-        (b.n ? '<span class="mm-n" dir="ltr">' + esc(b.n) + "</span>" : "") + "<h4>" + esc(t2(b)) + "</h4>" + (t1(b) ? '<small class="mm-sub" lang="' + (en ? "ar" : "en") + '">' + esc(t1(b)) + "</small>" : "") + (items ? "<ul>" + items + "</ul>" : "") + "</article>";
+        (b.n ? '<span class="mm-n" dir="ltr">' + esc(b.n) + "</span>" : "") + '<button type="button" class="mm-hd" aria-expanded="false"><h4>' + esc(t2(b)) + "</h4>" + (t1(b) ? '<small class="mm-sub" lang="' + (en ? "ar" : "en") + '">' + esc(t1(b)) + "</small>" : "") + (n ? '<span class="mm-more">' + (en ? n + (n > 1 ? " topics" : " topic") + " — click to expand" : n + " محاور — انقر لعرض التفريعات") + '<i class="mm-ch" aria-hidden="true"></i></span>' : "") + "</button>" + (n ? '<div class="mm-bd" hidden>' + tree(items, 1) + "</div>" : "") + "</article>";
     };
-    return '<div class="mm" role="group" aria-label="' + esc(t2(c)) + '"><svg class="mm-lines" aria-hidden="true" focusable="false"></svg>' +
+    return '<div class="mm-bar"><button type="button" class="btn alt sm" data-mm="open">' + (en ? "Expand all" : "توسيع الكل") + '</button><button type="button" class="btn alt sm" data-mm="close">' + (en ? "Collapse all" : "طيّ الكل") + '</button><span>' + (en ? "Click any branch to reveal its sub-branches." : "انقر على أي فرع لتظهر تفريعاته.") + '</span></div><div class="mm" role="group" aria-label="' + esc(t2(c)) + '"><svg class="mm-lines" aria-hidden="true" focusable="false"></svg>' +
       '<span class="mm-dec d1">' + FLOWER + '</span><span class="mm-dec d2">' + FLOWER + '</span><span class="mm-dec d3"></span><span class="mm-dec d4"></span>' +
       '<div class="mm-grid"><div class="mm-col">' + br.slice(0, half).map((b, i) => card(b, i)).join("") + '</div>' +
       '<div class="mm-mid"><div class="mm-title">' + BRAIN + '<small>' + (en ? "Mind map" : "خريطة ذهنية") + "</small><h3>" + esc(t2(c)) + "</h3>" + (t1(c) ? '<span class="mm-ten" lang="' + (en ? "ar" : "en") + '">' + esc(t1(c)) + "</span>" : "") + (pick(c, "sub") ? '<em>' + esc(pick(c, "sub")) + "</em>" : "") + "</div></div>" +
@@ -47,12 +50,13 @@
       const last = rel(cards[cards.length - 1] || mid);
       d = "M" + m.cx + " " + m.b + "V" + last.cy;
     } else {
+      /* شجرة أقواس نظيفة بلا تقاطع: جذع رأسي لكل جانب في منتصف المسافة بين الأعمدة والعنوان، وكل بطاقة بخط أفقي قصير إليه */
       const sides = { L: [], R: [] }; cards.forEach((c) => { const r = rel(c); sides[r.cx < m.cx ? "L" : "R"].push(r); });
-      ["L", "R"].forEach((s) => sides[s].forEach((c, i, a) => {
-        const dir = s === "L" ? 1 : -1, x1 = s === "L" ? c.r : c.l, x2 = s === "L" ? m.l : m.r, y1 = c.cy, y2 = m.t + ((i + 1) / (a.length + 1)) * m.h, gap = Math.abs(x2 - x1), xm = x1 + dir * gap * (0.3 + 0.4 * (a.length > 1 ? i / (a.length - 1) : 0.5)), sg = y2 >= y1 ? 1 : -1, rr = Math.min(14, Math.abs(y2 - y1) / 2, gap / 4);
-        d += Math.abs(y2 - y1) < 2 ? "M" + x1 + " " + y1 + "H" + x2 : "M" + x1 + " " + y1 + "H" + (xm - dir * rr) + "Q" + xm + " " + y1 + " " + xm + " " + (y1 + sg * rr) + "V" + (y2 - sg * rr) + "Q" + xm + " " + y2 + " " + (xm + dir * rr) + " " + y2 + "H" + x2;
-        dots += '<circle cx="' + x2 + '" cy="' + y2 + '" r="4"/>';
-      }));
+      ["L", "R"].forEach((s2) => { const a2 = sides[s2]; if (!a2.length) return;
+        const edge = s2 === "L" ? Math.max.apply(null, a2.map((c) => c.r)) : Math.min.apply(null, a2.map((c) => c.l)), tx = s2 === "L" ? m.l : m.r, trunk = (edge + tx) / 2, ys = a2.map((c) => c.cy).concat([m.cy]), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+        d += "M" + trunk + " " + y0 + "V" + y1 + "M" + tx + " " + m.cy + "H" + trunk;
+        a2.forEach((c) => { const x = s2 === "L" ? c.r : c.l; d += "M" + x + " " + c.cy + "H" + trunk; dots += '<circle cx="' + x + '" cy="' + c.cy + '" r="4"/>'; });
+        dots += '<circle cx="' + tx + '" cy="' + m.cy + '" r="5"/>'; });
     }
     svg.innerHTML = '<path d="' + d + '"/>' + dots;
   }
@@ -61,9 +65,32 @@
     if (!host) return;
     if (!map || typeof map !== "object" || !Array.isArray(map.branches) || !map.branches.length) { host.innerHTML = '<p class="db-muted">لا توجد بيانات لهذه الخريطة بعد.</p>'; return; }
     host.innerHTML = html(map, lang ? lang === "en" : isEn());
-    const root = host.querySelector(".mm"), go = () => lines(root);
+    const root = host.querySelector(".mm"), go = () => lines(root), redraw = () => requestAnimationFrame(go);
+    const setOpen = (btn, on) => { btn.setAttribute("aria-expanded", on ? "true" : "false"); const body = btn.nextElementSibling; if (body) body.hidden = !on; };
+    host.onclick = (e) => {
+      const all = e.target.closest("[data-mm]"); if (all) { const on = all.dataset.mm === "open"; host.querySelectorAll(".mm-hd,.mm-t").forEach((b) => setOpen(b, on)); redraw(); return; }
+      const b = e.target.closest(".mm-hd,.mm-t"); if (!b || !host.contains(b)) return; setOpen(b, b.getAttribute("aria-expanded") !== "true"); redraw();
+    };
     requestAnimationFrame(go); if (document.fonts && document.fonts.ready) document.fonts.ready.then(go);
     if (window.ResizeObserver) { const ro = new ResizeObserver(go); ro.observe(root); } else window.addEventListener("resize", go);
   }
-  window.MM = { render, ICONS };
+
+  /* تصدير PDF بصفحة واحدة (للمدير فقط من واجهة العارض): تُفتح نافذة بالخريطة مفتوحة بالكامل وبعرض ثابت، ويُضبط حجم الصفحة على ارتفاع المحتوى ثم تُطبع (حفظ كـ PDF) */
+  function pdf(map, lang) {
+    if (!map || !Array.isArray(map.branches)) return;
+    const en = lang ? lang === "en" : isEn(), w = window.open("", "_blank"); if (!w) { alert(en ? "Allow pop-ups to export the PDF." : "اسمح بالنوافذ المنبثقة لتصدير PDF."); return; }
+    const css = [].slice.call(document.querySelectorAll("link[rel=stylesheet]")).map((l) => '<link rel="stylesheet" href="' + esc(l.href) + '">').join("");
+    const src = ([].slice.call(document.scripts).map((x) => x.src).filter((u) => /\/js\/mindmap\.js/.test(u))[0]) || "";
+    const c = map.center || {}, title = esc((en ? c.en || c.ar : c.ar || c.en) || "Mind map") + " — " + (en ? "Mind map" : "خريطة ذهنية");
+    const json = JSON.stringify(map).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+    const run = "(function(){var map=JSON.parse(document.getElementById('d').textContent),h=document.getElementById('h');MM.render(h,map,'" + (en ? "en" : "ar") + "');var o=h.querySelector('[data-mm=open]');if(o)o.click();var b=h.querySelector('.mm-bar');if(b)b.remove();"
+      + "function go(){var H=Math.ceil(Math.max(document.documentElement.scrollHeight,document.body.scrollHeight)),W=2600;if(H>18500){var z=18500/H;document.body.style.zoom=z;H=Math.ceil(H*z);W=Math.ceil(W*z)}var st=document.createElement('style');st.textContent='@page{size:'+W+'px '+H+'px;margin:0}';document.head.appendChild(st);setTimeout(function(){window.print()},300)}"
+      + "(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){setTimeout(go,900)})})();";
+    w.document.open();
+    w.document.write('<!doctype html><html lang="' + (en ? "en" : "ar") + '" dir="' + (en ? "ltr" : "rtl") + '"><head><meta charset="utf-8"><title>' + title + "</title>" + css +
+      "<style>html,body{margin:0;background:#fff;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}#h{width:2600px}.mm{width:2600px;border:0;border-radius:0;box-sizing:border-box}.mm-grid{grid-template-columns:minmax(0,1fr) 340px minmax(0,1fr)!important}.mm-mid{order:0!important}.mm-col{gap:44px}</style></head><body><div id=\"h\"></div>" +
+      '<script type="application/json" id="d">' + json + "<\/script><script src=\"" + esc(src) + '"><\/script><script>' + run + "<\/script></body></html>");
+    w.document.close();
+  }
+  window.MM = { render, pdf, ICONS };
 })();
