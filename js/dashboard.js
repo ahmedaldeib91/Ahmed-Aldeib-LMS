@@ -256,6 +256,19 @@
       if (sub && sub.sec) {
         view.innerHTML = '<div class="db db-sub">' + (D.loaded ? subPage(D, sub) : '<div class="wrap"><p class="db-muted" aria-busy="true" style="padding:40px 0">جارٍ التحميل…</p></div>') + "</div>"; bind();
         const tch = view.querySelector(".tc-host"); if (tch && window.TCONT) window.TCONT.mount(tch, tch.dataset.tcPid);
+        /* زر المساعد الذكي العائم داخل «المحتوى التدريبي»: ثابت أثناء التمرير، يفتح لوحة محادثة (الإتاحة يقرّرها الخادم؛ لا يظهر إلا إن أكّد توفره للدورة) */
+        if (tch && window.AICHAT && D.ai && D.ai[tch.dataset.tcPid]) {
+          const pid = tch.dataset.tcPid, st = D.ai[pid], nm = String(st.name || "المساعد الذكي"), root = view.querySelector(".db") || view;
+          const fab = document.createElement("button"); fab.type = "button"; fab.className = "ai-fab"; fab.setAttribute("aria-haspopup", "dialog"); fab.setAttribute("aria-expanded", "false");
+          fab.innerHTML = '<img src="assets/ai-assistant.webp" alt="" width="40" height="40" decoding="async"><span>' + esc(nm) + "</span>";
+          const pop = document.createElement("div"); pop.className = "ai-pop"; pop.hidden = true; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", nm);
+          pop.innerHTML = '<button type="button" class="ai-pop-x" aria-label="إغلاق">×</button><div class="ai-pop-b"></div>';
+          root.appendChild(pop); root.appendChild(fab); let mounted = false;
+          const set = (on) => { pop.hidden = !on; fab.setAttribute("aria-expanded", String(on)); fab.classList.toggle("on", on);
+            if (on) { if (!mounted) { mounted = true; window.AICHAT.mount(pop.querySelector(".ai-pop-b"), { pid, status: st }); } const ta = pop.querySelector("textarea"); if (ta) setTimeout(() => ta.focus(), 50); } else fab.focus(); };
+          fab.onclick = () => set(pop.hidden); pop.querySelector(".ai-pop-x").onclick = () => set(false);
+          pop.addEventListener("keydown", (ev) => { if (ev.key === "Escape") set(false); });
+        }
         const sph = view.querySelector(".sp-host"); if (sph && window.STUDYPLAN) window.STUDYPLAN.mount(sph, sph.dataset.spPid);
         const ach = view.querySelector(".ac-host"); if (ach && window.ACT) window.ACT.mount(ach, ach.dataset.acPid);
         const host = view.querySelector(".ai-host"); if (host && window.AICHAT && D.ai && D.ai[host.dataset.aiPid]) window.AICHAT.mount(host, { pid: host.dataset.aiPid, status: D.ai[host.dataset.aiPid] });

@@ -314,3 +314,17 @@ html[data-theme="dark"] a.dc-card.aic-card .dc-go{color:#fff;background:var(--cc
 .ai-chat .aic-av img,.ai-chat .aic-mav img{width:100%;height:100%;object-fit:cover;object-position:50% 18%;border-radius:50%;display:block}
 a.dc-card.aic-card .dc-ct>span.aic-cardav,html[data-theme="dark"] a.dc-card.aic-card .dc-ct>span.aic-cardav{background:#fff;overflow:hidden;padding:0;box-shadow:0 0 0 2px var(--gold,#D5A64A),0 10px 18px -10px var(--cc)}
 a.dc-card.aic-card .aic-cardav img{width:100%;height:100%;object-fit:cover;object-position:50% 18%;border-radius:inherit;display:block}
+
+/* زر المساعد الذكي العائم (المحتوى التدريبي) */
+.ai-fab{position:fixed;inset-block-end:90px;inset-inline-end:20px;z-index:60;display:inline-flex;align-items:center;gap:10px;padding:6px 18px 6px 6px;padding-inline:6px 18px;border:0;border-radius:999px;cursor:pointer;font:inherit;font-weight:800;color:#fff;background:var(--cc,var(--teal,#0f766e));box-shadow:0 12px 28px -8px rgba(11,31,74,.55);transition:transform .15s}
+.ai-fab:hover{transform:translateY(-2px)}.ai-fab:focus-visible{outline:3px solid var(--gold,#D5A64A);outline-offset:3px}
+.ai-fab img{width:40px;height:40px;border-radius:50%;background:#fff;object-fit:cover;object-position:50% 18%}
+.ai-fab.on{opacity:.0;pointer-events:none}
+.ai-pop{position:fixed;inset-block-end:20px;inset-inline-end:20px;z-index:70;width:min(440px,calc(100vw - 24px));max-height:min(86vh,760px);overflow:auto;border-radius:18px;background:var(--card,#fff);border:1px solid var(--line);box-shadow:0 24px 60px -12px rgba(5,11,26,.5)}
+.ai-pop[hidden]{display:none}
+.ai-pop-x{position:absolute;inset-block-start:10px;inset-inline-end:10px;z-index:3;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card,#fff);color:var(--text);font-size:1.3rem;line-height:1;cursor:pointer}
+.ai-pop .ai-chat{border:0;border-radius:0;box-shadow:none}
+.ai-pop .aic-head{padding-inline-end:54px}
+.ai-pop .ai-chat .ai-log{min-height:240px;max-height:46vh}
+.ai-pop .aic-sugs-g{grid-template-columns:1fr}
+@media (max-width:600px){.ai-pop{inset:8px;width:auto;max-height:none;border-radius:16px}.ai-pop .ai-chat .ai-log{max-height:50vh}.ai-fab span{display:none}.ai-fab{padding:6px}}
