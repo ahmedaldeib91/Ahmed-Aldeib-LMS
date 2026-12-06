@@ -593,6 +593,14 @@
     const { data, error } = await X.db.from("exams").insert({ course_id: E.course, kind, title: kind === "full" ? b("اختبار شامل جديد", "New full-length exam") : b("اختبار مجال جديد", "New domain exam"), created_by: X.C.user.id, scoring: "all_or_nothing" }).select().single();
     if (error) return X.toast(errT(error), true); E.exams.unshift(data); E.exam = data.id; E.etab = "basic"; repaint();
   }
+  /* من بطاقة الوحدة: إنشاء اختبار مرتبط بها (أو فتح اختبار قائم) ثم الانتقال لمحرّر الاختبار */
+  async function forUnit(cid, unitId, unitTitle, examId) {
+    await ensure(cid);
+    if (examId) { E.sub = "domain"; E.exam = examId; E.etab = "basic"; return true; }
+    const { data, error } = await X.db.from("exams").insert({ course_id: cid, kind: "domain", title: unitTitle || b("اختبار مجال جديد", "New domain exam"), unit_id: unitId, domain: unitTitle || null, created_by: X.C.user.id, scoring: "all_or_nothing" }).select().single();
+    if (error) { X.toast(errT(error), true); return false; }
+    E.exams.unshift(data); E.sub = "domain"; E.exam = data.id; E.etab = "basic"; return true;
+  }
   async function saveExam(form) {
     const e = E.exams.find((x) => x.id === E.exam), g = (id) => { const el = $("#" + id, form); return el ? el.value : undefined; }, ck = (id) => { const el = $("#" + id, form); return el ? el.checked : undefined; }, row = {}, set = (k, v) => { if (v !== undefined) row[k] = v; };
     set("title", g("xe-t") === undefined ? undefined : g("xe-t").trim()); set("description", g("xe-d")); set("instructions", g("xe-i")); set("domain", g("xe-dm")); set("level", g("xe-lv")); set("cover_url", g("xe-c") === undefined ? undefined : g("xe-c").trim() || null); set("mode", g("xe-m")); set("unit_id", g("xe-u") === undefined ? undefined : g("xe-u") || null);
@@ -711,5 +719,5 @@
   function input(e) { if (e.target.id === "x-q") { E.f.q = e.target.value; E.page = 1; const pos = e.target.selectionStart; repaint(); const i = $("#x-q"); if (i) { i.focus(); i.setSelectionRange(pos, pos); } return true; } return false; }
   async function submit(e) { if (e.target.id !== "xexf") return false; e.preventDefault(); const msg = await saveExam(e.target); if (msg) { const er = $("#xe-err"); if (er) er.textContent = msg; } return true; }
 
-  window.KEX = { crumbs: () => { if (!E.ready || E.sub === "home" || !E.sub) return []; const L = { bank: b("بنك الأسئلة", "Question bank"), domain: b("اختبارات المجالات", "Domain exams"), full: b("الاختبارات الشاملة", "Full-length exams"), mist: b("اختبر أخطاءك", "Test your mistakes") }, a = [{ l: L[E.sub] || E.sub, go: "x:sub" }]; const ex = E.exam && E.exams.find((x) => x.id === E.exam); if (ex) a.push({ l: ex.title, go: "x:exam" }); return a; }, goto: (sub, exam) => { E.sub = sub || "home"; E.exam = exam || null; }, getSub: () => E.sub, _parse: { moodleXhtml: parseMoodleXhtml }, init: (ctx) => { X = ctx; }, learnerDlg, render: (cid, sub) => { if (E.course !== cid) { E.ready = false; E.course = cid; E.exam = null; E.sub = sub || "home"; } else if (sub) E.sub = sub; return render(); }, click, change, input, submit, ensureAndPaint: (cid) => { E.course = cid; return ensure(cid).then(repaint); }, reset: () => { E.ready = false; E.course = null; } };
+  window.KEX = { forUnit, crumbs: () => { if (!E.ready || E.sub === "home" || !E.sub) return []; const L = { bank: b("بنك الأسئلة", "Question bank"), domain: b("اختبارات المجالات", "Domain exams"), full: b("الاختبارات الشاملة", "Full-length exams"), mist: b("اختبر أخطاءك", "Test your mistakes") }, a = [{ l: L[E.sub] || E.sub, go: "x:sub" }]; const ex = E.exam && E.exams.find((x) => x.id === E.exam); if (ex) a.push({ l: ex.title, go: "x:exam" }); return a; }, goto: (sub, exam) => { E.sub = sub || "home"; E.exam = exam || null; }, getSub: () => E.sub, _parse: { moodleXhtml: parseMoodleXhtml }, init: (ctx) => { X = ctx; }, learnerDlg, render: (cid, sub) => { if (E.course !== cid) { E.ready = false; E.course = cid; E.exam = null; E.sub = sub || "home"; } else if (sub) E.sub = sub; return render(); }, click, change, input, submit, ensureAndPaint: (cid) => { E.course = cid; return ensure(cid).then(repaint); }, reset: () => { E.ready = false; E.course = null; } };
 })();

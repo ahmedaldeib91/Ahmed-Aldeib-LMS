@@ -677,6 +677,7 @@
     else if (k === "open") { K.wc = a; K.wtab = "overview"; K.B = null; X.draw(); }
     else if (k === "settings") { K.wc = a; K.wtab = "settings"; K.ftab = "basic"; X.draw(); }
     else if (k === "back") { if (K.B && K.B.dirty) { saveNow(); } K.wc = null; K.B = null; X.draw(); }
+    else if (k === "kx_new" || k === "kx_open") { (async () => { if (K.B && K.B.dirty) await saveNow(); const m = k === "kx_new" ? (K.B && K.B.modules.find((x) => x.id === a)) : null, ok = window.KEX && (await window.KEX.forUnit(K.wc, k === "kx_new" ? a : null, m ? m.title : "", k === "kx_open" ? a : null)); if (ok) { K.wtab = "quizzes"; K.qsub = "domain"; X.draw(); } })(); }
     else if (k === "wtab") { if (K.B && K.B.dirty) saveNow(); K.wtab = a; X.draw(); }
     else if (k === "preview") previewDlg(a);
     else if (["publish", "unpublish", "archive", "restore", "duplicate", "delete"].includes(k)) act(k, a);
