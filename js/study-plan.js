@@ -48,7 +48,7 @@
         nodes.push({ kind: intro && seq === 1 ? "intro" : "lesson", state: l.state, title: l.title, num: (intro ? "" : no + ".") + seq, href: "#/lesson/" + u.id + "/" + l.idx, pct: l.state === "done" ? 100 : l.state === "progress" ? 50 : 0,
           sub: l.completed_at ? "أُكمل " + fmt(l.completed_at) : l.mins ? N(l.mins) + " د" : "", cur: nx.type === "lesson" && nx.unit === u.id && nx.idx === l.idx });
       });
-      (u.resources || []).forEach((r) => nodes.push({ kind: r.kind, state: r.state, title: r.title, num: r.kind === "mindmap" ? "الخريطة الذهنية" : "بطاقات التعلّم", href: r.state === "locked" ? "" : "#/resource/" + r.id,
+      (u.resources || []).slice().sort((a, b) => (a.kind === "flashcards" ? 0 : 1) - (b.kind === "flashcards" ? 0 : 1)).forEach((r) => nodes.push({ kind: r.kind, state: r.state, title: r.title, num: r.kind === "mindmap" ? "الخريطة الذهنية" : "بطاقات التعلّم", href: r.state === "locked" ? "" : "#/resource/" + r.id,
         lock: r.state === "locked" ? "أكمل كل دروس هذه الوحدة المطلوبة لتُفتح الخريطة الذهنية والبطاقات." : "", pct: r.state === "done" ? 100 : 0, sub: r.required ? "مطلوبة" : "", cur: nx.type === "resource" && nx.id === r.id }));
       exs.forEach((e) => nodes.push(exNode(e, "exam")));
       sections.push({ id: "u" + i, title: u.title, label: intro ? "المقدمة" : "الوحدة " + N(no), state: u.state, done: u.lessons_done + (u.resources || []).filter((r) => r.state === "done").length, total: u.lessons_total + (u.resources || []).length, nodes, cur: nodes.some((n) => n.cur) });
@@ -103,7 +103,7 @@
       ${!d.lessons_enabled ? '<p class="db-muted">باقتك تشمل الاختبارات فقط، لذلك لا تتضمن رحلتك دروسًا.</p>' : ""}
       <nav class="jm-chips" aria-label="التنقّل بين الوحدات">${secs.map((s) => `<button type="button" class="jm-chip st-${s.state}" data-go="${s.id}"><b>${esc(s.label)}</b><i style="--p:${s.total ? Math.round((s.done / s.total) * 100) : 0}"></i></button>`).join("")}</nav>
       <p class="jm-hint" role="status" aria-live="polite"></p>
-      ${secs.map((s) => { const open = s === curSec, pc = s.total ? Math.round((s.done / s.total) * 100) : 0; return `<section class="jm-sec st-${s.state}${open ? " open" : ""}" id="jm-${s.id}">
+      ${secs.map((s) => { const open = true, pc = s.total ? Math.round((s.done / s.total) * 100) : 0; return `<section class="jm-sec st-${s.state}${open ? " open" : ""}" id="jm-${s.id}">
         <button type="button" class="jm-sh" aria-expanded="${open}" data-tg="${s.id}"><span class="jm-badge">${esc(s.label)}</span><b>${esc(s.title)}</b><small>${N(s.done)} من ${N(s.total)} · ${N(pc)}٪</small><span class="sp-chev" aria-hidden="true"></span></button>
         <div class="jm-body"><div class="jm-map" data-sec="${s.id}"><svg class="jm-svg" aria-hidden="true"><path class="jm-road"/><path class="jm-dash"/></svg>${s.nodes.map((n, i) => nodeHtml(n, i).replace('class="jm-n', n.fresh ? 'class="jm-n fresh' : 'class="jm-n')).join("")}</div></div></section>`; }).join("")}
     </section>`;

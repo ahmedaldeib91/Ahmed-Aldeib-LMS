@@ -450,9 +450,10 @@
   const MS = {};
   const modBody = (m, mi, nM) => {
     const sub = MS[m.key] || "lessons", isF = (l) => l.type === "file", ls = m.lessons.map((l, li) => [l, li]), les = ls.filter(([l]) => !isF(l)), fil = ls.filter(([l]) => isF(l));
-    const tabs = [["lessons", "الدروس", "Lessons", les.length], ["files", "الملفات", "Files", fil.length], ["acts", "الأنشطة", "Activities", ""]];
+    const tabs = [["lessons", "الدروس", "Lessons", les.length], ["files", "الملفات", "Files", fil.length], ["acts", "الأنشطة", "Activities", ""], ["exams", "الاختبارات", "Exams", ""]];
     const list = (arr, empty) => `<ul class="b-lessons">${arr.map(([l, li]) => lessonRow(l, mi, li, nM)).join("") || `<li class="b-empty">${empty}</li>`}</ul>`;
     const panel = sub === "files" ? `<div class="mc-card">${list(fil, b("لا ملفات بعد — أضف درسًا من نوع «ملف» (PDF أو غيره).", "No files yet — add a lesson of type “File”."))}<button type="button" class="btn btn-line sm b-add" data-k="ladd" data-a="${mi}:file">${ic("plus", 14)} ${b("إضافة ملف", "Add file")}</button></div>`
+      : sub === "exams" ? `<div class="mc-card"><div class="kx-mod" data-kx-unit="${esc(m.id)}">${window.KRES && m.id ? window.KRES.exPanel() : ""}</div></div>`
       : sub === "acts" ? `<div class="mc-card"><div class="ka-mod" data-ka-unit="${esc(m.id)}" data-ka-title="${esc(m.title)}">${window.KRES ? window.KRES.panel(m.id) : ""}</div></div>`
       : `<div class="mc-card">${list(les, b("لا دروس بعد — أضف أول درس أو اسحب درسًا إلى هنا.", "No lessons yet — add one or drop a lesson here."))}<button type="button" class="btn btn-line sm b-add" data-k="ladd" data-a="${mi}">${ic("plus", 14)} ${b("إضافة درس", "Add lesson")}</button></div>`;
     return `<div class="mc-tabs" role="tablist">${tabs.map((t) => `<button type="button" role="tab" class="${sub === t[0] ? "on" : ""}" aria-selected="${sub === t[0]}" data-k="msub" data-a="${mi}:${t[0]}">${b(t[1], t[2])}${t[3] !== "" ? " <small>" + N(t[3]) + "</small>" : ""}</button>`).join("")}</div>${panel}`;

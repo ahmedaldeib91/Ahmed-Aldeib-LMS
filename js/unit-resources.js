@@ -16,13 +16,13 @@
     const back = "#/dashboard/c/" + esc(r.program || "") + "/plan";
     v.innerHTML = `<div class="rsv"><div class="rv-h"><a class="btn alt sm" href="#/dashboard/c/${esc(r.program || "")}/activities">→ الأنشطة</a><a class="btn alt sm" href="${back}">خطة الدراسة</a><h2>${esc(r.title)}</h2></div><p class="db-muted" style="margin:0">${esc(r.unit_title)} · ${r.kind === "mindmap" ? "الخريطة الذهنية" : "بطاقات التعلّم"}${r.required ? " · مطلوبة" : ""}</p><div id="rv-body"></div><p id="rv-st" class="db-muted" role="status" aria-live="polite"></p></div>`;
     const body = v.querySelector("#rv-body"), st = v.querySelector("#rv-st");
-    let done = !!r.done;
+    let done = !!r.done, nx = null;
     const finish = async (btn) => {
       btn.disabled = true;
-      try { const { error } = await window.CLOUD.client.rpc("unit_resource_complete", { p_id: r.id }); if (error) throw error; done = true; btn.outerHTML = `<a class="btn" href="${back}">✓ تم الإنجاز — العودة إلى الخطة</a>`; st.textContent = "سُجّل إنجازك لهذا المصدر."; }
+      try { const { error } = await window.CLOUD.client.rpc("unit_resource_complete", { p_id: r.id }); if (error) throw error; done = true; btn.outerHTML = nx ? `<a class="btn" href="${esc(nx.href)}">✓ تم الإنجاز — ${esc(nx.label)} ←</a>` : `<a class="btn" href="${back}">✓ تم الإنجاز — العودة إلى الخطة</a>`; st.textContent = "سُجّل إنجازك لهذا المصدر."; }
       catch (e) { btn.disabled = false; st.textContent = msg(e); }
     };
-    const doneBtn = (en) => done ? `<a class="btn alt" href="${back}">✓ أُنجزت سابقًا — العودة إلى الخطة</a>` : `<button type="button" class="btn" id="rv-done" ${en ? "" : "disabled"}>أنهيت المراجعة</button>`;
+    const doneBtn = (en) => done ? (nx ? `<a class="btn" href="${esc(nx.href)}">✓ أُنجزت سابقًا — ${esc(nx.label)} ←</a>` : `<a class="btn alt" href="${back}">✓ أُنجزت سابقًا — العودة إلى الخطة</a>`) : `<button type="button" class="btn" id="rv-done" ${en ? "" : "disabled"}>أنهيت المراجعة</button>`;
     if (r.kind === "mindmap" && r.map && window.MM) {
       const adm = !!(window.CLOUD && window.CLOUD.isAdmin && window.CLOUD.isAdmin());
       body.innerHTML = `<div class="rv-tools"><span id="rv-d">${doneBtn(true)}</span>${adm ? '<button type="button" class="btn alt sm" id="rv-pdf">تحميل PDF (صفحة واحدة)</button>' : ""}</div><div id="rv-m"></div>`;
@@ -50,6 +50,12 @@
       draw();
     }
     body.addEventListener("click", (e) => { const b = e.target.closest("#rv-done"); if (b) finish(b); });
+    /* مسار الوحدة: السابق/التالي (الدروس ← الملفات ← البطاقات ← الخريطة ← إكمال الوحدة) */
+    if (window.UPATH && r.program) window.UPATH.plan(r.program).then((d) => {
+      if (location.hash.indexOf(id) < 0) return; d.program = d.program || r.program; const a = window.UPATH.around(d, r.id); if (!a) return; nx = a.next;
+      const box = v.querySelector(".rsv"), dd = v.querySelector("#rv-d"); if (dd && done) dd.innerHTML = `<a class="btn" href="${esc(nx.href)}">✓ أُنجزت سابقًا — ${esc(nx.label)} ←</a>`;
+      if (box) box.insertAdjacentHTML("beforeend", `<nav class="rv-path no-print" aria-label="مسار الوحدة"><span class="db-muted">${esc(a.unit.title)} · النشاط ${a.i + 1} من ${a.n}</span>${a.prev ? `<a class="btn alt" href="${esc(a.prev.href)}">→ ${esc(a.prev.label)}</a>` : ""}<a class="btn" href="${esc(a.next.href)}">${esc(a.next.label)} ←</a></nav>`);
+    }).catch(() => {});
   }
   window.RES = { view };
 })();

@@ -83,6 +83,7 @@
     const prevRef = c.lessons[pos - 1] ? { u: id, i: c.lessons[pos - 1].idx } : ui > 0 && units[ui - 1].lessons.length ? { u: units[ui - 1].id, i: units[ui - 1].lessons[units[ui - 1].lessons.length - 1].idx } : null;
     const nextRef = c.lessons[pos + 1] ? { u: id, i: c.lessons[pos + 1].idx } : ui >= 0 && units[ui + 1] && units[ui + 1].lessons.length ? { u: units[ui + 1].id, i: units[ui + 1].lessons[0].idx } : null;
     const last = !nextRef, href = (r) => `#/lesson/${r.u}/${r.i}`, endHref = `#/course/${id}`;
+    let tailHref = null;
     const vnav = `<nav class="vnav no-print" aria-label="التنقل بين الدروس">${prevRef ? `<a class="btn alt" href="${href(prevRef)}">→ السابق</a>` : "<span></span>"}<a class="btn" href="${nextRef ? href(nextRef) : endHref}">${nextRef ? "التالي ←" : "إنهاء ←"}</a></nav>`;
     const unitStat = (u) => { const lf = leaves(u), dn = doneSet(u.id); return { done: lf.filter((x) => dn.has(x.idx)).length, total: lf.length }; };
     const all = units.reduce((a, u) => { const t = unitStat(u); return { done: a.done + t.done, total: a.total + t.total }; }, { done: 0, total: 0 }), allPct = all.total ? Math.round((all.done / all.total) * 100) : 0;
@@ -103,7 +104,7 @@
     /* بدء عدّاد الدرس على الخادم (أول فتح فقط)؛ لا يؤثر على العرض إن فشل */
     if (!l.group && !d.has(idx) && window.CLOUD && CLOUD.user) CLOUD.openLesson(id, idx).catch(() => {});
     $("#mark").onclick = async () => {
-      const mk = $("#mark"), go = () => { location.hash = nextRef ? href(nextRef) : endHref; };
+      const mk = $("#mark"), go = () => { location.hash = tailHref || (nextRef ? href(nextRef) : endHref); };
       if (l.group || doneSet(id).has(idx)) return go();
       if (window.CLOUD && CLOUD.enabled && CLOUD.user) {
         mk.disabled = true;
@@ -123,6 +124,8 @@
     const lall = $("#lsb-all"); if (lall) lall.onclick = () => { const ds = [...document.querySelectorAll(".lsb-u")], open = ds.some((x) => !x.open); ds.forEach((x) => (x.open = open)); };
     const curEl = document.querySelector(".lsb a[aria-current=page]"); if (curEl && window.innerWidth > 900) setTimeout(() => curEl.scrollIntoView({ block: "center" }), 0);
     lessonFilesCard(id, idx);
+    /* آخر درس في الوحدة: «التالي» ينتقل إلى الأنشطة (البطاقات ثم الخريطة) ثم صفحة إكمال الوحدة، لا إلى الوحدة التالية مباشرة */
+    if (prog && !c.lessons[pos + 1] && window.UPATH && window.CLOUD && CLOUD.user) UPATH.tail(prog.id, id).then((h) => { if (!h || location.hash.indexOf("#/lesson/" + id + "/") !== 0) return; tailHref = h; const vn = view.querySelector(".vnav a.btn:not(.alt)"); if (vn) { vn.setAttribute("href", h); vn.textContent = h.indexOf("#/resource/") === 0 ? "الأنشطة ←" : "إكمال الوحدة ←"; } }).catch(() => {});
     /* حماية المحتوى (النسخ/العلامة المائية/التسجيل) للمتدرب؛ تتجاهلها وحدة PROT للمدير وتعمل بإعدادات الخادم */
     if (window.PROT) PROT.mount(document.querySelector(".lesson-wrap .article"), { course: id, lesson: idx });
     window.scrollTo(0, 0);
@@ -347,7 +350,7 @@
   }
 
   /* ---------- router ---------- */
-  const LEGACY = ["courses", "course", "lesson", "quiz", "dashboard", "certificate", "tools", "exam", "reset", "resource"];
+  const LEGACY = ["courses", "course", "lesson", "quiz", "dashboard", "certificate", "tools", "exam", "reset", "resource", "unitdone"];
   /* حاوية طباعة الإدارة: تُفعّل قاعدة الإخفاء أثناء الطباعة فقط وتُزال بعدها */
   window.addEventListener("beforeprint", () => { if (document.getElementById("adm-print")) document.documentElement.classList.add("adm-printing"); });
   window.addEventListener("afterprint", () => document.documentElement.classList.remove("adm-printing"));
@@ -378,6 +381,7 @@
       case "lesson": lessonPage(p[1], p[2]); break;
       case "quiz": location.replace("#/course/" + (p[1] || "")); break;
       case "exam": window.EXAMS ? (p[2] === "review" && p[3] ? window.EXAMS.review(p[3], p[1]) : window.EXAMS.take(p[1])) : notFound(); break;
+      case "unitdone": window.UPATH ? window.UPATH.done(p[1], p[2]) : notFound(); break;
       case "resource": window.RES ? window.RES.view(p[1]) : notFound(); break;
       case "dashboard": dashboard(p); break;
       case "certificate": certificate(p[1]); break;

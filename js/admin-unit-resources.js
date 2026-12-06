@@ -96,8 +96,17 @@
       if (ue) { X.toast(ue.message || "error"); t.disabled = false; return; } X.toast(b("تم التحديث.", "Updated.")); modPaint(el);
     };
   }
+  /* تبويبة «الاختبارات» داخل بطاقة الوحدة: اختبارات هذه الوحدة (قراءة) + اختصار لإدارة الأسئلة */
+  async function exPaint(el) {
+    const uid = el.dataset.kxUnit, { data, error } = await X.db.from("exams").select("id,title,kind,status").eq("unit_id", uid).neq("kind", "mistakes").order("created_at");
+    if (error) { el.textContent = error.message || "error"; return; }
+    const esc2 = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    el.innerHTML = (data || []).length ? '<ul class="b-lessons">' + data.map((e) => `<li class="b-lesson"><b>${esc2(e.title)}</b> <small>${e.kind === "full" ? b("شامل", "Full") : b("اختبار الوحدة", "Module exam")} · ${e.status === "published" ? b("منشور", "Published") : b("مسودة", "Draft")}</small></li>`).join("") + "</ul>" : `<p class="hint">${b("لا اختبار مرتبط بهذه الوحدة بعد. اربطه من تبويب «الاختبارات» في الدورة (الوحدة المرتبطة).", "No exam is linked to this module yet. Link one from the course Exams tab (linked module).")}</p>`;
+    el.insertAdjacentHTML("beforeend", `<div class="adm-hbtns"><button type="button" class="btn btn-gold sm" data-k="quiz" data-a="${esc2(uid)}">${b("إدارة الأسئلة", "Manage questions")}</button></div>`);
+  }
+  const exPanel = () => { setTimeout(() => document.querySelectorAll(".kx-mod").forEach(exPaint), 0); return `<p class="hint" aria-busy="true">${b("جارٍ التحميل…", "Loading…")}</p>`; };
   const panel = () => { setTimeout(() => document.querySelectorAll(".ka-mod").forEach(modPaint), 0); return `<p class="hint" aria-busy="true">${b("جارٍ التحميل…", "Loading…")}</p>`; };
   const refresh = () => { paint(); document.querySelectorAll(".ka-mod").forEach(modPaint); };
   function tab(cid) { TC = cid; setTimeout(paint, 0); return `<div id="ka-root"><p class="hint" aria-busy="true">${b("جارٍ التحميل…", "Loading…")}</p></div>`; }
-  window.KRES = { init(ctx) { X = ctx; }, open, tab, panel };
+  window.KRES = { init(ctx) { X = ctx; }, open, tab, panel, exPanel };
 })();

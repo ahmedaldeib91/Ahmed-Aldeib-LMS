@@ -22,7 +22,7 @@
     return row(st, e.title, best || (e.status === "progress" ? "محاولة قيد التنفيذ" : "لم تحاول بعد"), "#/exam/" + e.id, lock);
   };
 
-  function render(host, d, pid) {
+  function render(host, d, pid, mis) {
     const T = d.totals, units = d.units || [], exams = d.exams || [], nx = d.next || {};
     const byUnit = {}, loose = [], full = [];
     exams.forEach((e) => { if (e.kind === "full") full.push(e); else if (e.unit_id && units.some((u) => u.id === e.unit_id)) (byUnit[e.unit_id] = byUnit[e.unit_id] || []).push(e); else loose.push(e); });
@@ -56,17 +56,22 @@
     const fullHtml = full.length ? `<section class="tc-un tc-full st-${fullLocked ? "locked" : "new"} open"><button type="button" class="tc-uh" aria-expanded="true" data-tg><span class="tc-badge">المرحلة النهائية</span><b>الاختبارات الشاملة | Comprehensive Assessments</b><small>${N(full.filter((e) => e.status === "passed").length)} من ${N(full.length)}</small><span class="tc-st">${fullLocked ? "🔒 مقفلة" : "✓ مفتوحة"}</span><i class="tc-chev" aria-hidden="true"></i></button>
       <div class="tc-ub">${fullLocked ? `<div class="tc-lockbox"><b>🔒 الاختبارات الشاملة مقفلة حاليًا</b><p>تُفتح تلقائيًا عند إكمال كل دروس الوحدات وأنشطتها المطلوبة واجتياز اختبار كل وحدة.</p><div class="tc-bar"><i style="width:${pct}%"></i></div><p><b>${N(pct)}٪</b> من المتطلبات مكتملة (${N(reqDone)} من ${N(reqTot)})</p>${remain.length ? `<p>المتبقي:</p><ul class="tc-rem">${remain.join("")}</ul>` : ""}</div>` : '<p class="tc-ok">🎉 أكملت كل المتطلبات، الاختبارات الشاملة مفتوحة الآن.</p>'}
         <ul class="tc-ls">${full.map(exRow).join("")}</ul></div></section>` : "";
+    /* اختبر أخطاءك: يُفتح بعد اجتياز اختبارات الوحدات وقبل الشاملة؛ وبعد إجراء الاختبارات الشاملة تُضاف أخطاؤها إليه تلقائيًا ويظهر بعدها */
+    const fullTaken = full.length > 0 && full.every((e) => (e.attempts_used || 0) > 0 || e.status === "passed"), mx = (mis || [])[0];
+    const misHtml = mx ? `<section class="tc-un tc-mis st-${mx.locked ? "locked" : "new"} open"><button type="button" class="tc-uh" aria-expanded="true" data-tg><span class="tc-badge">${fullTaken ? "بعد الشاملة" : "قبل الشاملة"}</span><b>اختبر أخطاءك | Test Your Mistakes</b><small>${mx.locked ? "" : N(mx.question_count || 0) + " سؤال"}</small><span class="tc-st">${mx.locked ? "🔒 مقفل" : "✓ مفتوح"}</span><i class="tc-chev" aria-hidden="true"></i></button>
+      <div class="tc-ub">${mx.locked ? '<p class="tc-lk">يُفتح بعد إكمال الوحدات واجتياز اختبارات الوحدات، وقبل الانتقال إلى الاختبارات الشاملة.</p>' : `<p class="db-muted">${fullTaken ? "تجمع أخطاءك في اختبارات الوحدات والاختبارات الشاملة معًا." : "تجمع أخطاءك في اختبارات الوحدات؛ وبعد الاختبارات الشاملة تُضاف أخطاؤها هنا تلقائيًا."}</p>`}
+        <ul class="tc-ls">${exRow({ ...mx, status: mx.locked ? "locked" : mx.in_progress ? "progress" : "new", lock_reason: "domain_tests", best_pct: null, attempts_used: 0 }).replace("تُفتح بعد إكمال كل وحدات الدورة واجتياز اختبارات الوحدات.", "يُفتح بعد اجتياز اختبارات الوحدات.")}</ul></div></section>` : "";
     const noLessons = !d.lessons_enabled ? '<p class="db-muted">باقتك تشمل الاختبارات فقط، لذلك لا تتضمن دروسًا.</p>' : "";
-    host.innerHTML = `<div class="tc"><div class="tc-top"><div class="tc-ring" style="--p:${pct}"><b>${N(pct)}٪</b><small>الإنجاز</small></div><div><p class="tc-t">المسار: الدروس ← الملفات ← الأنشطة ← اختبار الوحدة ← الاختبارات الشاملة</p><p class="db-muted" style="margin:4px 0 0">الإنجاز يُحسب من الأنشطة المكتملة فعليًا فقط؛ فتح الدرس لا يكمله.</p></div></div>${noLessons}${unitHtml}${looseHtml}${fullHtml}</div>`;
+    host.innerHTML = `<div class="tc"><div class="tc-top"><div class="tc-ring" style="--p:${pct}"><b>${N(pct)}٪</b><small>الإنجاز</small></div><div><p class="tc-t">المسار: الدروس ← الملفات ← الأنشطة ← اختبار الوحدة ← الاختبارات الشاملة</p><p class="db-muted" style="margin:4px 0 0">الإنجاز يُحسب من الأنشطة المكتملة فعليًا فقط؛ فتح الدرس لا يكمله.</p></div></div>${noLessons}${unitHtml}${looseHtml}${fullTaken ? fullHtml + misHtml : misHtml + fullHtml}</div>`;
     host.onclick = (ev) => { const t = ev.target.closest("[data-tg]"); if (!t || !host.contains(t)) return; const s = t.closest(".tc-un"), o = s.classList.toggle("open"); t.setAttribute("aria-expanded", o); };
   }
 
   async function mount(host, pid) {
     host.innerHTML = '<p class="db-muted" aria-busy="true" style="padding:24px 0">جارٍ تحميل المحتوى التدريبي…</p>';
     try {
-      const { data, error } = await window.CLOUD.client.rpc("study_plan", { p_program: pid });
+      const [{ data, error }, ex] = await Promise.all([window.CLOUD.client.rpc("study_plan", { p_program: pid }), window.CLOUD.client.rpc("exams_for_course", { p_course: pid }).then((r) => r, () => ({ data: [] }))]);
       if (error) throw error;
-      if (host.isConnected) render(host, data, pid);
+      if (host.isConnected) render(host, data, pid, ((ex && ex.data) || []).filter((e) => e.kind === "mistakes"));
     } catch (e) { if (host.isConnected) host.innerHTML = '<div class="db-empty sm"><p>تعذّر تحميل المحتوى التدريبي الآن. حدّث الصفحة وحاول مجددًا.</p></div>'; }
   }
   window.TCONT = { mount };
