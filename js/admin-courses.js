@@ -216,7 +216,7 @@
     if (!K.qcount) { loadQcount(); }
     return `<section class="adm-list"><div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("الوحدة", "Module")}</th><th>${b("الأسئلة", "Questions")}</th><th class="hide-m">${b("درجة النجاح", "Pass mark")}</th><th class="hide-m">${b("ترتيب عشوائي", "Shuffle")}</th><th class="col-a"><span class="sr">${b("إجراءات", "Actions")}</span></th></tr></thead><tbody>
       ${us.map((u) => `<tr><td><b>${esc(u.title)}</b></td><td>${K.qcount ? N(K.qcount[u.course_id] || 0) : "…"}</td><td class="hide-m">${u.pass_score ? N(u.pass_score) + "%" : b("الافتراضي", "Default")}</td><td class="hide-m">${u.shuffle ? b("نعم", "Yes") : b("لا", "No")}</td>
-        <td class="col-a"><button type="button" class="btn btn-line sm" data-k="qset" data-a="${esc(u.course_id)}">${b("إعدادات", "Settings")}</button> <button type="button" class="btn btn-gold sm" data-k="quiz" data-a="${esc(u.course_id)}">${b("إدارة الأسئلة", "Manage questions")}</button></td></tr>`).join("") || `<tr><td colspan="5">${b("أضف وحدات من تبويب الدروس والملفات أولًا.", "Add modules from the Lessons & files tab first.")}</td></tr>`}</tbody></table></div></section>
+        <td class="col-a"><button type="button" class="btn btn-line sm" data-k="qset" data-a="${esc(u.course_id)}">${b("إعدادات", "Settings")}</button> <button type="button" class="btn btn-line sm" data-k="ures" data-a="${esc(u.course_id)}">${b("مصادر التعلّم", "Resources")}</button> <button type="button" class="btn btn-gold sm" data-k="quiz" data-a="${esc(u.course_id)}">${b("إدارة الأسئلة", "Manage questions")}</button></td></tr>`).join("") || `<tr><td colspan="5">${b("أضف وحدات من تبويب الدروس والملفات أولًا.", "Add modules from the Lessons & files tab first.")}</td></tr>`}</tbody></table></div></section>
       <p class="hint">${b("الاختبار النهائي لكل وحدة، وكل ما يخص الأسئلة والاختبارات هنا فقط (وليس في تبويب الدروس والملفات). درجة النجاح والترتيب العشوائي من زر «إعدادات». الاستيراد يدعم Aiken وCSV. بنك أسئلة مستقل وعدد المحاولات والمؤقّت غير مفعّلة بعد.", "One final quiz per module; everything about questions and quizzes lives here only (not in the Lessons & files tab). Pass mark and shuffle are under “Settings”. Import supports Aiken and CSV. A shared question bank, attempt limits and timers are not available yet.")}</p>`;
   }
   function quizzesTab(c) {
@@ -671,6 +671,7 @@
     else if (["publish", "unpublish", "archive", "restore", "duplicate", "delete"].includes(k)) act(k, a);
     else if (k === "quiz") quizDlg(a);
     else if (k === "qset") quizSettingsDlg(a);
+    else if (k === "ures") { const uu = K.units.find((x) => x.course_id === a); if (window.KRES && uu) window.KRES.open(a, uu.title); }
     else if (k === "addsub") { X.S.presetProgram = K.wc; X.subDlg(null); }
     else if (k === "opensub") { X.S.section = "subs"; X.S.ssel = a; X.S.stab = "overview"; X.draw(); }
     else if (k === "exportsub") { const c = course(K.wc); X.downloadCsv("learners-" + c.id + ".csv", [["name", "email", "subscription", "start", "expiry", "progress_pct", "lessons_done", "lessons_total", "last_activity", "completed"], ...studentRows(c)]); }
@@ -772,7 +773,7 @@
   }
 
   window.KADM = {
-    init(ctx, view) { X = ctx; X.unitsOf = unitsOf; if (window.KEX) window.KEX.init(X); if (window.KGRP) window.KGRP.init(X); bind(view); },
+    init(ctx, view) { X = ctx; X.unitsOf = unitsOf; if (window.KEX) window.KEX.init(X); if (window.KRES) window.KRES.init(X); if (window.KGRP) window.KGRP.init(X); bind(view); },
     load, list: adapter, titleOf: (id) => { const c = course(id); return c ? title(c) : id; }, courseOf: course, checkEnroll,
     view: () => (K.wc ? workspaceView() : listView()), count: () => K.courses.length,
     crumbs: () => { if (!K.wc) return []; const c = course(K.wc), a = [{ l: c ? title(c) : K.wc, go: "k:ws" }]; if (K.wtab !== "overview") { const t = WTABS.find((x) => x[0] === K.wtab); a.push({ l: t ? b(t[1], t[2]) : K.wtab, go: "k:tab" }); } if (K.wtab === "quizzes" && window.KEX) a.push(...window.KEX.crumbs()); return a; },

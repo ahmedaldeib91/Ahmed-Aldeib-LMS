@@ -347,7 +347,7 @@
   }
 
   /* ---------- router ---------- */
-  const LEGACY = ["courses", "course", "lesson", "quiz", "dashboard", "certificate", "tools", "exam", "reset"];
+  const LEGACY = ["courses", "course", "lesson", "quiz", "dashboard", "certificate", "tools", "exam", "reset", "resource"];
   /* حاوية طباعة الإدارة: تُفعّل قاعدة الإخفاء أثناء الطباعة فقط وتُزال بعدها */
   window.addEventListener("beforeprint", () => { if (document.getElementById("adm-print")) document.documentElement.classList.add("adm-printing"); });
   window.addEventListener("afterprint", () => document.documentElement.classList.remove("adm-printing"));
@@ -378,6 +378,7 @@
       case "lesson": lessonPage(p[1], p[2]); break;
       case "quiz": location.replace("#/course/" + (p[1] || "")); break;
       case "exam": window.EXAMS ? (p[2] === "review" && p[3] ? window.EXAMS.review(p[3], p[1]) : window.EXAMS.take(p[1])) : notFound(); break;
+      case "resource": window.RES ? window.RES.view(p[1]) : notFound(); break;
       case "dashboard": dashboard(p); break;
       case "certificate": certificate(p[1]); break;
       case "verify": verifyPage(p[1] ? decodeURIComponent(p[1]) : ""); break;
@@ -434,7 +435,7 @@
     view.classList.remove("page"); void view.offsetWidth; view.classList.add("page");
     if (p[0] !== "lesson") window.scrollTo(0, 0);
     /* الحماية (منع النسخ/التحديد/الطباعة + رصد اللقطات + علامة مائية) تشمل الدروس والاختبارات والمساعد الذكي لا غيرها */
-    if (window.PROT && p[0] !== "lesson") { const sf = p[0] === "exam" && p[2] !== "review" ? "exam" : p[0] === "exam" ? "exam" : p[0] === "dashboard" && p[1] === "c" && p[3] === "ai" ? "ai" : null; if (sf) PROT.mount(view, { surface: sf }); else PROT.unmount(); }
+    if (window.PROT && p[0] !== "lesson") { const sf = p[0] === "exam" ? "exam" : p[0] === "resource" ? "resource" : p[0] === "dashboard" && p[1] === "c" && p[3] === "ai" ? "ai" : null; if (sf) PROT.mount(view, { surface: sf }); else PROT.unmount(); }
     trackNav(); addBack(p); addCrumbs(p);
     /* لون الدورة على صفحات الدورة (برنامج/دورة/درس/اختبار قصير/شهادة) */
     if (window.COURSE_COLOR) window.COURSE_COLOR.apply(view, ["program", "course", "lesson", "quiz", "certificate"].includes(p[0]) ? p[1] : "");
