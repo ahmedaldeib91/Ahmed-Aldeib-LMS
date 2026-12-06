@@ -15,6 +15,8 @@
       <fieldset class="kr-fs"><legend>${b("الخريطة الذهنية", "Mind map")}</legend>
         <label for="kr-mt">${b("العنوان", "Title")}</label><input id="kr-mt" type="text" maxlength="200" value="${esc(mm.title || "")}">
         <label for="kr-mu">${b("رابط الصورة (https، صورة PNG/JPG/WebP)", "Image link (https, PNG/JPG/WebP)")}</label><input id="kr-mu" type="url" dir="ltr" maxlength="1000" placeholder="https://…" value="${esc(mm.url || "")}">
+        <label for="kr-mj">${b("بيانات الخريطة المنظّمة (JSON) — بالمعيار الموحّد، وإن وُجدت تُعرض بدل الصورة", "Structured map data (JSON) — the unified standard; if present it replaces the image")}</label><textarea id="kr-mj" rows="7" dir="ltr" spellcheck="false" maxlength="58000" style="font-family:ui-monospace,Consolas,monospace;font-size:.8rem">${esc(mm.map ? JSON.stringify(mm.map, null, 1) : "")}</textarea>
+        <div class="adm-fa" style="justify-content:flex-start"><button type="button" class="btn btn-line sm" id="kr-mt-tpl">${b("إدراج قالب", "Insert template")}</button><button type="button" class="btn btn-line sm" id="kr-mt-pv">${b("معاينة الخريطة", "Preview map")}</button></div><div id="kr-mv"></div>
         <img id="kr-mp" alt="" style="max-width:100%;max-height:180px;margin-top:8px;display:${mm.url ? "block" : "none"}" ${mm.url ? `src="${esc(mm.url)}"` : ""} referrerpolicy="no-referrer">
         <label class="chk"><input id="kr-mr" type="checkbox" ${mm.required ? "checked" : ""}> ${b("مطلوبة قبل اختبار الوحدة", "Required before the unit assessment")}</label>
         <label class="chk"><input id="kr-mp2" type="checkbox" ${mm.status === "published" ? "checked" : ""}> ${b("منشورة", "Published")}</label></fieldset>
@@ -29,16 +31,21 @@
     $("[data-close]", d).onclick = () => d.close();
     const list = $("#kr-cards", d);
     list.onclick = (e) => { const r = e.target.closest("[data-rm]"); if (r) r.closest(".kr-card").remove(); };
+    const TPL = { v: 1, center: { ar: "عنوان المجال", en: "Domain title", sub_ar: "المجال X · نسبة من الامتحان", sub_en: "Domain X" }, branches: [{ n: "1", icon: "book", ar: "الفرع الأول", en: "Branch one", items: [{ ar: "نقطة أولى", en: "First point" }, { ar: "نقطة ثانية", en: "Second point" }] }, { n: "2", icon: "target", ar: "الفرع الثاني", en: "Branch two", items: [{ ar: "نقطة", en: "Point" }] }] };
+    const parseMap = () => { const t = $("#kr-mj", d).value.trim(); if (!t) return null; let o; try { o = JSON.parse(t); } catch (x) { throw new Error(b("JSON غير صالح: ", "Invalid JSON: ") + x.message); } if (!o || typeof o !== "object" || !o.center || !(o.center.ar || o.center.en) || !Array.isArray(o.branches) || o.branches.length < 1 || o.branches.length > 12 || o.branches.some((x) => !x || !(x.ar || x.en) || !Array.isArray(x.items))) throw new Error(b("البنية غير مطابقة: center وbranches (1–12 فرعًا لكلٍّ عنوان وitems).", "Structure mismatch: center and branches (1–12, each with a title and items).")); return o; };
+    $("#kr-mt-tpl", d).onclick = () => { $("#kr-mj", d).value = JSON.stringify(TPL, null, 1); };
+    $("#kr-mt-pv", d).onclick = () => { const err = $("#kr-err", d); err.textContent = ""; try { const o = parseMap(); if (!o) { err.textContent = b("لا توجد بيانات للمعاينة.", "Nothing to preview."); return; } window.MM.render($("#kr-mv", d), o, "ar"); } catch (x) { err.textContent = x.message; } };
     $("#kr-add", d).onclick = () => { list.insertAdjacentHTML("beforeend", cardRow({})); };
     $("#kr-mu", d).onchange = (e) => { const p = $("#kr-mp", d), v = e.target.value.trim(); if (/^https:\/\//i.test(v)) { p.src = v; p.style.display = "block"; } else p.style.display = "none"; };
     $("#krf", d).onsubmit = async (e) => {
       e.preventDefault(); const err = $("#kr-err", d); err.textContent = "";
       const bulk = $("#kr-bulk", d).value.split(/\r?\n/).map((l) => l.split("::")).filter((p) => p.length >= 2 && p[0].trim() && p.slice(1).join("::").trim()).map((p) => ({ q: p[0].trim(), a: p.slice(1).join("::").trim() }));
       const rows = [...list.querySelectorAll(".kr-card")].map((r) => ({ q: $(".kr-q", r).value.trim(), a: $(".kr-a", r).value.trim() })).filter((c) => c.q && c.a).concat(bulk);
+      let mapObj = null; try { mapObj = parseMap(); } catch (x) { err.textContent = x.message; return; }
       const jobs = [], mt = $("#kr-mt", d).value.trim(), mu = $("#kr-mu", d).value.trim(), ft = $("#kr-ft", d).value.trim();
-      if (mt || mu) { if (!mt) { err.textContent = b("عنوان الخريطة الذهنية مطلوب.", "Mind map title is required."); return; } if (mu && !/^https:\/\/\S+$/i.test(mu)) { err.textContent = b("رابط الصورة يجب أن يبدأ بـ https://", "Image link must start with https://"); return; }
-        if ($("#kr-mp2", d).checked && !mu) { err.textContent = b("أضف رابط الصورة قبل النشر.", "Add the image link before publishing."); return; }
-        jobs.push({ unit_id: unitId, kind: "mindmap", title: mt, url: mu || null, cards: [], required: $("#kr-mr", d).checked, status: $("#kr-mp2", d).checked ? "published" : "draft", sort: 1, updated_at: new Date().toISOString() }); }
+      if (mt || mu || mapObj) { if (!mt) { err.textContent = b("عنوان الخريطة الذهنية مطلوب.", "Mind map title is required."); return; } if (mu && !/^https:\/\/\S+$/i.test(mu)) { err.textContent = b("رابط الصورة يجب أن يبدأ بـ https://", "Image link must start with https://"); return; }
+        if ($("#kr-mp2", d).checked && !mu && !mapObj) { err.textContent = b("أضف بيانات الخريطة أو رابط الصورة قبل النشر.", "Add the map data or image link before publishing."); return; }
+        jobs.push({ unit_id: unitId, kind: "mindmap", title: mt, url: mu || null, map: mapObj, cards: [], required: $("#kr-mr", d).checked, status: $("#kr-mp2", d).checked ? "published" : "draft", sort: 1, updated_at: new Date().toISOString() }); }
       if (ft || rows.length) { if (!ft) { err.textContent = b("عنوان البطاقات مطلوب.", "Flashcards title is required."); return; }
         if ($("#kr-fp", d).checked && !rows.length) { err.textContent = b("أضف بطاقة واحدة على الأقل قبل النشر.", "Add at least one card before publishing."); return; }
         jobs.push({ unit_id: unitId, kind: "flashcards", title: ft, url: null, cards: rows.slice(0, 300), required: $("#kr-fr", d).checked, status: $("#kr-fp", d).checked ? "published" : "draft", sort: 2, updated_at: new Date().toISOString() }); }
@@ -46,11 +53,35 @@
       try {
         for (const j of jobs) { const { error: ue } = await X.db.from("unit_resources").upsert(j, { onConflict: "unit_id,kind" }); if (ue) throw ue; }
         /* حذف نوع تُرك فارغًا ولم يعد له محتوى */
-        if (!mt && !mu && mm.id) await X.db.from("unit_resources").delete().eq("id", mm.id);
+        if (!mt && !mu && !mapObj && mm.id) await X.db.from("unit_resources").delete().eq("id", mm.id);
         if (!ft && !rows.length && fc.id) await X.db.from("unit_resources").delete().eq("id", fc.id);
-        d.close(); X.toast(b("تم حفظ مصادر الوحدة.", "Unit resources saved."));
+        d.close(); X.toast(b("تم حفظ مصادر الوحدة.", "Unit resources saved.")); refresh();
       } catch (x) { err.textContent = String((x && x.message) || x); btn.disabled = false; }
     };
   }
-  window.KRES = { init(ctx) { X = ctx; }, open };
+  /* تبويب «الأنشطة» في إدارة الدورة: كل وحدة بخريطتها وبطاقاتها مع النشر والإلزام والمعاينة والتحرير */
+  let TC = null;
+  const chipSt = (r) => (!r ? `<span class="abadge ss-pending"><i></i>${b("غير مُنشأ", "None")}</span>` : r.status === "published" ? `<span class="abadge ss-active"><i></i>${b("منشورة", "Published")}</span>` : `<span class="abadge ss-pending"><i></i>${b("مسودة", "Draft")}</span>`);
+  async function paint() {
+    const root = document.getElementById("ka-root"); if (!root || !TC) return;
+    const us = X.unitsOf(TC), ids = us.map((u) => u.course_id);
+    const { data, error } = ids.length ? await X.db.from("unit_resources").select("id,unit_id,kind,title,required,status,cards,map,url").in("unit_id", ids) : { data: [] };
+    if (error) { root.textContent = error.message || "error"; return; }
+    const kinds = [["mindmap", b("الخريطة الذهنية", "Mind map")], ["flashcards", b("البطاقات التعليمية", "Flashcards")]];
+    const rows = us.map((u) => kinds.map(([k, kl], i) => { const r = (data || []).find((x) => x.unit_id === u.course_id && x.kind === k), n = r ? (k === "flashcards" ? (Array.isArray(r.cards) ? r.cards.length : 0) + " " + b("بطاقة", "cards") : r.map ? b("خريطة منظّمة", "Structured map") : r.url ? b("صورة", "Image") : "—") : "—";
+      return `<tr>${i === 0 ? `<td rowspan="2"><b>${esc(u.title)}</b></td>` : ""}<td>${kl}</td><td>${chipSt(r)}</td><td class="hide-m">${n}</td><td class="hide-m">${r ? (r.required ? b("مطلوبة", "Required") : b("اختيارية", "Optional")) : "—"}</td>
+        <td class="col-a">${r ? `<button type="button" class="btn btn-line sm" data-ka="tg" data-id="${r.id}" data-st="${r.status}">${r.status === "published" ? b("إلغاء النشر", "Unpublish") : b("نشر", "Publish")}</button> <button type="button" class="btn btn-line sm" data-ka="rq" data-id="${r.id}" data-rq="${r.required ? 1 : 0}">${r.required ? b("جعلها اختيارية", "Make optional") : b("جعلها مطلوبة", "Make required")}</button> <a class="btn btn-line sm" href="#/resource/${r.id}">${b("معاينة", "Preview")}</a> ` : ""}<button type="button" class="btn btn-gold sm" data-ka="ed" data-u="${esc(u.course_id)}">${r ? b("تحرير", "Edit") : b("إضافة", "Add")}</button></td></tr>`; }).join("")).join("");
+    root.innerHTML = `<section class="adm-list"><div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("الوحدة", "Module")}</th><th>${b("النوع", "Type")}</th><th>${b("الحالة", "Status")}</th><th class="hide-m">${b("المحتوى", "Content")}</th><th class="hide-m">${b("الإلزام", "Required")}</th><th class="col-a"><span class="sr">${b("إجراءات", "Actions")}</span></th></tr></thead><tbody>${rows || `<tr><td colspan="6">${b("أضف وحدات من تبويب الدروس والملفات أولًا.", "Add modules from the Lessons & files tab first.")}</td></tr>`}</tbody></table></div></section>
+      <p class="hint">${b("تظهر الأنشطة للمتدرب في بطاقة «الأنشطة» داخل الدورة عند النشر فقط، وتُفتح له بعد إكماله دروس الوحدة. «مطلوبة» تعني اشتراطها قبل فتح اختبار الوحدة المرتبط. الخريطة الذهنية تُرسم من بيانات JSON بالمعيار الموحّد (تحرير ← بيانات الخريطة المنظّمة).", "Learners see activities in the course Activities card only when published, after finishing the module lessons. “Required” gates the linked module exam. Mind maps are drawn from JSON data in the unified standard (Edit → Structured map data).")}</p>`;
+    root.onclick = async (e) => {
+      const t = e.target.closest("[data-ka]"); if (!t) return; const a = t.dataset.ka;
+      if (a === "ed") { const u = us.find((x) => x.course_id === t.dataset.u); open(t.dataset.u, u ? u.title : ""); return; }
+      t.disabled = true; const patch = a === "tg" ? { status: t.dataset.st === "published" ? "draft" : "published" } : { required: t.dataset.rq !== "1" };
+      const { error: ue } = await X.db.from("unit_resources").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", t.dataset.id);
+      if (ue) { X.toast(ue.message || "error"); t.disabled = false; return; } X.toast(b("تم التحديث.", "Updated.")); paint();
+    };
+  }
+  const refresh = () => { paint(); };
+  function tab(cid) { TC = cid; setTimeout(paint, 0); return `<div id="ka-root"><p class="hint" aria-busy="true">${b("جارٍ التحميل…", "Loading…")}</p></div>`; }
+  window.KRES = { init(ctx) { X = ctx; }, open, tab };
 })();

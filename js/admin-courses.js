@@ -175,7 +175,7 @@
   }
 
   /* ---------- مساحة عمل الدورة ---------- */
-  const WTABS = [["overview", "نظرة عامة", "Overview", "layers"], ["curriculum", "الدروس والملفات", "Lessons & files", "book"], ["quizzes", "الاختبارات", "Quizzes", "check"], ["students", "المتدربون", "Learners", "users"], ["groups", "المجموعات التدريبية", "Training groups", "layers"], ["reports", "التقارير", "Reports", "chart"], ["settings", "إعدادات الدورة", "Settings", "shield"]];
+  const WTABS = [["overview", "نظرة عامة", "Overview", "layers"], ["curriculum", "الدروس والملفات", "Lessons & files", "book"], ["quizzes", "الاختبارات", "Quizzes", "check"], ["activities", "الأنشطة", "Activities", "clipboard"], ["students", "المتدربون", "Learners", "users"], ["groups", "المجموعات التدريبية", "Training groups", "layers"], ["reports", "التقارير", "Reports", "chart"], ["settings", "إعدادات الدورة", "Settings", "shield"]];
   function workspaceView() {
     const c = course(K.wc); if (!c) { K.wc = null; return listView(); }
     const s = eff(c);
@@ -189,7 +189,7 @@
       <div class="adm-tabs kc-tabs" role="tablist">${WTABS.map((t) => `<button type="button" role="tab" class="${K.wtab === t[0] ? "on" : ""}" aria-selected="${K.wtab === t[0]}" data-k="wtab" data-a="${t[0]}">${ic(t[3], 15)} ${b(t[1], t[2])}</button>`).join("")}</div>
       <div class="kc-body" id="k-body">${tabBody(c)}</div>`;
   }
-  const tabBody = (c) => ({ overview: overviewTab, curriculum: curriculumTab, quizzes: quizzesTab, students: studentsTab, groups: groupsTab, reports: reportsTab, settings: settingsTab }[K.wtab](c));
+  const tabBody = (c) => ({ overview: overviewTab, curriculum: curriculumTab, quizzes: quizzesTab, activities: (c) => (window.KRES ? window.KRES.tab(c.id) : ""), students: studentsTab, groups: groupsTab, reports: reportsTab, settings: settingsTab }[K.wtab](c));
 
   function overviewTab(c) {
     const us = unitsOf(c.id), ls = lessonsOf(c.id), pub = ls.filter((l) => l.status === "published" && !l.hidden), subs = subsOf(c.id);
