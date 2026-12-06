@@ -57,7 +57,7 @@ html.dark .jm-body,[data-theme=dark] .jm-body{background:none}
 @media (max-width:520px){.jm-n{width:112px}.jm-t{max-width:112px;font-size:.8rem}.jm-ring{width:54px;height:54px}.k-exam .jm-ring,.k-full .jm-ring,.k-final .jm-ring{width:60px;height:60px}.jm-road{stroke-width:30}.sp-top{padding:14px}.sp-ring{width:88px;height:88px}}
 @media (prefers-reduced-motion:reduce){.cur .jm-ring,.jm-here,.fresh .jm-ring{animation:none}.sp-chev,.jm-ring{transition:none}}
 /* عارض المصادر (الخريطة الذهنية والبطاقات) */
-.rv{max-width:960px;margin:0 auto;padding:20px 16px 48px;display:grid;gap:16px}
+.rsv{max-width:960px;margin:0 auto;padding:20px 16px 48px;display:grid;gap:16px}
 .rv-h{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.rv-h h2{margin:0;flex:1;min-width:200px}
 .rv-mm{border:1px solid var(--line,#e2e8f0);border-radius:16px;background:var(--card,#fff);overflow:auto;max-height:75vh;text-align:center;padding:8px}
 .rv-mm img{max-width:100%;height:auto;display:inline-block;transition:max-width .2s;-webkit-user-drag:none}.rv-mm.zoom img{max-width:none;width:200%}

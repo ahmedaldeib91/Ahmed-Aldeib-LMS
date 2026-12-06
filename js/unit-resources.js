@@ -8,13 +8,13 @@
 
   async function view(id) {
     const v = document.getElementById("view"); if (!v) return;
-    v.innerHTML = '<div class="rv"><p class="db-muted" aria-busy="true">جارٍ التحميل…</p></div>';
+    v.innerHTML = '<div class="rsv"><p class="db-muted" aria-busy="true">جارٍ التحميل…</p></div>';
     let r;
     try { const { data, error } = await window.CLOUD.client.rpc("unit_resource_get", { p_id: id }); if (error) throw error; r = data; }
-    catch (e) { v.innerHTML = `<div class="rv"><div class="db-empty"><h3>${esc(msg(e))}</h3><a class="btn" href="#/dashboard">لوحتي</a></div></div>`; return; }
+    catch (e) { v.innerHTML = `<div class="rsv"><div class="db-empty"><h3>${esc(msg(e))}</h3><a class="btn" href="#/dashboard">لوحتي</a></div></div>`; return; }
     if (location.hash.indexOf(id) < 0) return;
     const back = "#/dashboard/c/" + esc(r.program || "") + "/plan";
-    v.innerHTML = `<div class="rv"><div class="rv-h"><a class="btn alt sm" href="#/dashboard/c/${esc(r.program || "")}/activities">→ الأنشطة</a><a class="btn alt sm" href="${back}">خطة الدراسة</a><h2>${esc(r.title)}</h2></div><p class="db-muted" style="margin:0">${esc(r.unit_title)} · ${r.kind === "mindmap" ? "الخريطة الذهنية" : "بطاقات التعلّم"}${r.required ? " · مطلوبة" : ""}</p><div id="rv-body"></div><p id="rv-st" class="db-muted" role="status" aria-live="polite"></p></div>`;
+    v.innerHTML = `<div class="rsv"><div class="rv-h"><a class="btn alt sm" href="#/dashboard/c/${esc(r.program || "")}/activities">→ الأنشطة</a><a class="btn alt sm" href="${back}">خطة الدراسة</a><h2>${esc(r.title)}</h2></div><p class="db-muted" style="margin:0">${esc(r.unit_title)} · ${r.kind === "mindmap" ? "الخريطة الذهنية" : "بطاقات التعلّم"}${r.required ? " · مطلوبة" : ""}</p><div id="rv-body"></div><p id="rv-st" class="db-muted" role="status" aria-live="polite"></p></div>`;
     const body = v.querySelector("#rv-body"), st = v.querySelector("#rv-st");
     let done = !!r.done;
     const finish = async (btn) => {
