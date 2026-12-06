@@ -13,6 +13,7 @@
     ["security", "shield", "الحماية والمراقبة الأمنية", "Content Protection & Security"],
     ["integrations", "plug", "التكاملات", "Integrations"],
     ["seb", "lock", "اختبارات آمنة SEB", "Safe Exam Browser"],
+    ["supabase", "db", "Supabase", "Supabase"],
     ["devreports", "branch", "تقارير التطوير", "Development Reports"]
   ];
   /* صفحات بتبويبات داخلية: كل تبويب يعرض وحدة قائمة بلا إعادة كتابة لمنطقها (انظر PANES).
@@ -27,6 +28,7 @@
   const tabOf = (k) => { const t = TABS[k]; return t ? (t.items.some((i) => i[0] === TAB[k]) ? TAB[k] : t.items[0][0]) : ""; };
   const SVG = {
     gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+    db: '<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6M4 11.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
     pulse: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
     plug: '<path d="M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5"/>',
     branch: '<circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="8" r="2.2"/><path d="M6 7.2v9.6M18 10.2c0 4-6 3.3-11.2 6.8"/>',
@@ -104,7 +106,7 @@
   }
 
   /* ---------- التوجيه ---------- */
-  const MODS = { audit: () => window.AAUDIT, security: () => window.ASECMON, seb: () => window.ASEB };
+  const MODS = { audit: () => window.AAUDIT, security: () => window.ASECMON, seb: () => window.ASEB, supabase: () => window.ASUPA };
   /* محتوى كل تبويب في الصفحات المركّبة: وحدة موجودة تُعرض مضمَّنة (view({embedded:true})) وتُربط على حاوية التبويب،
      أو html جاهز بلا ربط (سجل الإصدارات يُرسم من admin.js ويعالج زر PDF هناك) */
   const PANES = {
@@ -184,7 +186,7 @@
   }
 
   window.ASYS = {
-    init(ctx) { X = ctx; ["AAUDIT", "AHEALTH", "ADEVR", "ASECMON", "APDFWM"].forEach((n) => { if (window[n]) window[n].init(ctx, H); }); },
+    init(ctx) { X = ctx; ["AAUDIT", "AHEALTH", "ADEVR", "ASECMON", "APDFWM", "ASUPA"].forEach((n) => { if (window[n]) window[n].init(ctx, H); }); },
     navHtml, view, wire, label, isSys, syncHash, fromHash, redirect, H
   };
 })();
