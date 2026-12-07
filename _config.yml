@@ -1,0 +1,7 @@
+# ملفات داخلية لا تُنشر على الموقع (GitHub Pages). المجلد seb/ يبقى منشورًا لأن الموقع يستخدمه.
+exclude:
+  - supabase
+  - scripts
+  - tools
+  - HANDOFF.md
+  - README.md
