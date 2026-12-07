@@ -35,9 +35,9 @@
   const RESTART_MSG = "سيُمسح تقدمك في كل دروس هذه الدورة لتبدأ من جديد، وستحتاج إلى إكمالها مرة أخرى للحصول على الشهادة. تبقى الدروس متاحة دائمًا للمراجعة. هل تريد المتابعة؟";
   const nextLesson = (c) => { const d = doneSet(c.id), l = leaves(c).find((x) => !d.has(x.idx)); return l ? l.idx : -1; };
   /* قائمة الدروس: الأقسام (lvl 0 ذات فصول) عناوين، والفصول (lvl 1) متداخلة تحتها */
-  const lessonList = (c, d, cur) => { let n = 0; return c.lessons.map((l) => {
-    const cls = l.group ? "grp" : l.lvl === 1 ? "sub" : "", num = l.group ? "" : ++n, on = cur === l.idx ? ' aria-current="page" style="border-color:var(--teal);background:#eefaf8"' : "";
-    return `<li class="${cls}"><a href="#/lesson/${c.id}/${l.idx}"${on}>${l.group ? "" : `<span class="dot ${d.has(l.idx) ? "done" : ""}">${d.has(l.idx) ? "✓" : N(num)}</span>`}<span class="t">${esc(l.title)}</span>${l.group ? "" : `<small>${l.type === "file" ? (l.pages ? N(l.pages) + " صفحة" : "ملف") : N(l.mins) + " دقيقة"}</small>`}</a></li>`; }).join(""); };
+  const lessonList = (c, d, cur) => c.lessons.map((l) => {
+    const cls = l.group ? "grp" : l.lvl === 1 ? "sub" : "", on = cur === l.idx ? ' aria-current="page" style="border-color:var(--teal);background:#eefaf8"' : "";
+    return `<li class="${cls}"><a href="#/lesson/${c.id}/${l.idx}"${on}>${l.group ? "" : `<span class="dot ${d.has(l.idx) ? "done" : ""}">${d.has(l.idx) ? "✓" : ""}</span>`}<span class="t">${esc(l.title)}</span>${l.group ? "" : `<small>${l.type === "file" ? (l.pages ? N(l.pages) + " صفحة" : "ملف") : N(l.mins) + " دقيقة"}</small>`}</a></li>`; }).join("");
 
   /* ---------- shared pieces ---------- */
   function setTitle(t) { document.title = (t ? t + " | " : "") + window.SITE.name; }
