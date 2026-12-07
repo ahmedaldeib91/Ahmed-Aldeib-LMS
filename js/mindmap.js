@@ -75,22 +75,45 @@
     if (window.ResizeObserver) { const ro = new ResizeObserver(go); ro.observe(root); } else window.addEventListener("resize", go);
   }
 
-  /* تصدير PDF بصفحة واحدة (للمدير فقط من واجهة العارض): تُفتح نافذة بالخريطة مفتوحة بالكامل وبعرض ثابت، ويُضبط حجم الصفحة على ارتفاع المحتوى ثم تُطبع (حفظ كـ PDF) */
+  /* تصدير PDF (زر المدير في العارض): نفس شجرة الموقع بكل فروعها مفتوحة، في صفحة واحدة بمقاس الشجرة نفسها.
+     تُنسخ أنماط سطح المكتب دون شروط @media، لأن الطباعة كانت تُقيّمها على عرض الورقة فتنقلب الخريطة إلى تخطيط الجوال. */
+  function mapCss() {
+    let out = "";
+    const walk = (rules) => [].forEach.call(rules, (r) => {
+      if (r.media) { if (/min-width:\s*901px/.test(r.media.mediaText)) walk(r.cssRules); }
+      else if (r.selectorText && r.selectorText.indexOf(".mm") >= 0) out += r.cssText;
+    });
+    [].forEach.call(document.styleSheets, (sh) => { try { walk(sh.cssRules); } catch (e) { /* أوراق خارجية */ } });
+    return out;
+  }
+  const PCSS = ":root{--bg:#f7f9fc;--card:#fff;--text:#14213d;--line:#d8e0ec;--muted:#5b6b82;--blue:#1f7bff}"
+    + "*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:Inter,'IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif;line-height:1.6}h3,h4{color:var(--text)}"
+    + "#pg{position:relative;overflow:hidden;direction:ltr}#h{position:absolute;left:0;top:0;width:max-content;transform-origin:0 0}"
+    + ".mm{overflow:visible;border:0;border-radius:0;width:max-content}.mm-in{width:max-content;padding:50px 60px}"
+    + ".mm-more{display:none}.mm-nd{padding-top:2px;padding-bottom:2px}.mm-col{gap:36px}.mm-t,.mm-lf{max-width:300px}";
+
   function pdf(map, lang) {
     if (!map || !Array.isArray(map.branches)) return;
     const en = lang ? lang === "en" : isEn(), w = window.open("", "_blank"); if (!w) { alert(en ? "Allow pop-ups to export the PDF." : "اسمح بالنوافذ المنبثقة لتصدير PDF."); return; }
-    const css = [].slice.call(document.querySelectorAll("link[rel=stylesheet]")).map((l) => '<link rel="stylesheet" href="' + esc(l.href) + '">').join("");
-    const src = ([].slice.call(document.scripts).map((x) => x.src).filter((u) => /\/js\/mindmap\.js/.test(u))[0]) || "";
+    const fonts = [].slice.call(document.querySelectorAll('link[rel=stylesheet][href*="fonts.googleapis"]')).map((l) => '<link rel="stylesheet" href="' + esc(l.href) + '">').join("");
     const c = map.center || {}, title = esc((en ? c.en || c.ar : c.ar || c.en) || "Mind map") + " — " + (en ? "Mind map" : "خريطة ذهنية");
-    const json = JSON.stringify(map).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
-    const run = "(function(){var map=JSON.parse(document.getElementById('d').textContent),h=document.getElementById('h');MM.render(h,map,'" + (en ? "en" : "ar") + "');var o=h.querySelector('[data-mm=open]');if(o)o.click();var b=h.querySelector('.mm-bar');if(b)b.remove();"
-      + "function go(){var m=h.querySelector('.mm'),W=Math.ceil(m.scrollWidth)+2,H=Math.ceil(Math.max(m.scrollHeight,document.documentElement.scrollHeight))+2,z=Math.min(1,18500/Math.max(W,H));if(z<1){document.body.style.zoom=z;W=Math.ceil(W*z);H=Math.ceil(H*z)}var st=document.createElement('style');st.textContent='@page{size:'+W+'px '+H+'px;margin:0}';document.head.appendChild(st);setTimeout(function(){window.print()},300)}"
-      + "(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){setTimeout(go,900)})})();";
-    w.document.open();
-    w.document.write('<!doctype html><html lang="' + (en ? "en" : "ar") + '" dir="' + (en ? "ltr" : "rtl") + '"><head><meta charset="utf-8"><title>' + title + "</title>" + css +
-      "<style>html,body{margin:0;background:#fff;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}#h{width:max-content}.mm{overflow:visible;width:max-content;border:0;border-radius:0}.mm-in{padding:50px 40px}</style></head><body><div id=\"h\"></div>" +
-      '<script type="application/json" id="d">' + json + "<\/script><script src=\"" + esc(src) + '"><\/script><script>' + run + "<\/script></body></html>");
-    w.document.close();
+    const d = w.document, css = mapCss();
+    d.open();
+    d.write('<!doctype html><html lang="' + (en ? "en" : "ar") + '" dir="' + (en ? "ltr" : "rtl") + '"><head><meta charset="utf-8"><title>' + title + "</title>" + fonts + "<style>" + css + PCSS + '</style></head><body><div id="pg"><div id="h" dir="' + (en ? "ltr" : "rtl") + '">' + html(map, en) + "</div></div></body></html>");
+    d.close();
+    const h = d.getElementById("h"), bar = h.querySelector(".mm-bar"); if (bar) bar.remove();
+    h.querySelectorAll(".mm-bd,.mm-k").forEach((x) => { x.hidden = false; });
+    h.querySelectorAll(".mm-hd,.mm-t").forEach((x) => x.setAttribute("aria-expanded", "true"));
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms)), ready = () => (d.fonts && d.fonts.ready ? Promise.race([d.fonts.ready, wait(4000)]) : Promise.resolve());
+    const size = () => {
+      const root = h.querySelector(".mm-in"); lines(root);
+      const W = root.offsetWidth, H = root.offsetHeight, z = Math.min(1, 18000 / Math.max(W, H)), pw = Math.ceil(W * z), ph = Math.ceil(H * z), pg = d.getElementById("pg");
+      h.style.transform = "scale(" + z + ")"; pg.style.width = pw + "px"; pg.style.height = ph + "px";
+      let st = d.getElementById("sz"); if (!st) { st = d.createElement("style"); st.id = "sz"; d.head.appendChild(st); }
+      st.textContent = "@page{size:" + pw + "px " + (ph + 4) + "px;margin:0}";
+    };
+    /* القياس الأول يستدعي تحميل الخطوط، ثم يُعاد بعد وصولها */
+    wait(500).then(ready).then(() => { if (!w.closed) size(); return wait(600); }).then(ready).then(() => { if (w.closed) return; size(); setTimeout(() => { w.focus(); w.print(); }, 300); });
   }
   window.MM = { render, pdf, ICONS };
 })();

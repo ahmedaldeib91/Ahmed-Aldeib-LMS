@@ -25,7 +25,7 @@
     const doneBtn = (en) => done ? (nx ? `<a class="btn" href="${esc(nx.href)}">✓ أُنجزت سابقًا — ${esc(nx.label)} ←</a>` : `<a class="btn alt" href="${back}">✓ أُنجزت سابقًا — العودة إلى الخطة</a>`) : `<button type="button" class="btn" id="rv-done" ${en ? "" : "disabled"}>أنهيت المراجعة</button>`;
     if (r.kind === "mindmap" && r.map && window.MM) {
       const adm = !!(window.CLOUD && window.CLOUD.isAdmin && window.CLOUD.isAdmin());
-      body.innerHTML = `<div class="rv-tools"><span id="rv-d">${doneBtn(true)}</span>${adm ? '<button type="button" class="btn alt sm" id="rv-pdf">تحميل PDF (صفحة واحدة)</button>' : ""}</div><div id="rv-m"></div>`;
+      body.innerHTML = `<div class="rv-tools"><span id="rv-d">${doneBtn(true)}</span>${adm ? '<button type="button" class="btn alt sm" id="rv-pdf">تصدير PDF (صفحة واحدة)</button>' : ""}</div><div id="rv-m"></div>`;
       window.MM.render(body.querySelector("#rv-m"), r.map);
       const pb = body.querySelector("#rv-pdf"); if (pb) pb.onclick = () => window.MM.pdf(r.map);
     } else if (r.kind === "mindmap") {
