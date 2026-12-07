@@ -46,13 +46,13 @@
       const nodes = []; let seq = 0;
       u.lessons.forEach((l) => {
         if (l.state === "group") return; seq += 1;
-        nodes.push({ kind: intro && seq === 1 ? "intro" : l.type === "file" ? "filelesson" : "lesson", state: l.state, title: l.title, num: (intro ? "" : no + ".") + seq, href: "#/lesson/" + u.id + "/" + l.idx, pct: l.state === "done" ? 100 : l.state === "progress" ? 50 : 0,
+        nodes.push({ kind: intro && seq === 1 ? "intro" : l.type === "file" ? "filelesson" : "lesson", state: l.state, title: l.title, num: "", href: "#/lesson/" + u.id + "/" + l.idx, pct: l.state === "done" ? 100 : l.state === "progress" ? 50 : 0,
           sub: l.completed_at ? "أُكمل " + fmt(l.completed_at) : l.mins ? N(l.mins) + " د" : "", cur: nx.type === "lesson" && nx.unit === u.id && nx.idx === l.idx });
       });
       (u.resources || []).forEach((r) => nodes.push({ kind: r.kind, state: r.state, title: r.title, num: r.kind === "mindmap" ? "الخريطة الذهنية" : "بطاقات التعلّم", href: r.state === "locked" ? "" : "#/resource/" + r.id,
         lock: r.state === "locked" ? "أكمل كل دروس هذه الوحدة المطلوبة لتُفتح الخريطة الذهنية والبطاقات." : "", pct: r.state === "done" ? 100 : 0, sub: r.required ? "مطلوبة" : "", cur: nx.type === "resource" && nx.id === r.id }));
       exs.forEach((e) => nodes.push(exNode(e, "exam")));
-      sections.push({ id: "u" + i, title: u.title, label: intro ? "المقدمة" : "الوحدة " + N(no), state: u.state, done: u.lessons_done + (u.resources || []).filter((r) => r.state === "done").length, total: u.lessons_total + (u.resources || []).length, nodes, cur: nodes.some((n) => n.cur) });
+      sections.push({ id: "u" + i, title: u.title, label: intro ? "المقدمة" : u.title, state: u.state, done: u.lessons_done + (u.resources || []).filter((r) => r.state === "done").length, total: u.lessons_total + (u.resources || []).length, nodes, cur: nodes.some((n) => n.cur) });
     });
     if (loose.length) sections.push({ id: "loose", title: "اختبارات المجالات", label: "المرحلة الثانية", state: loose.every((e) => e.status === "passed") ? "done" : "new", done: loose.filter((e) => e.status === "passed").length, total: loose.length, nodes: loose.map((e) => exNode(e, "exam")), cur: loose.some((e) => nx.type === "exam" && nx.id === e.id) });
     if (full.length) sections.push({ id: "full", title: "الاختبارات الشاملة | Comprehensive Exams", label: "المرحلة الأخيرة", state: full.every((e) => e.status === "passed") ? "done" : "new", done: full.filter((e) => e.status === "passed").length, total: full.length, nodes: full.map((e) => exNode(e, "full")), cur: full.some((e) => nx.type === "exam" && nx.id === e.id) });
@@ -112,7 +112,7 @@
     /* خريطة واحدة متصلة لكل الدورة: عقد الوحدات تتبعها «محطة إنجاز» (Milestone) ثم الوحدة التالية حتى النهاية */
     const flat = [];
     secs.forEach((sc) => {
-      sc.nodes.forEach((n, i) => flat.push({ ...n, sec: sc.id, start: i === 0 ? sc.id : "", ub: i === 0 && sc.id !== "final" ? sc.label + " · " + sc.title : "" }));
+      sc.nodes.forEach((n, i) => flat.push({ ...n, sec: sc.id, start: i === 0 ? sc.id : "", ub: i === 0 && sc.id !== "final" ? sc.label === sc.title ? sc.title : sc.label + " · " + sc.title : "" }));
       if (sc.id !== "final" && cfg.show_milestones !== false) { const pc = sc.total ? Math.round((sc.done / sc.total) * 100) : 0; flat.push({ ms: true, kind: "ms", state: sc.state === "done" ? "done" : sc.done ? "progress" : "new", title: "إنجاز " + sc.label, sub: N(sc.done) + " من " + N(sc.total) + " · " + N(pc) + "٪", pct: pc, sec: sc.id }); }
     });
     let kdone = 0; while (kdone < flat.length && flat[kdone].state === "done") kdone++;

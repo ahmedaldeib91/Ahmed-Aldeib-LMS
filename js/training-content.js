@@ -41,7 +41,7 @@
     units.forEach((u, i) => {
       const ls = (u.lessons || []).filter((l) => l.state !== "group" && l.required && l.state !== "done").length, rs = (u.resources || []).filter((r) => r.required && r.state !== "done").length, ex = (byUnit[u.id] || []).filter((e) => e.status !== "passed").length;
       const parts = []; if (ls) parts.push(N(ls) + " درس"); if (rs) parts.push(N(rs) + " نشاط مطلوب"); if (ex) parts.push("اجتياز اختبار الوحدة");
-      if (parts.length) remain.push(`<li><b>الوحدة ${N(i + 1)}: ${esc(u.title)}</b> — ${parts.join(" · ")}</li>`);
+      if (parts.length) remain.push(`<li><b>${esc(u.title)}</b> — ${parts.join(" · ")}</li>`);
     });
     loose.filter((e) => e.status !== "passed").forEach((e) => remain.push(`<li><b>${esc(e.title)}</b> — اجتياز الاختبار</li>`));
 
@@ -52,7 +52,7 @@
       const exDone = ex.length && ex.every((e) => e.status === "passed"), complete = u.complete && (!ex.length || exDone);
       const open = (nx.unit === u.id || (nx.type === "resource" && res.some((r) => r.id === nx.id)) || (nx.type === "exam" && ex.some((e) => e.id === nx.id))) || (!complete && !units.slice(0, i).some((p) => !(p.complete)) && false);
       const blk = (t, inner, k) => `<div class="tc-blk k-${k}"><h5>${t}</h5>${inner}</div>`;
-      return `<section class="tc-un st-${complete ? "done" : done ? "progress" : "new"}${open ? " open" : ""}"><button type="button" class="tc-uh" aria-expanded="${open}" data-tg><span class="tc-badge">الوحدة ${N(i + 1)}</span><b>${esc(u.title)}</b><small>${N(done)} من ${N(total)} · ${N(pc)}٪</small><span class="tc-st">${complete ? "✓ مكتملة" : done ? "قيد التنفيذ" : "لم تبدأ"}</span><i class="tc-chev" aria-hidden="true"></i></button>
+      return `<section class="tc-un st-${complete ? "done" : done ? "progress" : "new"}${open ? " open" : ""}"><button type="button" class="tc-uh" aria-expanded="${open}" data-tg><b>${esc(u.title)}</b><small>${N(done)} من ${N(total)} · ${N(pc)}٪</small><span class="tc-st">${complete ? "✓ مكتملة" : done ? "قيد التنفيذ" : "لم تبدأ"}</span><i class="tc-chev" aria-hidden="true"></i></button>
         <div class="tc-ub"><div class="tc-bar"><i style="width:${pc}%"></i></div>
           ${blk("دروس الوحدة | Module Lessons", `<ul class="tc-ls">${les.map(lr).join("") || '<li class="tc-none">لا دروس بعد.</li>'}</ul>`, "les")}
           ${fil.length ? blk("ملفات الوحدة | Module Files", `<ul class="tc-ls">${fil.map(lr).join("")}</ul>`, "fil") : ""}
