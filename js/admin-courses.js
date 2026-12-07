@@ -180,10 +180,10 @@
   function workspaceView() {
     const c = course(K.wc); if (!c) { K.wc = null; return listView(); }
     const s = eff(c);
-    const st = statsOf(c.id), col = (window.COURSE_COLOR ? window.COURSE_COLOR.of(c.id) : CCOLOR[c.category] || "#1d4ed8"), cat = c.category in CATS ? lang(CATS[c.category]) : esc(c.category), cv = c.cover_url ? `style="--cc:${col};background-image:linear-gradient(100deg,rgba(5,11,26,.88),rgba(5,11,26,.55)),url('${esc(c.cover_url)}')"` : `style="--cc:${col}"`;
+    const st = statsOf(c.id), col = (window.COURSE_COLOR ? window.COURSE_COLOR.of(c.id) : CCOLOR[c.category] || "#1d4ed8"), cv = c.cover_url ? `style="--cc:${col};background-image:linear-gradient(100deg,rgba(5,11,26,.88),rgba(5,11,26,.55)),url('${esc(c.cover_url)}')"` : `style="--cc:${col}"`;
     const chip = (t) => (t ? `<span class="kc-chip">${t}</span>` : "");
     return `<div class="kc-backrow"><button type="button" class="btn btn-line sm" data-k="back">${ic("arrow", 16, "flip")} ${b("كل الدورات", "All courses")}</button></div><section class="kc-hero" ${cv}><div class="kc-hero-in">${c.badge ? `<img class="kc-hero-badge" src="${esc(c.badge)}" alt="">` : ""}<div class="kc-hero-t">
-      <small class="kc-hero-cat">${cat}${c.code ? " · " + esc(c.code) : ""}</small><h1>${esc(title(c))}</h1>
+      <div class="kc-hero-en"><bdi dir="ltr">${X.isAr() && c.title_en ? esc(c.title_en) : ""}</bdi>${c.code ? `<span class="kc-hero-code" dir="ltr">${esc(c.code)}</span>` : ""}</div><h1>${esc(title(c))}</h1>
       <div class="kc-chips">${stBadge(s)}${chip(c.level in LEVELS ? lang(LEVELS[c.level]) : "")}${chip(lang(TYPES[c.course_type] || ["", ""]))}${chip(c.instructor ? ic("user", 13) + " " + esc(c.instructor) : "")}${chip(st.hours ? ic("calendar", 13) + " " + N(st.hours) + " " + b("ساعة", "h") : "")}${chip(ic("users", 13) + " " + N(st.learners) + " " + b("متدرب", "learners"))}</div></div>
       <div class="adm-hbtns kc-hero-b"><button type="button" class="btn btn-line" data-k="preview" data-a="${esc(c.id)}">${ic("search", 18)} ${b("معاينة", "Preview")}</button>
         ${c.status === "published" ? `<button type="button" class="btn btn-line" data-k="unpublish" data-a="${esc(c.id)}">${b("إلغاء النشر", "Unpublish")}</button>` : c.status === "archived" ? `<button type="button" class="btn btn-gold" data-k="restore" data-a="${esc(c.id)}">${b("استعادة", "Restore")}</button>` : `<button type="button" class="btn btn-gold" data-k="publish" data-a="${esc(c.id)}">${ic("check", 18)} ${b("نشر الدورة", "Publish")}</button>`}</div></div></section>
