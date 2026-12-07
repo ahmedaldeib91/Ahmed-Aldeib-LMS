@@ -115,14 +115,21 @@
       if (window.CLOUD && CLOUD.enabled && CLOUD.user) {
         mk.disabled = true;
         try {
-          const r = await CLOUD.completeLesson(id, idx);
-          if (!r.done) { mk.disabled = false; const w = Math.max(1, +r.wait_s || 1); return lessonToast(bi("خذ وقتك في قراءة الدرس قبل إكماله. حاول مجددًا بعد " + N(w) + " ثانية.", "Take a little more time with this lesson. Try again in " + w + " seconds.")); }
+          let r = await CLOUD.completeLesson(id, idx);
+          /* إن لم يكن فتح الدرس قد سُجّل، يسجّله الخادم في المحاولة الأولى ويقبل الثانية */
+          if (!r.done) r = await CLOUD.completeLesson(id, idx);
+          if (!r.done) { mk.disabled = false; return lessonToast(completeErr()); }
         } catch (e) {
           /* رفض من الخادم: لا نعرض الدرس مكتملًا. انقطاع الشبكة: نحفظه محليًا ويُعاد إرساله عند الدخول التالي */
           if (!CLOUD.isNetErr(e)) { mk.disabled = false; return lessonToast(completeErr(e)); }
         }
       }
-      const s = doneSet(id); s.add(idx); S.done[id] = [...s]; save(); go();
+      const s = doneSet(id); s.add(idx); S.done[id] = [...s]; save();
+      if (!mk.isConnected) return;
+      /* علامة الصح تظهر على الدرس الحالي قبل الانتقال */
+      mk.textContent = "تم إكماله ✓";
+      view.querySelectorAll('.lsb a[href="#/lesson/' + id + "/" + idx + '"] .dot').forEach((x) => { x.classList.add("done"); x.textContent = "✓"; });
+      setTimeout(() => { if (mk.isConnected) go(); }, 900);
     };
     const lt = $("#lsb-toggle"); if (lt) lt.onclick = () => { const w = lt.closest(".lsb-wrap"), o = w.classList.toggle("open"); lt.setAttribute("aria-expanded", String(o)); if (o) { const cur = w.querySelector("a[aria-current=page]"); if (cur) setTimeout(() => cur.scrollIntoView({ block: "center" }), 50); } };
     const lrs = $("#lsb-restart"); if (lrs) lrs.onclick = async () => { if (!confirm(RESTART_MSG)) return; await restartProgram(prog.id); location.hash = "#/lesson/" + units[0].id + "/" + (leaves(units[0])[0] || {}).idx; route(); };

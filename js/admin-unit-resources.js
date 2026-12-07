@@ -11,7 +11,7 @@
     const mm = (data || []).find((r) => r.kind === "mindmap") || {}, fc = (data || []).find((r) => r.kind === "flashcards") || {};
     const cards = Array.isArray(fc.cards) ? fc.cards : [];
     const d = X.dialog(`<form class="adm-dlgf wide" id="krf"><h3>${b("مصادر التعلّم: ", "Learning resources: ")}${esc(title)}</h3>
-      <p class="adm-hint">${b("تظهر في خريطة الرحلة للمتدرب بعد إكمال دروس الوحدة، وفقط عند النشر. لا يُنشأ أي مصدر تلقائيًا.", "Shown on the learner's journey map after the unit lessons are done, and only when published.")}</p>
+      <p class="adm-hint">${b("تظهر للمتدرب المشترك دون اشتراط إكمال الدروس، وفقط عند النشر. لا يُنشأ أي مصدر تلقائيًا.", "Shown to subscribed learners without requiring the lessons first, and only when published.")}</p>
       <fieldset class="kr-fs"><legend>${b("الخريطة الذهنية", "Mind map")}</legend>
         <label for="kr-mt">${b("العنوان", "Title")}</label><input id="kr-mt" type="text" maxlength="200" value="${esc(mm.title || "")}">
         <label for="kr-mu">${b("رابط الصورة (https، صورة PNG/JPG/WebP)", "Image link (https, PNG/JPG/WebP)")}</label><input id="kr-mu" type="url" dir="ltr" maxlength="1000" placeholder="https://…" value="${esc(mm.url || "")}">

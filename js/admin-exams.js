@@ -43,7 +43,7 @@
   function home() {
     const card = (k, i, t, d, n) => `<button type="button" class="kc-card x-home" data-k="x_open" data-a="${k}"><span class="x-hi">${ic(i, 28)}</span><h3>${t}</h3><p>${d}</p><b>${typeof n === "number" ? N(n) : n}</b></button>`;
     return `<div class="x-homegrid">${card("bank", "layers", b("بنك أسئلة الدورة", "Course question bank"), b("أنشئ الأسئلة واستوردها وصنّفها وأعد استخدامها.", "Create, import, classify and reuse questions."), E.bank.length)}
-      ${card("domain", "clipboard", b("اختبارات الوحدات", "Unit exams"), b("اختبار لكل وحدة تدريبية يُفتح بعد إكمال دروسها وأنشطتها.", "One exam per training unit, unlocked after its lessons and activities."), E.exams.filter((e) => e.kind === "domain").length)}
+      ${card("domain", "clipboard", b("اختبارات الوحدات", "Unit exams"), b("اختبار لكل وحدة تدريبية، متاح للمشترك في أي وقت.", "One exam per training unit, open to subscribers at any time."), E.exams.filter((e) => e.kind === "domain").length)}
       ${card("full", "trophy", b("الاختبارات الشاملة", "Full-length exams"), b("محاكاة اختبارات الشهادات المهنية بتوزيع على المجالات.", "Certification-style simulations with a domain blueprint."), E.exams.filter((e) => e.kind === "full").length)}
       ${card("mist", "loop", b("اختبر أخطاءك", "Test your mistakes"), b("اختبار يجمع لكل متدرب الأسئلة التي أخطأ فيها. اضبط مصادرها وعددها ومدة كل سؤال.", "A per-learner exam of the questions they missed. Set sources, size and time per question."), E.mist && E.mist.status === "published" ? "✓" : "—")}</div>`;
   }

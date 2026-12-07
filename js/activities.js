@@ -25,7 +25,7 @@
       host.innerHTML = `<div class="ac-bar"><button type="button" class="btn alt sm" id="ac-b">→ الأنشطة</button><h3>${KINDS[k].t}</h3></div><div class="ac-grid">` + units.map((u, i) => {
         const r = res(u, k), name = `<h5>${esc(u.title)}</h5>`;
         if (!r) return `<div class="ac-unit soon">${name}<span class="ac-st">قريبًا — لم يُضف بعد</span></div>`;
-        if (!r.ready) return `<div class="ac-unit">${name}<span class="ac-st">🔒 أكمل دروس هذه الوحدة أولًا لتُفتح</span></div>`;
+        if (!r.ready) return `<div class="ac-unit">${name}<span class="ac-st">🔒 غير متاحة حاليًا</span></div>`;
         return `<div class="ac-unit ${r.done ? "done" : ""}">${name}<span class="ac-st">${r.done ? "✓ أنجزتها" : esc(r.title)}</span><a class="btn ${r.done ? "alt" : ""}" href="#/resource/${esc(r.id)}">${r.done ? "مراجعة" : "افتح"}</a></div>`;
       }).join("") + "</div>";
       host.querySelector("#ac-b").onclick = home;
