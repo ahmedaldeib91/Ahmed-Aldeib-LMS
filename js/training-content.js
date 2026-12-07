@@ -17,7 +17,7 @@
   const row = (st, label, sub, href, lock, ind) => {
     const ic = st === "done" ? "✓" : st === "locked" ? "🔒" : st === "failed" ? "!" : st === "progress" ? "◐" : "○";
     const body = `<span class="tc-ck">${ic}</span><span class="tc-lb">${esc(label)}</span>${sub ? `<small>${esc(sub)}</small>` : ""}`;
-    return `<li class="tc-it st-${st}${ind ? " sub" : ""}">${href && !lock ? `<a href="${esc(href)}" data-emb="${esc(href)}">${body}</a>` : `<span class="tc-d"${lock ? ` title="${esc(lock)}"` : ""}>${body}</span>`}${lock ? `<p class="tc-lk">${esc(lock)}</p>` : ""}</li>`;
+    return `<li class="tc-it st-${st}${ind === "sec" ? " sec" : ind ? " sub" : ""}">${href && !lock ? `<a href="${esc(href)}" data-emb="${esc(href)}">${body}</a>` : `<span class="tc-d"${lock ? ` title="${esc(lock)}"` : ""}>${body}</span>`}${lock ? `<p class="tc-lk">${esc(lock)}</p>` : ""}</li>`;
   };
   const exRow = (e) => {
     let st = e.status === "passed" ? "done" : e.status === "attempted" ? "failed" : e.status, lock = "";
@@ -47,7 +47,7 @@
 
     const unitHtml = units.map((u, i) => {
       const ex = byUnit[u.id] || [], les = (u.lessons || []).filter((l) => l.type !== "file"), fil = (u.lessons || []).filter((l) => l.type === "file"), res = u.resources || [];
-      const lr = (l) => l.state === "group" ? `<li class="tc-grp">${esc(l.title)}</li>` : row(l.state === "new" ? "new" : l.state, l.title, l.completed_at ? "أُكمل " + fmt(l.completed_at) : l.mins ? N(l.mins) + " د" : "", "#/lesson/" + u.id + "/" + l.idx, "", l.lvl === 1);
+      const lr = (l) => l.state === "group" ? `<li class="tc-grp">${esc(l.title)}</li>` : row(l.state === "new" ? "new" : l.state, l.title, l.completed_at ? "أُكمل " + fmt(l.completed_at) : l.mins ? N(l.mins) + " د" : "", "#/lesson/" + u.id + "/" + l.idx, "", l.lvl === 1 || (isSectionTitle(l.title) && "sec"));
       const done = u.lessons_done + res.filter((r) => r.state === "done").length + ex.filter((e) => e.status === "passed").length, total = u.lessons_total + res.length + ex.length, pc = total ? Math.round((done / total) * 100) : 0;
       const exDone = ex.length && ex.every((e) => e.status === "passed"), complete = u.complete && (!ex.length || exDone);
       const open = (nx.unit === u.id || (nx.type === "resource" && res.some((r) => r.id === nx.id)) || (nx.type === "exam" && ex.some((e) => e.id === nx.id))) || (!complete && !units.slice(0, i).some((p) => !(p.complete)) && false);
