@@ -2206,3 +2206,4 @@ html[data-theme="dark"] .sy-card.sy-cur{background:linear-gradient(135deg,#0b2a6
 .ka-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
 .ka-c{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px;align-content:start}
 .ka-c h5{margin:0;font-size:1rem}.ka-c p{margin:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mm-full{position:fixed;inset:0;z-index:10000;overflow:auto;background:var(--bg,#f7f9fc);padding:12px}

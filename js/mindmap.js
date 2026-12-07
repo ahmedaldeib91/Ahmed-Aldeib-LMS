@@ -39,7 +39,7 @@
     const col = (arr, off, side, o) => '<div class="mm-col ' + side + " c" + o + '">' + arr.map((b, j) => branch(b, j + off)).join("") + "</div>";
     const A = col(br.slice(0, half), 0, en ? "L" : "R", 1), B = col(br.slice(half), half, en ? "R" : "L", 2);
     const mid = '<div class="mm-mid"><div class="mm-title">' + BRAIN + '<small>' + (en ? "Mind map" : "خريطة ذهنية") + "</small><h3>" + esc(t2(c)) + "</h3>" + (t1(c) ? '<span class="mm-ten" lang="' + (en ? "ar" : "en") + '">' + esc(t1(c)) + "</span>" : "") + (pick(c, "sub") ? '<em>' + esc(pick(c, "sub")) + "</em>" : "") + "</div></div>";
-    return '<div class="mm-bar"><button type="button" class="btn alt sm" data-mm="open">' + (en ? "Expand all" : "توسيع الكل") + '</button><button type="button" class="btn alt sm" data-mm="close">' + (en ? "Collapse all" : "طيّ الكل") + '</button><span>' + (en ? "Click any branch to grow its sub-branches outward." : "انقر على أي فرع لتتفرّع منه الفروع للخارج.") + '</span></div><div class="mm" role="group" aria-label="' + esc(t2(c)) + '"><div class="mm-in"><svg class="mm-lines" aria-hidden="true" focusable="false"></svg>' +
+    return '<div class="mm-bar"><button type="button" class="btn sm" data-mm="full" aria-pressed="false">' + (en ? "⛶ Full screen" : "⛶ ملء الشاشة") + '</button><button type="button" class="btn alt sm" data-mm="open">' + (en ? "Expand all" : "توسيع الكل") + '</button><button type="button" class="btn alt sm" data-mm="close">' + (en ? "Collapse all" : "طيّ الكل") + '</button><span>' + (en ? "Click any branch to grow its sub-branches outward." : "انقر على أي فرع لتتفرّع منه الفروع للخارج.") + '</span></div><div class="mm" role="group" aria-label="' + esc(t2(c)) + '"><div class="mm-in"><svg class="mm-lines" aria-hidden="true" focusable="false"></svg>' +
       '<span class="mm-dec d1">' + FLOWER + '</span><span class="mm-dec d2">' + FLOWER + '</span><span class="mm-dec d3"></span><span class="mm-dec d4"></span>' +
       '<div class="mm-grid">' + (en ? A + mid + B : B + mid + A) + "</div></div></div>";
   }
@@ -67,7 +67,19 @@
     /* توسيط العنوان أفقيًا في إطار العرض (الشجرة قد تتسع أكثر من الشاشة) */
     const center = () => { const t = root.querySelector(".mm-title"); if (!t || sc.scrollWidth <= sc.clientWidth) return; const a = t.getBoundingClientRect(), b = sc.getBoundingClientRect(); sc.scrollLeft += a.left + a.width / 2 - (b.left + b.width / 2); };
     const setOpen = (btn, on) => { btn.setAttribute("aria-expanded", on ? "true" : "false"); const body = btn.classList.contains("mm-hd") ? btn.closest(".mm-br").querySelector(":scope>.mm-bd") : btn.nextElementSibling; if (body) body.hidden = !on; return body; };
+    /* ملء الشاشة: واجهة المتصفح، وإن لم تتوفر (آيفون) تبقى الطبقة الثابتة فوق الصفحة */
+    const en = lang ? lang === "en" : isEn();
+    const full = (on) => {
+      host.classList.toggle("mm-full", on);
+      const fb = host.querySelector('[data-mm="full"]'); if (fb) { fb.setAttribute("aria-pressed", String(on)); fb.textContent = on ? (en ? "✕ Exit full screen" : "✕ إنهاء ملء الشاشة") : en ? "⛶ Full screen" : "⛶ ملء الشاشة"; }
+      if (on && host.requestFullscreen) host.requestFullscreen().catch(() => {});
+      else if (!on && document.fullscreenElement === host) document.exitFullscreen().catch(() => {});
+      redraw(); requestAnimationFrame(center);
+    };
+    host.onfullscreenchange = () => { if (document.fullscreenElement !== host && host.classList.contains("mm-full")) full(false); };
+    host.onkeydown = (e) => { if (e.key === "Escape" && host.classList.contains("mm-full")) full(false); };
     host.onclick = (e) => {
+      if (e.target.closest('[data-mm="full"]')) return full(!host.classList.contains("mm-full"));
       const all = e.target.closest("[data-mm]"); if (all) { const on = all.dataset.mm === "open"; host.querySelectorAll(".mm-hd,.mm-t").forEach((b) => setOpen(b, on)); if (!on) sc.scrollLeft = 0; redraw(); requestAnimationFrame(center); return; }
       const b = e.target.closest(".mm-hd,.mm-t"); if (!b || !host.contains(b)) return; const on1 = b.getAttribute("aria-expanded") !== "true", bd = setOpen(b, on1); redraw(); if (on1 && bd && bd.scrollIntoView) requestAnimationFrame(() => bd.scrollIntoView({ block: "nearest", inline: "nearest" }));
     };
