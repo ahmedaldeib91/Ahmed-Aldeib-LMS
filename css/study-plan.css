@@ -230,3 +230,6 @@ html.dark .jm-one,[data-theme=dark] .jm-one{background-image:none}
 
 /* أيقونات الدروس تتميّز عن الأنشطة والاختبارات: لون وشكل مختلفان */
 .k-lesson .jm-ic,.k-filelesson .jm-ic{color:#0e7490}.k-filelesson .jm-ic{color:#4f46e5}.st-locked.k-lesson .jm-ic,.st-locked.k-filelesson .jm-ic{color:#94a3b8}.st-progress.k-lesson .jm-ic,.st-progress.k-filelesson .jm-ic{color:var(--spb)}
+.tc-grid.tc-open .tc-vw.tc-max{position:fixed;inset:0;height:auto;z-index:1000;border-radius:0}
+.tc-vw.tc-max .tc-fr{min-height:0}
+body:has(.tc-vw.tc-max:not([hidden])){overflow:hidden}

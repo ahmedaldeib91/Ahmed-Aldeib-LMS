@@ -96,10 +96,12 @@
     const base = location.href.split("#")[0].split("?")[0];
     const mark = (h) => { cur = h || cur; list.querySelectorAll(".tc-it.act").forEach((x) => x.classList.remove("act")); [...list.querySelectorAll("a[data-emb]")].filter((a) => a.dataset.emb === cur).forEach((a) => a.closest(".tc-it").classList.add("act")); };
     const refresh = () => { clearTimeout(tm); tm = setTimeout(() => load(list, pid).then(() => mark()).catch(() => {}), 900); };
-    const open = (h, t) => { cur = h; vw.hidden = false; host.querySelector(".tc-grid").classList.add("tc-open"); document.body.classList.add("tc-lock"); vw.querySelector("#tc-vt").textContent = t || ""; fr.contentWindow.location.replace(base + "?embed=1" + h); mark(h); if (matchMedia("(min-width:1000px)").matches) vw.scrollIntoView({ block: "nearest" }); };
+    /* الاختبار يملأ الصفحة كاملة؛ بقية العناصر تبقى بجانب القائمة */
+    const size = (h) => vw.classList.toggle("tc-max", String(h).indexOf("#/exam/") === 0);
+    const open = (h, t) => { cur = h; size(h); vw.hidden = false; host.querySelector(".tc-grid").classList.add("tc-open"); document.body.classList.add("tc-lock"); vw.querySelector("#tc-vt").textContent = t || ""; fr.contentWindow.location.replace(base + "?embed=1" + h); mark(h); if (matchMedia("(min-width:1000px)").matches) vw.scrollIntoView({ block: "nearest" }); };
     const close = () => { vw.hidden = true; fr.contentWindow.location.replace("about:blank"); host.querySelector(".tc-grid").classList.remove("tc-open"); document.body.classList.remove("tc-lock"); cur = ""; mark(); refresh(); };
     host.addEventListener("click", (ev) => { const a = ev.target.closest("a[data-emb]"); if (a && list.contains(a)) { ev.preventDefault(); open(a.dataset.emb, (a.querySelector(".tc-lb") || {}).textContent); return; } if (ev.target.closest("[data-vc]")) close(); });
-    const onMsg = (ev) => { if (ev.origin !== location.origin || !host.isConnected) { if (!host.isConnected) window.removeEventListener("message", onMsg); return; } const m = ev.data || {}; if (m.t === "tc-nav") { cur = m.h; mark(); refresh(); } else if (m.t === "tc-top") { close(); location.hash = m.h; } else if (m.t === "tc-close") close(); };
+    const onMsg = (ev) => { if (ev.origin !== location.origin || !host.isConnected) { if (!host.isConnected) window.removeEventListener("message", onMsg); return; } const m = ev.data || {}; if (m.t === "tc-nav") { cur = m.h; size(m.h); mark(); refresh(); } else if (m.t === "tc-top") { close(); location.hash = m.h; } else if (m.t === "tc-close") close(); };
     window.addEventListener("message", onMsg);
     try { await load(list, pid); } catch (e) { console.warn("TCONT", e); if (list.isConnected) list.innerHTML = '<div class="db-empty sm"><p>تعذّر تحميل المحتوى التدريبي الآن. حدّث الصفحة وحاول مجددًا.</p></div>'; }
   }
