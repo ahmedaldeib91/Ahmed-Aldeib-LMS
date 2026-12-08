@@ -117,6 +117,21 @@
   const back = () => `<button type="button" class="btn btn-line sm" data-k="x_open" data-a="home">${ic("arrow", 16, "flip")} ${b("الاختبارات", "Exams")}</button>`;
 
   /* ---------- محرر السؤال ---------- */
+  // صور الأسئلة: تُصغَّر في المتصفح ثم تُرفع إلى حاوية عامة (الرفع للمدير فقط، حد 1 م.ب)
+  async function uploadImage(file) {
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error(b("اختر صورة PNG أو JPG أو WEBP.", "Choose a PNG, JPG or WEBP image."));
+    const src = await createImageBitmap(file); let side = 1600, blob = null;
+    while (side >= 600) {
+      const k = Math.min(1, side / Math.max(src.width, src.height)), cv = document.createElement("canvas"); cv.width = Math.round(src.width * k); cv.height = Math.round(src.height * k);
+      const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(src, 0, 0, cv.width, cv.height);
+      blob = await new Promise((ok) => cv.toBlob(ok, "image/webp", 0.9)); if (!blob || blob.type !== "image/webp") blob = await new Promise((ok) => cv.toBlob(ok, "image/jpeg", 0.9));
+      if (blob && blob.size <= 1048576) break; side -= 300;
+    }
+    if (!blob || blob.size > 1048576) throw new Error(b("الصورة كبيرة جدًا.", "The image is too large."));
+    const bucket = X.db.storage.from("brand-assets"), path = "questions/" + crypto.randomUUID() + (blob.type === "image/webp" ? ".webp" : ".jpg");
+    const { error } = await bucket.upload(path, blob, { contentType: blob.type, upsert: false, cacheControl: "31536000" }); if (error) throw error;
+    return bucket.getPublicUrl(path).data.publicUrl;
+  }
   function blank() { return { id: null, qtype: "mcq_single", stem: "", options: ["", "", "", ""], correct: [0], explanation: "", reference_note: "", domain: "", topic: "", subtopic: "", difficulty: "medium", points: 1, image_url: "", scenario_id: null, keywords: [], status: "active", source: "manual" }; }
   function questionDlg(row, after) {
     const q = JSON.parse(JSON.stringify(row || blank())); const isNew = !q.id; let regions = q.qtype === "hotspot" ? q.correct : [];
@@ -124,7 +139,7 @@
     let tab = "content";
     const paint = () => {
       const mc = ["mcq_single", "mcq_multi", "graphic"].includes(q.qtype), ml = q.qtype === "matching", needImg = q.qtype === "hotspot" || q.qtype === "graphic";
-      const imgBlock = (req) => `<label for="e-im">${b("صورة أو رسم (رابط https)", "Image or graphic (https link)")}${req ? " *" : ""}</label><input id="e-im" type="text" dir="ltr" placeholder="https://…" value="${esc(q.image_url || "")}">${q.image_url ? `<img class="x-qimg" src="${esc(q.image_url)}" alt="">` : ""}`;
+      const imgBlock = (req) => `<label for="e-im">${b("صورة أو رسم (رابط https)", "Image or graphic (https link)")}${req ? " *" : ""}</label><input id="e-im" type="text" dir="ltr" placeholder="https://…" value="${esc(q.image_url || "")}"><div class="adm-chips"><label class="btn btn-line sm kc-file">${ic("upload", 16)} ${b("رفع صورة من الجهاز", "Upload from your computer")}<input id="e-imf" type="file" accept="image/png,image/jpeg,image/webp" hidden></label>${q.image_url ? `<button type="button" class="btn btn-line sm" data-qt="noimg">${b("إزالة الصورة", "Remove image")}</button>` : ""}</div>${q.image_url ? `<img class="x-qimg" src="${esc(q.image_url)}" alt="">` : ""}`;
       form.innerHTML = `<h3>${isNew ? b("إضافة سؤال", "Add question") : b("تعديل السؤال", "Edit question")}</h3><div class="adm-tabs" role="tablist">${[["content", "السؤال والإجابات", "Question & answers"], ["en", "الترجمة EN", "English"], ["class", "التصنيف", "Classification"], ["extra", "إضافات", "Extras"]].map((t) => `<button type="button" class="${tab === t[0] ? "on" : ""}" data-qt="${t[0]}">${b(t[1], t[2])}</button>`).join("")}</div>
         <div class="kc-pane" ${tab === "content" ? "" : "hidden"}><label for="e-ty">${b("نوع السؤال", "Question type")}</label><select id="e-ty">${Object.keys(TYPES).map((k) => `<option value="${k}" ${q.qtype === k ? "selected" : ""}>${typeLbl(k)}</option>`).join("")}</select>
           ${TYPES[q.qtype][2] ? `<p class="hint">${b("هذا النوع يظهر للمتدرب فقط في اختبارات نمط CBT.", "This type is shown to learners only in CBT-mode exams.")}</p>` : ""}
@@ -132,7 +147,6 @@
           ${imgBlock(needImg)}
           <h4 class="x-sech">${b("خيارات الإجابة", "Answer options")}</h4>${mc ? optionsEditor(q) : ml ? matchingEditor(q) : hotspotEditor(q, regions)}
           <label for="e-ex">${b("شرح الإجابة", "Answer explanation")}</label><textarea id="e-ex" rows="3" maxlength="5000">${esc(q.explanation)}</textarea>
-          ${needImg ? "" : imgBlock(false)}
           <label for="e-sc">${b("السيناريو المرتبط (اختياري)", "Linked scenario (optional)")}</label><div class="adm-row"><select id="e-sc"><option value="">—</option>${E.scen.map((s) => `<option value="${s.id}" ${q.scenario_id === s.id ? "selected" : ""}>${esc(s.title)}</option>`).join("")}</select><button type="button" class="btn btn-line sm" data-qt="newscen">${ic("plus", 14)} ${b("سيناريو جديد", "New scenario")}</button></div></div>
         <div class="kc-pane" ${tab === "en" ? "" : "hidden"}>${enEditor(q)}</div>
         <div class="kc-pane" ${tab === "class" ? "" : "hidden"}><div class="adm-2c"><div><label for="e-dm">${b("المجال (Domain)", "Domain")}</label><input id="e-dm" list="x-doms" value="${esc(q.domain)}" maxlength="120"><datalist id="x-doms">${domains().map((x) => `<option value="${esc(x)}">`).join("")}</datalist>${window.DOMAINS && window.DOMAINS.domainsOf(E.course).length ? `<button type="button" class="btn btn-line sm" data-qt="autodom" style="margin-top:6px">${b("تصنيف تلقائي", "Auto-classify")}</button>` : ""}</div><div><label for="e-tp">${b("الموضوع", "Topic")}</label><input id="e-tp" value="${esc(q.topic)}" maxlength="120"></div></div>
@@ -162,6 +176,7 @@
       const a = t.dataset.qt;
       if (["content", "answers", "en", "class", "extra"].includes(a)) { tab = a; paint(); }
       else if (a === "term") { const el = form.querySelector(".x-en:focus") || lastEn; if (el) { const st = el.selectionStart == null ? el.value.length : el.selectionStart, en = el.selectionEnd == null ? st : el.selectionEnd; el.value = el.value.slice(0, st) + t.dataset.term + el.value.slice(en); el.focus(); el.selectionStart = el.selectionEnd = st + t.dataset.term.length; } else { try { navigator.clipboard.writeText(t.dataset.term); X.toast(b("نُسخ المصطلح. اضغط داخل حقل إنجليزي ثم الصق.", "Term copied. Click an English field and paste.")); } catch (z) {} } }
+      else if (a === "noimg") { q.image_url = ""; paint(); }
       else if (a === "newscen") scenDlg(null, (s) => { q.scenario_id = s.id; paint(); });
       else if (a === "autodom") { const cl = window.DOMAINS && window.DOMAINS.classify(E.course, normalizeForSave(q)); if (cl) { q.domain = cl.domain; X.toast(b("صُنّف إلى: ", "Classified as: ") + cl.domain); } else X.toast(b("لم يتطابق السؤال مع مجال بوضوح؛ اختر المجال يدويًا.", "No clear domain match; choose manually."), true); tab = "class"; paint(); }
       else if (a === "prev") previewQ(normalizeForSave(q));
@@ -169,6 +184,7 @@
     form.onchange = (e) => {
       if (e.target.id === "e-ty") { readBasic(); const t = q.qtype; if (t === "matching" && Array.isArray(q.options)) { q.options = { left: ["", ""], right: ["", ""] }; q.correct = [[0, 0], [1, 1]]; } else if (["mcq_single", "mcq_multi", "graphic"].includes(t) && !Array.isArray(q.options)) { q.options = ["", "", "", ""]; q.correct = [0]; } else if (t === "hotspot") { q.options = []; regions = []; q.correct = []; } if (t === "mcq_single" || t === "graphic") q.correct = (q.correct || []).slice(0, 1); paint(); }
       if (e.target.id === "e-im") { readBasic(); paint(); }
+      if (e.target.id === "e-imf" && e.target.files[0]) { const f = e.target.files[0], lb = e.target.parentElement, save = $('button[type="submit"]', form); lb.setAttribute("aria-busy", "true"); e.target.disabled = true; save.disabled = true; X.toast(b("جارٍ رفع الصورة…", "Uploading image…")); uploadImage(f).then((url) => { if (!d.isConnected) return; readBasic(); q.image_url = url; paint(); X.toast(b("رُفعت الصورة. اضغط حفظ لتثبيتها في السؤال.", "Image uploaded. Press Save to keep it.")); }).catch((x) => { if (!d.isConnected) return; readBasic(); paint(); X.toast(b("تعذّر رفع الصورة: ", "Image upload failed: ") + ((x && x.message) || x), true); }); }
       if (e.target.matches(".x-opt-c") && q.qtype !== "mcq_multi") { $$(".x-opt-c", d).forEach((c) => { if (c !== e.target) c.checked = false; }); }
     };
     form.onsubmit = async (e) => {
