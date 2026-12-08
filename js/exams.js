@@ -91,6 +91,50 @@
       } catch (x) { return false; }
     };
   })();
+  /* ---------- أسئلة المطابقة: سحب الخيار وإفلاته على العنصر (الفأرة واللمس) أو النقر ثم النقر ---------- */
+  const slotHtml = (R, j, E, live) => (j != null && j >= 0 && R[j] != null ? `<span class="ex-chip" ${live ? `role="button" tabindex="0" data-chip="${j}" data-in` : ""}>${esc(R[j])}</span>` : `<span class="mt-ph">${E ? "Drop here" : "أفلت الإجابة هنا"}</span>`);
+  // ترتيب عرض الخيارات يختلف عن ترتيب العناصر (وثابت للسؤال الواحد) كي لا يكشف الموضعُ الإجابة
+  const mixed = (q, n) => { let h = 7; for (const c of String(q.id || q.stem)) h = (h * 31 + c.charCodeAt(0)) >>> 0; const a = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = (h >>> 8) % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } if (n > 1 && a.every((v, i) => v === i)) a.push(a.shift()); return a; };
+  function matchHtml(q, ans, reveal, E) {
+    const at = (side, k) => (E && q.options_en && !Array.isArray(q.options_en) && (q.options_en[side] || [])[k] && String(q.options_en[side][k]).trim()) || q.options[side][k];
+    const L = q.options.left.map((x, k) => at("left", k)), R = q.options.right.map((x, k) => at("right", k)), map = {}; (Array.isArray(ans) ? ans : []).forEach((p) => (map[p[0]] = p[1]));
+    const live = !reveal && !q._review, reuse = R.length < L.length, used = new Set(Object.values(map));
+    const pool = live ? `<div class="mt-pool" aria-label="${E ? "Choices" : "الخيارات"}">${mixed(q, R.length).map((j) => `<button type="button" class="ex-chip" data-chip="${j}" ${!reuse && used.has(j) ? "hidden" : ""}>${esc(R[j])}</button>`).join("")}</div>` : "";
+    const rows = L.map((l, k) => { const cp = reveal ? (q.correct.find((p) => p[0] === k) || [])[1] : undefined, mine = map[k];
+      const note = (q._review ? `<small class="m-mine ${reveal && mine != null ? (mine === cp ? "ok" : "bad") : ""}">${E ? "Your answer" : "إجابتك"}: ${mine != null ? esc(R[mine]) : E ? "none" : "بلا إجابة"}${reveal && mine != null ? (mine === cp ? " ✓" : " ✗") : ""}</small>` : "") + (reveal ? `<b class="kc-ok">${E ? "Correct" : "الصحيح"}: ${esc(R[cp] || "")}</b>` : "");
+      return `<li data-k="${k}"><span class="mt-q">${esc(l)}</span><select data-ml="${k}" aria-label="${esc(l)}" hidden><option value="-1">—</option>${R.map((r, j) => `<option value="${j}" ${mine === j ? "selected" : ""}>${esc(r)}</option>`).join("")}</select>${live ? `<div class="mt-slot" role="button" tabindex="0" aria-label="${esc(l)}">${slotHtml(R, mine, E, true)}</div>` : ""}${note}</li>`; }).join("");
+    return `${live ? `<p class="hint">${E ? "Drag each choice onto its matching item (or tap the choice, then the item)." : "اسحب كل خيار وأفلته على العنصر المناسب (أو انقر الخيار ثم انقر العنصر)."}</p>` : ""}<div class="mt ${live ? "is-live" : ""}" data-mt data-reuse="${reuse ? 1 : 0}" data-en="${E ? 1 : 0}">${pool}<ul class="ex-match">${rows}</ul></div>`;
+  }
+  function wireMatching(box, changed) {
+    if (!box || !box.classList.contains("is-live")) return;
+    const reuse = box.dataset.reuse === "1", E = box.dataset.en === "1", sels = $$("select[data-ml]", box), pool = $(".mt-pool", box), R = [];
+    $$("[data-chip]", pool).forEach((c) => (R[+c.dataset.chip] = c.textContent));
+    let pick = null, drag = null, skip = false;
+    const mark = () => $$("[data-chip]", box).forEach((c) => c.classList.toggle("on", !!pick && +c.dataset.chip === pick.j && (c.closest("li") ? +c.closest("li").dataset.k : null) === pick.from));
+    const paint = () => { sels.forEach((s, k) => { s.parentNode.querySelector(".mt-slot").innerHTML = slotHtml(R, +s.value, E, true); }); const used = new Set(sels.map((s) => +s.value)); $$("[data-chip]", pool).forEach((c) => (c.hidden = !reuse && used.has(+c.dataset.chip))); mark(); };
+    // to = رقم العنصر، أو null لإعادة الخيار إلى القائمة
+    const move = (p, to) => { if (to === p.from) return; const old = to == null ? -1 : +sels[to].value; if (!reuse) sels.forEach((s) => { if (+s.value === p.j) s.value = -1; }); if (p.from != null) sels[p.from].value = to != null && !reuse && old >= 0 ? old : -1; if (to != null) sels[to].value = p.j; pick = null; paint(); changed && changed(); };
+    const read = (c) => ({ j: +c.dataset.chip, from: c.closest("li") ? +c.closest("li").dataset.k : null });
+    const under = (x, y) => { const el = document.elementFromPoint(x, y); return { li: el && el.closest("li[data-k]"), pool: !!(el && el.closest(".mt-pool")) }; };
+    const over = (li) => $$("li[data-k]", box).forEach((x) => x.classList.toggle("over", x === li));
+    const end = () => { document.removeEventListener("pointermove", onMove); document.removeEventListener("pointerup", onUp); document.removeEventListener("pointercancel", end); if (drag && drag.ghost) { drag.ghost.remove(); drag.el.classList.remove("dragging"); } over(null); drag = null; };
+    function onMove(e) {
+      if (!drag) return; if (!box.isConnected) return end();
+      if (!drag.ghost) { if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return; const r = drag.el.getBoundingClientRect(), g = document.createElement("span"); g.className = "ex-chip mt-ghost"; g.textContent = drag.el.textContent; g.dir = E ? "ltr" : "rtl"; g.style.width = r.width + "px"; (box.closest("dialog") || document.body).appendChild(g); const o = g.getBoundingClientRect(); drag.ghost = g; drag.ox = o.left + r.width / 2; drag.oy = o.top + o.height / 2; drag.el.classList.add("dragging"); }
+      drag.ghost.style.transform = `translate(${e.clientX - drag.ox}px,${e.clientY - drag.oy}px)`; over(under(e.clientX, e.clientY).li);
+    }
+    function onUp(e) { const d = drag; if (!d) return; const moved = !!d.ghost; end(); if (!moved) return; skip = true; setTimeout(() => (skip = false), 0); const t = under(e.clientX, e.clientY); if (t.li && box.contains(t.li)) move(d.p, +t.li.dataset.k); else if (t.pool && d.p.from != null) move(d.p, null); }
+    box.addEventListener("pointerdown", (e) => { const c = e.target.closest("[data-chip]"); if (!c || e.button) return; drag = { el: c, p: read(c), x: e.clientX, y: e.clientY }; document.addEventListener("pointermove", onMove); document.addEventListener("pointerup", onUp); document.addEventListener("pointercancel", end); });
+    const press = (t) => {
+      const c = t.closest("[data-chip]"), li = t.closest("li[data-k]");
+      if (!li) { if (c) { const p = read(c); pick = pick && pick.j === p.j && pick.from === null ? null : p; mark(); } else if (pick && pick.from != null && t.closest(".mt-pool")) move(pick, null); return; }
+      const k = +li.dataset.k;
+      if (pick && !(c && pick.from === k)) return move(pick, k);
+      if (c) move(read(c), null); // نقرة على خيار موضوع تعيده إلى القائمة
+    };
+    box.addEventListener("click", (e) => { if (!skip) press(e.target); });
+    box.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && !e.target.matches("button")) { e.preventDefault(); press(e.target); } });
+  }
   function qHtml(q, ans, i, reveal, en) {
     const E = !!en && hasEn(q), oAt = (k) => (E && Array.isArray(q.options_en) && q.options_en[k] && String(q.options_en[k]).trim()) || q.options[k];
     const mAt = (side, k) => (E && q.options_en && !Array.isArray(q.options_en) && (q.options_en[side] || [])[k] && String(q.options_en[side][k]).trim()) || q.options[side][k];
@@ -98,8 +142,7 @@
     const img = q.image_url && q.qtype !== "hotspot" ? `<img src="${esc(q.image_url)}" alt="" class="ex-img">` : "";
     let body = "";
     if (q.qtype === "matching") {
-      const L = q.options.left.map((x, k) => mAt("left", k)), R = q.options.right.map((x, k) => mAt("right", k)), map = {}; (Array.isArray(ans) ? ans : []).forEach((p) => (map[p[0]] = p[1]));
-      body = `<p class="hint">${E ? "Drag each choice below onto its matching item, or pick it from the list." : "اسحب كل خيار من الأسفل إلى العنصر المطابق له، أو اختره من القائمة."}</p><ul class="ex-match">${L.map((l, k) => `<li><span>${esc(l)}</span><select data-ml="${k}" aria-label="${esc(l)}"><option value="-1">—</option>${R.map((r, j) => `<option value="${j}" ${map[k] === j ? "selected" : ""}>${esc(r)}</option>`).join("")}</select>${(() => { const cp = reveal ? (q.correct.find((p) => p[0] === k) || [])[1] : undefined, mine = map[k]; return (q._review ? `<small class="m-mine ${reveal && mine != null ? (mine === cp ? "ok" : "bad") : ""}">${E ? "Your answer" : "إجابتك"}: ${mine != null ? esc(R[mine]) : E ? "none" : "بلا إجابة"}${reveal && mine != null ? (mine === cp ? " ✓" : " ✗") : ""}</small>` : "") + (reveal ? `<b class="kc-ok">${E ? "Correct" : "الصحيح"}: ${esc(R[cp] || "")}</b>` : ""); })()}</li>`).join("")}</ul>${reveal ? "" : `<div class="ex-pool" aria-label="الخيارات">${R.map((r, j) => `<span class="ex-chip" draggable="true" data-chip="${j}">${esc(r)}</span>`).join("")}</div>`}`;
+      body = matchHtml(q, ans, reveal, E);
     } else if (q.qtype === "hotspot") {
       const regs = reveal ? (q.correct || []).map((r) => (r.type === "rect" ? `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/>` : r.type === "circle" ? `<ellipse cx="${r.x}" cy="${r.y}" rx="${r.r}" ry="${r.r}"/>` : `<polygon points="${r.pts.map((p) => p.join(",")).join(" ")}"/>`)).join("") : "";
       body = `<div class="x-hs ex-hs" data-hs><img src="${esc(q.image_url)}" alt="" draggable="false"><svg viewBox="0 0 1 1" preserveAspectRatio="none">${regs}</svg>${ans && ans.x != null ? `<i class="ex-pin" style="left:${ans.x * 100}%;top:${ans.y * 100}%"></i>` : ""}</div><small>${E ? "Click the correct position on the image." : "انقر على الموضع الصحيح في الصورة."}</small>`;
@@ -174,18 +217,8 @@
     const keep = () => { const q = qs[ST.i]; if (!q) return; const root = $("#ex-qs"); if (q.qtype !== "hotspot") { const a = readAnswer(q, root); if (a.length) ST.answers[q.id] = a; else delete ST.answers[q.id]; ST.dirty = true; } };
     const paintPal = () => { $("#ex-pal").innerHTML = qs.map((q, k) => `<button type="button" class="${k === ST.i ? "on" : ""} ${ST.answers[q.id] && (ST.answers[q.id].length || ST.answers[q.id].x != null) ? "done" : ""}" data-go="${k}">${N(k + 1)}</button>`).join(""); };
     const paintQ = () => { const q = qs[ST.i], tr = TL.translate ? `<div class="ex-trrow"><button type="button" class="ex-tr ${ST.en[q.id] ? "on" : ""}" id="ex-tr">🌐 ${ST.en[q.id] ? "عرض بالعربية" : "Translate to English"}</button>${q._mt && ST.en[q.id] ? `<small class="ex-mt"> ترجمة آلية تقريبية · machine translation</small>` : ""}</div>` : ""; $("#ex-qs").innerHTML = tr + qHtml(q, ST.answers[q.id], ST.i, false, ST.en[q.id]); paintPal(); $("#ex-prev").disabled = ST.i === 0; $("#ex-next").disabled = ST.i === qs.length - 1; wireQ(); };
-    const wireQ = () => { const q = qs[ST.i], root = $("#ex-qs"); root.onchange = () => { keep(); paintPal(); }; let chip = null; const trb = $("#ex-tr", root); if (trb) trb.onclick = async () => { keep(); if (!ST.en[q.id] && !hasEn(q)) { trb.disabled = true; trb.textContent = "⏳ Translating…"; if (!(await MT(q))) { trb.disabled = false; trb.textContent = "تعذّرت الترجمة، أعد المحاولة"; return; } } ST.en[q.id] = !ST.en[q.id]; ST.events.push({ t: "translate", q: q.id, at: Date.now() }); ST.dirty = true; paintQ(); };
-      $$(".ex-chip", root).forEach((c) => {
-        c.addEventListener("dragstart", (e) => { chip = c.dataset.chip; try { e.dataTransfer.setData("text/plain", chip); } catch (x) {} });
-        c.addEventListener("click", () => { chip = c.dataset.chip; $$(".ex-chip", root).forEach((x) => x.classList.toggle("on", x === c)); });
-      });
-      $$(".ex-match li", root).forEach((li) => {
-        const sel = $("select", li), put = () => { if (chip == null) return; sel.value = chip; chip = null; root.dispatchEvent(new Event("change")); $$(".ex-chip", root).forEach((x) => x.classList.remove("on")); };
-        li.addEventListener("dragover", (e) => { e.preventDefault(); li.classList.add("over"); });
-        li.addEventListener("dragleave", () => li.classList.remove("over"));
-        li.addEventListener("drop", (e) => { e.preventDefault(); li.classList.remove("over"); if (chip == null) { try { chip = e.dataTransfer.getData("text/plain"); } catch (x) {} } put(); });
-        li.addEventListener("click", (e) => { if (e.target.tagName !== "SELECT") put(); });
-      });
+    const wireQ = () => { const q = qs[ST.i], root = $("#ex-qs"); root.onchange = () => { keep(); paintPal(); }; const trb = $("#ex-tr", root); if (trb) trb.onclick = async () => { keep(); if (!ST.en[q.id] && !hasEn(q)) { trb.disabled = true; trb.textContent = "⏳ Translating…"; if (!(await MT(q))) { trb.disabled = false; trb.textContent = "تعذّرت الترجمة، أعد المحاولة"; return; } } ST.en[q.id] = !ST.en[q.id]; ST.events.push({ t: "translate", q: q.id, at: Date.now() }); ST.dirty = true; paintQ(); };
+      wireMatching($("[data-mt]", root), () => root.dispatchEvent(new Event("change")));
       const hs = $("[data-hs]", root); if (hs) hs.onclick = (e) => { const r = hs.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; ST.answers[q.id] = { x: Math.round(x * 10000) / 10000, y: Math.round(y * 10000) / 10000 }; ST.dirty = true; paintQ(); }; };
     const save = async () => { if (!ST.dirty || ST.submitted) return; ST.dirty = false; const ev = ST.events.splice(0); try { const { data } = await C().client.rpc("exam_save", { p_attempt: P.attempt_id, p_answers: ST.answers, p_events: ev }); if (data && data.closed) { ST.submitted = true; cleanup(); toast("انتهى وقت الاختبار وتم تسليمه."); if (/^#\/exam\//.test(location.hash)) leaveExam(ex); } } catch (e) { ST.dirty = true; ST.events.unshift(...ev); } };
     const submit = async (auto) => {
@@ -233,5 +266,5 @@
     document.title = ex.title + " | " + (window.SITE ? window.SITE.name : ""); if (window.COURSE_COLOR && ex.program) window.COURSE_COLOR.apply(view, ex.program.id);
     reviewView(view, data, ex); if (window.LMS && LMS.addCrumbs) setTimeout(() => LMS.addCrumbs(["exam", examId], ex.title + " — مراجعة"), 0);
   }
-  window.EXAMS = { mountList, take, review, preview, flush: () => (active && active.flush ? active.flush() : Promise.resolve()) };
+  window.EXAMS = { mountList, take, review, preview, matching: (el, q) => { el.innerHTML = matchHtml(q, null, false, false); wireMatching($("[data-mt]", el)); }, flush: () => (active && active.flush ? active.flush() : Promise.resolve()) };
 })();

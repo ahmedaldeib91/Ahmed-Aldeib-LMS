@@ -368,10 +368,11 @@
   }
   function previewQ(q) {
     const opts = Array.isArray(q.options) ? q.options : [];
-    X.dialog(`<div class="adm-dlgf wide"><h3>${b("معاينة السؤال", "Question preview")} <small>${typeLbl(q.qtype)}</small></h3>${q.scenario_id ? (() => { const s = E.scen.find((x) => x.id === q.scenario_id); return s ? `<div class="adm-note"><b>${esc(s.title)}</b><div>${X.C.cleanHtml(s.body)}</div></div>` : ""; })() : ""}<p class="x-stem">${esc(q.stem)}</p>${q.image_url ? `<img class="x-qimg" src="${esc(q.image_url)}" alt="">` : ""}
+    const pv = X.dialog(`<div class="adm-dlgf wide"><h3>${b("معاينة السؤال", "Question preview")} <small>${typeLbl(q.qtype)}</small></h3>${q.scenario_id ? (() => { const s = E.scen.find((x) => x.id === q.scenario_id); return s ? `<div class="adm-note"><b>${esc(s.title)}</b><div>${X.C.cleanHtml(s.body)}</div></div>` : ""; })() : ""}<p class="x-stem">${esc(q.stem)}</p>${q.image_url ? `<img class="x-qimg" src="${esc(q.image_url)}" alt="">` : ""}
       ${opts.map((o, i) => `<div class="${(q.correct || []).includes(i) ? "kc-ok" : ""}">${(q.correct || []).includes(i) ? "✓" : "○"} ${esc(o)}</div>`).join("")}
-      ${q.qtype === "matching" ? q.options.left.map((l, i) => `<div>${esc(l)} ⟷ <b>${esc(q.options.right[(q.correct.find((p) => p[0] === i) || [0, 0])[1]] || "")}</b></div>`).join("") : ""}
-      ${q.explanation ? `<p class="hint">${esc(q.explanation)}</p>` : ""}<div class="adm-fa"><form method="dialog"><button class="btn btn-gold sm">${b("إغلاق", "Close")}</button></form></div></div>`).classList.add("wide");
+      ${q.qtype === "matching" ? `<div class="x-mtp" dir="rtl"></div><details><summary>${b("الإجابة الصحيحة", "Correct answer")}</summary>${q.options.left.map((l, i) => `<div>${esc(l)} ⟷ <b>${esc(q.options.right[(q.correct.find((p) => p[0] === i) || [0, 0])[1]] || "")}</b></div>`).join("")}</details>` : ""}
+      ${q.explanation ? `<p class="hint">${esc(q.explanation)}</p>` : ""}<div class="adm-fa"><form method="dialog"><button class="btn btn-gold sm">${b("إغلاق", "Close")}</button></form></div></div>`);
+    pv.classList.add("wide"); const mt = $(".x-mtp", pv); if (mt && window.EXAMS) window.EXAMS.matching(mt, q);
   }
   function scenDlg(s, done) {
     const d = X.dialog(`<form class="adm-dlgf wide" id="scf"><h3>${s ? b("تعديل السيناريو", "Edit scenario") : b("سيناريو جديد", "New scenario")}</h3><label for="s-t">${b("العنوان *", "Title *")}</label><input id="s-t" value="${esc(s ? s.title : "")}" maxlength="200"><label for="s-b">${b("المحتوى (HTML بسيط: فقرات وجداول وقوائم)", "Content (simple HTML: paragraphs, tables, lists)")}</label><textarea id="s-b" rows="8">${esc(s ? s.body : "")}</textarea><label for="s-i">${b("صورة أو مخطط (رابط https)", "Image or diagram (https link)")}</label><input id="s-i" dir="ltr" value="${esc(s ? s.image_url || "" : "")}">
