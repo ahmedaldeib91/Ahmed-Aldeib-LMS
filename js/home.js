@@ -289,7 +289,7 @@
   function programCard(p, i = 0) {
     const m = pmeta(p), soon = !!p.soon;
     return `<article class="pcard spot rv" data-pid="${p.id}" data-track="${m.track}" style="--d:${(i % 3) * 0.08}s"><a class="pcard-art ${p.badge ? "has-badge" : ""}" href="#/program/${p.id}" tabindex="-1" aria-hidden="true">${(p.cover ? `<img class="pcover" src="${esc(p.cover)}" alt="" loading="lazy">` : progArt(p.art))}${badgeImg(p, 150)}</a>
-      <div class="pcard-b"><div class="tags"><span class="code">${p.code}</span><span class="lvl">${LEVEL(m.level)}</span>${soon ? `<span class="soon-tag">${b("قريبًا", "Coming soon")}</span>` : `<span class="avail-tag">${b("متاح الآن", "Available now")}</span>`}</div><h3>${L(p.name)}</h3><p class="clamp">${L(p.desc)}</p>
+      <div class="pcard-b"><div class="tags"><span class="code">${p.code}</span><span class="lvl">${LEVEL(m.level)}</span>${soon ? `<span class="soon-tag">${b("قريبًا", "Coming soon")}</span>` : `<span class="avail-tag">${b("متاح الآن", "Available now")}</span>`}</div><h3>${L(p.name)}</h3>${lang === "ar" && p.name.en ? `<div class="pcard-en"><bdi dir="ltr" lang="en">${p.name.en}</bdi></div>` : ""}<p class="clamp">${L(p.desc)}</p>
       <ul class="pmeta">${soon ? `<li>${ic("calendar", 16)}${b("قريبًا", "Coming soon")}</li>` : `<li>${ic("play", 16)}${b(progLessons(p) + " درسًا", progLessons(p) + " lessons")}</li>${progQuestions(p) ? `<li>${ic("check", 16)}${b(progQuestions(p) + " سؤال تقييم", progQuestions(p) + " assessment questions")}</li>` : ""}`}</ul>
       ${progAct(p, "sm block")}<a class="btn btn-line sm block" href="#/program/${p.id}" aria-label="${b("عرض البرنامج", "View program")} ${p.code}">${soon ? b("التفاصيل", "Details") : b("عرض البرنامج", "View Program")} ${arrow()}</a></div></article>`;
   }
