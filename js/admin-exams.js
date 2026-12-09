@@ -147,6 +147,7 @@
           ${imgBlock(needImg)}
           <h4 class="x-sech">${b("خيارات الإجابة", "Answer options")}</h4>${mc ? optionsEditor(q) : ml ? matchingEditor(q) : hotspotEditor(q, regions)}
           <label for="e-ex">${b("شرح الإجابة", "Answer explanation")}</label><textarea id="e-ex" rows="3" maxlength="5000">${esc(q.explanation)}</textarea>
+          <label for="e-exim">${b("صورة لشرح الإجابة (اختياري)", "Explanation image (optional)")}</label><input id="e-exim" type="text" dir="ltr" placeholder="https://…" value="${esc(q.explanation_image_url || "")}"><div class="adm-chips"><label class="btn btn-line sm kc-file">${ic("upload", 16)} ${b("رفع صورة الشرح", "Upload explanation image")}<input id="e-eximf" type="file" accept="image/png,image/jpeg,image/webp" hidden></label>${q.explanation_image_url ? `<button type="button" class="btn btn-line sm" data-qt="noexim">${b("إزالة الصورة", "Remove image")}</button>` : ""}</div>${q.explanation_image_url ? `<img class="x-qimg" src="${esc(q.explanation_image_url)}" alt="">` : ""}<p class="hint">${b("تظهر للمتدرب مع الشرح في مراجعة الاختبار فقط.", "Shown to learners with the explanation in exam review only.")}</p>
           <label for="e-sc">${b("السيناريو المرتبط (اختياري)", "Linked scenario (optional)")}</label><div class="adm-row"><select id="e-sc"><option value="">—</option>${E.scen.map((s) => `<option value="${s.id}" ${q.scenario_id === s.id ? "selected" : ""}>${esc(s.title)}</option>`).join("")}</select><button type="button" class="btn btn-line sm" data-qt="newscen">${ic("plus", 14)} ${b("سيناريو جديد", "New scenario")}</button></div></div>
         <div class="kc-pane" ${tab === "en" ? "" : "hidden"}>${enEditor(q)}</div>
         <div class="kc-pane" ${tab === "class" ? "" : "hidden"}><div class="adm-2c"><div><label for="e-dm">${b("المجال (Domain)", "Domain")}</label><input id="e-dm" list="x-doms" value="${esc(q.domain)}" maxlength="120"><datalist id="x-doms">${domains().map((x) => `<option value="${esc(x)}">`).join("")}</datalist>${window.DOMAINS && window.DOMAINS.domainsOf(E.course).length ? `<button type="button" class="btn btn-line sm" data-qt="autodom" style="margin-top:6px">${b("تصنيف تلقائي", "Auto-classify")}</button>` : ""}</div><div><label for="e-tp">${b("الموضوع", "Topic")}</label><input id="e-tp" value="${esc(q.topic)}" maxlength="120"></div></div>
@@ -159,7 +160,7 @@
     const readBasic = () => {
       const g = (id) => { const e = $("#" + id, d); return e ? e.value : undefined; };
       if (g("e-ty") !== undefined) q.qtype = g("e-ty"); if (g("e-st") !== undefined) q.stem = g("e-st"); if (g("e-im") !== undefined) q.image_url = g("e-im").trim(); if (g("e-sc") !== undefined) q.scenario_id = g("e-sc") || null;
-      if (g("e-ex") !== undefined) q.explanation = g("e-ex"); if (g("e-dm") !== undefined) { q.domain = g("e-dm").trim(); q.topic = g("e-tp").trim(); q.subtopic = g("e-sb").trim(); q.difficulty = g("e-df"); q.points = +g("e-pt") || 1; q.keywords = g("e-kw").split(",").map((x) => x.trim()).filter(Boolean); }
+      if (g("e-ex") !== undefined) q.explanation = g("e-ex"); if (g("e-exim") !== undefined) q.explanation_image_url = g("e-exim").trim(); if (g("e-dm") !== undefined) { q.domain = g("e-dm").trim(); q.topic = g("e-tp").trim(); q.subtopic = g("e-sb").trim(); q.difficulty = g("e-df"); q.points = +g("e-pt") || 1; q.keywords = g("e-kw").split(",").map((x) => x.trim()).filter(Boolean); }
       if (g("e-rf") !== undefined) { q.reference_note = g("e-rf"); q.status = g("e-sts"); }
       if (g("en-st") !== undefined) { q.stem_en = g("en-st"); q.explanation_en = g("en-ex"); }
       if (["mcq_single", "mcq_multi", "graphic"].includes(q.qtype)) { const oe = $$(".x-oen", d); if (oe.length) q.options_en = oe.map((o) => o.value); }
@@ -177,6 +178,7 @@
       if (["content", "answers", "en", "class", "extra"].includes(a)) { tab = a; paint(); }
       else if (a === "term") { const el = form.querySelector(".x-en:focus") || lastEn; if (el) { const st = el.selectionStart == null ? el.value.length : el.selectionStart, en = el.selectionEnd == null ? st : el.selectionEnd; el.value = el.value.slice(0, st) + t.dataset.term + el.value.slice(en); el.focus(); el.selectionStart = el.selectionEnd = st + t.dataset.term.length; } else { try { navigator.clipboard.writeText(t.dataset.term); X.toast(b("نُسخ المصطلح. اضغط داخل حقل إنجليزي ثم الصق.", "Term copied. Click an English field and paste.")); } catch (z) {} } }
       else if (a === "noimg") { q.image_url = ""; paint(); }
+      else if (a === "noexim") { readBasic(); q.explanation_image_url = ""; paint(); }
       else if (a === "newscen") scenDlg(null, (s) => { q.scenario_id = s.id; paint(); });
       else if (a === "autodom") { const cl = window.DOMAINS && window.DOMAINS.classify(E.course, normalizeForSave(q)); if (cl) { q.domain = cl.domain; X.toast(b("صُنّف إلى: ", "Classified as: ") + cl.domain); } else X.toast(b("لم يتطابق السؤال مع مجال بوضوح؛ اختر المجال يدويًا.", "No clear domain match; choose manually."), true); tab = "class"; paint(); }
       else if (a === "prev") previewQ(normalizeForSave(q));
@@ -184,7 +186,8 @@
     form.addEventListener("input", (e) => { if (!e.target.classList.contains("x-mr")) return; const j = $$(".x-mr", d).indexOf(e.target); $$(".x-mm", d).forEach((sel) => { const o = sel.querySelector(`option[value="${j}"]`); if (o) o.textContent = N(j + 1) + ". " + e.target.value.slice(0, 60); }); });
     form.onchange = (e) => {
       if (e.target.id === "e-ty") { readBasic(); const t = q.qtype; if (t === "matching" && Array.isArray(q.options)) { q.options = { left: ["", ""], right: ["", ""] }; q.correct = [[0, 0], [1, 1]]; } else if (["mcq_single", "mcq_multi", "graphic"].includes(t) && !Array.isArray(q.options)) { q.options = ["", "", "", ""]; q.correct = [0]; } else if (t === "hotspot") { q.options = []; regions = []; q.correct = []; } if (t === "mcq_single" || t === "graphic") q.correct = (q.correct || []).slice(0, 1); paint(); }
-      if (e.target.id === "e-im") { readBasic(); paint(); }
+      if (e.target.id === "e-im" || e.target.id === "e-exim") { readBasic(); paint(); }
+      if (e.target.id === "e-eximf" && e.target.files[0]) { const f = e.target.files[0], lb = e.target.parentElement, save = $('button[type="submit"]', form); lb.setAttribute("aria-busy", "true"); e.target.disabled = true; save.disabled = true; X.toast(b("جارٍ رفع الصورة…", "Uploading image…")); uploadImage(f).then((url) => { if (!d.isConnected) return; readBasic(); q.explanation_image_url = url; paint(); X.toast(b("رُفعت الصورة. اضغط حفظ لتثبيتها في السؤال.", "Image uploaded. Press Save to keep it.")); }).catch((x) => { if (!d.isConnected) return; readBasic(); paint(); X.toast(b("تعذّر رفع الصورة: ", "Image upload failed: ") + ((x && x.message) || x), true); }); }
       if (e.target.id === "e-imf" && e.target.files[0]) { const f = e.target.files[0], lb = e.target.parentElement, save = $('button[type="submit"]', form); lb.setAttribute("aria-busy", "true"); e.target.disabled = true; save.disabled = true; X.toast(b("جارٍ رفع الصورة…", "Uploading image…")); uploadImage(f).then((url) => { if (!d.isConnected) return; readBasic(); q.image_url = url; paint(); X.toast(b("رُفعت الصورة. اضغط حفظ لتثبيتها في السؤال.", "Image uploaded. Press Save to keep it.")); }).catch((x) => { if (!d.isConnected) return; readBasic(); paint(); X.toast(b("تعذّر رفع الصورة: ", "Image upload failed: ") + ((x && x.message) || x), true); }); }
       if (e.target.matches(".x-opt-c") && q.qtype !== "mcq_multi") { $$(".x-opt-c", d).forEach((c) => { if (c !== e.target) c.checked = false; }); }
     };
@@ -322,7 +325,7 @@
     };
   }
   function normalizeForSave(q) {
-    const o = { ...q }; if (!o.image_url) o.image_url = null; if (o.qtype === "mcq_single" || o.qtype === "graphic") o.correct = (o.correct || []).slice(0, 1);
+    const o = { ...q }; if (!o.image_url) o.image_url = null; if (!o.explanation_image_url) { if (o.explanation_image_url === undefined) delete o.explanation_image_url; else o.explanation_image_url = null; } if (o.qtype === "mcq_single" || o.qtype === "graphic") o.correct = (o.correct || []).slice(0, 1);
     if (o.qtype === "hotspot") { o.options = []; o.options_en = null; }
     o.stem_en = (o.stem_en || "").trim() || null; o.explanation_en = (o.explanation_en || "").trim() || null;
     if (Array.isArray(o.options_en)) { o.options_en = o.options_en.some((x) => String(x).trim()) ? o.options_en.map((x) => String(x).trim()) : null; }
@@ -332,6 +335,7 @@
   }
   function validateQ(q) {
     if (!q.stem.trim()) return b("نص السؤال مطلوب.", "Question text is required.");
+    if (q.explanation_image_url && !/^https?:\/\//i.test(q.explanation_image_url)) return b("رابط صورة الشرح يجب أن يبدأ بـ https.", "Explanation image link must start with https.");
     if (q.image_url && !/^https?:\/\//i.test(q.image_url)) return b("رابط الصورة يجب أن يبدأ بـ https.", "Image link must start with https.");
     if (["mcq_single", "mcq_multi", "graphic"].includes(q.qtype)) { if (q.options.length < 2 || q.options.some((o) => !String(o).trim())) return b("أكمل الخيارات (خياران على الأقل).", "Complete the options (at least two)."); if (!q.correct.length) return b("حدّد الإجابة الصحيحة.", "Mark the correct answer."); if (q.qtype === "mcq_multi" && q.correct.length < 2) return b("متعدد الاستجابات يحتاج إجابتين صحيحتين على الأقل.", "Multiple response needs at least two correct answers."); if (q.qtype === "graphic" && !q.image_url) return b("سؤال الرسم يحتاج صورة.", "A graphic question needs an image."); }
     if (q.qtype === "matching") { if (!q.options.left || q.options.left.length < 2 || q.options.left.some((x) => !x.trim()) || q.options.right.some((x) => !x.trim())) return b("أكمل عناصر المطابقة (عنصران على الأقل).", "Complete the matching items (at least two)."); if (q.correct.length !== q.options.left.length) return b("حدّد المطابقة الصحيحة لكل عنصر.", "Set the correct match for every item."); }
