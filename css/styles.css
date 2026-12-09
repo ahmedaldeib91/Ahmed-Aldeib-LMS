@@ -2215,6 +2215,12 @@ html[data-theme="dark"] .sy-card.sy-cur{background:linear-gradient(135deg,#0b2a6
 #view[data-pid="capm"] .phead.pdhero::before,#view[data-pid="capm"] .phead.pdhero::after{background:none;-webkit-mask-image:none;mask-image:none}
 #view[data-pid="pmp"] .phead.pdhero{background:linear-gradient(135deg,rgba(5,13,31,.6) 0%,rgba(11,28,61,.55) 55%,rgba(7,20,44,.68) 100%),url(../assets/program-bg-pmp.webp) center 40%/cover no-repeat,#050d1f}
 #view[data-pid="pmp"] .phead.pdhero::before,#view[data-pid="pmp"] .phead.pdhero::after{background:none;-webkit-mask-image:none;mask-image:none}
+/* رأس CAPM وPMP: الشارة بلا مستطيل خلفها، والنص داخل بطاقة زجاجية داكنة */
+#view[data-pid="capm"] .pd-art,#view[data-pid="pmp"] .pd-art{background:none;box-shadow:none;overflow:visible;aspect-ratio:1/1;max-height:340px;margin-inline:auto;width:100%}
+#view[data-pid="capm"] .pd-art svg,#view[data-pid="pmp"] .pd-art svg{display:none}
+#view[data-pid="capm"] .pd-art .pbd,#view[data-pid="pmp"] .pd-art .pbd{height:100%;filter:drop-shadow(0 18px 38px rgba(0,0,0,.7))}
+#view[data-pid="capm"] .pd>div:first-child,#view[data-pid="pmp"] .pd>div:first-child{background:linear-gradient(160deg,rgba(6,16,38,.72),rgba(6,16,38,.58));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:30px 32px;box-shadow:0 24px 60px rgba(0,0,0,.4)}
+@media(max-width:600px){#view[data-pid="capm"] .pd>div:first-child,#view[data-pid="pmp"] .pd>div:first-child{padding:22px 18px}}
 #view .phead.pdhero::before{background:
   radial-gradient(760px 520px at 18% 45%,color-mix(in srgb,var(--cc,#1f7bff) 55%,transparent),transparent 68%),
   radial-gradient(620px 360px at 96% -10%,rgba(31,123,255,.38),transparent 68%),
