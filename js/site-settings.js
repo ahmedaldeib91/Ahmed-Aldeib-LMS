@@ -23,7 +23,7 @@
     "brand.name": { ar: "Ahmed Aldeib", en: "Ahmed Aldeib" },
     "brand.tagline": { ar: "منصة تعليمية متخصصة في إعداد وتأهيل محترفي إدارة المشاريع.", en: "A learning platform specialized in preparing and qualifying project management professionals." },
     "brand.footer_text": { ar: "جميع الحقوق محفوظة © 2026 | تطوير وتصميم: م. أحمد الديب", en: "All rights reserved © 2026 | Developed & designed by Eng. Ahmed Aldeib" },
-    "brand.logo": "assets/logo-256.jpg", "brand.dark_logo": "", "brand.favicon": "",
+    "brand.logo": "assets/logo-256.jpg?v=2", "brand.dark_logo": "", "brand.favicon": "",
     "theme.public.primary_color": "#1B6FE0", "theme.public.accent_color": "#D5A64A", "theme.public.secondary_color": "#1F7BFF",
     "theme.public.font_family": "default", "theme.public.heading_font": "default", "theme.public.base_font_size": 16, "theme.public.radius": 12,
     "badges.show_partner_badge": !!(SC.partner && SC.partner.enabled),
