@@ -135,17 +135,36 @@
     box.addEventListener("click", (e) => { if (!skip) press(e.target); });
     box.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && !e.target.matches("button")) { e.preventDefault(); press(e.target); } });
   }
+  /* عارض صورة السؤال: تكبير وتصغير وسحب، مع علامة مائية شفافة على الصورة نفسها */
+  const zm = (src, cls) => `<div class="zmw ${cls || ""}" data-zmw><div class="zm-vp"><div class="zm-in"><img src="${esc(src)}" alt="" draggable="false"><i class="zm-wm a" aria-hidden="true"></i><i class="zm-wm b" aria-hidden="true"></i></div></div><div class="zm-bar" role="group" aria-label="التحكم في حجم الصورة"><button type="button" data-zm="out" aria-label="تصغير الصورة">−</button><button type="button" data-zm="in" aria-label="تكبير الصورة">+</button><button type="button" data-zm="reset" aria-label="الحجم الأصلي">⟲</button></div></div>`;
+  if (!window.__zmInit) {
+    window.__zmInit = true;
+    const st = (w) => w._z || (w._z = { s: 1, x: 0, y: 0 });
+    const paint = (w) => { const z = st(w), vp = w.querySelector(".zm-vp"), inn = w.querySelector(".zm-in"), W = vp.clientWidth, H = vp.clientHeight; z.s = Math.min(5, Math.max(1, z.s)); z.x = Math.min(0, Math.max(W * (1 - z.s), z.x)); z.y = Math.min(0, Math.max(H * (1 - z.s), z.y)); inn.style.transform = `translate(${z.x}px,${z.y}px) scale(${z.s})`; w.classList.toggle("zoomed", z.s > 1.001); };
+    const zoomAt = (w, f, px, py) => { const z = st(w), ns = Math.min(5, Math.max(1, z.s * f)), k = ns / z.s; z.x = px - (px - z.x) * k; z.y = py - (py - z.y) * k; z.s = ns; paint(w); };
+    document.addEventListener("click", (e) => { const b = e.target.closest("[data-zm]"); if (!b || !b.closest("[data-zmw]")) return; const w = b.closest("[data-zmw]"), vp = w.querySelector(".zm-vp"), a = b.dataset.zm; if (a === "reset") { w._z = { s: 1, x: 0, y: 0 }; paint(w); } else zoomAt(w, a === "in" ? 1.4 : 1 / 1.4, vp.clientWidth / 2, vp.clientHeight / 2); });
+    document.addEventListener("wheel", (e) => { const vp = e.target.closest && e.target.closest(".zm-vp"); if (!vp || !(e.ctrlKey || e.metaKey)) return; e.preventDefault(); const r = vp.getBoundingClientRect(); zoomAt(vp.closest("[data-zmw]"), e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+    document.addEventListener("dblclick", (e) => { const vp = e.target.closest && e.target.closest(".zm-vp"); if (!vp) return; const w = vp.closest("[data-zmw]"), z = st(w), r = vp.getBoundingClientRect(); if (z.s > 1.001) { w._z = { s: 1, x: 0, y: 0 }; paint(w); } else zoomAt(w, 2.5, e.clientX - r.left, e.clientY - r.top); });
+    const ptr = new Map(); let pinch = 0;
+    document.addEventListener("pointerdown", (e) => { const vp = e.target.closest && e.target.closest(".zm-vp"); if (!vp) return; ptr.set(e.pointerId, { vp, x: e.clientX, y: e.clientY }); try { vp.setPointerCapture(e.pointerId); } catch (z) { /* ignore */ } if (ptr.size === 2) { const [a, c] = [...ptr.values()]; pinch = Math.hypot(a.x - c.x, a.y - c.y); } });
+    document.addEventListener("pointermove", (e) => { const p = ptr.get(e.pointerId); if (!p) return; const w = p.vp.closest("[data-zmw]"), z = st(w), dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+      if (ptr.size === 2) { const [a, c] = [...ptr.values()], d = Math.hypot(a.x - c.x, a.y - c.y), r = p.vp.getBoundingClientRect(); if (pinch) zoomAt(w, d / pinch, (a.x + c.x) / 2 - r.left, (a.y + c.y) / 2 - r.top); pinch = d; }
+      else if (z.s > 1.001) { z.x += dx; z.y += dy; paint(w); } });
+    const end = (e) => { ptr.delete(e.pointerId); pinch = 0; };
+    document.addEventListener("pointerup", end); document.addEventListener("pointercancel", end);
+    window.addEventListener("resize", () => document.querySelectorAll("[data-zmw]").forEach(paint));
+  }
   function qHtml(q, ans, i, reveal, en) {
     const E = !!en && hasEn(q), oAt = (k) => (E && Array.isArray(q.options_en) && q.options_en[k] && String(q.options_en[k]).trim()) || q.options[k];
     const mAt = (side, k) => (E && q.options_en && !Array.isArray(q.options_en) && (q.options_en[side] || [])[k] && String(q.options_en[side][k]).trim()) || q.options[side][k];
-    const sc = q.scenario ? `<div class="ex-scen"><h3>${esc(q.scenario.title)}</h3><div class="article">${C().cleanHtml(q.scenario.body || "")}</div>${q.scenario.image_url ? `<img src="${esc(q.scenario.image_url)}" alt="" class="ex-img">` : ""}</div>` : "";
-    const img = q.image_url && q.qtype !== "hotspot" ? `<img src="${esc(q.image_url)}" alt="" class="ex-img">` : "";
+    const sc = q.scenario ? `<div class="ex-scen"><h3>${esc(q.scenario.title)}</h3><div class="article">${C().cleanHtml(q.scenario.body || "")}</div>${q.scenario.image_url ? zm(q.scenario.image_url, "ex-img") : ""}</div>` : "";
+    const img = q.image_url && q.qtype !== "hotspot" ? zm(q.image_url, "ex-img") : "";
     let body = "";
     if (q.qtype === "matching") {
       body = matchHtml(q, ans, reveal, E);
     } else if (q.qtype === "hotspot") {
       const regs = reveal ? (q.correct || []).map((r) => (r.type === "rect" ? `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/>` : r.type === "circle" ? `<ellipse cx="${r.x}" cy="${r.y}" rx="${r.r}" ry="${r.r}"/>` : `<polygon points="${r.pts.map((p) => p.join(",")).join(" ")}"/>`)).join("") : "";
-      body = `<div class="x-hs ex-hs" data-hs><img src="${esc(q.image_url)}" alt="" draggable="false"><svg viewBox="0 0 1 1" preserveAspectRatio="none">${regs}</svg>${ans && ans.x != null ? `<i class="ex-pin" style="left:${ans.x * 100}%;top:${ans.y * 100}%"></i>` : ""}</div><small>${E ? "Click the correct position on the image." : "انقر على الموضع الصحيح في الصورة."}</small>`;
+      body = `<div class="x-hs ex-hs" data-hs><img src="${esc(q.image_url)}" alt="" draggable="false"><i class="zm-wm a" aria-hidden="true"></i><i class="zm-wm b" aria-hidden="true"></i><svg viewBox="0 0 1 1" preserveAspectRatio="none">${regs}</svg>${ans && ans.x != null ? `<i class="ex-pin" style="left:${ans.x * 100}%;top:${ans.y * 100}%"></i>` : ""}</div><small>${E ? "Click the correct position on the image." : "انقر على الموضع الصحيح في الصورة."}</small>`;
     } else {
       const multi = q.qtype === "mcq_multi", sel = new Set(Array.isArray(ans) ? ans : []);
       body = (multi ? `<p class="hint">${E ? "Select all correct answers." : "اختر كل الإجابات الصحيحة."}</p>` : "") + q.options.map((o, k) => `<label class="opt ${reveal && (q.correct || []).includes(k) ? "right" : ""} ${q._review && sel.has(k) ? (reveal ? ((q.correct || []).includes(k) ? "mine-ok" : "wrong") : "mine") : ""}"><input type="${multi ? "checkbox" : "radio"}" name="q${i}" value="${k}" ${sel.has(k) ? "checked" : ""}> <span>${esc(oAt(k))}</span>${q._review && sel.has(k) ? `<em class="opt-tag mine">${E ? "Your answer" : "إجابتك"}${reveal ? ((q.correct || []).includes(k) ? " ✓" : " ✗") : ""}</em>` : ""}${reveal && (q.correct || []).includes(k) ? `<em class="opt-tag ok">${E ? "✓ Correct answer" : "✓ الإجابة الصحيحة"}</em>` : ""}</label>`).join("");
@@ -153,7 +172,7 @@
     let stt = "";
     if (q._review) { const un = ans == null || (Array.isArray(ans) && !ans.length), got = q._got, pts = +q.points, kd = un ? "none" : got == null ? "" : got >= pts - 1e-6 ? "ok" : got > 0 ? "part" : "bad", T = { none: ["⚠ لم تجب عن هذا السؤال", "⚠ Not answered"], ok: ["✓ إجابتك صحيحة", "✓ Your answer is correct"], part: ["◐ إجابتك صحيحة جزئيًا", "◐ Partly correct"], bad: ["✗ إجابتك خاطئة", "✗ Your answer is wrong"] }; stt = kd ? `<div class="rv-st ${kd}">${T[kd][E ? 1 : 0]}${reveal && (kd === "bad" || kd === "part" || kd === "none") && q.qtype !== "matching" && q.qtype !== "hotspot" ? ' <small>' + (E ? "see the correct answer below" : "الإجابة الصحيحة موضّحة أدناه") + "</small>" : ""}</div>` : ""; }
     const stem = E && q.stem_en && String(q.stem_en).trim() ? q.stem_en : q.stem, expl = E && q.explanation_en && String(q.explanation_en).trim() ? q.explanation_en : q.explanation;
-    return `${sc}<div class="ex-q" ${E ? 'dir="ltr" lang="en"' : ""}><div class="crumbs">${E ? "Question " + N(i + 1) + " · " + N(q.points) + (+q.points === 1 ? " point" : " points") : "السؤال " + N(i + 1) + " · " + N(q.points) + " درجة"}${q.domain ? " · " + esc(q.domain) : ""}</div>${stt}<h2 class="ex-stem">${esc(stem)}</h2>${img}${body}${reveal && expl ? `<p class="hint" style="white-space:pre-line">${esc(expl)}</p>` : ""}${reveal && q.explanation_image && /^https?:\/\//i.test(q.explanation_image) ? `<img src="${esc(q.explanation_image)}" alt="" class="ex-img ex-expl-img" loading="lazy">` : ""}</div>`;
+    return `${sc}<div class="ex-q" ${E ? 'dir="ltr" lang="en"' : ""}><div class="crumbs">${E ? "Question " + N(i + 1) + " · " + N(q.points) + (+q.points === 1 ? " point" : " points") : "السؤال " + N(i + 1) + " · " + N(q.points) + " درجة"}${q.domain ? " · " + esc(q.domain) : ""}</div>${stt}<h2 class="ex-stem">${esc(stem)}</h2>${img}${body}${reveal && expl ? `<p class="hint" style="white-space:pre-line">${esc(expl)}</p>` : ""}${reveal && q.explanation_image && /^https?:\/\//i.test(q.explanation_image) ? `${zm(q.explanation_image, "ex-img ex-expl-img")}` : ""}</div>`;
   }
   function readAnswer(q, root) {
     if (q.qtype === "matching") return $$("select[data-ml]", root).map((s) => [+s.dataset.ml, +s.value]).filter((p) => p[1] >= 0);
