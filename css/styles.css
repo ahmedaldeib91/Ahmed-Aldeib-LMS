@@ -2211,8 +2211,10 @@ html[data-theme="dark"] .sy-card.sy-cur{background:linear-gradient(135deg,#0b2a6
 /* خلفية صفحة البرنامج: توهّج بلون البرنامج + مخطط شبكة ومسار حرج */
 /* صورة المعبد خلفيةً لرأس صفحة CAPM فقط، تحت طبقة كحلية شفافة تحفظ وضوح النص */
 #view .phead.pdhero{background:linear-gradient(135deg,#050d1f 0%,#0b1c3d 55%,#07142c 100%)}
-#view[data-pid="capm"] .phead.pdhero{background:linear-gradient(135deg,rgba(5,13,31,.6) 0%,rgba(11,28,61,.55) 55%,rgba(7,20,44,.68) 100%),url(assets/program-bg.webp) center 40%/cover no-repeat,#050d1f}
+#view[data-pid="capm"] .phead.pdhero{background:linear-gradient(135deg,rgba(5,13,31,.6) 0%,rgba(11,28,61,.55) 55%,rgba(7,20,44,.68) 100%),url(../assets/program-bg.webp) center 40%/cover no-repeat,#050d1f}
 #view[data-pid="capm"] .phead.pdhero::before,#view[data-pid="capm"] .phead.pdhero::after{background:none;-webkit-mask-image:none;mask-image:none}
+#view[data-pid="pmp"] .phead.pdhero{background:linear-gradient(135deg,rgba(5,13,31,.6) 0%,rgba(11,28,61,.55) 55%,rgba(7,20,44,.68) 100%),url(../assets/program-bg-pmp.webp) center 40%/cover no-repeat,#050d1f}
+#view[data-pid="pmp"] .phead.pdhero::before,#view[data-pid="pmp"] .phead.pdhero::after{background:none;-webkit-mask-image:none;mask-image:none}
 #view .phead.pdhero::before{background:
   radial-gradient(760px 520px at 18% 45%,color-mix(in srgb,var(--cc,#1f7bff) 55%,transparent),transparent 68%),
   radial-gradient(620px 360px at 96% -10%,rgba(31,123,255,.38),transparent 68%),
