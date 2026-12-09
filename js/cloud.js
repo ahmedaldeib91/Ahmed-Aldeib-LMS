@@ -125,13 +125,14 @@
   C.loadCatalog = async () => {
     if (!C.enabled || !C.client) return false;
     const db = C.client;
-    const [cs, u, o, pc, qc] = await Promise.all([
+    const [cs, u, o, pc, qc, ps] = await Promise.all([
       db.from("courses").select("*"), db.from("course_units").select("*").order("sort"), db.from("lesson_outline").select("*").order("sort"),
-      db.from("program_courses").select("program_id,course_id,sort").order("sort"), db.rpc("quiz_counts")
+      db.from("program_courses").select("program_id,course_id,sort").order("sort"), db.rpc("quiz_counts"), db.rpc("program_public_stats")
     ]);
     if (cs.error || u.error || o.error || pc.error || !cs.data || !cs.data.length) return false;
     const pub = cs.data.filter((c) => c.status === "published"), pubIds = new Set(pub.map((c) => c.id));
     const linked = pc.data.filter((x) => pubIds.has(x.program_id)), unitIds = new Set(linked.map((x) => x.course_id));
+    const pst = {}; ((ps && ps.data) || []).forEach((r) => (pst[r.program_id] = { cards: Number(r.flashcards), questions: Number(r.questions) }));
     const qn = {}; (qc.data || []).forEach((r) => (qn[r.course_id] = Number(r.n)));
     const units = u.data.filter((r) => unitIds.has(r.course_id) && !r.hidden).map((r) => ({
       id: r.course_id, title: r.title, level: r.level, hours: Number(r.hours), color: r.color, summary: r.summary, outcomes: r.outcomes || [],
@@ -145,7 +146,7 @@
     const prog = window.PROGRAMS || [], order = prog.map((p) => p.id);
     const progs = pub.map((c) => ({
       id: c.id, code: c.code || c.title_ar, art: c.art || "roadmap", badge: c.badge || "", cover: c.cover_url || "", soon: !!c.coming_soon, track: c.category, level: c.level,
-      hours: Number(c.hours), instructor: c.instructor, regOpen: c.reg_open, meta: c.meta || {},
+      hours: Number(c.hours), instructor: c.instructor, regOpen: c.reg_open, meta: c.meta || {}, stats: pst[c.id] || null,
       name: { ar: c.title_ar, en: c.title_en || c.title_ar }, desc: { ar: c.short_ar, en: c.short_en || c.short_ar }, long: { ar: c.long_ar, en: c.long_en || c.long_ar },
       audience: (c.meta && c.meta.audience) || { ar: "", en: "" },
       courses: linked.filter((x) => x.program_id === c.id).map((x) => x.course_id).filter((id) => have.has(id)), _t: new Date(c.created_at).getTime()
