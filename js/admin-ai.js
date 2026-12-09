@@ -169,7 +169,7 @@
     if (k === "overview") h = head(b("نظرة عامة على المساعد الذكي", "AI Assistant overview"), b("أرقام فعلية من سجل الاستخدام. ما يعتمد على مراحل لاحقة يظهر «يتوفر في المرحلة N» وليس صفرًا.", "Real numbers from the usage log. Anything that depends on later phases shows “available in phase N”, never zero."), refreshBtn()) + `<div class="aim-range" role="group" aria-label="${b("الفترة", "Period")}">${rangeBar()}</div><div id="aim-body"></div>`;
     else if (k === "assistants") h = head(b("المساعدون", "Assistants"), b("مساعد لكل دورة؛ مساعد واحد فقط يمكن أن يكون مفعّلًا في الدورة الواحدة. يظهر لمشتركي الدورة (كاملة أو اختبارات فقط) بعد تفعيله ونشر تعليماته.", "One assistant per course row; only one can be active per course. Course subscribers (full or quizzes-only) see it once it is active and its instructions are published."), refreshBtn() + `<button type="button" class="btn btn-gold" data-ai="new">${ic("plus", 18)} ${b("مساعد جديد", "New assistant")}</button>`) + `<div id="aim-body"></div>`;
     else if (k === "providers") h = head(b("إعدادات الذكاء الاصطناعي", "AI Settings"), b("المزوّدون والنماذج وإعدادات التوليد والحدود وأسعار النماذج واختبار الاتصال. المفتاح يُحفظ في خزنة الخادم ولا يُعرض أبدًا.", "Providers, models, generation settings, limits, model prices and connection tests. The key is stored in the server vault and never shown."), refreshBtn()) + `<div id="aim-body"></div>`;
-    else if (k === "sources") h = head(b("مصادر الدورة والمعرفة", "Course & knowledge sources"), b("ملفات ونصوص وأسئلة معتمدة تُقطَّع وتُفهرس لكل دورة على حدة. لا يستخدم المساعد إلا المصادر «المعتمدة» و«المفهرسة» من دورته فقط (مصادر الدورة كلها + مصادر هذا المساعد).", "Files, text and approved Q&A, chunked and indexed per course. An assistant only ever uses APPROVED and INDEXED sources of its own course (course-wide + its own)."), refreshBtn() + `<button type="button" class="btn btn-line" data-ai="ksimport">${ic("import", 18)} ${b("استيراد من ملفات الدروس", "Import from lesson files")}</button><button type="button" class="btn btn-gold" data-ai="ksadd">${ic("plus", 18)} ${b("إضافة مصدر", "Add source")}</button>`) + `<div id="aim-body"></div>`;
+    else if (k === "sources") h = head(b("مصادر الدورة والمعرفة", "Course & knowledge sources"), b("ملفات ونصوص وأسئلة معتمدة تُقطَّع وتُفهرس لكل دورة على حدة. لا يستخدم المساعد إلا المصادر «المعتمدة» و«المفهرسة» من دورته فقط (مصادر الدورة كلها + مصادر هذا المساعد).", "Files, text and approved Q&A, chunked and indexed per course. An assistant only ever uses APPROVED and INDEXED sources of its own course (course-wide + its own)."), refreshBtn() + `<button type="button" class="btn btn-line" data-ai="ksimport">${ic("import", 18)} ${b("استيراد من ملفات الدروس", "Import from lesson files")}</button><button type="button" class="btn btn-line" data-ai="kscontent">${ic("import", 18)} ${b("استيراد محتوى الدورة (أسئلة/بطاقات/خرائط)", "Import course content (questions/cards/maps)")}</button><button type="button" class="btn btn-gold" data-ai="ksadd">${ic("plus", 18)} ${b("إضافة مصدر", "Add source")}</button>`) + `<div id="aim-body"></div>`;
     else if (k === "instructions") h = head(b("تعليمات المساعد", "Assistant instructions"), b("تعليمات النظام لكل مساعد بنسخ: مسودة للعمل، ونسخ «منشورة» ثابتة. المتعلمون لا يرون التعليمات أبدًا، ويستخدم المساعد النسخة المنشورة فقط.", "System instructions per assistant with versions: a working draft and immutable PUBLISHED versions. Learners never see instructions; the assistant only uses the published version."), refreshBtn()) + `<div id="aim-body"></div>`;
     else if (k === "playground") h = head(b("ساحة التجربة", "Playground"), b("جرّب المساعد قبل النشر: المسودة أو نسخة معدّلة مؤقتًا، أي نموذج محادثة، مع المقاطع المسترجعة ودرجاتها وزمن الاستجابة والرموز. لا يصل شيء للمتعلمين قبل «اعتماد ونشر».", "Test before publishing: the draft or a temporary override, any chat model, with retrieved chunks and scores, latency and tokens. Nothing reaches learners before “Approve & publish”."), refreshBtn()) + `<div id="aim-body"></div>`;
     else if (k === "conversations") h = head(b("محادثات المتعلمين", "Learner conversations"), b("قائمة المحادثات مع التصفية والبحث. فتح أي محادثة يُسجَّل في سجل التدقيق (خصوصية المتعلمين).", "Conversations with filters and search. Opening a conversation is recorded in the audit log (learner privacy)."), refreshBtn()) + `<div id="aim-body"></div>`;
@@ -927,6 +927,110 @@
     };
   }
 
+  /* ---------- استيراد محتوى الدورة (بنك الأسئلة والبطاقات والخرائط والدروس) كمصادر معرفة نصية ---------- */
+  const CKEY = "[محتوى الدورة] ";
+  const plainTx = (h) => String(h || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+  const LET = ["أ", "ب", "ج", "د", "هـ", "و", "ز", "ح"];
+  function optsTx(options, correct) {
+    if (Array.isArray(options)) { const ok = new Set(Array.isArray(correct) ? correct : []); return options.map((o, k) => (LET[k] || k + 1) + ") " + o + (ok.has(k) ? "  ✓ الإجابة الصحيحة" : "")).join("\n"); }
+    return options ? "الخيارات والإجابة: " + JSON.stringify({ options, correct }) : "";
+  }
+  function qTx(q, i) {
+    let t = i + ". سؤال: " + q.stem + "\n" + optsTx(q.options, q.correct);
+    if (q.explanation) t += "\nالشرح: " + q.explanation;
+    if (q.stem_en) t += "\nEnglish: " + q.stem_en + (Array.isArray(q.options_en) ? "\n" + optsTx(q.options_en, q.correct) : "") + (q.explanation_en ? "\nExplanation: " + q.explanation_en : "");
+    return t;
+  }
+  function mapTx(m) {
+    const walk = (items, d) => (items || []).map((it) => "  ".repeat(d) + "- " + (it.ar || "") + (it.en ? " (" + it.en + ")" : "") + "\n" + walk(it.items, d + 1)).join("");
+    const c = (m && m.center) || {};
+    return (c.ar || "") + (c.en ? " / " + c.en : "") + (c.sub_ar ? " — " + c.sub_ar : "") + "\n" + ((m && m.branches) || []).map((br) => (br.n ? br.n + " " : "") + (br.ar || "") + (br.en ? " (" + br.en + ")" : "") + "\n" + walk(br.items, 1)).join("");
+  }
+  async function courseDocs(course) {
+    const db = X.db, sel = async (q) => { const r = await q; if (r.error) throw r.error; return r.data || []; };
+    const pcs = await sel(db.from("program_courses").select("course_id,sort").eq("program_id", course).order("sort"));
+    const uids = pcs.map((p) => p.course_id);
+    const [units, res, les, lc, qb] = await Promise.all([
+      sel(db.from("course_units").select("course_id,title").in("course_id", uids)),
+      sel(db.from("unit_resources").select("unit_id,kind,title,cards,map,status").in("unit_id", uids).in("kind", ["flashcards", "mindmap"])),
+      sel(db.from("lesson_outline").select("course_id,lesson_idx,title,sort").in("course_id", uids).order("sort")),
+      sel(db.from("lesson_content").select("course_id,lesson_idx,html,notes").in("course_id", uids)),
+      sel(db.from("qb_questions").select("qtype,stem,options,correct,explanation,domain,stem_en,options_en,explanation_en").eq("course_id", course).eq("status", "active").order("created_at")),
+    ]);
+    const tt = (u) => (units.find((x) => x.course_id === u) || {}).title || u, docs = [];
+    const byDom = {}; qb.forEach((q) => { (byDom[q.domain || "غير مصنف"] = byDom[q.domain || "غير مصنف"] || []).push(q); });
+    Object.keys(byDom).forEach((dm) => {
+      let part = 1, buf = "", n = 0, i = 0;
+      const flush = () => { if (buf.trim().length >= 20) docs.push({ title: CKEY + "أسئلة البنك — " + dm + (part > 1 || n < byDom[dm].length ? " (" + part + ")" : ""), unit: null, body: "بنك أسئلة مجال: " + dm + "\n\n" + buf }); part++; buf = ""; };
+      byDom[dm].forEach((q) => { const t = qTx(q, ++i) + "\n\n"; if (buf.length + t.length > 150000) flush(); buf += t; n++; });
+      flush();
+    });
+    uids.forEach((u) => {
+      const t = tt(u);
+      res.filter((r) => r.unit_id === u && r.kind === "flashcards" && r.status !== "draft").forEach((r) => {
+        const body = "البطاقات التعليمية لوحدة: " + t + "\n\n" + (r.cards || []).map((c) => "س: " + c.q + "\nج: " + c.a).join("\n\n");
+        if (body.length >= 40) docs.push({ title: CKEY + "بطاقات — " + t, unit: u, body });
+      });
+      res.filter((r) => r.unit_id === u && r.kind === "mindmap" && r.status !== "draft").forEach((r) => {
+        const body = "الخريطة الذهنية لوحدة: " + t + "\n\n" + mapTx(r.map);
+        if (body.length >= 40) docs.push({ title: CKEY + "خريطة ذهنية — " + t, unit: u, body });
+      });
+      const ls = les.filter((l) => l.course_id === u);
+      if (ls.length) {
+        const body = "دروس وحدة: " + t + "\n\n" + ls.map((l, k) => { const c = lc.find((x) => x.course_id === u && x.lesson_idx === l.lesson_idx) || {}, tx = plainTx(c.html) + (c.notes ? " " + plainTx(c.notes) : ""); return (k + 1) + ". " + l.title + (tx ? " — " + tx : ""); }).join("\n");
+        docs.push({ title: CKEY + "دروس — " + t, unit: u, body });
+      }
+    });
+    return docs;
+  }
+  async function courseContentDialog() {
+    try { await Promise.all([loadCourses(), loadAssistantsLite()]); } catch (e) { X.toast(errMsg(e), true); return; }
+    const courses = (S.courses || []).filter((c) => !c.archived_at), c0 = KS.f.course || "";
+    const d = H.wide(X.dialog(`<form class="adm-dlgf aim-dlg" id="aim-kcf" novalidate><h3>${b("استيراد محتوى الدورة للمساعد", "Import course content for the assistant")}</h3>
+      <p class="hint">${b("يحوّل بنك الأسئلة (بالإجابات والشروح) والبطاقات التعليمية والخرائط الذهنية وهيكل الدروس إلى مصادر نصية لكل مساعدي الدورة، ثم يعالجها ويفهرسها. إعادة التشغيل تحدّث المصادر نفسها دون تكرار.", "Turns the question bank (with answers and explanations), flashcards, mind maps and lesson outline into text sources for all assistants of the course, then processes and indexes them. Running again updates the same sources without duplicates.")}</p>
+      <label for="aim-kcc">${b("الدورة", "Course")} *</label><select id="aim-kcc">${opt("", b("اختر الدورة", "Choose a course"), c0)}${courses.map((c) => opt(c.id, ctitleOf(c) + " (" + c.id + ")", c0)).join("")}</select>
+      <label class="aim-chk"><input type="checkbox" id="aim-kca" checked> ${b("اعتماد المصادر تلقائيًا بعد فهرستها (محتوى المنصة نفسه)", "Approve the sources automatically once indexed (platform's own content)")}</label>
+      <div class="aim-prog" hidden><progress></progress> <span></span></div>
+      <p class="adm-err" role="alert" id="aim-kcErr"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إغلاق", "Close")}</button><button type="submit" class="btn btn-gold sm">${ic("import", 15)} ${b("استيراد ومعالجة", "Import & process")}</button></div></form>`));
+    const $ = (q) => d.querySelector(q), er = $("#aim-kcErr"), prog = $(".aim-prog"), say = (t) => { prog.hidden = false; prog.querySelector("span").textContent = t; };
+    $("[data-close]").onclick = () => d.close();
+    $("#aim-kcf").onsubmit = async (e) => {
+      e.preventDefault(); er.textContent = ""; const course = $("#aim-kcc").value, btn = $("[type=submit]");
+      if (!course) { er.textContent = b("اختر الدورة.", "Choose a course."); return; }
+      btn.disabled = true;
+      try {
+        say(b("جارٍ تجهيز المحتوى…", "Preparing the content…"));
+        const docs = await courseDocs(course);
+        if (!docs.length) throw new Error(b("لا يوجد محتوى لاستيراده.", "There is nothing to import."));
+        const ex = await rpc("ai_sources_list", { p_course: course, p_assistant: null, p_scope: "course_wide", p_status: null, p_approved: null, p_q: CKEY.trim(), p_limit: 100, p_before_at: null, p_before_id: null });
+        const have = {}; ((ex && ex.rows) || []).forEach((r) => { if (r.kind === "text") have[r.title] = r; });
+        const todo = []; let made = 0, upd = 0, same = 0;
+        for (let i = 0; i < docs.length; i++) {
+          const o = docs[i], r = have[o.title]; say(b("جارٍ الحفظ ", "Saving ") + (i + 1) + " / " + docs.length);
+          if (r) {
+            const s = await rpc("ai_source_update_content", { p_id: r.id, p: { content: o.body } });
+            if (s && s.status && s.status !== "indexed") { todo.push(r.id); upd++; } else same++;
+          } else { const s = await rpc("ai_source_create_text", { p_course: course, p_assistant: null, p_unit_id: o.unit, p_lesson_idx: null, p_title: o.title, p_content: o.body }); if (s && s.id) { todo.push(s.id); made++; } }
+        }
+        for (let i = 0; i < todo.length; i++) { say(b("جارٍ المعالجة ", "Processing ") + (i + 1) + " / " + todo.length); const r = await kbEdge({ action: "process", source_id: todo[i] }); if (r && r.ok === false) throw new Error(kerr(r.error_code, r.message) + b(" — المتبقي يُعالَج من «معالجة الآن».", " — the rest can be processed with “Process now”.")); }
+        kickPoll();
+        if ($("#aim-kca").checked) {
+          const t0 = Date.now(); let left = 1;
+          while (left && Date.now() - t0 < 12 * 60000) {
+            await new Promise((r) => setTimeout(r, 5000));
+            const l = await rpc("ai_sources_list", { p_course: course, p_assistant: null, p_scope: "course_wide", p_status: null, p_approved: null, p_q: CKEY.trim(), p_limit: 100, p_before_at: null, p_before_id: null });
+            const mine = ((l && l.rows) || []).filter((r) => r.kind === "text" && r.title.indexOf(CKEY) === 0);
+            for (const r of mine) if (r.status === "indexed" && !r.approved) await rpc("ai_source_set_approved", { p_id: r.id, p_approved: true, p_note: "محتوى المنصة (استيراد تلقائي)" });
+            left = mine.filter((r) => !(r.status === "indexed" || r.status === "failed") || (r.status === "indexed" && !r.approved)).length;
+            say(b("بانتظار الفهرسة والاعتماد: ", "Waiting for indexing/approval: ") + left);
+          }
+        }
+        d.close(); X.toast(b("تم: أُنشئ " + made + "، حُدِّث " + upd + "، دون تغيير " + same + ".", "Done: " + made + " created, " + upd + " updated, " + same + " unchanged."));
+        loadSources(true);
+      } catch (x) { prog.hidden = true; er.textContent = errMsg(x); btn.disabled = false; loadSources(true); }
+    };
+  }
+
   async function importDialog() {
     try { await Promise.all([loadCourses(), loadAssistantsLite()]); } catch (e) { X.toast(errMsg(e), true); return; }
     const courses = (S.courses || []).filter((c) => !c.archived_at), c0 = KS.f.course || "";
@@ -1512,6 +1616,7 @@
     if (a === "kscourse") { e.preventDefault(); KS.f = { course: t.dataset.course || "", assistant: "", status: "", approved: "", q: "" }; KS.rows = null; const nb = document.querySelector('[data-sec="ai:sources"]'); if (nb) nb.click(); return; }
     if (a === "ksadd") return addDialog();
     if (a === "ksimport") return importDialog();
+    if (a === "kscontent") return courseContentDialog();
     if (a === "ksmore") return loadSources(true, true);
     const ks = t.dataset.kid && (KS.rows || []).find((x) => x.id === t.dataset.kid);
     if (ks && /^ks(det|approve|unapprove|reindex|process|cancel|replace|edit|meta|del)$/.test(a)) {

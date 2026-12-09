@@ -24,6 +24,12 @@
     const [qb, qc] = await Promise.all([db.from("qb_questions").select("course_id,status"), db.from("quiz_content").select("course_id")]);
     K.bankCounts = {}; (qb.data || []).forEach((r) => { if (r.status !== "archived") K.bankCounts[r.course_id] = (K.bankCounts[r.course_id] || 0) + 1; });
     K.unitQ = {}; (qc.data || []).forEach((r) => (K.unitQ[r.course_id] = (K.unitQ[r.course_id] || 0) + 1));
+    /* عدّاد «أسئلة»: مجموع أسئلة اختبارات الوحدات (المجالات) والاختبارات الشاملة؛ يُستثنى «اختبر أخطاءك» */
+    K.examQ = {};
+    try {
+      const ex = (await db.from("exams").select("id,course_id,kind").neq("kind", "mistakes")).data || [], owner = {}; ex.forEach((e) => (owner[e.id] = e.course_id));
+      for (let from = 0; ; from += 1000) { const r = await db.from("exam_questions").select("exam_id").order("exam_id").order("pos").range(from, from + 999); const rows = r.data || []; rows.forEach((x) => { const cid = owner[x.exam_id]; if (cid) K.examQ[cid] = (K.examQ[cid] || 0) + 1; }); if (rows.length < 1000) break; }
+    } catch (z) { K.examQ = {}; }
   }
   const course = (id) => K.courses.find((c) => c.id === id);
   const unitIds = (cid) => K.links.filter((l) => l.program_id === cid).sort((a, c) => a.sort - c.sort).map((l) => l.course_id);
@@ -46,7 +52,7 @@
   const statsOf = (cid) => {
     const c = course(cid), us = unitsOf(cid), ls = lessonsOf(cid), mins = ls.reduce((a, l) => a + (+l.mins || 0), 0);
     const hours = c && +c.hours > 0 ? +c.hours : Math.round((mins / 60) * 10) / 10;
-    return { units: us.length, lessons: ls.length, files: ls.filter((l) => l.lesson_type === "file").length, questions: ((K.bankCounts || {})[cid] || 0) + us.reduce((a, u) => a + ((K.unitQ || {})[u.course_id] || 0), 0), hours, learners: learnersOf(cid) };
+    return { units: us.length, lessons: ls.length, files: ls.filter((l) => l.lesson_type === "file").length, questions: (K.examQ || {})[cid] || 0, hours, learners: learnersOf(cid) };
   };
   const learnersOf = (cid) => new Set(subsOf(cid).map((s) => s.user_id)).size;
   const adapter = () => K.courses.map((c) => ({ id: c.id, code: c.code || c.title_ar, name: { ar: c.title_ar, en: c.title_en || c.title_ar }, courses: unitIds(c.id), status: c.status }));
