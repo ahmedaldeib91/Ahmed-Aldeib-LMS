@@ -2213,7 +2213,7 @@ html[data-theme="dark"] .sy-card.sy-cur{background:linear-gradient(135deg,#0b2a6
 #view .phead.pdhero{background:linear-gradient(135deg,#050d1f 0%,#0b1c3d 55%,#07142c 100%)}
 #view[data-pid="capm"] .phead.pdhero{background:linear-gradient(135deg,rgba(5,13,31,.6) 0%,rgba(11,28,61,.55) 55%,rgba(7,20,44,.68) 100%),url(../assets/program-bg.webp) center 40%/cover no-repeat,#050d1f}
 #view[data-pid="capm"] .phead.pdhero::before,#view[data-pid="capm"] .phead.pdhero::after{background:none;-webkit-mask-image:none;mask-image:none}
-#view[data-pid="pmp"] .phead.pdhero{background:linear-gradient(135deg,rgba(5,13,31,.6) 0%,rgba(11,28,61,.55) 55%,rgba(7,20,44,.68) 100%),url(../assets/program-bg-pmp.webp) center 40%/cover no-repeat,#050d1f}
+#view[data-pid="pmp"] .phead.pdhero{background:linear-gradient(135deg,rgba(5,13,31,.6) 0%,rgba(11,28,61,.55) 55%,rgba(7,20,44,.68) 100%),url(../assets/program-bg-pmp.webp?v=2) center 40%/cover no-repeat,#050d1f}
 #view[data-pid="pmp"] .phead.pdhero::before,#view[data-pid="pmp"] .phead.pdhero::after{background:none;-webkit-mask-image:none;mask-image:none}
 /* رأس CAPM وPMP: الشارة بلا مستطيل خلفها، والنص داخل بطاقة زجاجية داكنة */
 #view[data-pid="capm"] .pd-art,#view[data-pid="pmp"] .pd-art{background:none;box-shadow:none;overflow:visible;aspect-ratio:1/1;max-height:340px;margin-inline:auto;width:100%}
