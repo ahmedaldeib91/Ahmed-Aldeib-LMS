@@ -152,7 +152,7 @@
       name: { ar: c.title_ar, en: c.title_en || c.title_ar }, desc: { ar: c.short_ar, en: c.short_en || c.short_ar }, long: { ar: c.long_ar, en: c.long_en || c.long_ar },
       audience: (c.meta && c.meta.audience) || { ar: "", en: "" },
       courses: linked.filter((x) => x.program_id === c.id).map((x) => x.course_id).filter((id) => have.has(id)), _t: new Date(c.created_at).getTime()
-    })).sort((a, b) => { const ia = order.indexOf(a.id), ib = order.indexOf(b.id); return (ia < 0 ? 1e6 + a._t : ia) - (ib < 0 ? 1e6 + b._t : ib); });
+    })).sort((a, b) => { const oa = a.meta && a.meta.order != null && Number.isFinite(+a.meta.order) ? +a.meta.order : null, ob = b.meta && b.meta.order != null && Number.isFinite(+b.meta.order) ? +b.meta.order : null; if (oa !== null || ob !== null) return (oa === null ? 1e9 : oa) - (ob === null ? 1e9 : ob); const ia = order.indexOf(a.id), ib = order.indexOf(b.id); return (ia < 0 ? 1e6 + a._t : ia) - (ib < 0 ? 1e6 + b._t : ib); });
     prog.splice(0, prog.length, ...progs);
     return true;
   };

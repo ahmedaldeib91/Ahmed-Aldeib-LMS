@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   let X = null;
-  const K = { courses: [], units: [], outline: [], links: [], f: { q: "", st: "all", cat: "all", cfrom: "", ufrom: "", sort: "new" }, wc: null, wtab: "overview", ftab: "basic", B: null, issues: null, bound: false, drag: null };
+  const K = { courses: [], units: [], outline: [], links: [], f: { q: "", st: "all", cat: "all", cfrom: "", ufrom: "", sort: "custom" }, wc: null, wtab: "overview", ftab: "basic", B: null, issues: null, bound: false, drag: null };
   const b = (...a) => X.b(...a), esc = (s) => X.esc(s), ic = (...a) => X.ic(...a), N = (n) => X.N(n), $ = (s, r) => X.$(s, r), $$ = (s, r) => X.$$(s, r);
   const fmtD = (d) => X.fmtD(d);
   const CATS = { core: ["إدارة المشاريع", "Project Management"], risk: ["إدارة المخاطر", "Risk"], agile: ["الإدارة الرشيقة", "Agile"], construction: ["الإنشاءات", "Construction"], pmo: ["مكاتب المشاريع", "PMO"] };
@@ -64,6 +64,12 @@
     return X.serr(e);
   };
 
+  async function reorderCourses(from, to, after) {
+    K.f.sort = "custom"; const ids = visible().map((c) => c.id).filter((x) => x !== from), at = ids.indexOf(to) + (after ? 1 : 0); ids.splice(at, 0, from);
+    try { await X.rpc("admin_reorder_courses", { p_ids: ids }); ids.forEach((id, i) => { const c = course(id); if (c) c.meta = { ...(c.meta || {}), order: i }; }); const g = $("#k-grid"); if (g) g.innerHTML = gridHtml(visible()); X.toast(b("تم حفظ ترتيب الدورات.", "Course order saved.")); }
+    catch (x) { X.toast(errText(x), true); X.draw(); }
+  }
+
   /* ---------- قائمة الدورات ---------- */
   function visible() {
     const f = K.f, q = f.q.trim().toLowerCase();
@@ -74,7 +80,8 @@
       if (f.ufrom && new Date(c.updated_at) < new Date(toISO(f.ufrom))) return false;
       return !q || (c.title_ar + " " + c.title_en + " " + c.instructor + " " + c.code).toLowerCase().includes(q);
     });
-    const cmp = { new: (a, c) => String(c.created_at).localeCompare(String(a.created_at)), name: (a, c) => title(a).localeCompare(title(c)), learners: (a, c) => learnersOf(c.id) - learnersOf(a.id), upd: (a, c) => String(c.updated_at).localeCompare(String(a.updated_at)) }[f.sort];
+    const ord = (c) => (c.meta && c.meta.order != null && Number.isFinite(+c.meta.order) ? +c.meta.order : 1e6);
+    const cmp = { custom: (a, c) => ord(a) - ord(c) || String(a.created_at).localeCompare(String(c.created_at)), new: (a, c) => String(c.created_at).localeCompare(String(a.created_at)), name: (a, c) => title(a).localeCompare(title(c)), learners: (a, c) => learnersOf(c.id) - learnersOf(a.id), upd: (a, c) => String(c.updated_at).localeCompare(String(a.updated_at)) }[f.sort];
     return r.sort(cmp);
   }
   function listView() {
@@ -91,7 +98,7 @@
         <select id="k-cat" aria-label="${b("التصنيف", "Category")}">${opt("all", b("كل التصنيفات", "All categories"), f.cat)}${Object.keys(CATS).map((k) => opt(k, L(CATS, k).toString().length ? lang(CATS[k]) : k, f.cat)).join("")}</select>
         <label class="adm-date"><span>${b("أُنشئت منذ", "Created from")}</span><input id="k-cfrom" type="date" value="${esc(f.cfrom)}"></label>
         <label class="adm-date"><span>${b("حُدّثت منذ", "Updated from")}</span><input id="k-ufrom" type="date" value="${esc(f.ufrom)}"></label>
-        <select id="k-sort" aria-label="${b("الترتيب", "Sort")}">${opt("new", b("الأحدث", "Newest"), f.sort)}${opt("upd", b("آخر تحديث", "Recently updated"), f.sort)}${opt("name", b("الاسم", "Name"), f.sort)}${opt("learners", b("عدد المتدربين", "Learners"), f.sort)}</select></div>
+        <select id="k-sort" aria-label="${b("الترتيب", "Sort")}">${opt("custom", b("ترتيبي (اسحب البطاقات)", "My order (drag cards)"), f.sort)}${opt("new", b("الأحدث", "Newest"), f.sort)}${opt("upd", b("آخر تحديث", "Recently updated"), f.sort)}${opt("name", b("الاسم", "Name"), f.sort)}${opt("learners", b("عدد المتدربين", "Learners"), f.sort)}</select></div>
         <div id="k-grid">${gridHtml(list)}</div></div>`;
   }
   const gridHtml = (list) => (list.length ? `<div class="kc-grid kc2-grid">${list.map(card).join("")}</div>` : `<div class="adm-empty">${ic("book", 32)}<h3>${K.courses.length ? b("لا توجد دورات مطابقة", "No matching courses") : b("لا توجد دورات بعد", "No courses yet")}</h3><p>${b("أنشئ دورة جديدة أو غيّر التصفية.", "Create a course or change the filters.")}</p></div>`);
@@ -99,7 +106,7 @@
     const s = eff(c), st = statsOf(c.id), p = completeness(c), id = esc(c.id), col = (window.COURSE_COLOR ? window.COURSE_COLOR.of(c.id) : CCOLOR[c.category] || "#1d4ed8");
     const cover = c.cover_url ? `style="background-image:linear-gradient(180deg,rgba(5,11,26,.05),rgba(5,11,26,.65)),url('${esc(c.cover_url)}')"` : "";
     const tile = (n, l, i) => `<li><span class="kc2-ic">${ic(i, 16)}</span><b>${N(n)}</b><small>${l}</small></li>`;
-    return `<article class="kc2" style="--cc:${col}"><button type="button" class="kc2-top ${c.cover_url || c.badge ? "" : "kc2-nocover"}" ${cover} data-k="open" data-a="${id}" aria-label="${b("فتح", "Open")}">${c.cover_url || c.badge ? "" : `<span class="kc2-glyph">${ic("book", 44)}</span>`}${c.badge ? `<img class="kc2-badge" src="${esc(c.badge)}" alt="" loading="lazy">` : ""}<span class="kc-st">${stBadge(s)}</span><span class="kc2-lv">${c.level in LEVELS ? lang(LEVELS[c.level]) : ""}</span></button>
+    return `<article class="kc2" style="--cc:${col}" draggable="true" data-kcdrag="${id}" title="${b("اسحب لإعادة الترتيب", "Drag to reorder")}"><button type="button" class="kc2-top ${c.cover_url || c.badge ? "" : "kc2-nocover"}" ${cover} data-k="open" data-a="${id}" aria-label="${b("فتح", "Open")}">${c.cover_url || c.badge ? "" : `<span class="kc2-glyph">${ic("book", 44)}</span>`}${c.badge ? `<img class="kc2-badge" src="${esc(c.badge)}" alt="" loading="lazy">` : ""}<span class="kc-st">${stBadge(s)}</span><span class="kc2-lv">${c.level in LEVELS ? lang(LEVELS[c.level]) : ""}</span></button>
       <div class="kc2-b"><small class="kc2-cat">${esc(c.category in CATS ? lang(CATS[c.category]) : c.category)}${c.code ? " · " + esc(c.code) : ""}</small><h3>${esc(title(c))}</h3><p>${esc(c.short_ar || "—")}</p>
         <ul class="kc2-stats">${tile(st.units, b("وحدات دراسية", "Modules"), "layers")}${tile(st.lessons, b("دروس", "Lessons"), "play")}${tile(st.files, b("ملفات", "Files"), "file")}${tile(st.questions, b("أسئلة", "Questions"), "check")}${tile(st.hours, b("ساعة تدريبية", "Hours"), "calendar")}${tile(st.learners, b("متدرب", "Learners"), "users")}</ul>
         <div class="kc2-prog"><div class="kc-bar" title="${b("اكتمال الإعداد", "Setup completeness")}"><i style="width:${p}%"></i></div><span>${N(p)}% ${b("اكتمال الإعداد", "setup")}</span></div>
@@ -328,20 +335,24 @@
   const stuRowsAll = (c) => X.S.subs.filter((s) => s.program_id === c.id).sort((a, d) => String(d.created_at).localeCompare(String(a.created_at))).map((s) => { const u = X.userOf(s.user_id), p = progressOf(s.user_id, c.id); return { s, u, p, e: X.eff(s), g: (window.KGRP && window.KGRP.groupsOf(c.id, s.user_id)) || [] }; });
   function stuBody(c) {
     const q = (K.sq || "").trim().toLowerCase(), qd = q.replace(/\D/g, "");
-    const rows = stuRowsAll(c).filter((r) => { if (!q) return true; const ph = String(r.u.phone || ""); return [X.uname(r.u), r.u.email || "", ph, r.g.join(" ")].join(" ").toLowerCase().includes(q) || (qd.length >= 3 && ph.replace(/\D/g, "").includes(qd)); });
+    const rows = stuRowsAll(c).filter((r) => { if (K.sg && K.sg !== "all" && !(K.sg === "none" ? !r.g.length : r.g.includes(K.sg))) return false; if (K.ss && K.ss !== "all" && r.e !== K.ss) return false; if (!q) return true; const ph = String(r.u.phone || ""); return [X.uname(r.u), r.u.email || "", ph, r.g.join(" ")].join(" ").toLowerCase().includes(q) || (qd.length >= 3 && ph.replace(/\D/g, "").includes(qd)); });
     if (!rows.length) return `<tr><td colspan="10" class="adm-muted" style="text-align:center;padding:18px">${b("لا نتائج مطابقة للبحث.", "No matching learners.")}</td></tr>`;
     return rows.map((r) => `<tr><td><button type="button" class="adm-ucell" data-k="opensub" data-a="${esc(r.s.id)}"><span class="av" aria-hidden="true">${esc(X.initials(r.u))}</span><span><b>${esc(X.uname(r.u))}</b></span></button></td><td class="hide-m"><small dir="ltr">${esc(r.u.email || "")}</small></td><td class="hide-m"><span dir="ltr" class="adm-phone">${r.u.phone ? esc(r.u.phone) : "—"}</span></td><td class="hide-m">${r.g.length ? esc(r.g.join("، ")) : "—"}</td><td>${X.subBadge(r.e)}</td><td class="hide-m">${r.s.expires_at ? fmtD(r.s.expires_at) : "—"}</td>
           <td><div class="bar-p"><i style="width:${r.p.pct}%"></i></div><small>${N(r.p.pct)}% · ${N(r.p.lessons)}/${N(r.p.totalLessons)}</small></td><td class="hide-m">${fmtD(r.p.last)}</td><td>${r.p.complete ? `<span class="abadge ss-active"><i></i>${b("مكتمل", "Completed")}</span>` : r.p.pct ? `<span class="abadge ss-pending"><i></i>${b("قيد التقدم", "In progress")}</span>` : `<span class="abadge ss-expired"><i></i>${b("لم يبدأ", "Not started")}</span>`}</td><td>${r.e === "cancelled" || r.e === "canceled" ? "—" : `<button type="button" class="btn btn-line sm" data-k="cancelsub" data-a="${esc(r.s.id)}">${b("إلغاء الاشتراك", "Cancel")}</button>`}</td></tr>`).join("");
   }
+  const stuFilters = (c) => {
+    const gs = [...new Set(stuRowsAll(c).flatMap((r) => r.g))].sort(), opt = (v, l, cur) => `<option value="${esc(v)}" ${cur === v ? "selected" : ""}>${esc(l)}</option>`;
+    const SS = { active: b("نشط", "Active"), pending: b("معلّق", "Pending"), expired: b("منتهٍ", "Expired"), cancelled: b("ملغى", "Cancelled") };
+    return `<select id="st-g" aria-label="${b("المجموعة التدريبية", "Training group")}">${opt("all", b("كل المجموعات", "All groups"), K.sg || "all")}${opt("none", b("بلا مجموعة", "No group"), K.sg || "all")}${gs.map((g) => opt(g, g, K.sg || "all")).join("")}</select><select id="st-s" aria-label="${b("حالة الاشتراك", "Subscription status")}">${opt("all", b("كل حالات الاشتراك", "All statuses"), K.ss || "all")}${Object.keys(SS).map((k) => opt(k, SS[k], K.ss || "all")).join("")}</select>`;
+  };
   function studentsTab(c) {
     const n = X.S.subs.filter((s) => s.program_id === c.id).length;
-    if (window.KGRP) window.KGRP.load(c.id).then(() => { const t = $("#st-body"); if (t && K.wc === c.id) t.innerHTML = stuBody(c); });
+    if (window.KGRP) window.KGRP.load(c.id).then(() => { const t = $("#st-body"); if (t && K.wc === c.id) { t.innerHTML = stuBody(c); const fl = $("#st-fl"); if (fl) fl.innerHTML = stuFilters(c); } });
     return `<div class="adm-hbtns kc-tb"><button type="button" class="btn btn-gold sm" data-k="addsub">${ic("userplus", 16)} ${b("إضافة متدرب", "Add learner")}</button><button type="button" class="btn btn-line sm" data-k="exportsub">${ic("download", 16)} ${b("تصدير", "Export")}</button><button type="button" class="btn btn-line sm" data-k="printsub">${ic("printer", 16)} ${b("طباعة", "Print")}</button></div>
-      ${n ? `<div class="adm-tools"><label class="adm-search">${ic("search", 18)}<input id="st-q" type="search" autocomplete="off" value="${esc(K.sq || "")}" placeholder="${b("ابحث بالاسم أو البريد أو الهاتف أو المجموعة", "Search by name, email, phone or group")}" aria-label="${b("بحث", "Search")}"></label></div>` : ""}
+      ${n ? `<div class="adm-tools"><label class="adm-search">${ic("search", 18)}<input id="st-q" type="search" autocomplete="off" value="${esc(K.sq || "")}" placeholder="${b("ابحث بالاسم أو البريد أو الهاتف أو المجموعة", "Search by name, email, phone or group")}" aria-label="${b("بحث", "Search")}"></label><span id="st-fl" class="adm-fl">${stuFilters(c)}</span></div>` : ""}
       <section class="adm-list">${n ? `<div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("المتدرب", "Learner")}</th><th class="hide-m">${b("البريد", "Email")}</th><th class="hide-m">${b("رقم الهاتف", "Phone")}</th><th class="hide-m">${b("المجموعة التدريبية", "Training group")}</th><th>${b("الاشتراك", "Subscription")}</th><th class="hide-m">${b("الانتهاء", "Expiry")}</th><th>${b("التقدم", "Progress")}</th><th class="hide-m">${b("آخر نشاط", "Last activity")}</th><th>${b("الإكمال", "Completion")}</th><th>${b("إجراء", "Action")}</th></tr></thead><tbody id="st-body">
         ${stuBody(c)}</tbody></table></div>`
-      : `<div class="adm-empty">${ic("users", 32)}<h3>${b("لا يوجد متدربون في هذه الدورة", "No learners in this course")}</h3><p>${b("أضف متدربًا ليظهر هنا، ويُنشأ الاشتراك في قسم الاشتراكات.", "Add a learner; the subscription is created in Subscriptions.")}</p></div>`}</section>
-      <p class="hint">${b("الواجبات والمناقشات والجلسات المباشرة والحضور غير متوفرة في المنصة حاليًا.", "Assignments, discussions, live sessions and attendance are not available on the platform yet.")}</p>`;
+      : `<div class="adm-empty">${ic("users", 32)}<h3>${b("لا يوجد متدربون في هذه الدورة", "No learners in this course")}</h3><p>${b("أضف متدربًا ليظهر هنا، ويُنشأ الاشتراك في قسم الاشتراكات.", "Add a learner; the subscription is created in Subscriptions.")}</p></div>`}</section>`;
   }
   function studentRows(c) {
     return X.S.subs.filter((s) => s.program_id === c.id).map((s) => { const u = X.userOf(s.user_id), p = progressOf(s.user_id, c.id); return [X.uname(u), u.email || "", u.phone || "", ((window.KGRP && window.KGRP.groupsOf(c.id, s.user_id)) || []).join(" | "), X.eff(s), s.starts_at ? String(s.starts_at).slice(0, 10) : "", s.expires_at ? String(s.expires_at).slice(0, 10) : "", p.pct, p.lessons, p.totalLessons, p.last ? String(p.last).slice(0, 10) : "", p.complete ? "yes" : "no"]; });
@@ -758,6 +769,7 @@
   function change(e) {
     settingsTouched(e);
     if (window.KEX && window.KEX.change(e)) return true;
+    if (e.target.id === "st-g" || e.target.id === "st-s") { K[e.target.id === "st-g" ? "sg" : "ss"] = e.target.value; const t = $("#st-body"); if (t) t.innerHTML = stuBody(course(K.wc)); return true; }
     const m = { "k-st": "st", "k-cat": "cat", "k-cfrom": "cfrom", "k-ufrom": "ufrom", "k-sort": "sort" }[e.target.id];
     if (m) { K.f[m] = e.target.value; const g = $("#k-grid"); if (g) g.innerHTML = gridHtml(visible()); return true; }
     return false;
@@ -776,6 +788,10 @@
   function bind(view) {
     if (K.bound) return; K.bound = true;
     view.addEventListener("dragstart", (e) => { const g = e.target.closest("[data-kdrag]"); if (!g || !K.B) return; K.drag = g.dataset.kdrag; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", K.drag); } catch (x) {} g.closest(".b-lesson,.b-mod")?.classList.add("dragging"); });
+    view.addEventListener("dragstart", (e) => { const g = e.target.closest("[data-kcdrag]"); if (!g || K.B) return; if (K.f.q.trim() || K.f.st !== "all" || K.f.cat !== "all") { e.preventDefault(); X.toast(b("أزل البحث والتصفية أولًا لإعادة الترتيب.", "Clear search and filters to reorder."), true); return; } K.cdrag = g.dataset.kcdrag; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", K.cdrag); } catch (x) {} g.classList.add("dragging"); });
+    view.addEventListener("dragover", (e) => { if (!K.cdrag) return; const t = e.target.closest("[data-kcdrag]"); if (!t || t.dataset.kcdrag === K.cdrag) return; e.preventDefault(); $$(".drop-before,.drop-after").forEach((x) => x.classList.remove("drop-before", "drop-after")); const r = t.getBoundingClientRect(), rtl = getComputedStyle(t).direction === "rtl", after = rtl ? e.clientX < r.left + r.width / 2 : e.clientX > r.left + r.width / 2; t.classList.add(after ? "drop-after" : "drop-before"); });
+    view.addEventListener("drop", async (e) => { if (!K.cdrag) return; const t = e.target.closest("[data-kcdrag]"); if (!t) return; e.preventDefault(); const from = K.cdrag, to = t.dataset.kcdrag, after = t.classList.contains("drop-after"); K.cdrag = null; $$(".dragging,.drop-before,.drop-after").forEach((x) => x.classList.remove("dragging", "drop-before", "drop-after")); if (from === to) return; await reorderCourses(from, to, after); });
+    view.addEventListener("dragend", () => { K.cdrag = null; $$(".dragging,.drop-before,.drop-after").forEach((x) => x.classList.remove("dragging", "drop-before", "drop-after")); });
     view.addEventListener("dragend", () => { K.drag = null; $$(".dragging,.drop-before,.drop-after,.drop-in").forEach((x) => x.classList.remove("dragging", "drop-before", "drop-after", "drop-in")); });
     view.addEventListener("dragover", (e) => {
       if (!K.drag) return; const t = e.target.closest("[data-kdrop]"); if (!t) return; const [kind] = K.drag.split(":"), tk = t.dataset.kdrop.split(":")[0];

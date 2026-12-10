@@ -2314,3 +2314,6 @@ html[data-theme="dark"] .zm-vp{background:#fff}
 .auth-or{display:flex;align-items:center;gap:12px;margin:16px 0 4px;color:var(--muted,#64748b);font-size:.9rem}.auth-or:before,.auth-or:after{content:"";flex:1;height:1px;background:var(--line,#e2e8f0)}.auth-g{width:100%;display:inline-flex;align-items:center;justify-content:center;gap:10px}
 
 .name-note{display:block;margin:4px 0 10px;font-size:.82rem;color:var(--muted)}
+
+.kc2[draggable="true"]{cursor:grab}.kc2.dragging{opacity:.45}.kc2.drop-before{border-inline-start:4px solid var(--gold,#c9a227)}.kc2.drop-after{border-inline-end:4px solid var(--gold,#c9a227)}
+.adm-fl{display:contents}.adm-fl select{min-width:150px}
