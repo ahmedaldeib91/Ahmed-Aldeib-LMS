@@ -251,6 +251,31 @@
   }
 
   /* تعيين كلمة مرور جديدة بعد الضغط على رابط الاستعادة المرسل بالبريد */
+  /* حساب Google جديد: يحتاج الاسم والهاتف والدولة والمدينة قبل المتابعة */
+  function needsProfile() {
+    const u = window.CLOUD && CLOUD.enabled && CLOUD.user, p = window.CLOUD && CLOUD.profile; if (!u || !p) return false;
+    const g = (u.app_metadata && u.app_metadata.provider === "google") || (u.identities || []).some((i) => i.provider === "google");
+    return !!g && !(p.full_name && p.phone && p.country && p.city);
+  }
+  function completePage() {
+    setTitle("إكمال بيانات الحساب");
+    if (!needsProfile()) { location.replace("#/dashboard"); return; }
+    const p = CLOUD.profile;
+    view.innerHTML = `<div class="welcome panel"><h2>أكمل بيانات حسابك</h2><p style="color:var(--muted)">أنشأتَ حسابك بـGoogle. نحتاج بعض البيانات قبل المتابعة.</p><form id="cpf"><label for="cp-n">الاسم الكامل</label><input id="cp-n" type="text" maxlength="60" required autocomplete="name" value="${esc(p.full_name || "")}"><small class="muted name-note">يُكتب الاسم مطابقًا لجواز السفر تمامًا (يظهر على الشهادة).</small><label for="cp-p">رقم الهاتف</label><input id="cp-p" type="tel" required minlength="5" maxlength="25" autocomplete="tel" dir="ltr" placeholder="+218 9X XXX XXXX" value="${esc(p.phone || "")}"><div class="auth-2c"><div><label for="cp-c">الدولة</label><select id="cp-c" required autocomplete="country-name">${window.countryOptions(p.country || "", true)}</select></div><div><label for="cp-t">المدينة</label><input id="cp-t" type="text" required maxlength="60" autocomplete="address-level2" value="${esc(p.city || "")}"></div></div><p class="muted" id="cp-m" role="alert"></p><button class="btn btn-gold" type="submit">حفظ ومتابعة</button> <button class="btn btn-line" type="button" id="cp-out">تسجيل الخروج</button></form></div>`;
+    $("#cp-n").focus();
+    $("#cp-out").onclick = logout;
+    $("#cpf").onsubmit = async (e) => {
+      e.preventDefault(); const m = $("#cp-m"), btn = $("#cpf button[type=submit]"), nm = $("#cp-n").value.trim(), ph = $("#cp-p").value.trim(), co = $("#cp-c").value, ci = $("#cp-t").value.trim();
+      if (!nm || !co || !ci) { m.textContent = "أكمل كل الحقول."; return; }
+      if (!/^[0-9+() -]{5,25}$/.test(ph)) { m.textContent = "رقم الهاتف غير صالح (أرقام و + و - فقط)."; return; }
+      m.textContent = ""; btn.disabled = true;
+      try {
+        const r = await CLOUD.client.from("profiles").update({ full_name: nm, phone: ph, country: co, city: ci }).eq("id", CLOUD.user.id);
+        if (r.error) { m.textContent = "تعذّر الحفظ. حاول مرة أخرى."; return; }
+        S.name = nm; save(); await CLOUD.loadProfile(); HOME.renderShell(); location.hash = "#/dashboard";
+      } finally { btn.disabled = false; }
+    };
+  }
   function resetPage() {
     setTitle("كلمة مرور جديدة");
     if (!(window.CLOUD && CLOUD.enabled && CLOUD.recovery && CLOUD.user)) { view.innerHTML = '<div class="welcome panel"><h2>الرابط غير صالح أو منتهٍ</h2><p style="color:var(--muted)">اطلب رابط استعادة جديدًا من صفحة تسجيل الدخول.</p><a class="btn" href="#/login">تسجيل الدخول</a></div>'; return; }
@@ -399,7 +424,7 @@
   }
 
   /* ---------- router ---------- */
-  const LEGACY = ["courses", "course", "lesson", "quiz", "dashboard", "certificate", "tools", "exam", "reset", "resource", "unitdone"];
+  const LEGACY = ["courses", "course", "lesson", "quiz", "dashboard", "certificate", "tools", "exam", "reset", "resource", "unitdone", "complete"];
   /* حاوية طباعة الإدارة: تُفعّل قاعدة الإخفاء أثناء الطباعة فقط وتُزال بعدها */
   window.addEventListener("beforeprint", () => { if (document.getElementById("adm-print")) document.documentElement.classList.add("adm-printing"); });
   window.addEventListener("afterprint", () => document.documentElement.classList.remove("adm-printing"));
@@ -411,6 +436,7 @@
     const query = qi < 0 ? "" : decodeURIComponent(full.slice(qi + 1).replace(/^q=/, ""));
     const p = h.split("/");
     if (p[0] === "courses") { location.replace("#/programs"); return; }
+    if (needsProfile() && !["complete", "privacy", "terms"].includes(p[0])) { location.replace("#/complete"); return; }
     const legacy = LEGACY.includes(p[0]);
     view.dir = legacy ? "rtl" : HOME.dir(); view.lang = legacy ? "ar" : HOME.lang();
     HOME.setActive(["course", "lesson", "quiz", "courses", "dashboard", "certificate", "tools", "admin", "verify"].includes(p[0]) ? "none" : p[0]);
@@ -437,6 +463,7 @@
       case "certificate": certificate(p[1]); break;
       case "verify": verifyPage(p[1] ? decodeURIComponent(p[1]) : ""); break;
       case "reset": resetPage(); break;
+      case "complete": completePage(); break;
       case "tools": tools(); break;
       default: notFound();
     }
@@ -531,7 +558,7 @@
     await CLOUD.loadProfile(); await CLOUD.loadAccess();
     save(); HOME.renderShell();
   }
-  window.LMS.afterAuth = async (user) => { await adopt(user); location.hash = "#/dashboard"; };
+  window.LMS.afterAuth = async (user) => { await adopt(user); location.hash = needsProfile() ? "#/complete" : "#/dashboard"; };
   HOME.renderShell();
   window.addEventListener("hashchange", route);
   route();
