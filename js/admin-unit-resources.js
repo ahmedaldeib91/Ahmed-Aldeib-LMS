@@ -64,7 +64,7 @@
   const chipSt = (r) => (!r ? `<span class="abadge ss-pending"><i></i>${b("غير مُنشأ", "None")}</span>` : r.status === "published" ? `<span class="abadge ss-active"><i></i>${b("منشورة", "Published")}</span>` : `<span class="abadge ss-pending"><i></i>${b("مسودة", "Draft")}</span>`);
   async function paint() {
     const root = document.getElementById("ka-root"); if (!root || !TC) return;
-    const us = X.unitsOf(TC), ids = us.map((u) => u.course_id);
+    const us = X.unitsOf(TC).filter((u) => !(window.isIntroUnit && window.isIntroUnit(u.title))), ids = us.map((u) => u.course_id);
     const { data, error } = ids.length ? await X.db.from("unit_resources").select("id,unit_id,kind,title,required,status,cards,map,url").in("unit_id", ids) : { data: [] };
     if (error) { root.textContent = error.message || "error"; return; }
     const kinds = [["mindmap", b("الخريطة الذهنية", "Mind map")], ["flashcards", b("البطاقات التعليمية", "Flashcards")]];

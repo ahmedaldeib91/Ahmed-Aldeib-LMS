@@ -62,6 +62,7 @@
   const ic = (n, s = 22, cls = "") => `<svg class="ic ${cls}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[n] || ""}</svg>`;
   window.ic = ic;
   /* القسم الذي بلا فصول يُعرف من عنوانه؛ القسم ذو الفصول يُعرف من ترتيبه */
+  window.isIntroUnit = (t) => /(المقدمة|introduction)/i.test(t || "");
   window.isSectionTitle = (t) => /^\s*(القسم|section)(?=\s|:|\d|$)/i.test(t || "");
 
   /* ---------- رسوم احترافية بالهوية اللونية ---------- */

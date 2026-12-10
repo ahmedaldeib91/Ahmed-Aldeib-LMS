@@ -457,8 +457,8 @@
   /* محتوى الوحدة: ثلاث بطاقات يُتنقّل بينها (الدروس / الملفات / الأنشطة). الفهارس mi/li الأصلية محفوظة فلا يتأثر الترتيب والسحب */
   const MS = {};
   const modBody = (m, mi, nM) => {
-    const flat = CTABS.includes(K.wtab), sub = flat ? K.wtab : MS[m.key] || "lessons", isF = (l) => l.type === "file", ls = m.lessons.map((l, li) => [l, li]), les = ls.filter(([l]) => !isF(l)), fil = ls.filter(([l]) => isF(l));
-    const tabs = [["lessons", "الدروس", "Lessons", les.length], ["files", "الملفات", "Files", fil.length], ["acts", "الأنشطة", "Activities", ""], ["exams", "الاختبارات", "Exams", ""]];
+    const intro = window.isIntroUnit && window.isIntroUnit(m.title), flat = CTABS.includes(K.wtab) && !(intro && (K.wtab === "acts" || K.wtab === "exams")), sub0 = flat ? K.wtab : MS[m.key] || "lessons", sub = intro && (sub0 === "acts" || sub0 === "exams") ? "lessons" : sub0, isF = (l) => l.type === "file", ls = m.lessons.map((l, li) => [l, li]), les = ls.filter(([l]) => !isF(l)), fil = ls.filter(([l]) => isF(l));
+    const tabs = [["lessons", "الدروس", "Lessons", les.length], ["files", "الملفات", "Files", fil.length], ["acts", "الأنشطة", "Activities", ""], ["exams", "الاختبارات", "Exams", ""]].filter((t) => !(intro && (t[0] === "acts" || t[0] === "exams")));
     const list = (arr, empty) => `<ul class="b-lessons">${arr.map(([l, li]) => lessonRow(l, mi, li, nM)).join("") || `<li class="b-empty">${empty}</li>`}</ul>`;
     const panel = sub === "files" ? `<div class="mc-card">${list(fil, b("لا ملفات بعد — أضف درسًا من نوع «ملف» (PDF أو غيره).", "No files yet — add a lesson of type “File”."))}<button type="button" class="btn btn-line sm b-add" data-k="ladd" data-a="${mi}:file">${ic("plus", 14)} ${b("إضافة ملف", "Add file")}</button></div>`
       : sub === "exams" ? `<div class="mc-card"><div class="kx-mod" data-kx-unit="${esc(m.id)}">${window.KRES && m.id ? window.KRES.exPanel() : ""}</div></div>`
