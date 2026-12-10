@@ -163,7 +163,7 @@
   const progByTrack = (t) => window.PROGRAMS.filter((p) => pmeta(p).track === t);
   const navModel = () => [
     { r: "home", href: "#/", l: b("الرئيسية", "Home"), pos: "before" },
-    { r: "about", href: "#/about", l: b("من نحن", "About") },
+    { r: "about", href: "#/about", l: b("حول المنصة", "About the Platform") },
     { r: "knowledge", href: "#/knowledge", l: b("مركز المعرفة", "Knowledge Center"), mega: "knowledge", dd: window.KCATS.map((c) => ({ href: c.href || "#/knowledge/" + c.slug, l: L(c.t), i: c.icon })) },
     { r: "contact", href: "#/contact", l: b("تواصل معنا", "Contact") }
   ];
@@ -194,13 +194,13 @@
     </div><i class="prog" id="prog"></i>`;
     const soc = socIcons("");
     $("#foot").innerHTML = `<div class="wrap fgrid">
-      <div class="fcol fabout">${brandHtml("light")}<p>${window.SITESET ? window.SITESET.tagline() : b("منصة تعليمية متخصصة في إعداد وتأهيل محترفي إدارة المشاريع.", "A learning platform specialized in preparing and qualifying project management professionals.")}</p>${atpOn() ? atpImg(104, "ft") : ""}${soc ? `<div class="soc">${soc}</div>` : ""}</div>
-      <nav class="fcol" aria-label="${b("روابط الموقع", "Site links")}"><h2>${b("التنقل", "Navigation")}</h2>${["#/|" + b("الرئيسية", "Home"), "#/programs|" + b("البرامج", "Programs"), "#/about|" + b("من نحن", "About"), "#/contact|" + b("تواصل معنا", "Contact")].map((x) => `<a href="${x.split("|")[0]}">${x.split("|")[1]}</a>`).join("")}</nav>
+      <div class="fcol fabout">${brandHtml("light")}<p>${window.SITESET ? window.SITESET.tagline() : b("منصة تعليمية متخصصة في إعداد وتأهيل محترفي إدارة المشاريع.", "A learning platform specialized in preparing and qualifying project management professionals.")}</p>${atpOn() ? atpImg(104, "ft") : ""}</div>
+      <nav class="fcol" aria-label="${b("روابط الموقع", "Site links")}"><h2>${b("التنقل", "Navigation")}</h2>${["#/|" + b("الرئيسية", "Home"), "#/programs|" + b("البرامج", "Programs"), "#/about|" + b("حول المنصة", "About the Platform"), "#/contact|" + b("تواصل معنا", "Contact")].map((x) => `<a href="${x.split("|")[0]}">${x.split("|")[1]}</a>`).join("")}</nav>
       <nav class="fcol" aria-label="${b("البرامج التدريبية", "Training programs")}"><h2>${b("البرامج التدريبية", "Training Programs")}</h2>${window.PROGRAMS.map((p) => `<a href="#/program/${p.id}">${p.code}</a>`).join("")}</nav>
       <nav class="fcol" aria-label="${b("مركز المعرفة", "Knowledge center")}"><h2>${b("مركز المعرفة", "Knowledge Center")}</h2>${window.KCATS.map((c) => `<a href="${c.href || "#/knowledge/" + c.slug}">${L(c.t)}</a>`).join("")}</nav>
-      <nav class="fcol" aria-label="${b("عن المنصة", "About")}"><h2>${b("عن المنصة", "About")}</h2><a href="#/about">${b("من نحن", "About")}</a><a href="#/contact">${b("تواصل معنا", "Contact")}</a><a href="#/privacy">${b("سياسة الخصوصية", "Privacy Policy")}</a><a href="#/terms">${b("شروط الاستخدام", "Terms of Use")}</a></nav>
+      <nav class="fcol" aria-label="${b("السياسات", "Legal")}"><h2>${b("السياسات", "Legal")}</h2><a href="#/privacy">${b("سياسة الخصوصية", "Privacy Policy")}</a><a href="#/terms">${b("شروط الاستخدام", "Terms of Use")}</a></nav>
     </div>
-    <div class="wrap fcopy"><span>${window.SITESET ? window.SITESET.footerText() : b("جميع الحقوق محفوظة © 2026 | تطوير وتصميم: م. أحمد الديب", "All rights reserved © 2026 | Developed & designed by Eng. Ahmed Aldeib")}</span></div>`;
+    <div class="fline"><div class="wrap fcopy"><span class="fcr">${window.SITESET ? window.SITESET.footerText() : b("جميع الحقوق محفوظة © 2026 | تطوير وتصميم: م. أحمد الديب", "All rights reserved © 2026 | Developed & designed by Eng. Ahmed Aldeib")}</span>${soc ? `<div class="soc" aria-label="${b("تابعنا", "Follow us")}">${soc}</div>` : ""}</div></div>`;
     if (CFG.social.whatsapp) $("#foot").insertAdjacentHTML("beforeend", `<a class="wa-float" href="${esc(CFG.social.whatsapp)}" rel="noopener noreferrer" target="_blank" aria-label="${b("تواصل عبر واتساب", "Chat on WhatsApp")}">${ic("wa", 28)}</a>`);
     bindShell();
   }
@@ -443,7 +443,7 @@
         html = pageHead(title, b("آخر ما نُشر.", "Latest publications.")) + `<section class="sec"><div class="wrap">${posts.length ? `<div class="grid3">${posts.map(articleCard).join("")}</div>` : emptyState("file", b("لا توجد مقالات منشورة بعد", "No articles published yet"), b("سنعلن عن المقالات هنا فور نشرها.", "Articles will be announced here as soon as they are published."), "#/knowledge", b("تصفّح مركز المعرفة", "Browse the Knowledge Center"))}</div></section>`;
         break;
       case "about":
-        title = b("من نحن", "About");
+        title = b("حول المنصة", "About the Platform");
         html = pageHead(title, b("منصة تعليمية متخصصة في إعداد وتأهيل محترفي إدارة المشاريع.", "A learning platform specialized in preparing and qualifying project management professionals.")) + `<section class="sec"><div class="wrap">${trainerBlock()}</div></section>`;
         break;
       case "contact": {
