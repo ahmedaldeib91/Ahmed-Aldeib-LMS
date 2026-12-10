@@ -17,7 +17,7 @@
   const row = (st, label, sub, href, lock, ind) => {
     const ic = st === "done" ? "✓" : st === "locked" ? "🔒" : st === "failed" ? "!" : st === "progress" ? "◐" : "○";
     const body = `<span class="tc-ck">${ic}</span><span class="tc-lb">${esc(label)}</span>${sub ? `<small>${esc(sub)}</small>` : ""}`;
-    return `<li class="tc-it st-${st}${ind === "sec" ? " sec" : ind ? " sub" : ""}">${href && !lock ? `<a href="${esc(href)}" data-emb="${esc(href)}">${body}</a>` : `<span class="tc-d"${lock ? ` title="${esc(lock)}"` : ""}>${body}</span>`}${lock ? `<p class="tc-lk">${esc(lock)}</p>` : ""}</li>`;
+    return `<li class="tc-it st-${st}${ind === "sec" ? " tc-sec" : ind ? " sub" : ""}">${href && !lock ? `<a href="${esc(href)}" data-emb="${esc(href)}">${body}</a>` : `<span class="tc-d"${lock ? ` title="${esc(lock)}"` : ""}>${body}</span>`}${lock ? `<p class="tc-lk">${esc(lock)}</p>` : ""}</li>`;
   };
   const exRow = (e) => {
     let st = e.status === "passed" ? "done" : e.status === "attempted" ? "failed" : e.status, lock = "";
