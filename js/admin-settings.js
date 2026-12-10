@@ -8,7 +8,7 @@
 (function () {
   "use strict";
   let X = null, host = null, alive = false;
-  const S = { loaded: null, token: null, loading: false, err: "", draft: {}, tab: "brand", preview: false, busy: "", conflict: false, files: null, filesErr: "", pend: {}, note: "" };
+  const S = { loaded: null, token: null, loading: false, err: "", draft: {}, tab: "brand", preview: false, busy: "", conflict: false, files: null, filesErr: "", pend: {}, note: "", ga: undefined, gaBusy: false, gaErr: "" };
   const SS = () => window.SITESET;
   const b = (ar, en) => (X ? X.b(ar, en) : ar);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -83,6 +83,8 @@
       d: ["روابط الخصوصية وسياسة الاحتفاظ بالبيانات.", "Privacy links and data-retention policy."],
       f: [F("privacy.show_privacy_link", "bool", ["إظهار رابط سياسة الخصوصية في التذييل", "Show the privacy-policy link in the footer"], { ap: "live" }),
         F("privacy.data_retention_days", "num", ["مدة الاحتفاظ بالبيانات بالأيام (0 = غير محددة)", "Data retention in days (0 = unspecified)"], { def: 0, min: 0, max: 3650, step: 1, ap: "stored" })] },
+    { id: "visitors", custom: true, ic: "M3 20h18M6 16v-5M11 16V7M16 16v-8M21 16v-3", t: ["إحصائيات زوار المنصة", "Visitor statistics"], f: [],
+      d: ["قياس زيارات الموقع عبر Google Analytics: التفعيل ومعرّف القياس، والتقارير تُعرض في لوحة Google.", "Site traffic via Google Analytics: switch and measurement id; reports are shown in Google's dashboard."] },
     { id: "maintenance", ic: "M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z", t: ["وضع الصيانة", "Maintenance mode"], reset: "maintenance",
       d: ["عند التفعيل يرى الزوار والمتعلمون صفحة صيانة، ويبقى المدير قادرًا على الدخول واستخدام الموقع. صفحتا الدخول واستعادة كلمة المرور متاحتان دائمًا.", "When on, visitors and learners see a maintenance page; admins can still log in and use the site. Login and password-reset pages always stay reachable."],
       note: ["بوابة في الواجهة (البيانات محمية أصلًا بـ RLS). إن تعذّر على المتصفح جلب الإعدادات لا يُحجب أحد (تفشل مفتوحة).", "A front-end gate (data is already protected by RLS). If a browser can't fetch the settings nobody is blocked (fails open)."],
@@ -210,6 +212,34 @@
     else body = `<ul class="st-files">${S.files.map((x) => { const used = inUse.has(x.url); return `<li><img src="${esc(x.url)}" alt="" width="36" height="36" loading="lazy"><span dir="ltr">${esc(x.name)}</span><small>${(x.size / 1024).toFixed(0)} KB</small>${used ? `<em class="st-ap st-ap-ok">${b("مستخدم", "In use")}</em>` : `<button type="button" class="btn btn-line sm st-del" data-delfile="${esc(x.path)}">${b("حذف", "Delete")}</button>`}</li>`; }).join("")}</ul>`;
     return `<details class="st-filesbox" ${S.files ? "open" : ""}><summary>${b("ملفات الهوية المرفوعة", "Uploaded brand files")}</summary><p class="sy-muted">${b("تُحتفظ بالملفات المستخدمة سابقًا لإمكانية الاستعادة من السجل. الملفات غير المستخدمة يمكن حذفها نهائيًا.", "Previously used files are kept so history restores keep working. Unused files can be deleted permanently.")}</p>${body}</details>`;
   }
+  const GA_RE = /^G-[A-Z0-9]{4,20}$/;
+  async function gaLoad() {
+    S.ga = null; S.gaErr = "";
+    try { const { data, error } = await db().from("integrations").select("key,enabled,config,updated_at").eq("key", "ga").maybeSingle(); if (error) throw error; S.ga = data || { key: "ga", enabled: false, config: {} }; }
+    catch (e) { S.ga = { key: "ga", enabled: false, config: {} }; S.gaErr = H().err(e); }
+    render();
+  }
+  async function gaSave(p) {
+    if (S.gaBusy) return; S.gaBusy = true; S.gaErr = ""; render();
+    try { const { data, error } = await db().rpc("admin_save_integration_config", p); if (error) throw error; S.ga = data; toast(b("تم الحفظ.", "Saved.")); }
+    catch (e) { S.gaErr = H().err(e); }
+    S.gaBusy = false; render();
+  }
+  function gaHtml() {
+    if (S.ga === undefined) { gaLoad(); }
+    if (!S.ga) return H().loading();
+    const g = S.ga, c = g.config || {}, on = !!g.enabled, id = c.measurement_id || "", ok = GA_RE.test(id);
+    return `<div class="st-ga">${S.gaErr ? `<p class="st-err" role="alert">${esc(S.gaErr)}</p>` : ""}
+      <div class="st-field"><div class="st-fh"><label for="ga-id">${b("معرّف القياس (Measurement ID)", "Measurement ID")}</label></div>
+        <input id="ga-id" type="text" dir="ltr" maxlength="25" placeholder="G-XXXXXXXXXX" value="${esc(id)}" ${S.gaBusy ? "disabled" : ""}>
+        <small class="sy-muted">${b("من Google Analytics ← Admin ← Data streams. يبدأ بـ G-.", "From Google Analytics → Admin → Data streams. Starts with G-.")}</small></div>
+      <div class="st-field"><label class="st-sw2"><input type="checkbox" id="ga-anon" ${c.anonymize_ip !== false ? "checked" : ""} ${S.gaBusy ? "disabled" : ""}><span>${b("إخفاء عناوين IP للزوار", "Anonymize visitor IP addresses")}</span></label></div>
+      <div class="st-btns"><button type="button" class="btn btn-line" data-act="ga-save" ${S.gaBusy ? "disabled" : ""}>${b("حفظ المعرّف", "Save id")}</button>
+        <button type="button" class="btn ${on ? "btn-line" : "btn-gold"}" data-act="ga-toggle" aria-pressed="${on}" ${S.gaBusy || (!ok && !on) ? "disabled" : ""}>${on ? b("إيقاف التتبع", "Turn tracking off") : b("تفعيل التتبع", "Turn tracking on")}</button>
+        <a class="btn btn-line" href="https://analytics.google.com/" target="_blank" rel="noopener noreferrer">${b("فتح تقارير Google Analytics", "Open Google Analytics reports")}</a></div>
+      <p class="st-note">${on ? b("التتبع مفعّل: تُرسل صفحات الموقع العامة وصفحات المتعلمين إلى Google (لا تُرسل صفحات الإدارة، ولا يعمل مع متصفح مفعّل عليه «عدم التتبع»). تظهر الأرقام في Google خلال دقائق (التقارير الفورية)، والتقارير الكاملة خلال 24–48 ساعة.", "Tracking is on: public and learner pages are sent to Google (admin pages are not; browsers with Do-Not-Track are skipped). Numbers show in Google within minutes (realtime) and full reports within 24–48 hours.") : b("التتبع متوقف: لا يُحمَّل أي سكربت من Google على الموقع. أدخل المعرّف ثم فعّله.", "Tracking is off: no Google script loads on the site. Enter the id, then turn it on.")}</p>
+      <p class="st-note">${b("ملاحظة خصوصية: تفعيل التتبع يرسل بيانات الزيارة إلى Google. تأكد من أن سياسة الخصوصية تذكر ذلك.", "Privacy note: turning tracking on sends visit data to Google. Make sure your privacy policy says so.")}</p></div>`;
+  }
   function render() {
     if (!host || !alive) return;
     if (S.loading || (!S.loaded && !S.err)) { host.innerHTML = `<div class="st-wrap">${head()}${H() ? H().loading() : "…"}</div>`; return; }
@@ -221,12 +251,13 @@
       <div class="st-layout"><nav class="st-tabs" role="tablist" aria-label="${esc(b("أقسام الإعدادات", "Settings sections"))}">${SECTIONS.map((s) => `<button type="button" role="tab" id="st-tab-${s.id}" aria-selected="${s.id === sec.id}" aria-controls="st-panel" class="${s.id === sec.id ? "on" : ""}" data-tab="${s.id}">${svg(s.ic, 17)}<span>${esc(b(s.t[0], s.t[1]))}</span>${dirtyIn(s).length ? `<i class="st-dot" title="${esc(b("تغييرات غير محفوظة", "Unsaved changes"))}"></i>` : ""}</button>`).join("")}</nav>
       <section class="st-panel sy-card" id="st-panel" role="tabpanel" aria-labelledby="st-tab-${sec.id}"><header class="st-ph"><div><h2>${esc(b(sec.t[0], sec.t[1]))}</h2><p>${esc(b(sec.d[0], sec.d[1]))}</p>${last ? `<small class="sy-muted">${b("آخر تعديل: ", "Last changed: ")}${esc(H() ? H().dt(last.updated_at) : last.updated_at)}</small>` : `<small class="sy-muted">${b("كل القيم افتراضية (لم يُحفظ شيء بعد).", "All values are defaults (nothing saved yet).")}</small>`}</div><button type="button" class="btn btn-line sm" data-act="history">${b("سجل التغييرات", "Change history")}</button></header>
         ${sec.note ? `<p class="st-note">${esc(b(sec.note[0], sec.note[1]))}</p>` : ""}
-        <div class="st-fields">${fs.map(fieldHtml).join("")}</div>
+        <div class="st-fields">${sec.custom ? gaHtml() : fs.map(fieldHtml).join("")}</div>
         ${sec.id === "colors" ? `<div data-live="colors">${contrastHtml()}</div>` : sec.id === "fonts" ? `<div data-live="fonts">${fontHtml()}</div>` : ""}
         ${sec.id === "brand" ? filesHtml() : ""}
         <footer class="st-acts"><label class="st-notein"><span>${b("ملاحظة التغيير (اختياري، تُحفظ في السجل)", "Change note (optional, kept in history)")}</span><input type="text" data-note maxlength="200" value="${esc(S.note)}"></label>
           <div class="st-btns"><button type="button" class="btn btn-gold" data-act="save" ${dn && !S.busy ? "" : "disabled"}>${S.busy === "save" ? b("جارٍ الحفظ…", "Saving…") : b("حفظ القسم", "Save section")}${dn ? ` (${dn})` : ""}</button><button type="button" class="btn btn-line" data-act="cancel" ${dn ? "" : "disabled"}>${b("إلغاء التعديلات", "Cancel changes")}</button><button type="button" class="btn btn-line st-danger" data-act="reset" ${S.busy ? "disabled" : ""}>${b("استعادة الافتراضي للقسم", "Reset section to defaults")}</button></div></footer>
       </section></div></div>`;
+    if (sec.custom) { host.querySelectorAll(".st-acts,[data-act=history]").forEach((n) => n.remove()); }
   }
   function head() {
     return `<header class="adm-head st-head"><div><h1>${b("إعدادات المنصة", "Platform Settings")}</h1><p>${b("هوية المنصة وألوانها وخطوطها وإعدادات العرض والتسجيل والإشعارات والأمان والخصوصية ووضع الصيانة. كل حفظ يُسجَّل في سجل التغييرات وسجل التدقيق باسمك.", "Brand, colors, fonts, display, registration, notifications, security, privacy and maintenance. Every save is recorded in the change history and the audit log under your name.")}</p></div>
@@ -289,6 +320,8 @@
     if (t.dataset.clear) { const f = fieldOf(t.dataset.clear); if (f) { await dropPending(f.k); setDraft(f, def(f) || ""); render(); syncPreview(); } return; }
     if (t.dataset.delfile) return delFile(t.dataset.delfile);
     const a = t.dataset.act;
+    if (a === "ga-save") { const id = (host.querySelector("#ga-id").value || "").trim().toUpperCase(); if (id && !GA_RE.test(id)) { S.gaErr = b("معرّف غير صالح، الصيغة G-XXXXXXXXXX.", "Invalid id, expected G-XXXXXXXXXX."); return render(); } return gaSave({ p_key: "ga", p_config: { measurement_id: id || null, anonymize_ip: host.querySelector("#ga-anon").checked }, p_enabled: null }); }
+    if (a === "ga-toggle") { const on = !(S.ga && S.ga.enabled); if (on) { const id = (host.querySelector("#ga-id").value || "").trim().toUpperCase(); if (!GA_RE.test(id)) { S.gaErr = b("أدخل معرّفًا صحيحًا أولًا.", "Enter a valid id first."); return render(); } if (!(await X.confirmDlg(b("تفعيل تتبع الزوار؟", "Turn visitor tracking on?"), b("سيبدأ الموقع بإرسال بيانات الزيارات إلى Google Analytics.", "The site will start sending visit data to Google Analytics.")))) return; return gaSave({ p_key: "ga", p_config: { measurement_id: id, anonymize_ip: host.querySelector("#ga-anon").checked }, p_enabled: true }); } return gaSave({ p_key: "ga", p_config: null, p_enabled: false }); }
     if (a === "reload") { await load(); return render(); }
     if (a === "reloadkeep") { await load(true); render(); return toast(b("حُمّلت القيم الحالية. راجع تعديلاتك ثم احفظ.", "Current values loaded. Review your edits, then save.")); }
     if (a === "preview") { S.preview = !S.preview; syncPreview(); return render(); }
