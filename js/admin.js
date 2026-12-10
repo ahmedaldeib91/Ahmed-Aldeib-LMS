@@ -482,7 +482,7 @@
   function devlogView(emb) {
     const L = window.DEVLOG; if (!L) return `<div class="adm-empty"><h3>${b("لا يوجد تقرير.", "No report.")}</h3></div>`;
     const ul = (a, cls) => `<ul class="dl-list ${cls || ""}">${a.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
-    const rel = L.releases.map((r) => `<article class="dl-rel"><div class="dl-rh"><span class="dl-date">${esc(r.date)}</span><code class="dl-c">${esc(r.commit)}</code></div><h4>${esc(r.title)}</h4>${ul(r.changes)}<p class="dl-f"><b>${b("أين:", "Where:")}</b> ${r.files.map((f) => `<code>${esc(f)}</code>`).join(" ")}</p></article>`).join("");
+    const rel = L.releases.map((r) => `<article class="dl-rel"><div class="dl-rh"><span class="dl-date">${esc(r.date)}</span><code class="dl-c">${esc(r.commit)}</code></div><h4>${esc(r.title)}</h4>${ul(r.changes)}<p class="dl-f"><b>${b("أين:", "Where:")}</b> ${(r.files || []).map((f) => `<code>${esc(f)}</code>`).join(" ")}</p></article>`).join("");
     return `<div class="adm-head${emb ? " sy-emb" : ""}">${emb ? "" : `<h1>${b("تقرير التطوير", "Development report")}</h1>`}<p class="adm-sub">${b("آخر تحديث", "Last updated")}: ${esc(L.updated)} · ${b("آخر إصدار", "Latest commit")}: <code>${esc(L.lastCommit)}</code></p><button type="button" class="btn btn-gold sm" data-dlpdf>${ic("download", 16)} ${b("تحميل التقرير PDF", "Download report as PDF")}</button></div>
       <div class="dl-grid"><section class="dl-card"><h3>${b("ما هذا المشروع؟", "About the project")}</h3><p>${esc(L.summary)}</p><h3>${b("البنية التقنية", "Tech stack")}</h3>${ul(L.stack)}</section>
       <section class="dl-card dl-next"><h3>${b("🚩 الخطوات القادمة", "🚩 Next steps")}</h3>${ul(L.next, "ol")}</section>
@@ -501,7 +501,7 @@
       <h2>${b("أين أجد الأشياء في الموقع", "Where things are")}</h2>${ul(L.where)}
       <h2>${b("قواعد العمل (للمتابعة من أي حساب Claude)", "Working rules (to continue from any Claude account)")}</h2>${ul(L.rules)}
       <h2>${b("سجل الإصدارات (الأحدث أولًا)", "Release log (newest first)")}</h2>
-      ${L.releases.map((r) => `<div class="dlp-rel"><div class="dlp-rh"><b>${esc(r.title)}</b><span>${esc(r.date)} · ${esc(r.commit)}</span></div>${ul(r.changes)}<p class="dlp-f">${b("أين:", "Where:")} ${esc(r.files.join(" ، "))}</p></div>`).join("")}`;
+      ${L.releases.map((r) => `<div class="dlp-rel"><div class="dlp-rh"><b>${esc(r.title)}</b><span>${esc(r.date)} · ${esc(r.commit)}</span></div>${ul(r.changes)}<p class="dlp-f">${b("أين:", "Where:")} ${esc((r.files || []).join(" ، "))}</p></div>`).join("")}`;
     document.body.appendChild(box);
     const prevTitle = document.title; document.title = "تقرير-تطوير-" + L.updated;
     const done = () => { box.remove(); document.title = prevTitle; window.removeEventListener("afterprint", done); };
