@@ -293,6 +293,7 @@
       <ul class="pmeta">${soon ? `<li>${ic("calendar", 16)}${b("قريبًا", "Coming soon")}</li>` : `<li>${ic("play", 16)}${b(progLessons(p) + " درسًا", progLessons(p) + " lessons")}</li>${progQuestions(p) ? `<li>${ic("check", 16)}${b(progQuestions(p) + " سؤال تقييم", progQuestions(p) + " assessment questions")}</li>` : ""}`}</ul>
       ${progAct(p, "sm block")}<a class="btn btn-line sm block" href="#/program/${p.id}" aria-label="${b("عرض البرنامج", "View program")} ${p.code}">${soon ? b("التفاصيل", "Details") : b("عرض البرنامج", "View Program")} ${arrow()}</a></div></article>`;
   }
+  const pillsGrp = () => `<div class="pills" role="group" aria-label="${b("تصفية البرامج", "Filter programs")}"><button type="button" class="pill on" data-f="all">${b("الكل", "All")}</button><button type="button" class="pill" data-f="core">${b("الشهادات الأساسية", "Core certifications")}</button><button type="button" class="pill" data-f="spec">${b("الشهادات التخصصية", "Specialty certifications")}</button></div>`;
   const pills = () => `<div class="pills" role="group" aria-label="${b("تصفية البرامج", "Filter programs")}"><button type="button" class="pill on" data-f="all">${b("الكل", "All")}</button>${TRACKS().map((t) => `<button type="button" class="pill" data-f="${t.id}">${t.t}</button>`).join("")}</div>`;
   const sPrograms = () => `<section class="sec dk" id="programs"><div class="wrap">${secHead(b("برامجنا التدريبية", "Our Training Programs"), b("استكشف برامجنا الأبرز", "Explore our top programs"), b("اختر البرنامج الأقرب لهدفك المهني وتعرّف على تفاصيله.", "Choose the program closest to your career goal and explore its details."))}
     ${pills()}<div class="grid3" id="pgrid">${window.PROGRAMS.map(programCard).join("")}</div>${trademark()}</div></section>`;
@@ -312,6 +313,58 @@
       <h4>${b("مجالات الخبرة", "Areas of Expertise")}</h4><ul class="areas">${T.areas.map((a) => `<li>${ic(a.icon, 18)}${L(a)}</li>`).join("")}</ul>
       <h4>${b("المؤهلات والشهادات", "Qualifications & Credentials")}</h4>
       ${T.credentials.length ? `<ul class="creds">${T.credentials.map((c) => `<li>${ic("check", 18)}${L(c)}</li>`).join("")}</ul>` : `<p class="muted">${b("ستُعرض هنا المؤهلات والشهادات الموثّقة فور اعتمادها.", "Verified qualifications and credentials will be listed here once confirmed.")}</p>`}</div></div>`;
+  }
+
+  /* ---------- صفحة «حول المنصة» ---------- */
+  function aboutPage() {
+    const T = CFG.trainer, nm = b("المهندس أحمد الديب", "Eng. Ahmed Aldeib");
+    const vmg = [
+      { k: "vision", icon: "compass", h: b("الرؤية", "Vision"), p: b("أن نكون المنصة العربية الموثوقة في تأهيل محترفي إدارة المشاريع وتطوير مهاراتهم المهنية، وأن يكون التعلّم القائم على المعايير الدولية متاحًا لكل طموح يسعى إلى التميّز في عمله ومؤسسته.", "To be the trusted Arabic-language platform for qualifying project management professionals and developing their skills, making learning based on international standards available to everyone who aims for excellence in their work and organization.") },
+      { k: "mission", icon: "flag", h: b("الرسالة", "Mission"), p: b("تقديم تجربة تعليمية متكاملة تجمع بين المحتوى المنهجي المنظّم والتطبيق العملي وتحليل الحالات الواقعية والتقييم المحاكي لاختبارات الشهادات، بإشراف مدرّب معتمد ضمن منظومة PMI Authorized Training Partner، بما يحوّل المعرفة إلى أداء مهني ملموس في بيئة العمل.", "To deliver an integrated learning experience that combines structured content, hands-on practice, real-world case analysis and certification-style assessment, led by a trainer within the PMI Authorized Training Partner network, turning knowledge into tangible professional performance at work.") }
+    ];
+    const goals = [
+      ["award", b("التأهيل للشهادات الدولية", "Certification readiness"), b("إعداد المتدربين لاجتياز الشهادات المهنية الدولية بثقة، وفق متطلبات الجهات المانحة.", "Preparing learners to pass international professional certifications with confidence, in line with the awarding bodies' requirements.")],
+      ["book", b("ربط النظرية بالتطبيق", "Theory into practice"), b("ربط المعرفة النظرية بتحديات المشاريع والمؤسسات عبر الأمثلة وتحليل الحالات.", "Linking theory to the real challenges of projects and organizations through examples and case analysis.")],
+      ["check", b("قياس الجاهزية", "Measuring readiness"), b("بنك أسئلة واختبارات محاكية وتتبّع لتقدّم المتدرب لمعرفة مستوى جاهزيته بدقة.", "A question bank, simulated exams and progress tracking so each learner knows exactly how ready they are.")],
+      ["globe", b("المواءمة مع البيئة المحلية", "Local relevance"), b("مواءمة الممارسات الدولية مع طبيعة البيئة المؤسسية والتنفيذية في ليبيا.", "Aligning international practices with the institutional and delivery context in Libya.")],
+      ["shield", b("الحوكمة وإدارة المخاطر", "Governance & risk"), b("تعزيز ثقافة الرقابة والحوكمة والامتثال وإدارة المخاطر في المشاريع.", "Strengthening a culture of control, governance, compliance and risk management in projects.")],
+      ["users", b("بناء مجتمع مهني", "Professional community"), b("نشر المعرفة وبناء القدرات لدعم مؤسسات أكثر كفاءة ومشاريع أكثر انضباطًا.", "Sharing knowledge and building capability for more efficient organizations and more disciplined projects.")]
+    ];
+    const bio = [
+      b("المهندس أحمد الديب، مهندس مدني ومتخصص في الرقابة على المشاريع وإدارة المشاريع وإدارة المخاطر والحوكمة، يمتلك اهتمامًا وخبرة مهنية في متابعة وتقييم المشاريع، ومراجعة الجوانب الفنية والتعاقدية، وتحليل الأداء، وتعزيز كفاءة الرقابة على تنفيذ المشاريع.", "Eng. Ahmed Aldeib is a civil engineer specialized in project control, project management, risk management and governance, with professional experience in monitoring and evaluating projects, reviewing technical and contractual aspects, analyzing performance and strengthening oversight of project delivery."),
+      b("يرتكز اهتمامه المهني على التكامل بين الهندسة وإدارة المشاريع والرقابة المؤسسية، من خلال توظيف الممارسات والمنهجيات الدولية والأطر المهنية ومبادئ الحوكمة والامتثال، بما يسهم في تعزيز كفاءة التنفيذ وتحسين اتخاذ القرار والحد من المخاطر وتحقيق أهداف المشاريع.", "His professional focus is the integration of engineering, project management and institutional control, applying international practices, methodologies, professional frameworks and the principles of governance and compliance to improve delivery efficiency, decision-making, risk reduction and project outcomes."),
+      b("يحمل مجموعة من الشهادات المهنية الدولية في إدارة المشاريع وإدارة المخاطر والمنهجيات الرشيقة وإدارة مشاريع البناء ومكاتب إدارة المشاريع، كما يعمل مدرّبًا في إدارة المشاريع ضمن منظومة PMI Authorized Training Partner (ATP).", "He holds a range of international professional certifications in project management, risk management, agile methodologies, construction project management and project management offices, and works as a project management trainer within the PMI Authorized Training Partner (ATP) network."),
+      b("ويولي اهتمامًا خاصًا بتطوير المعرفة المهنية في إدارة المشاريع، والرقابة والتدقيق على المشاريع، وإدارة المخاطر، وإدارة العقود، والحوكمة، والامتثال، ومكاتب إدارة المشاريع (PMO)، مع التركيز على مواءمة الممارسات الدولية مع طبيعة البيئة المؤسسية والتنفيذية في ليبيا.", "He pays particular attention to developing professional knowledge in project management, project audit and controls, risk management, contract management, governance, compliance and project management offices (PMO), with a focus on adapting international practices to the institutional and delivery environment in Libya."),
+      b("ومن خلال عمله المهني والتدريبي، يسعى إلى نشر المعرفة وتطوير القدرات المهنية وتعزيز الممارسات الفعّالة في إدارة المشاريع والرقابة عليها، بما يدعم بناء مؤسسات أكثر كفاءة، ومشاريع أكثر انضباطًا، وقرارات أكثر استنادًا إلى المعرفة والتحليل.", "Through his professional and training work he aims to spread knowledge, build professional capability and promote effective practices in project management and oversight, supporting more efficient institutions, more disciplined projects and decisions grounded in knowledge and analysis.")
+    ];
+    const spec = [
+      ["search", "الرقابة والتدقيق على المشاريع", "Project Audit & Controls"], ["clipboard", "إدارة المشاريع", "Project Management"], ["shield", "إدارة المخاطر", "Risk Management"],
+      ["building", "إدارة مشاريع البناء", "Construction Project Management"], ["scale", "الحوكمة المؤسسية", "Corporate Governance"], ["layers", "مكاتب إدارة المشاريع", "Project Management Offices (PMO)"],
+      ["book", "إدارة العقود", "Contract Management"], ["check", "الامتثال", "Compliance"], ["users", "التدريب والتطوير المهني", "Professional Training & Development"]
+    ];
+    const progs = [
+      [b("دورات الشهادات الأساسية", "Core certification courses"), "award", [["PMP®", b("دورة محترف إدارة المشاريع", "Project Management Professional"), "pmp", b("إدارة المشاريع", "Project Management")], ["CAPM®", b("دورة مساعد معتمد في إدارة المشاريع", "Certified Associate in Project Management"), "capm", b("إدارة المشاريع", "Project Management")]]],
+      [b("دورات الشهادات التخصصية", "Specialty certification courses"), "layers", [["PMI-RMP®", b("دورة محترف إدارة المخاطر", "Risk Management Professional"), "rmp", b("إدارة المخاطر", "Risk Management")], ["PMI-ACP®", b("دورة محترف الممارسات الرشيقة", "Agile Certified Practitioner"), "acp", b("إدارة المشاريع الرشيقة", "Agile Project Management")], ["PMI-PMOCP™", b("دورة محترف إدارة مكاتب المشاريع", "PMO Certified Professional"), "pmocp", b("مكاتب إدارة المشاريع", "Project Management Offices")], ["PMI-CP™", b("دورة محترف إدارة مشاريع البناء", "Construction Professional"), "pmicp", b("إدارة مشاريع البناء", "Construction Project Management")]]]
+    ];
+   return pageHead(b("حول المنصة", "About the Platform"), b("منصة تعليمية متخصصة في إعداد وتأهيل محترفي إدارة المشاريع.", "A learning platform specialized in preparing and qualifying project management professionals."))
+      + `<section class="sec ab-vmg"><div class="wrap">
+        ${secHead(b("من نحن وماذا نقدّم", "Who we are and what we offer"), b("الرؤية والرسالة والأهداف", "Vision, Mission & Goals"))}
+        <div class="ab-vm">${vmg.map((x, i) => `<article class="ab-card ab-${x.k} rv" style="--d:${i * 0.1}s"><span class="ab-ic">${ic(x.icon, 28)}</span><h3>${x.h}</h3><p>${x.p}</p></article>`).join("")}</div>
+        <div class="ab-gh rv"><span class="ab-ic sm">${ic("target", 22)}</span><h3>${b("الأهداف", "Goals")}</h3></div>
+        <ol class="ab-goals">${goals.map((g, i) => `<li class="rv" style="--d:${(i % 3) * 0.08}s"><span class="ab-n">${i + 1}</span><span class="ab-gi">${ic(g[0], 22)}</span><div><h4>${g[1]}</h4><p>${g[2]}</p></div></li>`).join("")}</ol>
+      </div></section>`
+      + `<section class="sec dk ab-trainer"><div class="wrap">
+        ${secHead(b("عن المدرّب", "About the Trainer"), nm, b("مهندس مدني | متخصص في الرقابة على المشاريع وإدارة المشاريع والمخاطر | مدرّب مهني", "Civil Engineer | Project Control, Project & Risk Management Specialist | Professional Trainer"))}
+        <div class="trainer"><figure class="tphoto rv" id="tphoto"><img src="${esc(T.photo)}" alt="${esc(nm)}" width="640" height="800" loading="lazy" decoding="async"><div class="tph-ph" hidden>${ic("camera", 36)}<span>${b("صورة المدرب", "Trainer photo")}</span></div></figure>
+          <div class="tbody ab-bio rv" style="--d:.1s">${bio.map((p) => `<p>${p}</p>`).join("")}
+            <span class="ab-atp">${ic("award", 18)} ${b("مدرّب ضمن منظومة PMI Authorized Training Partner (ATP)", "Trainer within the PMI Authorized Training Partner (ATP) network")}</span></div></div>
+        <h3 class="ab-h3 rv">${b("مجالات التخصص", "Areas of Specialization")}</h3>
+        <ul class="ab-spec">${spec.map((x, i) => `<li class="rv" style="--d:${(i % 3) * 0.07}s"><span class="ab-gi">${ic(x[0], 20)}</span><span><b>${b(x[1], x[2])}</b>${lang === "ar" ? `<small dir="ltr">${x[2]}</small>` : ""}</span></li>`).join("")}</ul>
+        <h3 class="ab-h3 rv">${b("البرامج التدريبية", "Training Programs")}</h3>
+        <p class="ab-pl rv">${b("أقدّم برامج تدريبية متخصصة في إدارة المشاريع والتطوير المهني، تستند إلى المعايير والمنهجيات المهنية الدولية، مع التركيز على التطبيق العملي وتحليل الحالات الواقعية وربط المعرفة النظرية بالتحديات التي تواجه المشاريع والمؤسسات.", "I deliver specialized training programs in project management and professional development, based on international professional standards and methodologies, with a focus on practical application, real-world case analysis and linking theory to the challenges projects and organizations face.")}</p>
+        <div class="ab-progs">${progs.map(([g, icn, items], i) => `<section class="ab-pg rv" style="--d:${i * 0.1}s"><h4>${ic(icn, 18)}<span>${g}</span></h4><div class="ab-pl2">${items.map(([c, n, id, dom]) => `<a href="#/program/${id}"><b dir="ltr">${c}</b><span>${n}<small>${dom}</small></span>${arrow()}</a>`).join("")}</div></section>`).join("")}</div>
+        <p class="ab-note rv">${b("تُصمَّم البرامج التدريبية لتطوير المعرفة وتعزيز المهارات التطبيقية وتهيئة المشاركين للحصول على الشهادات المهنية، بما يتوافق مع متطلبات الجهات المهنية الدولية وسياقات العمل الفعلية.", "The programs are designed to build knowledge, strengthen applied skills and prepare participants for professional certification, in line with the requirements of international professional bodies and real working contexts.")}</p>
+      </div></section>`;
   }
   const sTrainer = () => `<section class="sec dk trainer-sec"><div class="wrap">${secHead(b("عن المدرّب", "About the Trainer"), b("تعرّف على مدرّبك", "Meet your trainer"))}${trainerBlock()}</div></section>`;
   const sKnowledge = () => `<section class="sec"><div class="wrap">${secHead(b("مركز المعرفة", "Knowledge Center"), b("مصادر ومقالات في كل مجال", "Resources and articles across every field"))}
@@ -360,6 +413,7 @@
     if (img) { const fail = () => { img.hidden = true; $(".tph-ph", root).hidden = false; }; img.addEventListener("error", fail); if (img.complete && img.naturalWidth === 0) fail(); }
     root.querySelectorAll(".pills .pill").forEach((p) => p.onclick = () => {
       root.querySelectorAll(".pills .pill").forEach((x) => x.classList.toggle("on", x === p));
+      if (root.querySelector(".pgroup")) { root.querySelectorAll(".pgroup").forEach((g) => { const show = p.dataset.f === "all" || g.dataset.grp === p.dataset.f; g.hidden = !show; g.querySelectorAll(".pcard").forEach((c) => c.classList.add("in")); }); return; }
       root.querySelectorAll("#pgrid .pcard").forEach((c) => { const show = p.dataset.f === "all" || c.dataset.track === p.dataset.f; c.hidden = !show; if (show) c.classList.add("in"); });
     });
     root.querySelectorAll(".subnav button").forEach((bt) => bt.onclick = () => {
@@ -389,7 +443,7 @@
         break;
       case "programs":
         title = b("البرامج التدريبية", "Training Programs");
-        html = pageHead(title, b("ستة برامج تغطي المسارات الرئيسية لمحترفي إدارة المشاريع.", "Six programs covering the main paths for project management professionals.")) + `<section class="sec"><div class="wrap">${pills()}<div class="grid3" id="pgrid">${window.PROGRAMS.map(programCard).join("")}</div>${trademark()}</div></section>`;
+        html = pageHead(title, b("ستة برامج تغطي المسارات الرئيسية لمحترفي إدارة المشاريع.", "Six programs covering the main paths for project management professionals.")) + `<section class="sec"><div class="wrap">${pillsGrp()}${[["core", b("دورات الشهادات الأساسية", "Core certification courses"), b("الأساس المهني لإدارة المشاريع.", "The professional foundation of project management."), ["pmp", "capm"]], ["spec", b("دورات الشهادات التخصصية", "Specialty certification courses"), b("مسارات متخصصة في المخاطر والرشاقة والمكاتب والبناء.", "Specialized paths in risk, agile, PMO and construction."), ["rmp", "acp", "pmocp", "pmicp"]]].map(([g, h, sub, ids], gi) => `<section class="pgroup" data-grp="${g}"><header class="pg-h"><h2>${h}</h2><p>${sub}</p></header><div class="grid3" id="${gi ? "pgrid2" : "pgrid"}">${ids.map((id) => window.PROGRAMS.find((p) => p.id === id)).filter(Boolean).map(programCard).join("")}</div></section>`).join("")}${trademark()}</div></section>`;
         break;
       case "search": {
         const qv = decodeURIComponent((location.hash.split("?q=")[1] || "")).trim();
@@ -443,7 +497,7 @@
         break;
       case "about":
         title = b("حول المنصة", "About the Platform");
-        html = pageHead(title, b("منصة تعليمية متخصصة في إعداد وتأهيل محترفي إدارة المشاريع.", "A learning platform specialized in preparing and qualifying project management professionals.")) + `<section class="sec"><div class="wrap">${trainerBlock()}</div></section>`;
+        html = aboutPage();
         break;
       case "contact": {
         title = b("تواصل معنا", "Contact");
