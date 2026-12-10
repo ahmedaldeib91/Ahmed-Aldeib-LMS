@@ -2361,3 +2361,26 @@ html[data-theme="dark"] .zm-vp{background:#fff}
 
 /* القوائم المنسدلة للترويسة تعلو شريط الرجوع */
 .top{z-index:65}
+
+/* ===== شارة ATP تحيط بها شارات الدورات (قسم الشراكة) ===== */
+.pbadge.porbit{position:relative;width:min(420px,90vw);aspect-ratio:1;display:grid;place-items:center;margin-inline:auto}
+.pbadge.porbit::before{content:"";position:absolute;inset:11%;border-radius:50%;border:1px dashed rgba(110,64,190,.28)}
+.pbadge.porbit::after{content:"";position:absolute;inset:26%;border-radius:50%;background:radial-gradient(circle,rgba(110,64,190,.22),transparent 68%);filter:blur(10px);animation:orbGlow 5s ease-in-out infinite}
+.pbadge.porbit>.atp-badge{position:relative;z-index:2;width:44%;height:auto;animation:atpFloat 6s ease-in-out infinite}
+.pbadge.porbit:hover>.atp-badge{transform:scale(1.05)}
+.orb{position:absolute;inset:0;margin:0;padding:0;list-style:none;animation:orbSpin 80s linear infinite}
+.orb li{position:absolute;inset:0;rotate:var(--a)}
+.orb a{position:absolute;top:2%;inset-inline-start:50%;width:19%;aspect-ratio:1;margin-inline-start:-9.5%;border-radius:50%;display:block;rotate:calc(-1 * var(--a));animation:orbBack 80s linear infinite;filter:drop-shadow(0 8px 14px rgba(40,20,90,.35));transition:filter .3s}
+[dir=rtl] .orb a{margin-inline-start:0;margin-inline-end:-9.5%;inset-inline-start:auto;inset-inline-end:50%}
+.orb a img{display:block;width:100%;height:auto;animation:orbBob 4.6s ease-in-out infinite;animation-delay:var(--d);transition:transform .35s var(--ease)}
+.orb a:hover{filter:drop-shadow(0 10px 20px rgba(110,64,190,.65))}
+.orb a:hover img{transform:scale(1.18)}
+.pbadge.porbit:hover .orb,.pbadge.porbit:hover .orb a{animation-play-state:paused}
+.pbadge.porbit:hover img{transform:none}
+.pbadge.porbit .orb a:hover img{transform:scale(1.18)}
+@keyframes orbSpin{to{transform:rotate(360deg)}}
+@keyframes orbBack{to{transform:rotate(-360deg)}}
+@keyframes orbBob{0%,100%{translate:0 0}50%{translate:0 -5px}}
+@keyframes orbGlow{0%,100%{opacity:.7;scale:1}50%{opacity:1;scale:1.08}}
+@media(min-width:860px){.partner-in{grid-template-columns:440px 1fr}.pbadge.porbit{margin-inline:0}.partner{padding:72px 0}}
+@media(prefers-reduced-motion:reduce){.orb,.orb a,.orb a img,.pbadge.porbit::after{animation:none}}
