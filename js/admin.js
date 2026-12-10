@@ -610,6 +610,7 @@
           ${s.expires_at ? `<li><button type="button" role="menuitem" data-sdo="extend" data-sid="${id}">${ic("plus", 16)} ${e === "expired" ? b("تجديد", "Renew") : b("تمديد", "Extend")}</button></li>` : ""}
           <li class="sep"></li><li><button type="button" role="menuitem" class="danger" data-sdo="cancel" data-sid="${id}">${ic("ban", 16)} ${b("إلغاء الاشتراك", "Cancel subscription")}</button></li>`
         : `<li><button type="button" role="menuitem" data-sdo="reactivate" data-sid="${id}">${ic("check", 16)} ${b("إعادة التفعيل", "Reactivate")}</button></li>`}
+          <li class="sep"></li><li><button type="button" role="menuitem" class="danger" data-sdo="delete" data-sid="${id}">${ic("trash", 16)} ${b("حذف الاشتراك", "Delete subscription")}</button></li>
         </ul></div></td></tr>`;
   }
   function subPanel() {
@@ -626,7 +627,7 @@
       const by = s.created_by ? uname(userOf(s.created_by)) : "—";
       return `<dl class="adm-dl"><div><dt>${b("الحالة", "Status")}</dt><dd>${subBadge(e)}</dd></div><div><dt>${b("الخطة", "Plan")}</dt><dd>${planLbl(s.plan)}</dd></div><div><dt>${b("تاريخ البدء", "Start")}</dt><dd>${fmtD(s.starts_at)}</dd></div><div><dt>${b("تاريخ الانتهاء", "Expiry")}</dt><dd>${s.expires_at ? fmtD(s.expires_at) : b("بلا انتهاء", "No expiry")}</dd></div><div><dt>${b("المتبقي", "Remaining")}</dt><dd>${remain(s)}</dd></div><div><dt>${b("أُنشئ بواسطة", "Created by")}</dt><dd>${esc(by)}</dd></div><div><dt>${b("تاريخ الإنشاء", "Created")}</dt><dd>${fmtD(s.created_at)}</dd></div></dl>
         ${s.notes ? `<div class="adm-note"><h3>${b("ملاحظات", "Notes")}</h3><p>${esc(s.notes)}</p></div>` : ""}
-        <div class="adm-qa">${e !== "cancelled" ? `<button type="button" class="btn btn-line sm" data-sact="edit">${ic("edit", 16)} ${b("تعديل", "Edit")}</button>${s.expires_at ? `<button type="button" class="btn btn-gold sm" data-sact="extend">${e === "expired" ? b("تجديد", "Renew") : b("تمديد", "Extend")}</button>` : ""}<button type="button" class="btn btn-danger sm" data-sact="cancel">${b("إلغاء الاشتراك", "Cancel")}</button>` : `<button type="button" class="btn btn-gold sm" data-sact="reactivate">${b("إعادة التفعيل", "Reactivate")}</button>`}</div>`;
+        <div class="adm-qa">${e !== "cancelled" ? `<button type="button" class="btn btn-line sm" data-sact="edit">${ic("edit", 16)} ${b("تعديل", "Edit")}</button>${s.expires_at ? `<button type="button" class="btn btn-gold sm" data-sact="extend">${e === "expired" ? b("تجديد", "Renew") : b("تمديد", "Extend")}</button>` : ""}<button type="button" class="btn btn-danger sm" data-sact="cancel">${b("إلغاء الاشتراك", "Cancel")}</button>` : `<button type="button" class="btn btn-gold sm" data-sact="reactivate">${b("إعادة التفعيل", "Reactivate")}</button>`}<button type="button" class="btn btn-danger sm" data-sact="delete">${ic("trash", 16)} ${b("حذف الاشتراك", "Delete subscription")}</button></div>`;
     }
     if (S.stab === "subscriber") {
       return `<dl class="adm-dl"><div><dt>${b("الاسم", "Name")}</dt><dd>${esc(uname(u))}</dd></div><div><dt>${b("البريد", "Email")}</dt><dd dir="ltr">${esc(u.email || "—")}</dd></div><div><dt>${b("الدور", "Role")}</dt><dd>${roleBadge(u)}</dd></div><div><dt>${b("حالة الحساب", "Account")}</dt><dd>${statusBadge(u)}</dd></div><div><dt>${b("تاريخ التسجيل", "Joined")}</dt><dd>${fmtD(u.created_at)}</dd></div><div><dt>${b("اشتراكات المشترك", "Subscriptions")}</dt><dd>${N(S.subs.filter((x) => x.user_id === u.id).length)}</dd></div></dl>
@@ -741,6 +742,9 @@
       if (act === "cancel") {
         if (!(await confirmDlg(b("إلغاء الاشتراك؟", "Cancel subscription?"), esc(uname(userOf(s.user_id))) + b(" سيفقد الوصول إلى ", " will lose access to ") + esc(cTitle(s.program_id)) + b(" فورًا (إن كانت مقيّدة). يبقى تقدّمه وشهاداته وحسابه كما هي، ويمكنك إعادة التفعيل لاحقًا.", " immediately if it is gated. Progress, certificates and the account are kept, and you can reactivate later."), b("إلغاء الاشتراك", "Cancel subscription"), true))) return;
         await rpc("admin_cancel_subscription", { p_id: s.id, p_reason: null }); await refresh(); toast(b("تم إلغاء الاشتراك.", "Subscription cancelled."));
+      } else if (act === "delete") {
+        if (!(await confirmDlg(b("حذف الاشتراك نهائيًا؟", "Delete subscription permanently?"), esc(uname(userOf(s.user_id))) + b(" — اشتراكه في ", " — subscription to ") + esc(cTitle(s.program_id)) + b(" سيُحذف نهائيًا مع سجل أحداثه ولا يمكن التراجع. حساب المتدرب وتقدّمه وشهاداته تبقى كما هي. للإيقاف المؤقت استعمل «إلغاء الاشتراك».", " will be deleted permanently with its event log and cannot be undone. The learner's account, progress and certificates are kept. To pause access use “Cancel subscription”."), b("حذف نهائيًا", "Delete permanently"), true))) return;
+        await rpc("admin_delete_subscription", { p_id: s.id }); if (S.ssel === s.id) S.ssel = null; await refresh(); toast(b("تم حذف الاشتراك.", "Subscription deleted."));
       } else if (act === "reactivate") {
         if (s.expires_at && new Date(s.expires_at).getTime() <= Date.now()) return extendDlg(s, true);
         if (!(await confirmDlg(b("إعادة تفعيل الاشتراك؟", "Reactivate subscription?"), esc(uname(userOf(s.user_id))) + b(" سيستعيد الوصول إلى ", " will regain access to ") + esc(cTitle(s.program_id)) + ".", b("إعادة التفعيل", "Reactivate")))) return;
