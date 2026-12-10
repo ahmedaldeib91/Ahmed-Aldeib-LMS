@@ -63,6 +63,7 @@
     if (!host) return;
     if (!map || typeof map !== "object" || !Array.isArray(map.branches) || !map.branches.length) { host.innerHTML = '<p class="db-muted">لا توجد بيانات لهذه الخريطة بعد.</p>'; return; }
     host.innerHTML = html(map, lang ? lang === "en" : isEn());
+    if (window.PROT && PROT.attachWm) PROT.attachWm(host);
     const root = host.querySelector(".mm-in"), sc = host.querySelector(".mm"), go = () => lines(root), redraw = () => requestAnimationFrame(go);
     /* توسيط العنوان أفقيًا في إطار العرض (الشجرة قد تتسع أكثر من الشاشة) */
     const center = () => { const t = root.querySelector(".mm-title"); if (!t || sc.scrollWidth <= sc.clientWidth) return; const a = t.getBoundingClientRect(), b = sc.getBoundingClientRect(); sc.scrollLeft += a.left + a.width / 2 - (b.left + b.width / 2); };

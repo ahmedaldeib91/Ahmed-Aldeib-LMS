@@ -42,3 +42,10 @@ html[data-theme="dark"] .prot-warn-bar{background:hsl(222 25% 22%)}html[data-the
 .sc-actions{margin-top:10px}
 html[data-theme="dark"] .sc .sc-filters input,html[data-theme="dark"] .sc .sc-filters select,html[data-theme="dark"] .sc .sc-row input,html[data-theme="dark"] .sc .sc-row textarea{background:hsl(222 38% 14.5%);color:#eef3ff;border-color:hsl(222 28% 24%)}
 html[data-theme="dark"] .sc-bars .sc-b{background:hsl(222 25% 22%)}html[data-theme="dark"] .sc-tg{border-color:hsl(222 25% 20%)}html[data-theme="dark"] .sc-ev{border-color:hsl(222 28% 24%)}
+
+/* علامتان مائيتان داخل الخريطة الذهنية (تظهران حتى في ملء الشاشة) */
+.prot-mmwm{position:absolute;inset:0;pointer-events:none;z-index:6;overflow:hidden;-webkit-user-select:none;user-select:none}
+.prot-mmwm-m{position:absolute;left:0;right:0;transform:translateY(-50%) rotate(-14deg);display:grid;gap:3px;justify-items:center;text-align:center;font:700 clamp(13px,1.7vw,21px)/1.3 Arial,Helvetica,sans-serif;color:#64748b;opacity:.2;white-space:nowrap}
+html[data-theme="dark"] .prot-mmwm-m{color:#cbd5e1;opacity:.18}
+.prot-mmwm-st{position:absolute;left:50%;top:50%;width:min(46%,420px);aspect-ratio:1;transform:translate(-50%,-50%) rotate(-14deg);opacity:.16;mix-blend-mode:multiply;-webkit-user-drag:none}
+html[data-theme="dark"] .prot-mmwm-st{filter:invert(1);mix-blend-mode:screen;opacity:.12}

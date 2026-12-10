@@ -75,7 +75,29 @@
     const now = Date.now(), gap = type === "select_attempt" ? 15000 : 1500;
     if (last[type] && now - last[type] < gap) return; last[type] = now;
     log(type, meta);
+    if (strike(type, meta)) return;
     if (withWarn) warn();
+  }
+  /* ثلاث مخالفات (نسخ نص أو التقاط شاشة) مسموح بها كتحذير؛ الرابعة تسجّل خروج المشترك. العدّ محفوظ على الجهاز لكل حساب (يُصفَّر بعد الخروج الإجباري).
+     حدّ تقني: العدّ في المتصفح فلا يمنع من يمسح بيانات المتصفح، لكن كل حدث يُسجَّل في الخادم أيضًا. */
+  const STRIKE_TYPES = { copy_attempt: 1, screen_capture: 1, contextmenu_attempt: 1 }, STRIKE_MAX = 3;
+  function strike(type, meta) {
+    try {
+      const c = C(); if (!STRIKE_TYPES[type] || !c || !c.user) return false;
+      if (type === "contextmenu_attempt" && meta && meta.touch) return false; /* الضغط المطوّل على اللمس ليس محاولة نسخ */
+      const key = "prot_strikes:" + c.user.id; let n = (parseInt(localStorage.getItem(key), 10) || 0) + 1;
+      if (n <= STRIKE_MAX) { localStorage.setItem(key, String(n)); return false; }
+      localStorage.removeItem(key);
+      try { c.logEvent && c.logEvent("forced_logout_protection", { reason: type, strikes: n }); } catch (e) { /* ignore */ }
+      forceLogout(); return true;
+    } catch (e) { return false; }
+  }
+  function forceLogout() {
+    closeWarn(); const ar = lang() === "ar";
+    const el = document.createElement("div"); el.className = "prot-warn"; el.setAttribute("role", "alertdialog"); el.setAttribute("aria-modal", "true"); el.dir = ar ? "rtl" : "ltr";
+    el.innerHTML = `<div class="prot-warn-box"><h2>${ar ? "تم تسجيل خروجك" : "You have been signed out"}</h2><p>${ar ? "تكررت محاولات نسخ أو التقاط محتوى المنصة أكثر من ثلاث مرات، لذلك أُنهيت جلستك. يمكنك تسجيل الدخول من جديد والالتزام بشروط الاستخدام." : "Attempts to copy or capture platform content were repeated more than three times, so your session was ended. You can sign in again and comply with the terms of use."}</p></div>`;
+    document.body.appendChild(el); const v = document.getElementById("view"); if (v) v.setAttribute("inert", "");
+    setTimeout(() => { const c = C(); Promise.resolve(c && c.signOut ? c.signOut() : null).catch(() => {}).finally(() => { el.remove(); if (v) v.removeAttribute("inert"); location.hash = "#/login"; }); }, 3500);
   }
 
   /* ---------- مستمعو المستند (يُربطون مرة واحدة فقط) ---------- */
@@ -162,5 +184,24 @@
     if (ctx && ctx.el) { ctx.el.removeAttribute("data-prot"); ctx.el.classList.remove("prot-on", "prot-hide"); }
     ctx = null; dropWm();
   }
-  window.PROT = { mount, unmount, config: loadCfg, _test: { warn: () => { if (!cfg) cfg = Object.assign({}, DEF); warn(); }, get ctx() { return ctx; }, setCfg: (c) => { cfg = Object.assign({}, DEF, c); cfgAt = Date.now(); cfgUid = "test"; }, hit, wmLines, ensureWm } };
+  /* علامتان مائيتان ديناميكيتان داخل عنصر الخريطة الذهنية نفسه (تبقيان ظاهرتين في وضع ملء الشاشة حيث تُخفى طبقة الصفحة العامة).
+     النص (الاسم + المعرّف + التاريخ والوقت) يتجدد كل 30 ثانية؛ وإن أُزيلتا تُعادان. لا تُطبَّق على المديرين إلا إن فُعّل ذلك في إعدادات الحماية. */
+  async function attachWm(host) {
+    try {
+      const c = C(); if (!c || !c.enabled || !c.user || !host) return;
+      try { if (!c.profile && c.loadProfile) await c.loadProfile(); } catch (e) { /* ignore */ }
+      const conf = await loadCfg(); if (!host.isConnected || !conf || !conf.enabled || !conf.watermark || (isAdmin() && !conf.apply_to_admins)) return;
+      if (host._protWm) { clearInterval(host._protWm); host._protWm = 0; }
+      if (getComputedStyle(host).position === "static") host.style.position = "relative";
+      const paint = () => {
+        if (!host.isConnected) { clearInterval(host._protWm); host._protWm = 0; return; }
+        let ov = host.querySelector(":scope>.prot-mmwm");
+        if (!ov) { ov = document.createElement("div"); ov.className = "prot-mmwm"; ov.setAttribute("aria-hidden", "true"); ov.setAttribute("role", "presentation"); host.appendChild(ov); }
+        const L = wmLines(), html = '<img class="prot-mmwm-st" src="assets/wm-stamp.webp?v=1" alt="" draggable="false">' + [30, 70].map((t) => `<div class="prot-mmwm-m" style="top:${t}%"><span dir="ltr">${esc(L[0])}</span><span dir="ltr">${esc(L[1])}</span></div>`).join("");
+        if (ov.innerHTML !== html) ov.innerHTML = html;
+      };
+      paint(); host._protWm = setInterval(paint, 5000);
+    } catch (e) { /* لا يُكسر العرض */ }
+  }
+  window.PROT = { mount, unmount, attachWm, config: loadCfg, _test: { warn: () => { if (!cfg) cfg = Object.assign({}, DEF); warn(); }, get ctx() { return ctx; }, setCfg: (c) => { cfg = Object.assign({}, DEF, c); cfgAt = Date.now(); cfgUid = "test"; }, hit, wmLines, ensureWm } };
 })();
