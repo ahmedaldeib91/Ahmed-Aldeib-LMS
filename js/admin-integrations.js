@@ -20,10 +20,20 @@
   const ago = (d) => { if (!d) return ""; const s = Math.round((Date.now() - new Date(d).getTime()) / 1000); if (!isFinite(s)) return ""; const f = (n, ar, en) => b("منذ " + N(n) + " " + ar, N(n) + " " + en + " ago"); return s < 60 ? b("الآن", "just now") : s < 3600 ? f(Math.floor(s / 60), "دقيقة", "min") : s < 86400 ? f(Math.floor(s / 3600), "ساعة", "h") : f(Math.floor(s / 86400), "يوم", "d"); };
 
   /* ---------- التعريفات ---------- */
-  const CAT = { platform: ["المنصة", "Platform"], email: ["البريد", "Email"], payments: ["المدفوعات", "Payments"], analytics: ["التحليلات", "Analytics"], security: ["الأمان", "Security"], messaging: ["المراسلة", "Messaging"], ai: ["الذكاء الاصطناعي", "AI"], webhooks: ["Webhooks", "Webhooks"] };
+  const CAT = { platform: ["المنصة", "Platform"], email: ["البريد", "Email"], payments: ["المدفوعات", "Payments"], analytics: ["التحليلات", "Analytics"], security: ["الأمان", "Security"], messaging: ["المراسلة", "Messaging"], ai: ["الذكاء الاصطناعي", "AI"], webhooks: ["Webhooks", "Webhooks"], auth: ["تسجيل الدخول", "Sign-in"], storage: ["التخزين", "Storage"], media: ["الوسائط", "Media"], content: ["المحتوى", "Content"] };
   const opts = (...v) => v.map((x) => [x, x]);
   const NOTES = { k: "notes", t: "area", l: ["ملاحظات داخلية", "Internal notes"], max: 500 };
   const D = {
+    google_auth: { mono: "G", c1: "#1a73e8", c2: "#4c8df6", name: ["تسجيل الدخول بحساب Google", "Google sign-in"], static: true,
+      desc: ["زر «المتابعة بحساب Google» في صفحتي الدخول وإنشاء الحساب. المزوّد مضبوط في Supabase Auth (مشروع Google Cloud: ahmed-aldeib-lms) وأسراره هناك لا هنا.", "The “Continue with Google” button on login/register. The provider is configured in Supabase Auth (Google Cloud project ahmed-aldeib-lms); its secrets live there, not here."] },
+    gdrive: { mono: "GD", c1: "#0f9d58", c2: "#34a853", name: ["Google Drive — تسليم ملفات PDF", "Google Drive — PDF delivery"], static: true,
+      desc: ["تجلب الدالة pdf-deliver ملفات PDF من Google Drive بحساب خدمة (سر GDRIVE_SERVICE_ACCOUNT_JSON في Supabase) وتختمها ببريد المتدرب.", "The pdf-deliver function fetches PDFs from Google Drive with a service account (secret GDRIVE_SERVICE_ACCOUNT_JSON in Supabase) and stamps them with the learner's email."] },
+    video_embed: { mono: "YT", c1: "#cc1f1f", c2: "#ff4e45", name: ["YouTube وVimeo — تضمين الفيديو", "YouTube & Vimeo — video embeds"], static: true,
+      desc: ["تُضمَّن فيديوهات الدروس من youtube-nocookie.com وplayer.vimeo.com عبر yt-embed.js.", "Lesson videos are embedded from youtube-nocookie.com and player.vimeo.com via yt-embed.js."] },
+    hibp: { mono: "PW", c1: "#3b4a6b", c2: "#64748b", name: ["Have I Been Pwned — فحص كلمات المرور", "Have I Been Pwned — password check"], static: true,
+      desc: ["عند إنشاء حساب يُفحص إن كانت كلمة المرور مسرّبة؛ يُرسل أول 5 خانات فقط من البصمة (k-anonymity) ولا تغادر كلمة المرور المتصفح.", "On sign-up the password is checked against known leaks; only the first 5 characters of its hash are sent (k-anonymity), the password never leaves the browser."] },
+    translate: { mono: "Tr", c1: "#1a73e8", c2: "#7baaf7", name: ["Google Translate — ترجمة الأسئلة", "Google Translate — question translation"], static: true,
+      desc: ["زر «ترجمة» في الاختبارات يستعمل نقطة Google العامة؛ نص السؤال المعروض فقط هو ما يُرسل.", "The exam “Translate” button uses Google's public endpoint; only the displayed question text is sent."] },
     supabase: { mono: "SB", c1: "#1c9f6c", c2: "#3ecf8e", name: ["Supabase", "Supabase"], core: true,
       desc: ["قاعدة البيانات والمصادقة والتخزين للمنصة. بيانات الاعتماد تديرها المنصة ولا تُعدَّل من هنا.", "The platform's database, auth and storage. Credentials are managed by the platform and are not editable here."] },
     brevo: { mono: "Br", c1: "#0b996e", c2: "#18c08f", name: ["Brevo — البريد التفاعلي", "Brevo — transactional email"], core: true,
@@ -65,7 +75,7 @@
   /* ---------- الحالة المحسوبة ---------- */
   const ST = {
     healthy: ["متصل وسليم", "Healthy"], warning: ["تحذير", "Warning"], critical: ["عطل", "Critical"], unconfigured: ["بانتظار بيانات الربط", "Awaiting connection details"],
-    disabled: ["معطّل", "Disabled"], unknown: ["غير معروف — لم يُختبر", "Unknown — not tested"], planned: ["قريبًا / مخطّط", "Planned"]
+    disabled: ["معطّل", "Disabled"], unknown: ["غير معروف — لم يُختبر", "Unknown — not tested"], linked: ["مربوط بالمنصة", "Linked to the platform"], planned: ["قريبًا / مخطّط", "Planned"]
   };
   function mypayMissing(i) {
     const c = i.config || {}, sec = i.secrets || {}, d = D.mypay, miss = [];
@@ -75,13 +85,14 @@
   }
   function statusOf(i) {
     const d = def(i.key);
+    if (d.static) return "linked";
     if (d.planned) return i.enabled ? i.last_status && i.last_status !== "unconfigured" ? i.last_status : "unknown" : "planned";
     if (i.key === "mypay" && mypayMissing(i).length) return "unconfigured";
     if (!i.enabled && i.key !== "supabase") return "disabled";
     const s = i.last_status;
     return s && ST[s] && s !== "disabled" ? s : "unknown";
   }
-  const group = (s) => (s === "healthy" ? "ok" : s === "disabled" || s === "planned" ? "off" : "attn");
+  const group = (s) => (s === "healthy" || s === "linked" ? "ok" : s === "disabled" || s === "planned" ? "off" : "attn");
 
   /* ---------- الأخطاء ---------- */
   const expired = () => b("انتهت الجلسة. سجّل الدخول مجددًا.", "Your session expired. Please log in again.");
@@ -166,7 +177,7 @@ html[data-theme="dark"] .ai-chip[aria-pressed="true"]{background:#1d3566;border-
 .ai-ct{min-width:0;flex:1}.ai-ct h2{margin:0;font-size:1.05rem;line-height:1.35;overflow-wrap:anywhere}.ai-ct small{color:var(--muted);font-size:.8rem}
 .ai-st{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:3px 10px;font-size:.78rem;font-weight:800;white-space:nowrap}
 .ai-st i{width:8px;height:8px;border-radius:50%;background:currentColor;flex:0 0 8px}
-.ai-st.s-healthy{color:var(--ai-ok);background:var(--ai-ok-bg)}.ai-st.s-warning{color:var(--ai-warn);background:var(--ai-warn-bg)}.ai-st.s-critical{color:var(--ai-crit);background:var(--ai-crit-bg)}
+.ai-st.s-healthy,.ai-st.s-linked{color:var(--ai-ok);background:var(--ai-ok-bg)}.ai-st.s-warning{color:var(--ai-warn);background:var(--ai-warn-bg)}.ai-st.s-critical{color:var(--ai-crit);background:var(--ai-crit-bg)}
 .ai-st.s-unconfigured{color:var(--ai-unc);background:var(--ai-unc-bg)}.ai-st.s-disabled{color:var(--ai-off);background:var(--ai-off-bg)}.ai-st.s-unknown{color:var(--ai-unk);background:var(--ai-unk-bg)}.ai-st.s-planned{color:var(--ai-plan);background:var(--ai-plan-bg)}
 .ai-st.s-unknown i,.ai-st.s-planned i,.ai-st.s-unconfigured i{background:transparent;border:2px solid currentColor}
 .ai-desc{margin:0;color:var(--muted);font-size:.92rem}
@@ -306,7 +317,7 @@ html[data-theme="dark"] .ai-dlg .adm-dlgf>p,html[data-theme="dark"] .ai-cmsg{col
   function cardHtml(i) {
     const d = def(i.key), s = statusOf(i), busy = (a) => S.busy[i.key + ":" + a], anyBusy = Object.keys(S.busy).some((x) => x.indexOf(i.key + ":") === 0 && S.busy[x]);
     const cat = CAT[i.category] ? L(CAT[i.category]) : i.category;
-    const canToggle = !d.planned && i.key !== "supabase";
+    const canToggle = !d.planned && !d.static && i.key !== "supabase";
     const testLbl = i.key === "mypay" ? b("فحص الجاهزية", "Readiness check") : b("اختبار الاتصال", "Test connection");
     const spin = (a, lbl) => (busy(a) ? `<span class="spin" style="width:14px;height:14px;border-width:2px;display:inline-block;vertical-align:middle"></span> ` : "") + lbl;
     return `<article class="ai-card ${s === "critical" ? "is-crit" : s === "warning" ? "is-warn" : ""}" id="ai-card-${esc(i.key)}" data-k="${esc(i.key)}" aria-labelledby="ai-h-${esc(i.key)}" aria-busy="${anyBusy}">
@@ -314,7 +325,7 @@ html[data-theme="dark"] .ai-dlg .adm-dlgf>p,html[data-theme="dark"] .ai-cmsg{col
       <p class="ai-desc">${esc(L(d.desc))}</p>${metaHtml(i, s)}${notesHtml(i)}${resultHtml(i.key)}
       <div class="ai-acts">
         <button type="button" class="btn btn-line sm" data-ai="settings" data-k="${esc(i.key)}" ${anyBusy ? "disabled" : ""}>${b("إدارة الإعدادات", "Manage settings")}</button>
-        ${d.planned ? "" : `<button type="button" class="btn btn-gold sm" data-ai="test" data-k="${esc(i.key)}" ${anyBusy ? "disabled" : ""}>${spin("test", testLbl)}</button>`}
+        ${d.planned || d.static ? "" : `<button type="button" class="btn btn-gold sm" data-ai="test" data-k="${esc(i.key)}" ${anyBusy ? "disabled" : ""}>${spin("test", testLbl)}</button>`}
         ${i.key === "brevo" ? `<button type="button" class="btn btn-line sm" data-ai="sendtest" data-k="brevo" ${anyBusy || !i.enabled ? "disabled" : ""}>${spin("sendtest", b("إرسال رسالة اختبار", "Send test email"))}</button>` : ""}
         ${canToggle ? `<button type="button" class="btn ${i.enabled ? "btn-line" : "btn-line"} sm" data-ai="toggle" data-k="${esc(i.key)}" aria-pressed="${!!i.enabled}" ${anyBusy ? "disabled" : ""}>${spin("toggle", i.enabled ? b("تعطيل", "Disable") : b("تفعيل", "Enable"))}</button>` : ""}
       </div>${eventsHtml(i)}</article>`;
