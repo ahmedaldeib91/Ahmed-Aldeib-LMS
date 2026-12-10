@@ -2358,3 +2358,6 @@ html[data-theme="dark"] .zm-vp{background:#fff}
   .allpm .am-g:nth-child(2) .mega-grid{grid-template-columns:1fr 1fr}
   .allpm .am-g:nth-child(1) .mega-grid{grid-template-columns:1fr 1fr}
 }
+
+/* القوائم المنسدلة للترويسة تعلو شريط الرجوع */
+.top{z-index:65}
