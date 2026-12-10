@@ -21,5 +21,5 @@
   const isPdf = (name, mime) => mime === "application/pdf" || /\.pdf$/i.test(name || "");
   /* التنزيل صار على الخادم (pdf-deliver) عبر CLOUD.deliverFile؛ لا يُجلب الأصل في المتصفح للمتدربين. */
   const download = (f) => window.CLOUD.deliverFile(f);
-  window.PDFWM = { DEF, norm, layout, bbox, stamp, measurer, download, libPdf, libJs, isPdf };
+  window.PDFWM = { DEF, norm, parsePages: K.parsePages, layout, bbox, stamp, measurer, download, libPdf, libJs, isPdf };
 })();

@@ -3,13 +3,19 @@
    supabase/functions/pdf-deliver/wm-core.js تُولَّد بالأمر: node scripts/sync-wm-core.js (والاختبار يتحقق من التطابق). */
 (function (g) {
   "use strict";
-  const DEF = { mode: "default", x_pct: 4, y_pct: 8, box_height_pt: 56, gap_pt: 4, margin_pt: 24, font_size: 7.5, color: "#9aa3b2", opacity: 0.7, align: "left", rotation: 0, exclude_cover: true, preview_page: 2 };
+  const DEF = { mode: "default", x_pct: 4, y_pct: 8, box_height_pt: 56, gap_pt: 4, margin_pt: 24, font_size: 7.5, color: "#9aa3b2", opacity: 0.7, align: "left", rotation: 0, exclude_cover: true, exclude_pages: "", preview_page: 2 };
   const NUM = ["x_pct", "y_pct", "box_height_pt", "gap_pt", "margin_pt", "font_size", "opacity", "rotation", "preview_page"];
   function norm(row) {
     const c = Object.assign({}, DEF);
     if (row) { Object.keys(DEF).forEach((k) => { if (row[k] != null) c[k] = row[k]; }); NUM.forEach((k) => { c[k] = Number(c[k]); if (!isFinite(c[k])) c[k] = DEF[k]; }); }
-    c.exclude_cover = c.exclude_cover !== false; if (!/^#[0-9a-fA-F]{6}$/.test(c.color)) c.color = DEF.color; if (!/^(left|center|right)$/.test(c.align)) c.align = "left";
+    c.exclude_cover = c.exclude_cover !== false; c.exclude_pages = String(c.exclude_pages == null ? "" : c.exclude_pages).replace(/[^0-9,\-]/g, "").slice(0, 200); if (!/^#[0-9a-fA-F]{6}$/.test(c.color)) c.color = DEF.color; if (!/^(left|center|right)$/.test(c.align)) c.align = "left";
     return c;
+  }
+  /* «5,8-10» ← مجموعة أرقام الصفحات (تبدأ من 1) المستثناة من الختم؛ الصيغة الخاطئة تُتجاهل */
+  function parsePages(str) {
+    const set = new Set();
+    String(str || "").split(",").forEach((t) => { const m = /^(\d{1,5})(?:-(\d{1,5}))?$/.exec(t.trim()); if (!m) return; let a = +m[1], z = m[2] ? +m[2] : a; if (a > z) [a, z] = [z, a]; for (let i = Math.max(1, a); i <= Math.min(z, a + 5000); i++) set.add(i); });
+    return set;
   }
   /* نقطة بداية النص (يسار خط الأساس) بالنقاط من أسفل-يسار الصفحة كما تُرى (vw×vh). الهامش يحصر النص داخل الصفحة. */
   function layout(c, vw, vh, tw) {
@@ -33,9 +39,10 @@
   /* ختم كل الصفحات (عدا الغلاف إن طُلب). يدعم اتجاه/تدوير الصفحة وCropBox وأحجامًا مختلفة */
   async function stamp(L, bytes, cfgRow, text) {
     const c = norm(cfgRow), doc = await L.PDFDocument.load(bytes, { ignoreEncryption: true }), font = await doc.embedFont(L.StandardFonts.Helvetica);
-    const t = clean(text), tw = font.widthOfTextAtSize(t, c.font_size), [r, g, b] = hex(c.color), pages = doc.getPages();
+    const skip = parsePages(c.exclude_pages), t = clean(text), tw = font.widthOfTextAtSize(t, c.font_size), [r, g, b] = hex(c.color), pages = doc.getPages();
     pages.forEach((p, i) => {
       if (c.exclude_cover && i === 0 && pages.length > 1) return;
+      if (skip.has(i + 1)) return;
       const cb = p.getCropBox(), W = cb.width, H = cb.height, ang = ((p.getRotation().angle % 360) + 360) % 360, vw = ang % 180 ? H : W, vh = ang % 180 ? W : H;
       const pos = layout(c, vw, vh, tw);
       const m = ang === 90 ? [W - pos.y, pos.x] : ang === 180 ? [W - pos.x, H - pos.y] : ang === 270 ? [pos.y, H - pos.x] : [pos.x, pos.y];
@@ -43,5 +50,5 @@
     });
     return doc.save();
   }
-  g.PDFWMCore = { DEF, norm, layout, bbox, clean, stamp };
+  g.PDFWMCore = { DEF, norm, parsePages, layout, bbox, clean, stamp };
 })(typeof globalThis !== "undefined" ? globalThis : window);

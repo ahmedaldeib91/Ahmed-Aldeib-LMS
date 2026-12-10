@@ -74,6 +74,8 @@
       <div class="pw-2"><label class="pw-fld"><span>${b("محاذاة النص", "Text alignment")}</span><select id="pc-al"><option value="left" ${c.align === "left" ? "selected" : ""}>${b("يسار", "Left")}</option><option value="center" ${c.align === "center" ? "selected" : ""}>${b("وسط", "Center")}</option><option value="right" ${c.align === "right" ? "selected" : ""}>${b("يمين", "Right")}</option></select></label>${n("pc-mar", b("هامش الصفحة (pt)", "Page margin (pt)"), c.margin_pt, 0, 200, 1)}</div>
       <div class="pw-2">${n("pc-rot", b("الدوران (درجة)", "Rotation (°)"), c.rotation, -180, 180, 1)}${n("pc-pp", b("صفحة المعاينة", "Preview page"), c.preview_page, 1, 9999, 1)}</div>
       <label class="pw-tg"><input type="checkbox" id="pc-cov" ${c.exclude_cover ? "checked" : ""}> ${b("استثناء صفحة الغلاف (الأولى)", "Exclude the cover page (first)")}</label>
+      <label class="pw-fld"><span>${b("صفحات أخرى مستثناة من الختم", "Other pages excluded from the stamp")}</span><input type="text" id="pc-xp" dir="ltr" maxlength="200" inputmode="numeric" placeholder="5, 8-10" value="${esc(c.exclude_pages || "")}"></label>
+      <p class="sy-muted pw-hint">${b("أرقام صفحات تفصلها فواصل، والمدى بشرطة: مثل 5, 8-10 (تبدأ الصفحات من 1). لا تُختم هذه الصفحات عند تنزيل المتدرب.", "Comma-separated page numbers; ranges with a dash, e.g. 5, 8-10 (pages start at 1). These pages are not stamped on trainee downloads.")}</p>
       <p class="sy-muted pw-hint">${b("اسحب العلامة على المعاينة أو استخدم الأسهم (Shift = خطوة أكبر). تُطبَّق النسب على كل الصفحات بأحجامها واتجاهاتها المختلفة. المربع المتقطع في الأسفل هو صندوق الاسم والتوقيع؛ اضبط ارتفاعه ليطابق ملفك.", "Drag the watermark on the preview or use the arrow keys (Shift = bigger step). Percentages apply to every page whatever its size or orientation. The dashed box at the bottom is the name/signature box; set its height to match your file.")}</p>`;
   }
   function geom() { const c = E.cfg, tw = E.measure ? E.measure(SAMPLE, c.font_size) : 80; E.tw = tw; return { tw, pos: W().layout(c, E.vw, E.vh, tw) }; }
@@ -88,7 +90,7 @@
     const vp = p.getViewport({ scale: sc }), cv = q("#pw-cv"), dpr = Math.min(window.devicePixelRatio || 1, 2); cv.width = Math.round(vp.width * dpr); cv.height = Math.round(vp.height * dpr); cv.style.width = vp.width + "px"; cv.style.height = vp.height + "px"; stage.style.width = vp.width + "px"; stage.style.height = vp.height + "px";
     const src = E.actual && E.stamped ? await (await W().libJs()).getDocument({ data: E.stamped.slice(0) }).promise.then((d) => d.getPage(E.page)) : p;
     await src.render({ canvasContext: cv.getContext("2d"), viewport: src.getViewport({ scale: sc * dpr }) }).promise; if (my !== E.token) return;
-    q("#pw-pg").value = E.page; q("#pw-dim").textContent = Math.round(E.vw) + "×" + Math.round(E.vh) + " pt · " + (E.vw > E.vh ? b("أفقية", "landscape") : b("عمودية", "portrait")) + (E.page === 1 && E.cfg.exclude_cover ? " · " + b("الغلاف: لا يُختم", "cover: not stamped") : "");
+    q("#pw-pg").value = E.page; q("#pw-dim").textContent = Math.round(E.vw) + "×" + Math.round(E.vh) + " pt · " + (E.vw > E.vh ? b("أفقية", "landscape") : b("عمودية", "portrait")) + (E.page === 1 && E.cfg.exclude_cover ? " · " + b("الغلاف: لا يُختم", "cover: not stamped") : W().parsePages(E.cfg.exclude_pages).has(E.page) ? " · " + b("مستثناة: لا تُختم", "excluded: not stamped") : "");
     renderOverlay();
   }
   async function thumbs() {
@@ -108,7 +110,7 @@
     const c = E.cfg, v = e.target.type === "checkbox" ? e.target.checked : e.target.value, num = (min, max) => Math.max(min, Math.min(max, Number(v) || 0));
     switch (id) { case "pc-mode": c.mode = v; ctl(); break; case "pc-x": c.x_pct = num(0, 100); break; case "pc-y": c.y_pct = num(0, 100); break; case "pc-box": c.box_height_pt = num(0, 400); break; case "pc-gap": c.gap_pt = num(0, 200); break;
       case "pc-fs": c.font_size = num(4, 40); break; case "pc-col": c.color = v; break; case "pc-op": c.opacity = num(10, 100) / 100; q("#pc-opv").textContent = Math.round(c.opacity * 100) + "%"; break; case "pc-al": c.align = v; break; case "pc-mar": c.margin_pt = num(0, 200); break;
-      case "pc-rot": c.rotation = num(-180, 180); break; case "pc-pp": c.preview_page = Math.max(1, Math.round(Number(v) || 1)); if (e.type === "change" && E.doc) goto(Math.min(c.preview_page, E.n)); break; case "pc-cov": c.exclude_cover = !!v; break; default: return; }
+      case "pc-rot": c.rotation = num(-180, 180); break; case "pc-pp": c.preview_page = Math.max(1, Math.round(Number(v) || 1)); if (e.type === "change" && E.doc) goto(Math.min(c.preview_page, E.n)); break; case "pc-cov": c.exclude_cover = !!v; break; case "pc-xp": c.exclude_pages = String(v).replace(/[^0-9,\-]/g, "").slice(0, 200); if (e.type === "change") { e.target.value = c.exclude_pages; showPage(); } break; default: return; }
     E.stamped = null; if (E.actual) { E.actual = false; q("#pw-actual").checked = false; showPage(); } invalidate(); renderOverlay();
   }
   /* السحب: يحوّل موضع المؤشر إلى نسب من الصفحة (نقطة ارتكاز حسب المحاذاة) ويحوّل النمط إلى «مخصّص» */
@@ -133,7 +135,7 @@
   /* ---------- التحقق قبل الاعتماد (لا تداخل مع المحتوى أو صندوق التوقيع) ---------- */
   async function validate() {
     if (!E || !E.doc || !E.measure || E.busy) return; E.busy = true; const out = q("#pw-val"), c = E.cfg, issues = [], warns = [], my = ++E.token; out.textContent = b("جارٍ فحص الصفحات…", "Checking pages…");
-    const tw = E.measure(SAMPLE, c.font_size), idx = []; for (let i = c.exclude_cover && E.n > 1 ? 2 : 1; i <= E.n; i++) idx.push(i);
+    const tw = E.measure(SAMPLE, c.font_size), idx = [], xp = W().parsePages(c.exclude_pages); for (let i = c.exclude_cover && E.n > 1 ? 2 : 1; i <= E.n; i++) if (!xp.has(i)) idx.push(i);
     const pick = idx.length > 80 ? idx.filter((_, k) => k % Math.ceil(idx.length / 80) === 0) : idx, hitPages = [], boxPages = [], farPages = [], clampPages = []; let min = 1e9;
     for (let k = 0; k < pick.length; k++) {
       const i = pick[k]; out.textContent = b("جارٍ فحص الصفحات… ", "Checking pages… ") + (k + 1) + "/" + pick.length;
