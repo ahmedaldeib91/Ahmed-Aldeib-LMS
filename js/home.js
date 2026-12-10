@@ -464,7 +464,7 @@
         const reg = name === "register";
         title = reg ? b("إنشاء حساب", "Create Account") : b("تسجيل الدخول", "Login");
         html = `<section class="sec auth"><div class="wrap"><div class="authbox"><div class="authtabs" role="tablist"><a role="tab" href="#/register" aria-selected="${reg}">${b("إنشاء حساب", "Create Account")}</a><a role="tab" href="#/login" aria-selected="${!reg}">${b("تسجيل الدخول", "Login")}</a></div><h1>${title}</h1>${S.name ? `<p>${b("أنت مسجّل باسم", "You are signed in as")} <b>${esc(S.name)}</b>.</p><div class="btn-row"><a class="btn btn-gold" href="#/dashboard">${b("لوحتي", "My dashboard")}</a></div>` : `<p class="muted">${window.CLOUD && window.CLOUD.enabled ? (reg ? b("أنشئ حسابك بالبريد الإلكتروني ليُحفظ تقدمك ونتائجك على حسابك.", "Create your account with email so your progress and results are saved to it.") : b("ادخل ببريدك الإلكتروني لمتابعة تقدمك من أي جهاز.", "Log in with your email to continue your progress on any device.")) : b("أدخل اسمك للبدء. يُحفظ تقدمك على جهازك حاليًا.", "Enter your name to begin. Your progress is stored on your device for now.")}</p>
-          ${cloudForm(reg, title)}`}</div></div></section>`;
+          ${cloudForm(reg, title)}${window.CLOUD && window.CLOUD.enabled && window.CLOUD.signInGoogle ? `<div class="auth-or"><span>${b("أو", "or")}</span></div><button type="button" class="btn btn-line auth-g" id="agoogle"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg> ${b("المتابعة بحساب Google", "Continue with Google")}</button>` : ""}`}</div></div></section>`;
         break;
       }
       default: return false;
@@ -477,6 +477,8 @@
     const tsMount = (id) => (window.TS && $(id, view) ? window.TS.mount($(id, view), { lang }) : null);
     const tsToken = async (h) => (h ? await h.getToken() : null);
     let ts = tsMount("#ats");
+    const gb = $("#agoogle", view);
+    if (gb) gb.onclick = async () => { gb.disabled = true; try { const r = await window.CLOUD.signInGoogle(); if (r && r.error) throw r.error; } catch (x) { gb.disabled = false; const er = $("#aerr", view) || gb; const m = /provider is not enabled|unsupported provider/i.test(String((x && x.message) || x)) ? b("الدخول بحساب Google غير مفعّل بعد.", "Google sign-in is not enabled yet.") : b("تعذّر الدخول بحساب Google. حاول لاحقًا.", "Google sign-in failed. Please try later."); if (er === gb) gb.insertAdjacentHTML("afterend", '<p class="err" role="alert">' + m + "</p>"); else er.textContent = m; } };
     const fg = $("#forgot", view);
     if (fg) fg.onclick = (ev) => {
       ev.preventDefault(); const form = $("#authf", view); if (!form) return;

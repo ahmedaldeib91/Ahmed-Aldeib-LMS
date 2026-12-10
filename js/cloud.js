@@ -15,7 +15,7 @@
       s.onload = () => {
         C.client = window.supabase.createClient(cfg.url, cfg.anonKey);
         C.client.auth.getSession().then(({ data }) => { C.user = (data.session && data.session.user) || null; C._tok = (data.session && data.session.access_token) || null; res(); });
-        C.client.auth.onAuthStateChange((_e, sess) => { C.user = (sess && sess.user) || null; C._tok = (sess && sess.access_token) || null; if (_e === "PASSWORD_RECOVERY") { C.recovery = true; setTimeout(() => { location.hash = "#/reset"; }, 0); } });
+        C.client.auth.onAuthStateChange((_e, sess) => { C.user = (sess && sess.user) || null; C._tok = (sess && sess.access_token) || null; if (_e === "SIGNED_IN" && sess) { let p = ""; try { p = sessionStorage.getItem("oauth_pending") || ""; sessionStorage.removeItem("oauth_pending"); } catch (e) {} if (p) setTimeout(() => { C.logEvent("login", { method: "google" }, sess.access_token); if (window.LMS && LMS.afterAuth) LMS.afterAuth(sess.user); }, 0); } if (_e === "PASSWORD_RECOVERY") { C.recovery = true; setTimeout(() => { location.hash = "#/reset"; }, 0); } });
       };
       document.head.appendChild(s);
     });
@@ -33,6 +33,8 @@
     } catch (e) { /* لا يُكسر أي شيء */ }
   };
   C.signUp = (email, password, name, phone, country, city, captchaToken) => C.client.auth.signUp({ email, password, options: { data: { full_name: name, phone: phone || "", country: country || "", city: city || "" }, ...cap(captchaToken) } });
+  /* الدخول بحساب Google (OAuth): يتطلب تفعيل مزوّد Google في Supabase Auth. العودة بعد الدخول تُعالَج في onAuthStateChange. */
+  C.signInGoogle = () => { try { sessionStorage.setItem("oauth_pending", "1"); } catch (e) {} return C.client.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: "select_account" } } }); };
   C.signIn = (email, password, captchaToken) => C.client.auth.signInWithPassword({ email, password, options: cap(captchaToken) }).then((r) => { try { const t = r && !r.error && r.data && r.data.session && r.data.session.access_token; if (t) C.logEvent("login", { method: "password" }, t); } catch (e) {} return r; });
   /* منظّف HTML بقائمة سماح (tags/attributes/URL schemes)؛ ما عداها يُحذف أو يُفكّ غلافه */
   const OK_TAGS = new Set("p br b strong i em u s del h1 h2 h3 h4 h5 h6 ul ol li blockquote a img table thead tbody tfoot tr th td div span code pre hr small sub sup figure figcaption".split(" "));

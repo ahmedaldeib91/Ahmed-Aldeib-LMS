@@ -2310,3 +2310,5 @@ html[data-theme="dark"] .zm-vp{background:#fff}
 .aim-itx::placeholder{color:#8a97ab}
 .aim-irow input{font-size:.95rem;height:42px;border-radius:12px}
 @media(max-width:600px){.aim-itx{font-size:1rem;padding:14px;min-height:280px}.aim-instop select{flex:1 1 100%}}
+
+.auth-or{display:flex;align-items:center;gap:12px;margin:16px 0 4px;color:var(--muted,#64748b);font-size:.9rem}.auth-or:before,.auth-or:after{content:"";flex:1;height:1px;background:var(--line,#e2e8f0)}.auth-g{width:100%;display:inline-flex;align-items:center;justify-content:center;gap:10px}
