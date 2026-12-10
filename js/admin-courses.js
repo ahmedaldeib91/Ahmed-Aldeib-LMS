@@ -325,6 +325,24 @@
     return { pct: total ? Math.round((got / total) * 100) : 0, lessons: nDone, totalLessons: ls.length, complete: ls.length > 0 && reqLeft === 0 && qs.filter((r) => r.passed).length >= us.length, last, qs, qNeeded };
   }
   const groupsTab = (c) => (window.KGRP ? window.KGRP.render(c.id) : "");
+  const stuRowsAll = (c) => X.S.subs.filter((s) => s.program_id === c.id).sort((a, d) => String(d.created_at).localeCompare(String(a.created_at))).map((s) => { const u = X.userOf(s.user_id), p = progressOf(s.user_id, c.id); return { s, u, p, e: X.eff(s), g: (window.KGRP && window.KGRP.groupsOf(c.id, s.user_id)) || [] }; });
+  function stuBody(c) {
+    const q = (K.sq || "").trim().toLowerCase(), qd = q.replace(/\D/g, "");
+    const rows = stuRowsAll(c).filter((r) => { if (!q) return true; const ph = String(r.u.phone || ""); return [X.uname(r.u), r.u.email || "", ph, r.g.join(" ")].join(" ").toLowerCase().includes(q) || (qd.length >= 3 && ph.replace(/\D/g, "").includes(qd)); });
+    if (!rows.length) return `<tr><td colspan="9" class="adm-muted" style="text-align:center;padding:18px">${b("لا نتائج مطابقة للبحث.", "No matching learners.")}</td></tr>`;
+    return rows.map((r) => `<tr><td><button type="button" class="adm-ucell" data-k="opensub" data-a="${esc(r.s.id)}"><span class="av" aria-hidden="true">${esc(X.initials(r.u))}</span><span><b>${esc(X.uname(r.u))}</b></span></button></td><td class="hide-m"><small dir="ltr">${esc(r.u.email || "")}</small></td><td class="hide-m"><span dir="ltr" class="adm-phone">${r.u.phone ? esc(r.u.phone) : "—"}</span></td><td class="hide-m">${r.g.length ? esc(r.g.join("، ")) : "—"}</td><td>${X.subBadge(r.e)}</td><td class="hide-m">${r.s.expires_at ? fmtD(r.s.expires_at) : "—"}</td>
+          <td><div class="bar-p"><i style="width:${r.p.pct}%"></i></div><small>${N(r.p.pct)}% · ${N(r.p.lessons)}/${N(r.p.totalLessons)}</small></td><td class="hide-m">${fmtD(r.p.last)}</td><td>${r.p.complete ? `<span class="abadge ss-active"><i></i>${b("مكتمل", "Completed")}</span>` : r.p.pct ? `<span class="abadge ss-pending"><i></i>${b("قيد التقدم", "In progress")}</span>` : `<span class="abadge ss-expired"><i></i>${b("لم يبدأ", "Not started")}</span>`}</td></tr>`).join("");
+  }
+  function studentsTab(c) {
+    const n = X.S.subs.filter((s) => s.program_id === c.id).length;
+    if (window.KGRP) window.KGRP.load(c.id).then(() => { const t = $("#st-body"); if (t && K.wc === c.id) t.innerHTML = stuBody(c); });
+    return `<div class="adm-hbtns kc-tb"><button type="button" class="btn btn-gold sm" data-k="addsub">${ic("userplus", 16)} ${b("إضافة متدرب", "Add learner")}</button><button type="button" class="btn btn-line sm" data-k="exportsub">${ic("download", 16)} ${b("تصدير", "Export")}</button><button type="button" class="btn btn-line sm" data-k="printsub">${ic("printer", 16)} ${b("طباعة", "Print")}</button></div>
+      ${n ? `<div class="adm-tools"><label class="adm-search">${ic("search", 18)}<input id="st-q" type="search" autocomplete="off" value="${esc(K.sq || "")}" placeholder="${b("ابحث بالاسم أو البريد أو الهاتف أو المجموعة", "Search by name, email, phone or group")}" aria-label="${b("بحث", "Search")}"></label></div>` : ""}
+      <section class="adm-list">${n ? `<div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("المتدرب", "Learner")}</th><th class="hide-m">${b("البريد", "Email")}</th><th class="hide-m">${b("رقم الهاتف", "Phone")}</th><th class="hide-m">${b("المجموعة التدريبية", "Training group")}</th><th>${b("الاشتراك", "Subscription")}</th><th class="hide-m">${b("الانتهاء", "Expiry")}</th><th>${b("التقدم", "Progress")}</th><th class="hide-m">${b("آخر نشاط", "Last activity")}</th><th>${b("الإكمال", "Completion")}</th></tr></thead><tbody id="st-body">
+        ${stuBody(c)}</tbody></table></div>`
+      : `<div class="adm-empty">${ic("users", 32)}<h3>${b("لا يوجد متدربون في هذه الدورة", "No learners in this course")}</h3><p>${b("أضف متدربًا ليظهر هنا، ويُنشأ الاشتراك في قسم الاشتراكات.", "Add a learner; the subscription is created in Subscriptions.")}</p></div>`}</section>
+      <p class="hint">${b("الواجبات والمناقشات والجلسات المباشرة والحضور غير متوفرة في المنصة حاليًا.", "Assignments, discussions, live sessions and attendance are not available on the platform yet.")}</p>`;
+  }
   function studentsTab(c) {
     const subs = X.S.subs.filter((s) => s.program_id === c.id).sort((a, d) => String(d.created_at).localeCompare(String(a.created_at)));
     const rows = subs.map((s) => { const u = X.userOf(s.user_id), p = progressOf(s.user_id, c.id); return { s, u, p, e: X.eff(s) }; });
@@ -336,7 +354,7 @@
       <p class="hint">${b("الواجبات والمجموعات والمناقشات والجلسات المباشرة والحضور غير متوفرة في المنصة حاليًا.", "Assignments, groups, discussions, live sessions and attendance are not available on the platform yet.")}</p>`;
   }
   function studentRows(c) {
-    return X.S.subs.filter((s) => s.program_id === c.id).map((s) => { const u = X.userOf(s.user_id), p = progressOf(s.user_id, c.id); return [X.uname(u), u.email || "", X.eff(s), s.starts_at ? String(s.starts_at).slice(0, 10) : "", s.expires_at ? String(s.expires_at).slice(0, 10) : "", p.pct, p.lessons, p.totalLessons, p.last ? String(p.last).slice(0, 10) : "", p.complete ? "yes" : "no"]; });
+    return X.S.subs.filter((s) => s.program_id === c.id).map((s) => { const u = X.userOf(s.user_id), p = progressOf(s.user_id, c.id); return [X.uname(u), u.email || "", u.phone || "", ((window.KGRP && window.KGRP.groupsOf(c.id, s.user_id)) || []).join(" | "), X.eff(s), s.starts_at ? String(s.starts_at).slice(0, 10) : "", s.expires_at ? String(s.expires_at).slice(0, 10) : "", p.pct, p.lessons, p.totalLessons, p.last ? String(p.last).slice(0, 10) : "", p.complete ? "yes" : "no"]; });
   }
 
   /* ---------- التقارير ---------- */
@@ -701,8 +719,8 @@
     else if (k === "ures") { const uu = K.units.find((x) => x.course_id === a); if (window.KRES && uu) window.KRES.open(a, uu.title); }
     else if (k === "addsub") { X.S.presetProgram = K.wc; X.subDlg(null); }
     else if (k === "opensub") { X.S.section = "subs"; X.S.ssel = a; X.S.stab = "overview"; X.draw(); }
-    else if (k === "exportsub") { const c = course(K.wc); X.downloadCsv("learners-" + c.id + ".csv", [["name", "email", "subscription", "start", "expiry", "progress_pct", "lessons_done", "lessons_total", "last_activity", "completed"], ...studentRows(c)]); }
-    else if (k === "printsub") printStudents(course(K.wc));
+    else if (k === "exportsub") { const c = course(K.wc); (window.KGRP ? window.KGRP.load(c.id) : Promise.resolve()).then(() => X.downloadCsv("learners-" + c.id + ".csv", [["name", "email", "phone", "training_group", "subscription", "start", "expiry", "progress_pct", "lessons_done", "lessons_total", "last_activity", "completed"], ...studentRows(c)])); }
+    else if (k === "printsub") { const c = course(K.wc); (window.KGRP ? window.KGRP.load(c.id) : Promise.resolve()).then(() => printStudents(c)); }
     else if (k === "madd") mut(b("إضافة وحدة", "Add module"), () => { B().modules.push({ key: uidk(), id: null, title: "", description: "", hidden: false, available_from: "", pass_score: "", shuffle: false, open: true, lessons: [], _new: true }); }), moduleDlg(B().modules.length - 1);
     else if (k === "medit") moduleDlg(+a);
     else if (k === "mup" || k === "mdown") { const i = +a, j = k === "mup" ? i - 1 : i + 1; if (j >= 0 && j < B().modules.length) mut(b("نقل وحدة", "Move module"), () => { const mm = B().modules; [mm[i], mm[j]] = [mm[j], mm[i]]; }); }
@@ -729,7 +747,7 @@
   function printStudents(c) {
     const rows = studentRows(c); if (!rows.length) return X.toast(b("لا يوجد متدربون للطباعة.", "No learners to print."), true);
     const box = document.createElement("div"); box.id = "adm-print";
-    box.innerHTML = `<h1>${esc(title(c))} — ${b("قائمة المتدربين", "Learners")}</h1><p>${fmtD(new Date())} · ${N(rows.length)}</p><table><thead><tr><th>#</th><th>${b("الاسم", "Name")}</th><th>${b("البريد", "Email")}</th><th>${b("الاشتراك", "Subscription")}</th><th>${b("الانتهاء", "Expiry")}</th><th>${b("التقدم", "Progress")}</th><th>${b("آخر نشاط", "Last activity")}</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td>${N(i + 1)}</td><td>${esc(r[0])}</td><td dir="ltr">${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[4])}</td><td>${N(r[5])}%</td><td>${esc(r[8])}</td></tr>`).join("")}</tbody></table>`;
+    box.innerHTML = `<h1>${esc(title(c))} — ${b("قائمة المتدربين", "Learners")}</h1><p>${fmtD(new Date())} · ${N(rows.length)}</p><table><thead><tr><th>#</th><th>${b("الاسم", "Name")}</th><th>${b("البريد", "Email")}</th><th>${b("الهاتف", "Phone")}</th><th>${b("المجموعة", "Group")}</th><th>${b("الاشتراك", "Subscription")}</th><th>${b("الانتهاء", "Expiry")}</th><th>${b("التقدم", "Progress")}</th><th>${b("آخر نشاط", "Last activity")}</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td>${N(i + 1)}</td><td>${esc(r[0])}</td><td dir="ltr">${esc(r[1])}</td><td dir="ltr">${esc(r[2])}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td>${esc(r[6])}</td><td>${N(r[7])}%</td><td>${esc(r[10])}</td></tr>`).join("")}</tbody></table>`;
     document.body.appendChild(box); const done = () => { box.remove(); window.removeEventListener("afterprint", done); }; window.addEventListener("afterprint", done); window.print();
   }
   function settingsTouched(e) {
@@ -742,6 +760,7 @@
     settingsTouched(e);
     if (window.KEX && window.KEX.input(e)) return true;
     if (window.KGRP && window.KGRP.input(e)) return true;
+    if (e.target.id === "st-q") { K.sq = e.target.value; const t = $("#st-body"); if (t) t.innerHTML = stuBody(course(K.wc)); return true; }
     if (e.target.id === "k-q") { K.f.q = e.target.value; const g = $("#k-grid"); if (g) g.innerHTML = gridHtml(visible()); return true; }
     return false;
   }

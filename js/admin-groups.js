@@ -131,5 +131,7 @@
     return true;
   }
   function input(e) { if (e.target.id === "g-q") { G.q = e.target.value; const pos = e.target.selectionStart; repaint(); const n = $("#g-q"); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (z) {} } return true; } return false; }
-  window.KGRP = { init: (ctx) => { X = ctx; }, render, click, input, reset: () => { G.cid = null; G.loaded = false; } };
+  const groupsOf = (cid, uid) => (G.cid !== cid || !G.loaded ? null : G.members.filter((m) => m.user_id === uid).map((m) => G.groups.find((g) => g.id === m.group_id)).filter(Boolean).map((g) => g.name));
+  function load(cid) { if (G.cid === cid && G.loaded) return Promise.resolve(); if (G.cid !== cid) { G.groups = []; G.members = []; G.f = "all"; G.q = ""; } return ensure(cid); }
+  window.KGRP = { init: (ctx) => { X = ctx; }, groupsOf, load, render, click, input, reset: () => { G.cid = null; G.loaded = false; } };
 })();
