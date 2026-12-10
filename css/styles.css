@@ -2441,3 +2441,4 @@ html[data-theme="dark"] .zm-vp{background:#fff}
 .pg-h::after{content:"";position:absolute;inset-inline-start:0;bottom:-2px;width:72px;height:2px;background:linear-gradient(90deg,#D5A64A,#F0CC7A)}
 .pg-h h2{margin:0;font-size:clamp(1.3rem,2.6vw,1.7rem)}
 .pg-h p{margin:0;color:var(--muted,#4a5a78)}
+.sec.dk .pg-h{border-bottom-color:rgba(255,255,255,.14)}.sec.dk .pg-h h2{color:#fff}.sec.dk .pg-h p{color:#9fb2d4}
