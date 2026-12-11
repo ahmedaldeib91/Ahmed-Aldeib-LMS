@@ -2575,8 +2575,6 @@ html[data-theme="dark"] .zm-vp{background:#fff}
 .nf-tx small{color:#7f93b8;font-size:.76rem}
 .nf-it:not(.un) .nf-tx b{font-weight:600;color:#cfdcf5}
 .nf-empty{margin:0;padding:28px 16px;text-align:center;color:#9fb2d4}
-@media(min-width:1240px){.nf-wrap{order:3;margin-inline-start:12px;margin-inline-end:0}}
-@media(min-width:1240px) and (max-width:1399px){.nf-wrap{margin-inline-start:6px}.nf-bell{width:40px;height:40px}.actions .uname{max-width:64px}}
 
 /* ===== الإشعارات والإعلانات (إدارة) ===== */
 .an-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
@@ -2613,3 +2611,12 @@ html[data-theme="dark"] .zm-vp{background:#fff}
 .dc-b button[aria-pressed=true]:first-child{background:#1f9d55;border-color:#1f9d55;color:#fff}
 .dc-b button[aria-pressed=true]:last-child{background:#c93a3a;border-color:#c93a3a;color:#fff}
 @media(max-width:700px){.dc-i{flex-direction:column;align-items:stretch}.dc-b{justify-content:flex-end}}
+
+/* الجرس داخل لوحة المتدرب ولوحة المدير فقط */
+.db-hero-in .nf-wrap{margin:0;margin-inline-start:auto}
+.adm-brandrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.adm-brandrow .nf-wrap{margin:0}
+.adm-brandrow .nf-bell{width:44px;height:44px;background:#fff;border-color:var(--line,#d8deea);color:#0b2a66}
+.adm-brandrow .nf-bell:hover{background:#eef3fc}
+.adm-brandrow .nf-n{border-color:#fff}
+@media(max-width:700px){.db-hero-in .nf-wrap{margin-inline-start:0}}

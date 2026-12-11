@@ -283,7 +283,7 @@
       }
       const body = { courses: coursesTab, exams: examsTab, certs: certsTab, profile: (d) => profileTab(d, o) }[tab](D);
       const subsActive = D.subs.filter((s) => subState(s) === "active").length, comp = window.PROGRAMS.filter((p) => unitsOf(p).length && L().progComplete(p)).length;
-      view.innerHTML = `<div class="db"><section class="db-hero"><div class="wrap db-hero-in"><span class="db-av" aria-hidden="true">${esc((name.trim()[0] || "؟").toUpperCase())}</span><div><small>لوحة المتدرب</small><h1>مرحبًا، ${esc(name)}</h1><p>تابع دوراتك واختباراتك وشهاداتك من مكان واحد.</p></div><button type="button" class="btn btn-ghost sm db-out" id="db-logout">تسجيل الخروج</button>
+      view.innerHTML = `<div class="db"><section class="db-hero"><div class="wrap db-hero-in"><span class="db-av" aria-hidden="true">${esc((name.trim()[0] || "؟").toUpperCase())}</span><div><small>لوحة المتدرب</small><h1>مرحبًا، ${esc(name)}</h1><p>تابع دوراتك واختباراتك وشهاداتك من مكان واحد.</p></div>${window.NOTIF ? window.NOTIF.bell() : ""}<button type="button" class="btn btn-ghost sm db-out" id="db-logout">تسجيل الخروج</button>
         <ul class="db-hero-s"><li><b>${N(subsActive)}</b><small>دورات فعّالة</small></li><li><b>${N(comp)}</b><small>شهادات</small></li><li><b>${N(D.exams.reduce((a, e) => a + (+e.attempts_used || 0), 0))}</b><small>محاولات اختبار</small></li></ul></div></section>
         <div class="wrap">${window.INSTALL ? window.INSTALL.banner() : ""}<div class="db-tabs" role="tablist">${TABS.map((t) => `<button type="button" role="tab" class="${tab === t[0] ? "on" : ""}" aria-selected="${tab === t[0]}" data-t="${t[0]}">${ic(t[2], 16)} ${t[1]}</button>`).join("")}</div>
         ${D.err ? `<p class="db-warn" role="alert">${esc(D.err)}</p>` : ""}<div class="db-body" id="db-body">${D.loaded ? body : `<p class="db-muted" aria-busy="true">جارٍ التحميل…</p>`}</div></div></div>`;
@@ -312,6 +312,7 @@
           pw.reset(); msg.textContent = "تم تحديث كلمة المرور."; msg.className = "db-msg ok";
         } finally { sb.disabled = false; }
       };
+      if (window.NOTIF) window.NOTIF.bind();
       const lo = view.querySelector("#db-logout"); if (lo) lo.onclick = () => L().logout();
       view.querySelectorAll("[data-extab]").forEach((b4) => (b4.onclick = () => { tab = "exams"; D.exCourse = b4.dataset.extab; draw(); window.scrollTo(0, 0); }));
       view.querySelectorAll("[data-xt]").forEach((bx) => (bx.onclick = () => { D.exTab = bx.dataset.xt; draw(); }));

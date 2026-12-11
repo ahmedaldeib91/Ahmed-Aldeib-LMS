@@ -176,7 +176,6 @@
     const S = window.LMS.S, nav = navModel();
     document.documentElement.lang = lang; document.documentElement.dir = dir();
     $("#top").innerHTML = `<div class="topbar ${CFG.maintenance && CFG.maintenance.enabled ? "mtn" : ""}"><div class="topsoc" dir="ltr" aria-label="${b("حسابات التواصل", "Social accounts")}">${socIcons("sm")}</div>${CFG.maintenance && CFG.maintenance.enabled ? `<div class="mtn-bar" role="status">${ic("shield", 16)}<span>${b("الموقع تحت الصيانة", "The site is under maintenance")}</span></div>` : ""}</div><div class="wrap hdr">${brandHtml()}
-      ${S.name && window.NOTIF ? window.NOTIF.bell() : ""}
       <button class="burger" id="burger" type="button" aria-label="${b("القائمة", "Menu")}" aria-expanded="false" aria-controls="menu">${ic("menu", 24)}</button>
       <div class="menu" id="menu">
         ${nav.filter((n) => n.pos === "before").map((n) => `<nav class="mainnav homenav" aria-label="${n.l}"><a href="${n.href}" data-r="${n.r}">${n.l}</a></nav>`).join("")}${allPrograms()}
@@ -220,7 +219,6 @@
     });
     const lo = $("#logout"); if (lo) lo.onclick = () => window.LMS.logout();
     if (window.THEME) window.THEME.bind();
-    if (window.NOTIF) window.NOTIF.bind();
     $("#lang").onclick = () => { lang = lang === "ar" ? "en" : "ar"; try { localStorage.setItem("pmlms.lang", lang); } catch (e) {} renderShell(); window.LMS.route(); };
   }
   document.addEventListener("click", (e) => { if (!e.target.closest(".dd")) closeAll(); });
