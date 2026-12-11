@@ -2577,3 +2577,27 @@ html[data-theme="dark"] .zm-vp{background:#fff}
 .nf-empty{margin:0;padding:28px 16px;text-align:center;color:#9fb2d4}
 @media(min-width:1240px){.nf-wrap{order:3;margin-inline-start:12px;margin-inline-end:0}}
 @media(min-width:1240px) and (max-width:1399px){.nf-wrap{margin-inline-start:6px}.nf-bell{width:40px;height:40px}.actions .uname{max-width:64px}}
+
+/* ===== الإشعارات والإعلانات (إدارة) ===== */
+.an-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:980px){.an-grid{grid-template-columns:minmax(0,1fr)}}
+.an-form h2,.an-grid h2{margin:0 0 12px;font-size:1.1rem}
+.an-l{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;font-weight:600}
+.an-l small{font-weight:400;color:var(--muted,#667)}
+.an-l input,.an-l textarea,.an-l select,#an-q{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line,#d8deea);border-radius:10px;font:inherit;background:#fff}
+.an-aud{border:1px solid var(--line,#d8deea);border-radius:12px;padding:8px 12px;margin:0 0 12px;display:flex;gap:18px;flex-wrap:wrap}
+.an-aud label{display:flex;align-items:center;gap:8px;min-height:40px}
+.an-list{max-height:220px;overflow:auto;border:1px solid var(--line,#d8deea);border-radius:10px;margin:8px 0}
+.an-list label{display:flex;align-items:center;gap:10px;padding:8px 12px;min-height:44px;border-bottom:1px solid var(--line,#eef1f6)}
+.an-list span{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}.an-list small{color:var(--muted,#667)}
+.an-prev{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:14px;background:#0a1530;color:#eaf1ff;margin:8px 0}
+.an-prev span{color:#b8c7e0;overflow-wrap:anywhere}
+.an-note{margin:6px 0;color:var(--muted,#667);font-size:.85rem}
+.an-act{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+.an-ok{padding:10px 12px;border-radius:10px;background:#EAF7EF;color:#14532d;margin:8px 0}
+.an-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.an-nums div{display:flex;flex-direction:column;padding:10px;border:1px solid var(--line,#e3e8f2);border-radius:12px}
+.an-nums b{font-size:1.4rem}.an-nums small{color:var(--muted,#667);font-size:.78rem}
+.an-sts{list-style:none;margin:0;padding:0}
+.an-st{display:flex;align-items:center;gap:8px;padding:6px 0}
+.an-st i{width:10px;height:10px;border-radius:50%;background:#c4cad6;flex:none}.an-st.ok i{background:#1f9d55}.an-st.no i{background:#d9822b}
