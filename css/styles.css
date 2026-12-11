@@ -2526,3 +2526,18 @@ html[data-theme="dark"] .zm-vp{background:#fff}
   .actions .logout-btn,.actions a[href="#/admin"]{padding-inline:12px}
   .actions .uname{max-width:110px}
 }
+
+/* ===== نقاط دخول تثبيت التطبيق (المرحلة 3) ===== */
+.inst-hd{text-decoration:none;color:#fff}
+.inst-hd:hover{text-decoration:none;background:rgba(255,255,255,.16)}
+@media(min-width:1240px){.inst-hd .lbl{display:none}.inst-hd{padding:7px 10px}}
+.inst-hint{display:flex;align-items:center;justify-content:center;gap:8px;margin:18px 0 0;padding:12px 14px;border-radius:14px;background:rgba(31,123,255,.08);font-size:.93rem}
+.inst-hint .ic{color:var(--blue);flex:none}
+.inst-bn{display:flex;align-items:center;gap:12px;margin:0 0 18px;padding:12px 14px;border-radius:18px;background:linear-gradient(135deg,#0b1b3a,#12306a);color:#fff;border:1px solid rgba(240,204,122,.45);box-shadow:var(--shadow)}
+.inst-bni{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:14px;background:rgba(240,204,122,.16);color:var(--gold-2)}
+.inst-bn p{flex:1;margin:0;min-width:0;line-height:1.5}
+.inst-bn p b{display:block;font-size:1rem}
+.inst-bn p span{display:block;font-size:.88rem;color:#b8c7e0}
+.inst-bnx{flex:none;min-width:40px;min-height:40px;border:0;background:none;color:#9fb2d4;font-size:1.5rem;cursor:pointer}
+@media(max-width:560px){.inst-bn{flex-wrap:wrap}.inst-bn p{flex:1 1 calc(100% - 120px)}.inst-bn .btn{flex:1 1 auto;min-height:44px}}
+@media(min-width:1240px) and (max-width:1399px){.inst-hd.li{display:none}}

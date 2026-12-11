@@ -144,5 +144,27 @@
   }
   function bind2(view) { view.querySelectorAll(".inst-tab").forEach((b) => b.onclick = () => { tab = b.dataset.tab; view.querySelector("#inst-tabs").innerHTML = tabsBlock(); view.querySelector("#inst-panel").innerHTML = panelBlock(); bind2(view); }); }
 
-  window.INSTALL = { html, bind, detect };
+  /* ---- نقاط الدخول إلى صفحة التثبيت من بقية المنصة (المرحلة 3) ---- */
+  const lg = () => ((document.documentElement.lang || "ar").slice(0, 2) === "en" ? "en" : "ar");
+  const tt = (a, e) => (lg() === "ar" ? a : e);
+  const std = () => !!(window.PWA && window.PWA.isStandalone());
+  const BKEY = "pmlms.pwa.banner";
+  const dismissed = () => { try { return localStorage.getItem(BKEY) === "1"; } catch (e) { return false; } };
+  /* زر في الرأس: أيقونة فقط على الحاسوب ومعها نص في قائمة الجوال؛ يختفي داخل التطبيق المثبَّت */
+  function navBtn(li) { if (std()) return ""; const l = tt("ثبّت التطبيق", "Install the app"); return '<a class="lang inst-hd' + (li ? ' li' : '') + '" href="#/install" title="' + l + '" aria-label="' + l + '">' + ic("install", 18) + '<span class="lbl">' + l + "</span></a>"; }
+  function footLink() { return std() ? "" : '<a href="#/install">' + tt("ثبّت التطبيق", "Install the app") + "</a>"; }
+  function hint() { if (std()) return ""; return '<p class="inst-hint">' + ic("phone", 18) + '<a href="#/install">' + tt("ثبّت التطبيق على جهازك للدخول بنقرة واحدة", "Install the app on your device for one-tap access") + "</a></p>"; }
+  /* بانر لوحة المتدرب: يُخفى بعد الإغلاق أو إذا كان التطبيق مثبَّتًا */
+  function banner() {
+    const s = window.PWA ? window.PWA.state() : {};
+    if (std() || s.installed || dismissed()) return "";
+    return '<div class="inst-bn" role="region" aria-label="' + tt("تثبيت التطبيق", "Install the app") + '"><span class="inst-bni">' + ic("install", 22) + "</span><p><b>" + tt("ثبّت تطبيق المنصة", "Install the platform app") + "</b><span>" + tt("افتح دوراتك من شاشتك الرئيسية بنقرة واحدة وبشاشة كاملة.", "Open your courses from your home screen in one tap, full screen.") + '</span></p><button type="button" class="btn amber sm" data-inst-go>' + tt("ثبّت الآن", "Install now") + '</button><button type="button" class="inst-bnx" data-inst-close aria-label="' + tt("إغلاق", "Close") + '">×</button></div>';
+  }
+  document.addEventListener("click", async (e) => {
+    const x = e.target.closest && e.target.closest("[data-inst-close],[data-inst-go]"); if (!x) return;
+    if (x.hasAttribute("data-inst-close")) { try { localStorage.setItem(BKEY, "1"); } catch (er) {} const b = x.closest(".inst-bn"); if (b) b.remove(); return; }
+    if (window.PWA && window.PWA.canInstall()) { const r = await window.PWA.install(); if (r === "accepted") { const b = x.closest(".inst-bn"); if (b) b.remove(); } } else location.hash = "#/install";
+  });
+
+  window.INSTALL = { html, bind, detect, navBtn, footLink, hint, banner };
 })();

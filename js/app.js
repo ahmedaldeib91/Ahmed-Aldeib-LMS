@@ -435,6 +435,8 @@
     const full = location.hash.replace(/^#\/?/, ""), qi = full.indexOf("?"), h = qi < 0 ? full : full.slice(0, qi);
     const query = qi < 0 ? "" : decodeURIComponent(full.slice(qi + 1).replace(/^q=/, ""));
     const p = h.split("/");
+    /* فتح التطبيق المثبَّت (start_url فيه source=pwa): المستخدم المسجَّل يذهب مباشرة إلى لوحته حسب دوره */
+    if (!h && /[?&]source=pwa\b/.test(location.search) && S.name) { try { history.replaceState(null, "", location.pathname); } catch (e) {} location.replace(window.CLOUD && CLOUD.isAdmin && CLOUD.isAdmin() ? "#/admin" : "#/dashboard"); return; }
     if (p[0] === "courses") { location.replace("#/programs"); return; }
     if (needsProfile() && !["complete", "privacy", "terms"].includes(p[0])) { location.replace("#/complete"); return; }
     const legacy = LEGACY.includes(p[0]);
