@@ -89,6 +89,7 @@ self.addEventListener("fetch", (e) => {
 self.addEventListener("push", (e) => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) {}
   const title = String(d.title || "منصة أحمد الديب").slice(0, 80);
+  e.waitUntil((async () => { const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true }); all.forEach((c) => { try { c.postMessage({ type: "PUSH_RECEIVED" }); } catch (x) {} }); })());
   e.waitUntil(self.registration.showNotification(title, { body: String(d.body || "").slice(0, 200), icon: "assets/pwa/icon-192.png", badge: "assets/pwa/icon-192.png", dir: "auto", lang: "ar", data: { url: typeof d.url === "string" && d.url.startsWith("#/") ? d.url : "#/dashboard" } }));
 });
 self.addEventListener("notificationclick", (e) => {

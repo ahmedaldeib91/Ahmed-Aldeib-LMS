@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   const VAPID_PUBLIC = "BIo9GnNv5ibN7_NV6Ij3OGdIJpqpm70xyXhslHqQiZusAsZ8nyb3RtuTBIjyijo4QgbkZgt9Bm8xPjqltPzyXCE";
-  const ADMIN_ONLY = true;
+  const ADMIN_ONLY = false;
   const ar = () => (document.documentElement.lang || "ar").slice(0, 2) === "ar";
   const t = (a, e) => (ar() ? a : e);
   const cloud = () => window.CLOUD && window.CLOUD.enabled && window.CLOUD.client && window.CLOUD.user ? window.CLOUD : null;

@@ -33,12 +33,24 @@ Deno.serve(async (req) => {
   const ids: string[] | null = Array.isArray(b.user_ids) ? b.user_ids.filter((x: unknown) => typeof x === "string" && UUID.test(x)).slice(0, 500) : null;
   if (!title || !body) return json({ error: "title and body required" }, 400);
 
-  // 3) read subscriptions with the service role, send, prune dead endpoints
+  // 3) recipients: the given users, or every learner profile (broadcast)
   const db = createClient(url, svc);
+  let rec: string[] | null = ids;
+  if (!rec) { const { data: ps, error: pe } = await db.from("profiles").select("id").limit(5000); if (pe) return json({ error: "read failed" }, 500); rec = (ps ?? []).map((p: any) => p.id); }
+
+  // 4) store the notification for the in-app bell (works even when the learner has no push subscription)
+  let notified = 0;
+  for (let i = 0; i < rec.length; i += 500) {
+    const rows = rec.slice(i, i + 500).map((uid) => ({ user_id: uid, title, body, url: target }));
+    const { error: ie } = await db.from("user_notifications").insert(rows);
+    if (ie) return json({ error: "store failed" }, 500); notified += rows.length;
+  }
+
+  // 5) push to subscribed devices, prune dead endpoints
   let q = db.from("push_subscriptions").select("id,endpoint,p256dh,auth,lang").limit(2000);
   if (ids) q = q.in("user_id", ids);
   const { data: subs, error } = await q;
-  if (error) return json({ error: "read failed" }, 500);
+  if (error) return json({ error: "read failed", notified }, 500);
   webpush.setVapidDetails(subj, pub, priv);
   const payload = JSON.stringify({ title, body, url: target });
   let sent = 0, gone = 0, failed = 0;
@@ -47,6 +59,6 @@ Deno.serve(async (req) => {
     try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 86400 }); sent++; }
     catch (e: any) { if (e?.statusCode === 404 || e?.statusCode === 410) { gone++; await db.from("push_subscriptions").delete().eq("id", s.id); } else failed++; }
   }));
-  console.log(JSON.stringify({ evt: "push_send", total: subs?.length ?? 0, sent, gone, failed }));
-  return json({ ok: true, total: subs?.length ?? 0, sent, removed: gone, failed });
+  console.log(JSON.stringify({ evt: "push_send", notified, total: subs?.length ?? 0, sent, gone, failed }));
+  return json({ ok: true, notified, total: subs?.length ?? 0, sent, removed: gone, failed });
 });
