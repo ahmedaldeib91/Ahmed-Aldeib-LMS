@@ -8,6 +8,9 @@ import webpush from "npm:web-push@3.6.7";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" } });
 const env = (k: string) => (Deno.env.get(k) ?? "").trim();
+/* only genuine Web Push services may be called (defence in depth: the DB also enforces this at write time) */
+const HOSTS = [/^fcm\.googleapis\.com$/, /^([a-z0-9-]+\.)?push\.services\.mozilla\.com$/, /^([a-z0-9-]+\.)+notify\.windows\.com$/, /^([a-z0-9-]+\.)?push\.apple\.com$/];
+const allowed = (ep: string) => { try { const u = new URL(ep); return u.protocol === "https:" && !u.username && !u.password && !u.port && HOSTS.some((r) => r.test(u.hostname)); } catch { return false; } };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 Deno.serve(async (req) => {
@@ -40,6 +43,7 @@ Deno.serve(async (req) => {
   const payload = JSON.stringify({ title, body, url: target });
   let sent = 0, gone = 0, failed = 0;
   await Promise.all((subs ?? []).map(async (s: any) => {
+    if (!allowed(s.endpoint)) { failed++; return; }
     try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 86400 }); sent++; }
     catch (e: any) { if (e?.statusCode === 404 || e?.statusCode === 410) { gone++; await db.from("push_subscriptions").delete().eq("id", s.id); } else failed++; }
   }));
