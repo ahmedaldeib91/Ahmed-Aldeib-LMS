@@ -59,6 +59,24 @@
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; emit(); });
   window.addEventListener("appinstalled", () => { deferred = null; try { localStorage.setItem(KEY, "1"); } catch (e) {} emit(); });
 
+  /* تنبيه انقطاع الاتصال: لا يخزّن شيئًا، فقط يوضّح للمستخدم أن الدورات والاختبارات تحتاج إنترنت وأن تقدّمه محفوظ على حسابه */
+  let offEl = null, offT = 0;
+  function offline(on) {
+    clearTimeout(offT);
+    if (on) {
+      if (offEl) return;
+      offEl = document.createElement("div"); offEl.id = "pwa-offline"; offEl.setAttribute("role", "status");
+      offEl.textContent = isAr() ? "انقطع الاتصال بالإنترنت. الدورات والاختبارات تحتاج اتصالًا، وتقدّمك محفوظ على حسابك." : "You are offline. Courses and exams need a connection; your progress is saved to your account.";
+      document.body.appendChild(offEl);
+    } else if (offEl) {
+      offEl.textContent = isAr() ? "عاد الاتصال بالإنترنت." : "Back online."; offEl.classList.add("ok");
+      const el = offEl; offEl = null; offT = setTimeout(() => el.remove(), 2500);
+    }
+  }
+  window.addEventListener("offline", () => offline(true));
+  window.addEventListener("online", () => offline(false));
+  if (navigator.onLine === false) window.addEventListener("load", () => offline(true));
+
   if (!ok) return;
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (reloading) return; reloading = true; location.reload(); });
   window.addEventListener("load", () => {

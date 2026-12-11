@@ -119,7 +119,20 @@
   function html(lang) {
     L = lang === "en" ? "en" : "ar"; D = detect(); tab = D.group; msg = "";
     const hd = '<section class="phead"><div class="wrap"><h1>' + t("ثبّت تطبيق المنصة", "Install the platform app") + '</h1><p class="lead">' + t("افتح منصة أحمد الديب من شاشتك الرئيسية كتطبيق كامل على أندرويد وآيفون وآيباد وويندوز وماك، بلا متجر تطبيقات.", "Open the Ahmed Aldeib platform from your home screen as a full app on Android, iPhone, iPad, Windows and Mac, with no app store.") + "</p></div></section>";
-    return hd + '<section class="sec inst"><div class="wrap narrow"><div id="inst-status">' + statusBlock() + '</div><div class="inst-grid"><div class="inst-main"><div id="inst-tabs">' + tabsBlock() + '</div><div id="inst-panel" class="inst-panel" role="tabpanel">' + panelBlock() + "</div></div>" + qrBlock() + "</div>" + whyBlock() + '<h2 class="inst-h2">' + t("أسئلة سريعة", "Quick questions") + "</h2>" + faqBlock() + "</div></section>";
+    return hd + '<section class="sec inst"><div class="wrap narrow"><div id="inst-status">' + statusBlock() + '</div><div class="inst-grid"><div class="inst-main"><div id="inst-tabs">' + tabsBlock() + '</div><div id="inst-panel" class="inst-panel" role="tabpanel">' + panelBlock() + "</div></div>" + qrBlock() + "</div>" + whyBlock() + '<h2 class="inst-h2">' + t("أسئلة سريعة", "Quick questions") + "</h2>" + faqBlock() + dataBlock() + "</div></section>";
+  }
+
+  /* حالة بيانات التطبيق المخزنة على الجهاز + مسحها (ملفات المنصة الثابتة فقط، لا بيانات حسابك) */
+  function dataBlock() {
+    const s = pwa().state(); if (!s.supported) return "";
+    return '<h2 class="inst-h2">' + t("بيانات التطبيق على جهازك", "App data on your device") + '</h2><div class="inst-data" id="inst-data"><p>' + t("يخزّن التطبيق ملفات المنصة الثابتة فقط (التصميم والأكواد والصور) ليفتح أسرع. لا تُخزَّن الدروس ولا الاختبارات ولا الإجابات ولا بيانات حسابك، وتبقى الدورات متاحة بالاتصال بالإنترنت.", "The app stores only static platform files (design, code, images) to open faster. Lessons, exams, answers and your account data are never stored, and courses stay available online.") + '</p><p class="inst-dm" id="inst-dm" aria-live="polite"></p><div class="inst-dbtn"><button type="button" class="btn btn-line sm" id="inst-upd">' + t("البحث عن تحديث", "Check for updates") + '</button><button type="button" class="btn btn-line sm" id="inst-clr">' + t("مسح بيانات التطبيق", "Clear app data") + '</button></div></div>';
+  }
+  async function wireData(view) {
+    const dm = view.querySelector("#inst-dm"); if (!dm) return;
+    const show = async () => { const r = await pwa().cacheStatus(); if (!r) { dm.textContent = t("التطبيق لم يبدأ التخزين بعد.", "The app has not started storing files yet."); return; } const n = r.caches.reduce((a, c) => a + c.entries, 0); dm.textContent = t("عدد الملفات المخزنة: ", "Stored files: ") + n; };
+    show();
+    const u = view.querySelector("#inst-upd"); if (u) u.onclick = async () => { u.disabled = true; const st = await pwa().checkUpdate(); dm.textContent = st.updateReady ? t("يتوفر إصدار جديد، ستظهر لك رسالة التحديث.", "A new version is available; you will see the update prompt.") : t("أنت على آخر إصدار.", "You are on the latest version."); u.disabled = false; };
+    const c = view.querySelector("#inst-clr"); if (c) c.onclick = async () => { c.disabled = true; await pwa().clearCaches(); await show(); c.disabled = false; };
   }
 
   let root = null, wired = false;
@@ -137,7 +150,7 @@
   }
   function bind(view) {
     root = view; wireStatus(view.querySelector("#inst-status"));
-    bind2(view);
+    bind2(view); wireData(view);
     const cp = view.querySelector("#inst-copy");
     if (cp) cp.onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(installUrl()); ok = true; } catch (e) { const ta = document.createElement("textarea"); ta.value = installUrl(); document.body.appendChild(ta); ta.select(); try { ok = document.execCommand("copy"); } catch (x) {} ta.remove(); } cp.lastChild.textContent = " " + (ok ? t("تم النسخ", "Copied") : t("انسخه يدويًا", "Copy manually")); setTimeout(() => { cp.lastChild.textContent = " " + t("نسخ الرابط", "Copy link"); }, 2200); };
     if (!wired && window.PWA) { wired = true; window.PWA.onChange(refresh); }

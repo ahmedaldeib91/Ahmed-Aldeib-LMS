@@ -2541,3 +2541,12 @@ html[data-theme="dark"] .zm-vp{background:#fff}
 .inst-bnx{flex:none;min-width:40px;min-height:40px;border:0;background:none;color:#9fb2d4;font-size:1.5rem;cursor:pointer}
 @media(max-width:560px){.inst-bn{flex-wrap:wrap}.inst-bn p{flex:1 1 calc(100% - 120px)}.inst-bn .btn{flex:1 1 auto;min-height:44px}}
 @media(min-width:1240px) and (max-width:1399px){.inst-hd.li{display:none}}
+
+/* PWA: تنبيه الاتصال + بيانات التطبيق */
+#pwa-offline{position:fixed;z-index:121;inset-inline:12px;top:calc(12px + env(safe-area-inset-top));max-width:520px;margin-inline:auto;padding:12px 16px;border-radius:14px;background:#3b1220;color:#ffe3e8;border:1px solid rgba(255,120,140,.5);box-shadow:var(--shadow);line-height:1.6;text-align:center;font-weight:600}
+#pwa-offline.ok{background:#0d2f22;color:#d8ffe9;border-color:rgba(80,220,150,.5)}
+.inst-data{padding:16px;border-radius:16px;background:rgba(31,123,255,.06);border:1px solid rgba(31,123,255,.18)}
+.inst-data p{margin:0 0 10px;line-height:1.8}
+.inst-dm{font-weight:700}
+.inst-dbtn{display:flex;flex-wrap:wrap;gap:10px}
+.inst-dbtn .btn{min-height:44px}
