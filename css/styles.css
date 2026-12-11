@@ -2448,3 +2448,81 @@ html[data-theme="dark"] .zm-vp{background:#fff}
 #pwa-update span{flex:1;line-height:1.5}
 #pwa-update .pwa-u-go{min-height:40px;padding:0 16px;border:0;border-radius:12px;background:linear-gradient(135deg,#D5A64A,#F0CC7A);color:#1a1405;font:inherit;font-weight:700;cursor:pointer}
 #pwa-update .pwa-u-x{min-width:40px;min-height:40px;border:0;background:none;color:#9fb2d4;font-size:1.4rem;cursor:pointer}
+
+/* ===== صفحة تثبيت التطبيق (#/install) ===== */
+.inst .wrap.narrow{max-width:1020px}
+.inst-st{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:20px 22px;border-radius:20px;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow);border-inline-start:6px solid var(--blue);margin-bottom:26px}
+.inst-st.inst-on,.inst-st.inst-done{border-inline-start-color:var(--ok)}
+.inst-st.inst-ready{border-inline-start-color:var(--gold)}
+.inst-st.inst-warn{border-inline-start-color:var(--bad)}
+.inst-sti{display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:16px;background:rgba(31,123,255,.1);color:var(--blue)}
+.inst-on .inst-sti,.inst-done .inst-sti{background:rgba(21,128,61,.12);color:var(--ok)}
+.inst-ready .inst-sti{background:rgba(213,166,74,.18);color:#9a6f12}
+.inst-warn .inst-sti{background:rgba(185,28,28,.1);color:var(--bad)}
+.inst-stt{flex:1 1 260px;min-width:0}
+.inst-stt h2{font-size:1.2rem;margin:0 0 4px}
+.inst-stt p{margin:0;color:var(--muted);font-size:.97rem}
+.inst-stt .inst-msg{margin-top:8px;color:var(--ink);font-weight:600}
+.inst-sta .btn{min-height:50px}
+.inst-grid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:24px;align-items:start}
+.inst-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.inst-tab{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 16px;border-radius:14px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.inst-tab.on{border-color:var(--blue);background:rgba(31,123,255,.08);color:var(--blue)}
+.inst-me{font-style:normal;font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--gold);color:#1a1204}
+.inst-panel{padding:6px 0}
+.inst-note{display:flex;gap:10px;align-items:flex-start;margin:0 0 14px;padding:12px 14px;border-radius:14px;background:rgba(213,166,74,.14);border:1px solid rgba(213,166,74,.4);color:var(--ink);font-size:.95rem}
+.inst-note .ic{flex:none;margin-top:2px;color:#9a6f12}
+.inst-steps{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:none}
+.inst-step{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;background:#fff;border:1px solid var(--line)}
+.inst-step p{margin:0;flex:1;font-weight:500}
+.inst-n{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font-weight:700;font-size:.9rem}
+.inst-si{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,rgba(31,123,255,.12),rgba(56,200,255,.18));color:var(--blue)}
+.inst-qr{padding:20px;border-radius:20px;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow);text-align:center}
+.inst-qr h3{margin:0 0 6px;font-size:1.1rem}
+.inst-qr p{margin:0 0 12px;color:var(--muted);font-size:.92rem}
+.inst-qrc{display:inline-block;padding:8px;border-radius:14px;border:1px solid var(--line);background:#fff;line-height:0}
+.inst-qrc svg{display:block;width:188px;height:188px;max-width:100%}
+.inst-qr .inst-url{margin:12px 0;font-size:.85rem;word-break:break-all;color:var(--ink)}
+.inst-qr .btn{width:100%;min-height:46px}
+.inst-why{list-style:none;margin:34px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.inst-why li{display:flex;gap:12px;padding:18px;border-radius:18px;background:#fff;border:1px solid var(--line)}
+.inst-why .ic{flex:none;color:var(--blue)}
+.inst-why h3{margin:0 0 2px;font-size:1.02rem}
+.inst-why p{margin:0;color:var(--muted);font-size:.92rem}
+.inst-h2{font-size:1.4rem;margin:34px 0 12px}
+@media(max-width:860px){.inst-grid{grid-template-columns:1fr}.inst-qr{order:2}.inst-why{grid-template-columns:1fr}.inst-sta{width:100%}.inst-sta .btn{width:100%}.inst-tab{flex:1 1 auto;justify-content:center}}
+
+.inst-art{margin:0 0 14px;padding:14px;border-radius:16px;background:#fff;border:1px solid var(--line)}
+.inst-art svg{display:block;max-width:460px;margin-inline:auto}
+.inst-art p{margin:8px 0 0;text-align:center;color:var(--muted);font-size:.9rem}
+.inst-pulse circle{animation:instPulse 1.8s ease-in-out infinite;transform-origin:330px 32px}
+@keyframes instPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
+@media(prefers-reduced-motion:reduce){.inst-pulse circle{animation:none}}
+
+.inst-step{flex-wrap:wrap}
+.inst-shot{flex:0 0 100%;display:flex;justify-content:center;padding:12px 0 4px;border-top:1px dashed var(--line);margin-top:4px}
+.inst-shot .ia{display:block;width:100%;height:auto;max-width:230px;filter:drop-shadow(0 10px 18px rgba(5,11,26,.18))}
+.inst-shot-ipad .ia,.inst-shot-chrome .ia,.inst-shot-safari .ia{max-width:460px}
+.ia-ring{animation:instPulse 1.8s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.ia-ring{animation:none}}
+.ia,.ia text{direction:ltr;unicode-bidi:isolate}
+/* ===== إصلاحات العرض (جميع الأحجام) ===== */
+.clist{grid-template-columns:minmax(0,1fr)}
+.clist li,.clist a,.clist li>div{min-width:0}
+.clist a>span,.clist li>div>span{min-width:0;overflow-wrap:anywhere}
+.clist small{overflow-wrap:anywhere}
+@media(pointer:coarse){.soc-a.sm{width:36px;height:36px}}
+/* أهداف لمس أكبر على الشاشات اللمسية */
+@media(pointer:coarse){
+  .mr-clr,.lsb-all{min-height:40px;padding-block:8px}
+  .lsb-prog-t{display:inline-block;padding-block:8px}
+  .crumbs a{display:inline-block;padding:8px 2px}
+}
+
+/* رأس الصفحة بعد تسجيل الدخول: لا تجاوز لحافة الشاشة على الحاسوب المتوسط (1240–1599) */
+.actions .uname{display:inline-block;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+@media(min-width:1240px) and (max-width:1599px){
+  .actions .logout-btn .lbl,.actions a[href="#/admin"] .lbl{display:none}
+  .actions .logout-btn,.actions a[href="#/admin"]{padding-inline:12px}
+  .actions .uname{max-width:110px}
+}

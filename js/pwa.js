@@ -4,7 +4,9 @@
   "use strict";
   const ok = "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1");
   const S = { supported: ok, registered: false, updateReady: false, error: "", version: "", listeners: [] };
-  let reg = null, reloading = false;
+  let reg = null, reloading = false, deferred = null;
+  const KEY = "pmlms.pwa.installed";
+  const wasInstalled = () => { try { return localStorage.getItem(KEY) === "1"; } catch (e) { return false; } };
   const isAr = () => (document.documentElement.lang || "ar").slice(0, 2) === "ar";
   const emit = () => S.listeners.forEach((f) => { try { f(PWA.state()); } catch (e) {} });
   const standalone = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
@@ -36,7 +38,15 @@
   }
 
   const PWA = {
-    state: () => ({ supported: S.supported, registered: S.registered, controlled: !!(navigator.serviceWorker && navigator.serviceWorker.controller), updateReady: S.updateReady, standalone: standalone(), error: S.error }),
+    state: () => ({ supported: S.supported, registered: S.registered, controlled: !!(navigator.serviceWorker && navigator.serviceWorker.controller), updateReady: S.updateReady, standalone: standalone(), installed: standalone() || wasInstalled(), canInstall: !!deferred, error: S.error }),
+    canInstall: () => !!deferred,
+    install: async () => {
+      if (!deferred) return "unavailable";
+      const p = deferred; deferred = null; p.prompt();
+      let r = "dismissed"; try { const c = await p.userChoice; r = c && c.outcome === "accepted" ? "accepted" : "dismissed"; } catch (e) {}
+      if (r === "accepted") { try { localStorage.setItem(KEY, "1"); } catch (e) {} }
+      emit(); return r;
+    },
     onChange: (f) => { S.listeners.push(f); },
     isStandalone: standalone,
     checkUpdate: async () => { if (reg) { try { await reg.update(); } catch (e) {} } return PWA.state(); },
@@ -45,6 +55,9 @@
     clearCaches: () => ask({ type: "CLEAR_CACHES" })
   };
   window.PWA = PWA;
+  /* حدث التثبيت يصل مبكرًا: نلتقطه هنا في كل صفحة ثم تستخدمه صفحة التثبيت */
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; emit(); });
+  window.addEventListener("appinstalled", () => { deferred = null; try { localStorage.setItem(KEY, "1"); } catch (e) {} emit(); });
 
   if (!ok) return;
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (reloading) return; reloading = true; location.reload(); });

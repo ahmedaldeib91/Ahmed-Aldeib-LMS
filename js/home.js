@@ -187,7 +187,7 @@
         <div class="actions">
           <button class="lang" id="lang" type="button" lang="${lang === "ar" ? "en" : "ar"}" aria-label="${b("Switch to English", "التبديل إلى العربية")}">${ic("globe", 18)}${lang === "ar" ? "EN" : "ع"}</button>
           ${window.THEME ? window.THEME.html(lang === "ar") : ""}
-          ${S.name ? `${window.CLOUD && window.CLOUD.isAdmin && window.CLOUD.isAdmin() ? `<a class="btn btn-gold sm" href="#/admin">${ic("shield", 18)} ${b("لوحة الإدارة", "Admin")}</a>` : ""}<a class="btn btn-glass sm" href="#/dashboard">${ic("user", 18)} ${esc(S.name)}</a><button type="button" class="btn btn-glass sm logout-btn" id="logout">${ic("arrow", 16)} ${b("تسجيل الخروج", "Log out")}</button>` : `<a class="btn btn-gold sm auth-btn" href="#/login">${ic("user", 18)} ${b("دخول / إنشاء حساب", "Login / Sign up")}</a>`}
+          ${S.name ? `${window.CLOUD && window.CLOUD.isAdmin && window.CLOUD.isAdmin() ? `<a class="btn btn-gold sm" href="#/admin" title="${b("لوحة الإدارة", "Admin")}">${ic("shield", 18)} <span class="lbl">${b("لوحة الإدارة", "Admin")}</span></a>` : ""}<a class="btn btn-glass sm" href="#/dashboard" title="${esc(S.name)}">${ic("user", 18)} <span class="uname">${esc(S.name)}</span></a><button type="button" class="btn btn-glass sm logout-btn" id="logout" title="${b("تسجيل الخروج", "Log out")}" aria-label="${b("تسجيل الخروج", "Log out")}">${ic("arrow", 16)} <span class="lbl">${b("تسجيل الخروج", "Log out")}</span></button>` : `<a class="btn btn-gold sm auth-btn" href="#/login">${ic("user", 18)} ${b("دخول / إنشاء حساب", "Login / Sign up")}</a>`}
         </div>
       </div>
     </div><i class="prog" id="prog"></i>`;
@@ -500,6 +500,10 @@
         title = b("حول المنصة", "About the Platform");
         html = aboutPage();
         break;
+      case "install":
+        title = b("ثبّت التطبيق", "Install the App");
+        html = window.INSTALL ? window.INSTALL.html(lang) : pageHead(title, "");
+        break;
       case "contact": {
         title = b("تواصل معنا", "Contact");
         const c = CFG.contact, rows = [["mail", b("البريد الإلكتروني", "Email"), c.email, "mailto:" + c.email], ["phone", b("الهاتف", "Phone"), c.phone, "tel:" + c.phone], ["phone", "WhatsApp", c.whatsapp, "https://wa.me/" + String(c.whatsapp).replace(/\D/g, "")], ["globe", b("العنوان", "Address"), c.address, ""]].filter((r) => r[2]).concat(socList().map(([k, v]) => [SOC[k][0], SOC[k][1], v.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""), v]));
@@ -527,6 +531,7 @@
     setMeta(title, desc);
     faqLd(name === "" || name === "home");
     bindPage(view);
+    if (name === "install" && window.INSTALL) window.INSTALL.bind(view);
     /* التحقق الأمني (Turnstile، js/turnstile.js): يُحمَّل عند ظهور نموذج سحابي فقط؛ الرمز لمحاولة واحدة فيُعاد ضبطه بعد كل محاولة */
     const tsMount = (id) => (window.TS && $(id, view) ? window.TS.mount($(id, view), { lang }) : null);
     const tsToken = async (h) => (h ? await h.getToken() : null);
