@@ -2601,3 +2601,15 @@ html[data-theme="dark"] .zm-vp{background:#fff}
 .an-sts{list-style:none;margin:0;padding:0}
 .an-st{display:flex;align-items:center;gap:8px;padding:6px 0}
 .an-st i{width:10px;height:10px;border-radius:50%;background:#c4cad6;flex:none}.an-st.ok i{background:#1f9d55}.an-st.no i{background:#d9822b}
+
+/* ===== فحص الأجهزة الحقيقية ===== */
+.dc-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.dc-g{margin-bottom:14px}.dc-g h2{margin:0 0 8px;font-size:1.1rem}
+.dc-l{list-style:none;margin:0;padding:0}
+.dc-i{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line,#e8ecf4)}
+.dc-t{display:flex;flex-direction:column;gap:3px;min-width:0}.dc-t small{color:var(--muted,#667)}
+.dc-b{display:flex;gap:6px;flex:none}
+.dc-b button{min-height:44px;min-width:64px;padding:0 12px;border:1px solid var(--line,#cfd6e4);border-radius:10px;background:#fff;font:inherit;cursor:pointer}
+.dc-b button[aria-pressed=true]:first-child{background:#1f9d55;border-color:#1f9d55;color:#fff}
+.dc-b button[aria-pressed=true]:last-child{background:#c93a3a;border-color:#c93a3a;color:#fff}
+@media(max-width:700px){.dc-i{flex-direction:column;align-items:stretch}.dc-b{justify-content:flex-end}}
