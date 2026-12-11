@@ -1,0 +1,48 @@
+// push-send — sends a Web Push notification (admin only).
+// POST { "title": "...", "body": "...", "url": "#/dashboard" (optional), "user_ids": ["uuid", ...] (optional; omitted = all subscribed devices) }
+// Secrets (set by the owner in Supabase → Edge Functions → Secrets, never in the repo): VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (e.g. mailto:contact@ahmedaldeib.ly).
+// Payload is generic by design: no scores, names, answers or questions. Expired endpoints (404/410) are deleted.
+import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import webpush from "npm:web-push@3.6.7";
+
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+const env = (k: string) => (Deno.env.get(k) ?? "").trim();
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  if (req.method !== "POST") return json({ error: "method" }, 405);
+  const url = env("SUPABASE_URL"), anon = env("SUPABASE_ANON_KEY"), svc = env("SUPABASE_SERVICE_ROLE_KEY");
+  const pub = env("VAPID_PUBLIC_KEY"), priv = env("VAPID_PRIVATE_KEY"), subj = env("VAPID_SUBJECT");
+  if (!pub || !priv || !subj) return json({ error: "push not configured" }, 503);
+
+  // 1) caller must be a signed-in admin (checked with the caller's own JWT, through RLS-safe RPC)
+  const authz = req.headers.get("Authorization") ?? "";
+  const asUser = createClient(url, anon, { global: { headers: { Authorization: authz } } });
+  const { data: isAdmin, error: ae } = await asUser.rpc("is_admin");
+  if (ae || isAdmin !== true) return json({ error: "forbidden" }, 403);
+
+  // 2) validate input
+  let b: any; try { b = await req.json(); } catch { return json({ error: "bad json" }, 400); }
+  const title = String(b.title ?? "").trim().slice(0, 80), body = String(b.body ?? "").trim().slice(0, 200);
+  const target = typeof b.url === "string" && b.url.startsWith("#/") ? b.url.slice(0, 120) : "#/dashboard";
+  const ids: string[] | null = Array.isArray(b.user_ids) ? b.user_ids.filter((x: unknown) => typeof x === "string" && UUID.test(x)).slice(0, 500) : null;
+  if (!title || !body) return json({ error: "title and body required" }, 400);
+
+  // 3) read subscriptions with the service role, send, prune dead endpoints
+  const db = createClient(url, svc);
+  let q = db.from("push_subscriptions").select("id,endpoint,p256dh,auth,lang").limit(2000);
+  if (ids) q = q.in("user_id", ids);
+  const { data: subs, error } = await q;
+  if (error) return json({ error: "read failed" }, 500);
+  webpush.setVapidDetails(subj, pub, priv);
+  const payload = JSON.stringify({ title, body, url: target });
+  let sent = 0, gone = 0, failed = 0;
+  await Promise.all((subs ?? []).map(async (s: any) => {
+    try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 86400 }); sent++; }
+    catch (e: any) { if (e?.statusCode === 404 || e?.statusCode === 410) { gone++; await db.from("push_subscriptions").delete().eq("id", s.id); } else failed++; }
+  }));
+  console.log(JSON.stringify({ evt: "push_send", total: subs?.length ?? 0, sent, gone, failed }));
+  return json({ ok: true, total: subs?.length ?? 0, sent, removed: gone, failed });
+});

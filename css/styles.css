@@ -2550,3 +2550,6 @@ html[data-theme="dark"] .zm-vp{background:#fff}
 .inst-dm{font-weight:700}
 .inst-dbtn{display:flex;flex-wrap:wrap;gap:10px}
 .inst-dbtn .btn{min-height:44px}
+
+.push-box .btn{min-height:44px}
+.push-box p{margin:0 0 10px;line-height:1.8}

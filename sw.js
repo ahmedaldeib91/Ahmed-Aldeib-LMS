@@ -84,3 +84,19 @@ self.addEventListener("fetch", (e) => {
     return (await net) || Response.error();
   })());
 });
+
+/* ---- الإشعارات (المرحلة 5): نص عام فقط، والنقر يفتح المنصة ---- */
+self.addEventListener("push", (e) => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) {}
+  const title = String(d.title || "منصة أحمد الديب").slice(0, 80);
+  e.waitUntil(self.registration.showNotification(title, { body: String(d.body || "").slice(0, 200), icon: "assets/pwa/icon-192.png", badge: "assets/pwa/icon-192.png", dir: "auto", lang: "ar", data: { url: typeof d.url === "string" && d.url.startsWith("#/") ? d.url : "#/dashboard" } }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const target = new URL("/" + ((e.notification.data && e.notification.data.url) || "#/dashboard"), self.location.origin).href;
+  e.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const c of all) { if (new URL(c.url).origin === self.location.origin) { try { await c.focus(); if ("navigate" in c) await c.navigate(target); return; } catch (x) {} } }
+    await self.clients.openWindow(target);
+  })());
+});
