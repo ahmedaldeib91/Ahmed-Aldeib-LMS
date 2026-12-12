@@ -2625,3 +2625,17 @@ html[data-theme="dark"] .zm-vp{background:#fff}
 .an-tw{overflow-x:auto}.an-tb{width:100%;border-collapse:collapse;font-size:.9rem}
 .an-tb th,.an-tb td{padding:8px 10px;border-bottom:1px solid var(--line,#e8ecf4);text-align:start;vertical-align:top}
 .an-tb td small{display:block;color:var(--muted,#667);overflow-wrap:anywhere}
+
+/* ===== تذييل المنصة: تحسين التنسيق ===== */
+.foot .fsoc{justify-content:flex-start;margin-top:6px}
+.foot .fabout .atp,.foot .fabout img[class*="atp"]{margin-top:4px}
+.foot .fcol h2{font-size:1.02rem;letter-spacing:.2px}
+.foot .fcol a{width:fit-content;max-width:100%}
+.foot .fcopy{gap:12px}
+.foot .ftop{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#cfe0ff;font:inherit;font-size:.86rem;cursor:pointer;transition:background .2s,color .2s}
+.foot .ftop:hover{background:rgba(213,166,74,.18);color:#F0CC7A}
+.foot .ftop svg{transform:rotate(-90deg)}
+@media(min-width:900px){
+  .foot .fgrid{grid-template-columns:1.8fr repeat(4,minmax(0,1fr));gap:40px 48px}
+}
+@media(max-width:899px){.foot .fcopy{padding-bottom:88px}}
