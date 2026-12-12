@@ -36,7 +36,7 @@
         ["CSPP™", "Certified Sustainable Project Professional", b("محترف المشاريع المستدامة", "Sustainable Project Professional"), b("لا تشترط خبرة", "No experience required")]];
       const cert = (c) => {
         const p = c[4] && P.find((x) => x.id === c[4]);
-        const file = { "PgMP®": "pgmp", "PfMP®": "pfmp", "PMI-PBA®": "pba", "PMI-SP®": "sp", "PMI-CPMAI™": "cpmai", "CSPP™": "cspp" }[c[0]];
+        const file = { "PgMP®": "pgmp", "PfMP®": "pfmp", "PMI-PBA®": "pba", "PMI-SP®": "sp", "PMI-CPMAI™": "cpmai", "CSPP™": "cspp", "APL™": "apl" }[c[0]];
         const src = p && p.badge ? p.badge : file ? `assets/badges/${file}.png` : "";
         const mark = src ? `<img src="${src}" width="72" height="72" alt="${b("شارة", "Badge")} ${c[0]}" loading="lazy" decoding="async">` : `<span class="in-mark" aria-hidden="true">${c[0].replace(/[®™]/g, "").replace("PMI-", "")}</span>`;
         const inner = `${mark}<span class="in-t"><b dir="ltr">${c[0]}</b><strong>${c[2]}</strong>${lang === "en" ? "" : `<small dir="ltr">${c[1]}</small>`}<em>${c[3]}</em>${p ? `<u>${b("تفاصيل البرنامج", "Program details")} ${ic("arrow", 14, "flip")}</u>` : ""}</span>`;
