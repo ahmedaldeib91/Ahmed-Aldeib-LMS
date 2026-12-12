@@ -30,13 +30,14 @@
     const rows = shown();
     if (!rows.length) return `<p class="an-note">${b("لا توجد طلبات مطابقة.", "No matching requests.")}</p>`;
     return `<div class="an-tw"><table class="an-tb"><thead><tr><th>${b("الوقت", "Time")}</th><th>${b("الطلب", "Request")}</th><th>${b("البرنامج", "Program")}</th><th>${b("الحالة", "Status")}</th><th>${b("ملاحظة", "Note")}</th></tr></thead><tbody>${rows.map((x) => `<tr><td>${esc(H.dt(x.created_at))}</td>
-      <td><b>${esc(x.name)}</b><small dir="ltr">${esc(x.code)} · ${esc(x.phone)}</small><small>${esc(b("المصدر:", "Source:"))} ${esc(b(...(SRC.find((q) => q[0] === x.source) || SRC[0]).slice(1)))}</small><a class="btn btn-line sm" href="https://wa.me/${waNum(x.phone)}" target="_blank" rel="noopener noreferrer">${b("واتساب", "WhatsApp")}</a></td>
+      <td><b>${esc(x.name)}</b><small dir="ltr">${esc(x.code)} · ${esc(x.phone)}</small><small>${esc(b("المصدر:", "Source:"))} ${esc(b(...(SRC.find((q) => q[0] === x.source) || SRC[0]).slice(1)))}</small><span class="an-acts"><a class="btn btn-line sm" href="https://wa.me/${waNum(x.phone)}" target="_blank" rel="noopener noreferrer">${b("واتساب", "WhatsApp")}</a>${X.subDlg ? `<button type="button" class="btn btn-gold sm" data-sr="enroll">${b("تسجيل اشتراك", "Enroll")}</button>` : ""}</span></td>
       <td>${esc(x.program_label || x.program_id)}</td>
       <td><select data-sr-st="${esc(x.id)}" aria-label="${esc(b("الحالة", "Status"))}">${ST.map(([k, a, e]) => `<option value="${k}" ${x.status === k ? "selected" : ""}>${esc(b(a, e))}</option>`).join("")}</select></td>
       <td><input data-sr-note="${esc(x.id)}" maxlength="500" value="${esc(x.note || "")}" placeholder="${esc(b("ملاحظة…", "Note…"))}" aria-label="${esc(b("ملاحظة", "Note"))}"></td></tr>`).join("")}</tbody></table></div>`;
   }
-  function view() {
-    return `<header class="adm-head"><div><h1>${b("طلبات الاشتراك", "Subscription requests")}</h1><p>${b("سجل واحد للمشتركين المحتملين من الموقع (زر «اشترك الآن») ومن الشركة (تضيفهم أنت). بعد تأكيد الدفع أضف المتدرب للدورة من صفحة المستخدمين ثم غيّر حالته إلى «اشترك».", "One log for prospects from the website (Subscribe button) and from the company (added by you). After payment is confirmed, enroll the learner from the Users page, then set the status to Subscribed.")}</p></div></header>
+  function view(o) {
+    const emb = !!(o && o.embedded);
+    return `${emb ? "" : `<header class="adm-head"><div><h1>${b("طلبات الاشتراك", "Subscription requests")}</h1>`}<p class="${emb ? "an-note" : ""}">${b("سجل واحد للمشتركين المحتملين من الموقع (زر «اشترك الآن») ومن الشركة (تضيفهم أنت). بعد تأكيد الدفع أضف المتدرب للدورة من صفحة المستخدمين ثم غيّر حالته إلى «اشترك».", "One log for prospects from the website (Subscribe button) and from the company (added by you). After payment is confirmed, enroll the learner from the Users page, then set the status to Subscribed.")}</p>${emb ? "" : "</div></header>"}
       <section class="sy-card"><div id="sr-nums"></div></section>
       <section class="sy-card an-logc"><div class="an-logh"><h2>${b("الطلبات", "Requests")}</h2><span class="an-acts"><button type="button" class="btn btn-gold sm" data-sr="add">${b("إضافة مشترك يدويًا", "Add manually")}</button><button type="button" class="btn btn-line sm" data-sr="reload">${b("تحديث", "Refresh")}</button></span></div><div id="sr-add"></div>
         <div class="an-filter"><select id="sr-f" aria-label="${esc(b("تصفية بالحالة", "Filter by status"))}"><option value="all">${b("كل الحالات", "All statuses")}</option>${ST.map(([k, a, e]) => `<option value="${k}">${esc(b(a, e))}</option>`).join("")}</select><input id="sr-q" type="search" autocomplete="off" placeholder="${esc(b("ابحث بالاسم أو الهاتف أو رقم الطلب", "Search name, phone or code"))}"></div>
@@ -58,6 +59,7 @@
   function paint() {
     if (!root) return;
     const ad = root.querySelector("#sr-add"); if (ad && !(R.add && ad.firstChild && !R.addErr)) ad.innerHTML = R.add ? addForm() : "";
+    const bd = document.getElementById("sr-badge"); if (bd) { const k = (R.rows || []).filter((x) => x.status === "new").length; bd.textContent = k ? N(k) : ""; bd.hidden = !k; }
     const n = root.querySelector("#sr-nums"); if (n) n.innerHTML = R.rows ? counts() : "";
     const l = root.querySelector("#sr-list"); if (l) l.innerHTML = table();
   }
@@ -75,8 +77,13 @@
       else if (t.dataset && t.dataset.srSt) save(t.dataset.srSt, { status: t.value });
       else if (t.dataset && t.dataset.srNote) save(t.dataset.srNote, { note: t.value.trim() || null });
     });
-    el.addEventListener("click", (e) => { const a = e.target.closest("[data-sr]"); if (a && a.dataset.sr === "add") { R.add = true; R.addErr = ""; paint(); const i = el.querySelector("#sr-an"); if (i) i.focus(); } else if (a && a.dataset.sr === "cancel") { R.add = false; R.addErr = ""; paint(); } else if (a && a.dataset.sr === "reload" || e.target.closest("[data-sy='reload']")) load(); });
+    el.addEventListener("click", (e) => { const a = e.target.closest("[data-sr]"); if (a && a.dataset.sr === "enroll") { X.subDlg(null); } else if (a && a.dataset.sr === "add") { R.add = true; R.addErr = ""; paint(); const i = el.querySelector("#sr-an"); if (i) i.focus(); } else if (a && a.dataset.sr === "cancel") { R.add = false; R.addErr = ""; paint(); } else if (a && a.dataset.sr === "reload" || e.target.closest("[data-sy='reload']")) load(); });
     el.addEventListener("submit", (e) => { if (e.target.id === "sr-addf") { e.preventDefault(); addRow(e.target); } });
   }
-  window.ASUBREQ = { init(ctx, h) { X = ctx; H = h; }, view, wire };
+  /* تحميل صامت لعدّاد «جديد» على تبويب الاشتراكات قبل فتح تبويب الطلبات */
+  async function preload() {
+    if (R.rows || R.loading || !X) return;
+    try { const r = await X.db.from("subscription_requests").select("id,code,name,phone,program_id,program_label,status,note,source,created_at").order("created_at", { ascending: false }).limit(300); if (!r.error) { R.rows = r.data || []; const bd = document.getElementById("sr-badge"); if (bd) { const k = R.rows.filter((x) => x.status === "new").length; bd.textContent = k ? N(k) : ""; bd.hidden = !k; } } } catch (e) { /* العدّاد اختياري */ }
+  }
+  window.ASUBREQ = { init(ctx, h) { X = ctx; H = h; }, view, wire, preload };
 })();

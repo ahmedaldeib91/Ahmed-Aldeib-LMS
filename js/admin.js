@@ -4,7 +4,7 @@
   "use strict";
   let U = null, view = null, db = null, C = null, bound = false;
   const S = { section: "overview", q: "", course: "all", role: "all", status: "all", sort: "new", page: 1, per: 10, sel: null, tab: "overview", users: [], lessons: [], quizzes: [], arts: [], d: null,
-    subs: [], events: [], access: [], sq: "", sst: "all", scr: "all", sfrom: "", sto: "", ssort: "new", spage: 1, ssel: null, stab: "overview" };
+    subs: [], events: [], access: [], sq: "", sst: "all", scr: "all", sfrom: "", sto: "", ssort: "new", spage: 1, ssel: null, stab: "overview", subsTab: "list" };
   const b = (...a) => U.b(...a), esc = (s) => U.esc(s), ic = (...a) => U.ic(...a);
   const isAr = () => U.lang() === "ar";
   const N = (n) => Number(n).toLocaleString("en-US");
@@ -104,7 +104,7 @@
     /* أقسام نُقلت إلى «إدارة النظام» (seb / diag / devlog): أي كود أو رابط قديم يضبطها يُحوَّل إلى صفحتها الجديدة بدل عرض فراغ */
     if (window.ASYS) S.section = window.ASYS.redirect(S.section);
     view.innerHTML = `<section class="adm-wrap"><div class="wrap wide"><div class="adm">${sidebar()}<div class="adm-main">${adminCrumbs()}${window.ASYS && window.ASYS.isSys(S.section) ? window.ASYS.view(S.section) : window.AAI && window.AAI.isAi(S.section) ? window.AAI.view(S.section) : S.section === "overview" && window.AOV ? window.AOV.view() : S.section === "users" ? usersView() : S.section === "subs" ? subsView() : S.section === "courses" ? window.KADM.view() : S.section === "certs" ? window.ACERT.view() : articlesView()}</div></div></div></section><div id="adm-toast" class="adm-toast" role="status" aria-live="polite"></div>`;
-    if (S.section === "overview" && window.AOV) AOV.wire(view); else if (S.section === "subs") refreshSubs(); else refreshTable();
+    if (S.section === "overview" && window.AOV) AOV.wire(view); else if (S.section === "subs") { if (S.subsTab === "requests" && window.ASUBREQ) window.ASUBREQ.wire(view.querySelector("#sr-host")); else { refreshSubs(); if (window.ASUBREQ) window.ASUBREQ.preload(); } } else refreshTable();
     if (S.section === "certs" && window.ACERT) ACERT.wire(view);
     if (window.NOTIF) window.NOTIF.bind();
     if (window.ASYS) { window.ASYS.wire(view, S.section); window.ASYS.syncHash(S.section); }
@@ -575,12 +575,15 @@
     }[S.ssort];
     return r.sort(cmp);
   }
+  const subsTabs = () => `<div class="adm-tabs" role="tablist"><button type="button" role="tab" class="${S.subsTab !== "requests" ? "on" : ""}" aria-selected="${S.subsTab !== "requests"}" data-subtab="list">${b("الاشتراكات", "Subscriptions")}</button><button type="button" role="tab" class="${S.subsTab === "requests" ? "on" : ""}" aria-selected="${S.subsTab === "requests"}" data-subtab="requests">${b("طلبات الاشتراك", "Requests")} <span class="adm-bdg" id="sr-badge" hidden></span></button></div>`;
   function subsView() {
+    if (S.subsTab === "requests" && window.ASUBREQ) return `<header class="adm-head"><div><h1>${b("الاشتراكات", "Subscriptions")}</h1><p>${b("أدر اشتراكات المتدربين وطلبات الاشتراك الواردة من الموقع ومن الشركة.", "Manage learner subscriptions and the requests coming from the website and the company.")}</p></div></header>${subsTabs()}<div id="sr-host">${window.ASUBREQ.view({ embedded: true })}</div>`;
     const cnt = { active: 0, pending: 0, expired: 0, cancelled: 0 }; S.subs.forEach((s) => cnt[eff(s)]++);
     const st = (n, l, i) => `<div class="adm-stat"><span class="si">${ic(i, 18)}</span><div><b>${N(n)}</b><small>${l}</small></div></div>`;
     const opt = (v, l, cur) => `<option value="${v}" ${cur === v ? "selected" : ""}>${l}</option>`;
     return `<header class="adm-head"><div><h1>${b("الاشتراكات", "Subscriptions")}</h1><p>${b("أدر اشتراكات المتدربين في البرامج: التسجيل اليدوي والتجديد والإلغاء، ويُفرض الوصول من قاعدة البيانات.", "Manage learner subscriptions to programs: manual enrollment, renewal and cancellation. Access is enforced by the database.")}</p></div>
       <div class="adm-hbtns"><button type="button" class="btn btn-line" data-sact="import">${ic("upload", 18)} ${b("استيراد", "Import")}</button><button type="button" class="btn btn-line" data-sact="export">${ic("download", 18)} ${b("تصدير", "Export")}</button><button type="button" class="btn btn-line" data-sact="print">${ic("printer", 18)} ${b("طباعة", "Print")}</button><button type="button" class="btn btn-line" data-sact="access">${ic("shield", 18)} ${b("إعدادات الوصول", "Program access")}</button><button type="button" class="btn btn-gold" data-sact="add">${ic("plus", 18)} ${b("إضافة اشتراك", "Add Subscription")}</button></div></header>
+      ${window.ASUBREQ ? subsTabs() : ""}
       <div class="adm-stats">${st(S.subs.length, b("إجمالي الاشتراكات", "Total"), "users")}${st(cnt.active, b("نشطة", "Active"), "check")}${st(cnt.pending, b("معلّقة", "Pending"), "book")}${st(cnt.expired, b("منتهية", "Expired"), "lock")}${st(cnt.cancelled, b("ملغاة", "Cancelled"), "ban")}</div>
       <div class="adm-split ${S.ssel ? "has-sel" : ""}"><div class="adm-list">
         <div class="adm-tools"><label class="adm-search">${ic("search", 18)}<input id="sq" type="search" autocomplete="off" value="${esc(S.sq)}" placeholder="${b("ابحث بالاسم أو البريد أو البرنامج", "Search name, email or program")}" aria-label="${b("بحث", "Search")}"></label>
@@ -781,12 +784,13 @@
   function wire() {
     view.onclick = async (e) => {
       if (window.KADM && (KADM.click(e) || KADM.tabClick(e))) return;
-      const t = e.target.closest("[data-sec],[data-akf],[data-dlpdf],[data-bc],[data-uact],[data-act],[data-id],[data-tab],[data-menu],[data-do],[data-page],[data-art],[data-ss],[data-sdo],[data-spage],[data-stab],[data-sact]"); if (!t) return;
+      const t = e.target.closest("[data-sec],[data-akf],[data-dlpdf],[data-bc],[data-uact],[data-act],[data-id],[data-tab],[data-menu],[data-do],[data-page],[data-art],[data-ss],[data-sdo],[data-spage],[data-stab],[data-subtab],[data-sact]"); if (!t) return;
       if (t.dataset.dlpdf !== undefined) return devlogPdf();
       if (t.dataset.bc) { const c = t.dataset.bc; if (c.startsWith("sec:")) { S.section = c.slice(4); if (window.KADM) KADM.resetWorkspace(); return draw(); } if (c.startsWith("kadm:") && window.KADM) return KADM.go(c.slice(5)); return; }
       if (t.dataset.akf) { S.kf = t.dataset.akf; return draw(); }
       if (t.dataset.uact === "exam-results") return window.KEX && window.KEX.learnerDlg(S.sel);
       if (t.dataset.uact) { if (t.dataset.uact === "sub-add") { S.presetUser = S.sel; return subDlg(null); } const ss = S.subs.find((x) => x.id === t.dataset.sid); if (ss) return subAction(t.dataset.uact.slice(4), ss); return; }
+      if (t.dataset.subtab) { S.subsTab = t.dataset.subtab; S.ssel = null; return draw(); }
       if (t.dataset.sdo || t.dataset.ss || t.dataset.spage || t.dataset.stab || t.dataset.sact) {
         if (t.dataset.spage) { S.spage = +t.dataset.spage; return refreshSubs(); }
         if (t.dataset.stab) { S.stab = t.dataset.stab; return draw(); }
@@ -866,7 +870,7 @@
     if (window.KADM) KADM.init({ S, b, esc, ic, N, fmtD, $, $$, isAr, dialog, confirmDlg, toast, rpc, db, C, draw, serr, subDlg, closeMenus, initials, uname, userOf, eff, subBadge, downloadCsv,
       rpcv: async (fn, args) => { const { data, error } = await db.rpc(fn, args); if (error) throw error; return data; },
       reload: async () => { C.clearContent(); await C.loadCatalog(); await refresh(); }, reloadQuiet: async () => { await KADM.load(); } }, view);
-    const ax = { S, b, esc, ic, N, fmtD, $, $$, isAr, dialog, confirmDlg, toast, rpc, db, C, draw, downloadCsv, devlogView };
+    const ax = { subDlg, S, b, esc, ic, N, fmtD, $, $$, isAr, dialog, confirmDlg, toast, rpc, db, C, draw, downloadCsv, devlogView };
     if (window.AOV) AOV.init(ax); if (window.ACERT) ACERT.init(ax); if (window.ADIAG) ADIAG.init(ax); if (window.ASEB) ASEB.init(ax);
     /* إدارة النظام: #/admin/system/<page>[/<tab>] يفتح الصفحة (والتبويب) مباشرة؛ #/admin العادي يخرج من أقسامها */
     if (window.ASYS) { ASYS.init(ax); const hs = ASYS.fromHash(); if (hs) S.section = hs; else if (ASYS.isSys(S.section)) S.section = "overview"; }

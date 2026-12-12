@@ -2673,3 +2673,4 @@ body.noscroll{overflow:hidden}
   html[lang=en] .actions .btn.sm{padding-inline:10px}
 }
 @media(min-width:1500px){html[lang=en] .wrap.hdr{max-width:1620px}}
+.adm-bdg{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-inline-start:6px;border-radius:999px;background:#d23b3b;color:#fff;font-size:.74rem;font-weight:700}.adm-bdg[hidden]{display:none}
