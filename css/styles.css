@@ -2662,3 +2662,14 @@ body.noscroll{overflow:hidden}
 
 .an-acts{display:flex;gap:8px;flex-wrap:wrap}.an-addf{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px;padding:12px;border-radius:12px;border:1px dashed var(--line,#d5dbe8)}
 .an-addf input,.an-addf select{min-height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--line,#d5dbe8);background:transparent;color:inherit;font:inherit}.an-addf input{flex:1;min-width:140px}.an-addf .sr-err{flex-basis:100%;margin:0;color:#d23b3b;font-size:.88rem}
+
+/* رأس الصفحة بالإنجليزية (النصوص أعرض): ضغط الفراغات على الحاسوب المتوسط حتى لا يتجاوز زر الخروج حافة الشاشة */
+@media(min-width:1240px) and (max-width:1499px){
+  html[lang=en] .hdr{gap:10px}
+  html[lang=en] .hdr .menu{gap:8px}
+  html[lang=en] .mainnav a,html[lang=en] .mainnav .dd-btn,html[lang=en] .dd>button{padding-inline:6px;font-size:.88rem}
+  html[lang=en] .actions{gap:6px}
+  html[lang=en] .actions .uname{max-width:86px}
+  html[lang=en] .actions .btn.sm{padding-inline:10px}
+}
+@media(min-width:1500px){html[lang=en] .wrap.hdr{max-width:1620px}}
