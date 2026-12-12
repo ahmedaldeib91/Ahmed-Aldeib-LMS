@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    { date: "2026-12-12", commit: "(هذا الإصدار)", title: "إزالة شارة شريك التدريب من أعلى صفحة «عن المعهد»", changes: ["بقي شعار المعهد وحده بجانب النبذة."], files: ["js/institute.js","css/styles.css","index.html"] },
     { date: "2026-12-12", commit: "(هذا الإصدار)", title: "شعار المعهد وشارة العضوية وشارة CSPP في صفحة «عن المعهد»", changes: ["أُضيف شعار PMI وشارة العضوية وشارة CSPP."], files: ["js/institute.js","assets/","css/styles.css","index.html"] },
     { date: "2026-12-12", commit: "(هذا الإصدار)", title: "شارات PgMP وPfMP وPBA وSP وCPMAI في صفحة «عن المعهد»", changes: ["استُبدلت الرموز النصية بالشارات الرسمية للشهادات الخمس."], files: ["js/institute.js","assets/badges/","index.html"] },
     { date: "2026-12-12", commit: "(هذا الإصدار)", title: "صفحة «عن المعهد» (PMI)", changes: ["صفحة جديدة بعد الرئيسية: رؤية ورسالة وأهداف المعهد، مزايا العضوية، الشهادات الأساسية والتخصصية مع شاراتها، من pmi.org (عربي وإنجليزي)."], files: ["js/institute.js","js/home.js","js/app.js","css/styles.css","index.html"] },

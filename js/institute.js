@@ -5,7 +5,7 @@
   window.INSTITUTE = {
     html(lang, ic) {
       const b = (a, e) => (lang === "en" ? e : a);
-      const P = window.PROGRAMS || [], C = window.SITE_CFG && window.SITE_CFG.partner;
+      const P = window.PROGRAMS || [];
       const head = (eyebrow, title, lead) => `<header class="sec-h rv"><p class="eyebrow">${eyebrow}</p><h2>${title}</h2>${lead ? `<p class="lead">${lead}</p>` : ""}</header>`;
       const vm = [["vision", "compass", b("الرؤية", "Vision"), b("عالم يحقق فيه كل مشروع كامل إمكاناته لإحداث أثر إيجابي.", "A world where every project lives up to its full potential for positive impact.")],
         ["mission", "flag", b("الرسالة", "Mission"), b("نحن مجتمع يبتكر المنتجات والخدمات والتجارب التي تقود نجاح المشاريع.", "We are a community creating the products, services and experiences that power project success.")]];
@@ -46,8 +46,7 @@
       facts.push([String(core.length + spec.length), b("شهادة واعتمادًا هنا", "Credentials listed here")]);
       return `<section class="phead"><div class="wrap"><h1>${b("عن المعهد", "About the Institute")}</h1><p class="lead">${b("معهد إدارة المشاريع (Project Management Institute – PMI): أكبر جمعية مهنية في العالم لمحترفي المشاريع.", "Project Management Institute (PMI): the world's largest professional association for project professionals.")}</p></div></section>
       <section class="sec"><div class="wrap">
-        <div class="in-intro rv"><span class="in-logo"><img src="assets/pmi-logo.png" width="390" height="219" alt="${b("شعار معهد إدارة المشاريع PMI", "Project Management Institute (PMI) logo")}"></span>${C && C.enabled ? `<figure><img src="${C.badge}" width="150" height="149" alt="${b("شارة شريك التدريب المعتمد من PMI", "PMI Authorized Training Partner badge")}" loading="lazy"><figcaption>${b("شريك تدريب معتمد", "Authorized Training Partner")} ${C.year}</figcaption></figure>` : ""}
-          <p>${b("يقود المعهد المهنة منذ عام 1969، فيضع معايير إدارة المشاريع، ويمنح شهادات مهنية معترفًا بها عالميًا، ويجمع محترفي المشاريع في مجتمع واحد عبر عضويته وفروعه.", "PMI has led the profession since 1969: it sets project management standards, awards globally recognised certifications and brings project professionals together through membership and chapters.")}</p></div>
+        <div class="in-intro rv"><span class="in-logo"><img src="assets/pmi-logo.png" width="390" height="219" alt="${b("شعار معهد إدارة المشاريع PMI", "Project Management Institute (PMI) logo")}"></span><p>${b("يقود المعهد المهنة منذ عام 1969، فيضع معايير إدارة المشاريع، ويمنح شهادات مهنية معترفًا بها عالميًا، ويجمع محترفي المشاريع في مجتمع واحد عبر عضويته وفروعه.", "PMI has led the profession since 1969: it sets project management standards, awards globally recognised certifications and brings project professionals together through membership and chapters.")}</p></div>
         <div class="cg-facts">${facts.map((f) => `<div><b dir="ltr">${f[0]}</b><small>${f[1]}</small></div>`).join("")}</div>
       </div></section>
       <section class="sec ab-vmg"><div class="wrap">${head(b("توجّه المعهد", "Direction"), b("الرؤية والرسالة والأهداف", "Vision, Mission & Goals"))}
