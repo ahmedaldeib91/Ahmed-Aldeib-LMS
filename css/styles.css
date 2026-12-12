@@ -2695,8 +2695,8 @@ body.noscroll{overflow:hidden}
 .in-intro{display:flex;flex-wrap:wrap;gap:28px;align-items:center;justify-content:center;margin-bottom:28px}
 .in-intro figure{margin:0;text-align:center}.in-intro img{display:block;width:150px;height:auto}.in-intro figcaption{margin-top:8px;font-weight:700;font-size:.92rem}
 .in-intro p{flex:1 1 320px;margin:0;font-size:1.12rem;line-height:2}
-.in-mbadge{display:flex;align-items:center;gap:12px;width:max-content;margin:0 auto 26px;padding:12px 22px;border-radius:99px;background:var(--navy);color:#fff;border:2px solid var(--gold)}
-.in-mbadge span{display:grid;line-height:1.35;font-weight:700}.in-mbadge b{color:var(--gold-2);font-size:1.15rem}
+.in-mbadge{display:flex;justify-content:center;margin:0 auto 26px}.in-mbadge img{width:170px;height:auto}
+.in-logo{background:#fff;border:1px solid var(--line);border-radius:18px;padding:10px 14px;line-height:0}.in-intro .in-logo img{width:170px;height:auto}
 .in-perks,.in-certs{display:grid;gap:16px}
 .in-perks article{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}.in-perks h3{margin:12px 0 6px;font-size:1.08rem}.in-perks p{margin:0;color:var(--muted)}
 .in-btns{text-align:center;margin:26px 0 0}

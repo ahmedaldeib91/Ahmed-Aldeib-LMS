@@ -36,7 +36,7 @@
         ["CSPP™", "Certified Sustainable Project Professional", b("محترف المشاريع المستدامة", "Sustainable Project Professional"), b("لا تشترط خبرة", "No experience required")]];
       const cert = (c) => {
         const p = c[4] && P.find((x) => x.id === c[4]);
-        const file = { "PgMP®": "pgmp", "PfMP®": "pfmp", "PMI-PBA®": "pba", "PMI-SP®": "sp", "PMI-CPMAI™": "cpmai" }[c[0]];
+        const file = { "PgMP®": "pgmp", "PfMP®": "pfmp", "PMI-PBA®": "pba", "PMI-SP®": "sp", "PMI-CPMAI™": "cpmai", "CSPP™": "cspp" }[c[0]];
         const src = p && p.badge ? p.badge : file ? `assets/badges/${file}.png` : "";
         const mark = src ? `<img src="${src}" width="72" height="72" alt="${b("شارة", "Badge")} ${c[0]}" loading="lazy" decoding="async">` : `<span class="in-mark" aria-hidden="true">${c[0].replace(/[®™]/g, "").replace("PMI-", "")}</span>`;
         const inner = `${mark}<span class="in-t"><b dir="ltr">${c[0]}</b><strong>${c[2]}</strong>${lang === "en" ? "" : `<small dir="ltr">${c[1]}</small>`}<em>${c[3]}</em>${p ? `<u>${b("تفاصيل البرنامج", "Program details")} ${ic("arrow", 14, "flip")}</u>` : ""}</span>`;
@@ -46,7 +46,7 @@
       facts.push([String(core.length + spec.length), b("شهادة واعتمادًا هنا", "Credentials listed here")]);
       return `<section class="phead"><div class="wrap"><h1>${b("عن المعهد", "About the Institute")}</h1><p class="lead">${b("معهد إدارة المشاريع (Project Management Institute – PMI): أكبر جمعية مهنية في العالم لمحترفي المشاريع.", "Project Management Institute (PMI): the world's largest professional association for project professionals.")}</p></div></section>
       <section class="sec"><div class="wrap">
-        <div class="in-intro rv">${C && C.enabled ? `<figure><img src="${C.badge}" width="150" height="149" alt="${b("شارة شريك التدريب المعتمد من PMI", "PMI Authorized Training Partner badge")}" loading="lazy"><figcaption>${b("شريك تدريب معتمد", "Authorized Training Partner")} ${C.year}</figcaption></figure>` : ""}
+        <div class="in-intro rv"><span class="in-logo"><img src="assets/pmi-logo.png" width="390" height="219" alt="${b("شعار معهد إدارة المشاريع PMI", "Project Management Institute (PMI) logo")}"></span>${C && C.enabled ? `<figure><img src="${C.badge}" width="150" height="149" alt="${b("شارة شريك التدريب المعتمد من PMI", "PMI Authorized Training Partner badge")}" loading="lazy"><figcaption>${b("شريك تدريب معتمد", "Authorized Training Partner")} ${C.year}</figcaption></figure>` : ""}
           <p>${b("يقود المعهد المهنة منذ عام 1969، فيضع معايير إدارة المشاريع، ويمنح شهادات مهنية معترفًا بها عالميًا، ويجمع محترفي المشاريع في مجتمع واحد عبر عضويته وفروعه.", "PMI has led the profession since 1969: it sets project management standards, awards globally recognised certifications and brings project professionals together through membership and chapters.")}</p></div>
         <div class="cg-facts">${facts.map((f) => `<div><b dir="ltr">${f[0]}</b><small>${f[1]}</small></div>`).join("")}</div>
       </div></section>
@@ -56,7 +56,7 @@
         <ol class="ab-goals">${goals.map((g, i) => `<li class="rv" style="--d:${(i % 3) * 0.08}s"><span class="ab-n">${i + 1}</span><span class="ab-gi">${ic(g[0], 22)}</span><div><h4>${g[1]}</h4><p>${g[2]}</p></div></li>`).join("")}</ol>
       </div></section>
       <section class="sec"><div class="wrap">${head(b("العضوية", "Membership"), b("مزايا عضوية المعهد", "PMI membership benefits"), b("العضوية ليست شرطًا للحصول على الشهادات، لكنها تخفّض الرسوم وتفتح موارد إضافية.", "Membership is not required to get certified, but it lowers fees and opens extra resources."))}
-        <div class="in-mbadge rv" aria-hidden="true">${ic("users", 34)}<span><b dir="ltr">PMI®</b>${b("عضوية المعهد", "Membership")}</span></div>
+        <div class="in-mbadge rv"><img src="assets/badges/member.png" width="170" height="170" alt="${b("شارة عضوية معهد إدارة المشاريع", "PMI Member badge")}" loading="lazy" decoding="async"></div>
         <div class="in-perks">${perks.map((x, i) => `<article class="rv" style="--d:${(i % 3) * 0.08}s"><span class="ab-gi">${ic(x[0], 22)}</span><h3>${x[1]}</h3><p>${x[2]}</p></article>`).join("")}</div>
         <p class="in-btns rv"><a class="btn btn-blue" href="https://www.pmi.org/membership" target="_blank" rel="noopener noreferrer">${b("الانضمام عبر pmi.org", "Join on pmi.org")}</a></p>
       </div></section>
