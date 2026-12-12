@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   let X = null, H = null, root = null;
-  const R = { aud: "all", q: "", sel: new Set(), title: "", body: "", url: "#/dashboard", busy: false, res: null, err: "", st: null, stErr: "", stLoading: false };
+  const R = { aud: "all", q: "", sel: new Set(), title: "", body: "", url: "#/dashboard", busy: false, res: null, err: "", st: null, stErr: "", stLoading: false, log: null, logErr: "", logLoading: false };
   const LINKS = [["#/dashboard", "لوحتي", "My dashboard"], ["#/", "الصفحة الرئيسية", "Home"], ["#/programs", "البرامج", "Programs"]];
   const b = (...a) => X.b(...a), esc = (s) => X.esc(s), N = (n) => X.N(n);
   const uname = (u) => u.full_name || u.email || "—";
@@ -18,6 +18,19 @@
       R.st = { devices: rows.length, users: new Set(rows.map((x) => x.user_id)).size };
     } catch (e) { R.stErr = H.err(e); }
     R.stLoading = false; paint();
+  }
+
+  async function loadLog() {
+    R.logLoading = true; R.logErr = ""; paint();
+    try { R.log = await H.rpcv("admin_notifications_recent", { p_limit: 30 }); } catch (e) { R.logErr = H.err(e); }
+    R.logLoading = false; paint();
+  }
+  function logHtml() {
+    if (R.logLoading) return H.loading();
+    if (R.logErr) return H.errBox(R.logErr, "log");
+    if (!R.log) return "";
+    if (!R.log.length) return `<p class="an-note">${b("لا إشعارات مرسلة بعد.", "No notifications sent yet.")}</p>`;
+    return `<div class="an-tw"><table class="an-tb"><thead><tr><th>${b("الوقت", "Time")}</th><th>${b("الإشعار", "Notification")}</th><th>${b("النوع", "Type")}</th><th>${b("المستلمون", "Recipients")}</th><th>${b("قرأوه", "Read")}</th><th>${b("دُفع للجهاز", "Pushed")}</th></tr></thead><tbody>${R.log.map((r) => `<tr><td>${esc(H.dt(r.at))}</td><td><b>${esc(r.title)}</b><small>${esc(r.body)}</small></td><td>${r.auto ? b("تلقائي", "Automatic") : b("يدوي", "Manual")}</td><td>${N(r.recipients)}</td><td>${N(r.read_count)}</td><td>${N(r.pushed)}</td></tr>`).join("")}</tbody></table></div>`;
   }
 
   function swState() {
@@ -42,7 +55,8 @@
       : R.st ? `<div class="an-nums"><div><b>${N(R.st.devices)}</b><small>${b("جهاز مشترك بالدفع", "Subscribed devices")}</small></div><div><b>${N(R.st.users)}</b><small>${b("متدرب فعّل الدفع", "Learners with push on")}</small></div><div><b>${N(X.S.users.length)}</b><small>${b("إجمالي الحسابات (يصلهم الجرس)", "Total accounts (get the bell)")}</small></div></div>` : "";
     return `<header class="adm-head"><div><h1>${b("الإشعارات والإعلانات", "Notifications & Announcements")}</h1><p>${b("أرسل إشعارًا يظهر في جرس المتدرب ويصل جهازه إن فعّل الإشعارات.", "Send a notification that shows in the learner's bell and reaches their device if push is on.")}</p></div></header>
       <div class="an-grid"><section class="sy-card an-form"><h2>${b("إشعار جديد", "New notification")}</h2><div id="an-form"></div></section>
-      <section class="sy-card"><h2>${b("حالة المنظومة", "System status")}</h2><div id="an-stat">${stat}</div><ul class="an-sts">${sts}</ul><p class="an-note">${b("الصفان الأخيران يخصّان متصفحك الحالي لا متصفحات المتدربين.", "The last two rows describe your current browser, not learners' browsers.")}</p></section></div>`;
+      <section class="sy-card"><h2>${b("حالة المنظومة", "System status")}</h2><div id="an-stat">${stat}</div><ul class="an-sts">${sts}</ul><p class="an-note">${b("الصفان الأخيران يخصّان متصفحك الحالي لا متصفحات المتدربين.", "The last two rows describe your current browser, not learners' browsers.")}</p></section></div>
+      <section class="sy-card an-logc"><div class="an-logh"><h2>${b("سجل الإشعارات المرسلة", "Sent notifications log")}</h2><button type="button" class="btn btn-line sm" data-an="log">${b("تحديث", "Refresh")}</button></div><div id="an-log">${logHtml()}</div></section>`;
   }
 
   function form() {
@@ -62,6 +76,7 @@
   function paint() {
     if (!root) return;
     const f = root.querySelector("#an-form"); if (f && !f.dataset.keep) f.innerHTML = form();
+    const lg = root.querySelector("#an-log"); if (lg) lg.innerHTML = logHtml();
     const s = root.querySelector("#an-stat"); if (s) s.innerHTML = R.stLoading ? H.loading() : R.stErr ? H.errBox(R.stErr, "stats") : R.st ? `<div class="an-nums"><div><b>${N(R.st.devices)}</b><small>${b("جهاز مشترك بالدفع", "Subscribed devices")}</small></div><div><b>${N(R.st.users)}</b><small>${b("متدرب فعّل الدفع", "Learners with push on")}</small></div><div><b>${N(X.S.users.length)}</b><small>${b("إجمالي الحسابات (يصلهم الجرس)", "Total accounts (get the bell)")}</small></div></div>` : "";
   }
 
@@ -79,13 +94,13 @@
       const body2 = { title, body, url: R.url }; if (ids) body2.user_ids = ids;
       const r = await H.edge("push-send", body2);
       R.res = r; if (!self) { R.title = ""; R.body = ""; }
-      loadStats();
+      loadStats(); loadLog();
     } catch (e) { R.err = H.err(e); }
     R.busy = false; paint();
   }
 
   function wire(el) {
-    root = el; paint(); if (!R.st && !R.stLoading) loadStats();
+    root = el; paint(); if (!R.st && !R.stLoading) loadStats(); if (!R.log && !R.logLoading) loadLog();
     el.addEventListener("input", (e) => {
       const t = e.target;
       if (t.id === "an-t") { R.title = t.value; const c = el.querySelector("#an-tc"); if (c) c.textContent = t.value.length + "/80"; const p = el.querySelector(".an-prev b"); if (p) p.textContent = t.value || b("العنوان", "Title"); }
@@ -99,8 +114,9 @@
       else if (t.dataset && t.dataset.uid) { if (t.checked) { if (R.sel.size >= 500) { t.checked = false; return; } R.sel.add(t.dataset.uid); } else R.sel.delete(t.dataset.uid); const n = el.querySelector(".an-list + .an-note"); if (n) n.textContent = b("المحدّدون:", "Selected:") + " " + N(R.sel.size) + " / 500"; }
     });
     el.addEventListener("click", (e) => {
-      const a = e.target.closest("[data-an]"); if (a && !R.busy) send(a.dataset.an === "self");
+      const a = e.target.closest("[data-an]"); if (a && a.dataset.an === "log") loadLog(); else if (a && !R.busy) send(a.dataset.an === "self");
       const s = e.target.closest("[data-sy='stats']"); if (s) loadStats();
+      const l = e.target.closest("[data-sy='log']"); if (l) loadLog();
     });
   }
 

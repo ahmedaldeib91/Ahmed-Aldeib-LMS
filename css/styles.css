@@ -2620,3 +2620,8 @@ html[data-theme="dark"] .zm-vp{background:#fff}
 .adm-brandrow .nf-bell:hover{background:#eef3fc}
 .adm-brandrow .nf-n{border-color:#fff}
 @media(max-width:700px){.db-hero-in .nf-wrap{margin-inline-start:0}}
+
+.an-logc{margin-top:16px}.an-logh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.an-logh h2{margin:0}
+.an-tw{overflow-x:auto}.an-tb{width:100%;border-collapse:collapse;font-size:.9rem}
+.an-tb th,.an-tb td{padding:8px 10px;border-bottom:1px solid var(--line,#e8ecf4);text-align:start;vertical-align:top}
+.an-tb td small{display:block;color:var(--muted,#667);overflow-wrap:anywhere}
