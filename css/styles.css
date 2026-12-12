@@ -2639,3 +2639,26 @@ html[data-theme="dark"] .zm-vp{background:#fff}
   .foot .fgrid{grid-template-columns:1.8fr repeat(4,minmax(0,1fr));gap:40px 48px}
 }
 @media(max-width:899px){.foot .fcopy{padding-bottom:88px}}
+
+/* ===== نافذة طلب الاشتراك ===== */
+body.noscroll{overflow:hidden}
+.sr-ovl{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:16px;background:rgba(6,12,28,.66);backdrop-filter:blur(4px)}
+.sr-box{width:100%;max-width:440px;max-height:92vh;overflow:auto;background:var(--card,#fff);color:var(--ink,#0b1b3b);border-radius:20px;padding:24px;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.sr-box h2{margin:0 0 6px;font-size:1.25rem}
+.sr-p{margin:0 0 14px;color:var(--mute,#5a6b8a);line-height:1.7}
+.sr-box form{display:grid;gap:12px}
+.sr-box label{display:grid;gap:6px;font-weight:600;font-size:.92rem}
+.sr-box input,.sr-box select{min-height:46px;padding:0 12px;border-radius:12px;border:1px solid rgba(120,140,180,.45);background:transparent;color:inherit;font:inherit}
+.sr-box input:focus,.sr-box select:focus{outline:2px solid #1F7BFF;outline-offset:1px}
+.sr-hp{position:absolute;inset-inline-start:-9999px;width:1px;height:1px;overflow:hidden}
+.sr-err{margin:0;min-height:1.2em;color:#d23b3b;font-size:.88rem}
+.sr-note{margin:0;font-size:.8rem;color:var(--mute,#5a6b8a)}
+.sr-act{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+.sr-code{display:inline-block;padding:4px 12px;border-radius:10px;background:rgba(213,166,74,.18);color:#8a6414;font-size:1.15rem;letter-spacing:1px}
+
+.an-filter{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}.an-filter select,.an-filter input{min-height:42px;padding:0 10px;border-radius:10px;border:1px solid var(--line,#d5dbe8);background:transparent;color:inherit;font:inherit}.an-filter input{flex:1;min-width:180px}
+.an-tb select,.an-tb td input{min-height:38px;max-width:100%;padding:0 8px;border-radius:8px;border:1px solid var(--line,#d5dbe8);background:transparent;color:inherit;font:inherit}.an-tb td input{width:100%;min-width:140px}
+.an-tb td .btn{margin-top:6px}
+
+.an-acts{display:flex;gap:8px;flex-wrap:wrap}.an-addf{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px;padding:12px;border-radius:12px;border:1px dashed var(--line,#d5dbe8)}
+.an-addf input,.an-addf select{min-height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--line,#d5dbe8);background:transparent;color:inherit;font:inherit}.an-addf input{flex:1;min-width:140px}.an-addf .sr-err{flex-basis:100%;margin:0;color:#d23b3b;font-size:.88rem}

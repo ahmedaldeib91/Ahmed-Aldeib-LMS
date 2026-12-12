@@ -14,6 +14,7 @@
     ["integrations", "plug", "التكاملات", "Integrations"],
     ["seb", "lock", "اختبارات آمنة SEB", "Safe Exam Browser"],
     ["announce", "bell", "الإشعارات والإعلانات", "Notifications & Announcements"],
+    ["subreq", "db", "طلبات الاشتراك", "Subscription requests"],
     ["devcheck", "server", "فحص الأجهزة الحقيقية", "Real-device checks"],
     ["supabase", "db", "Supabase", "Supabase"],
     ["devreports", "branch", "تقارير التطوير", "Development Reports"]
@@ -109,7 +110,7 @@
   }
 
   /* ---------- التوجيه ---------- */
-  const MODS = { audit: () => window.AAUDIT, security: () => window.ASECMON, seb: () => window.ASEB, supabase: () => window.ASUPA, announce: () => window.ANNOUNCE, devcheck: () => window.ADEVCHECK };
+  const MODS = { audit: () => window.AAUDIT, security: () => window.ASECMON, seb: () => window.ASEB, supabase: () => window.ASUPA, announce: () => window.ANNOUNCE, subreq: () => window.ASUBREQ, devcheck: () => window.ADEVCHECK };
   /* محتوى كل تبويب في الصفحات المركّبة: وحدة موجودة تُعرض مضمَّنة (view({embedded:true})) وتُربط على حاوية التبويب،
      أو html جاهز بلا ربط (سجل الإصدارات يُرسم من admin.js ويعالج زر PDF هناك) */
   const PANES = {
@@ -189,7 +190,7 @@
   }
 
   window.ASYS = {
-    init(ctx) { X = ctx; ["AAUDIT", "AHEALTH", "ADEVR", "ASECMON", "APDFWM", "ASUPA", "ANNOUNCE", "ADEVCHECK"].forEach((n) => { if (window[n]) window[n].init(ctx, H); }); },
+    init(ctx) { X = ctx; ["AAUDIT", "AHEALTH", "ADEVR", "ASECMON", "APDFWM", "ASUPA", "ANNOUNCE", "ASUBREQ", "ADEVCHECK"].forEach((n) => { if (window[n]) window[n].init(ctx, H); }); },
     navHtml, view, wire, label, isSys, syncHash, fromHash, redirect, H
   };
 })();
