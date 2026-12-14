@@ -202,7 +202,8 @@
       <nav class="fcol" aria-label="${b("السياسات", "Legal")}"><h2>${b("السياسات", "Legal")}</h2><a href="#/privacy">${b("سياسة الخصوصية", "Privacy Policy")}</a><a href="#/terms">${b("شروط الاستخدام", "Terms of Use")}</a></nav>
     </div>
     <div class="fline"><div class="wrap fcopy"><span class="fcr">${window.SITESET ? window.SITESET.footerText() : b("جميع الحقوق محفوظة © 2026 | تطوير وتصميم: م. أحمد الديب", "All rights reserved © 2026 | Developed & designed by Eng. Ahmed Aldeib")}</span><button type="button" class="ftop" id="ftop" aria-label="${b("العودة إلى أعلى الصفحة", "Back to top")}">${ic("arrow", 18)}<span>${b("إلى الأعلى", "Back to top")}</span></button></div></div>`;
-    if (CFG.social.whatsapp) $("#foot").insertAdjacentHTML("beforeend", `<a class="wa-float" href="${esc(CFG.social.whatsapp)}" rel="noopener noreferrer" target="_blank" aria-label="${b("تواصل عبر واتساب", "Chat on WhatsApp")}">${ic("wa", 28)}</a>`);
+    /* زر واتساب العائم للزوار فقط؛ يختفي بعد تسجيل الدخول */
+    if (CFG.social.whatsapp && !(window.CLOUD && window.CLOUD.user)) $("#foot").insertAdjacentHTML("beforeend", `<a class="wa-float" href="${esc(CFG.social.whatsapp)}" rel="noopener noreferrer" target="_blank" aria-label="${b("تواصل عبر واتساب", "Chat on WhatsApp")}">${ic("wa", 28)}</a>`);
     bindShell();
   }
 
