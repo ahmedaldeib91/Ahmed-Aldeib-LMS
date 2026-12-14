@@ -220,6 +220,7 @@
     });
     const lo = $("#logout"); if (lo) lo.onclick = () => window.LMS.logout();
     if (window.THEME) window.THEME.bind();
+    if (window.AVATAR) window.AVATAR.paint();
     const ft = $("#ftop"); if (ft) ft.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
     $("#lang").onclick = () => { lang = lang === "ar" ? "en" : "ar"; try { localStorage.setItem("pmlms.lang", lang); } catch (e) {} renderShell(); window.LMS.route(); };
   }

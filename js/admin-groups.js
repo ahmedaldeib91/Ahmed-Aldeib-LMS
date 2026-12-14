@@ -35,7 +35,7 @@
   function card(g) {
     const s = stOf(g), ms = mem(g.id), cap = g.capacity, pct = cap ? Math.min(100, Math.round((ms.length / cap) * 100)) : 0, id = esc(g.id);
     const days = g.starts_at && g.ends_at ? Math.round((new Date(g.ends_at) - new Date(g.starts_at)) / 864e5) + 1 : null;
-    const av = ms.slice(0, 4).map((m) => `<span class="av sm" aria-hidden="true">${esc(X.initials(X.userOf(m.user_id)))}</span>`).join("");
+    const av = ms.slice(0, 4).map((m) => `<span class="av sm" data-av="${esc(m.user_id)}" aria-hidden="true">${esc(X.initials(X.userOf(m.user_id)))}</span>`).join("");
     return `<article class="kg kg-${s}"><header><span class="kg-code" dir="ltr">${esc(g.code)}</span>${badge(s)}</header><h3>${esc(g.name)}</h3>
       <ul class="kg-dates"><li>${ic("calendar", 15)} <span><small>${b("البداية", "Start")}</small><b>${fd(g.starts_at)}</b></span></li><li>${ic("calendar", 15)} <span><small>${b("النهاية", "End")}</small><b>${fd(g.ends_at)}</b></span></li>${days ? `<li>${ic("layers", 15)} <span><small>${b("المدة", "Length")}</small><b>${N(days)} ${b("يوم", "days")}</b></span></li>` : ""}</ul>
       <div class="kg-mem"><div class="kg-av">${av}${ms.length > 4 ? `<span class="av sm more">+${N(ms.length - 4)}</span>` : ""}<b>${N(ms.length)}${cap ? " / " + N(cap) : ""}</b> <small>${b("متدرب", "learners")}</small></div>${cap ? `<div class="bar-p"><i style="width:${pct}%"></i></div>` : ""}</div>

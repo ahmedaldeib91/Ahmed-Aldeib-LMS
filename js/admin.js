@@ -74,7 +74,7 @@
   /* ---------- عناصر صغيرة ---------- */
   const roleBadge = (u) => `<span class="abadge ${u.role === "admin" ? "is-admin" : ""}">${u.role === "admin" ? b("مدير", "Admin") : b("متدرب", "Learner")}</span>`;
   const statusBadge = (u) => `<span class="abadge st-${stOf(u)}"><i></i>${stOf(u) === "active" ? b("نشط", "Active") : b("موقوف", "Suspended")}</span>`;
-  const avatar = (u, big) => `<span class="av ${big ? "lg" : ""}" aria-hidden="true">${esc(initials(u))}</span>`;
+  const avatar = (u, big) => `<span class="av ${big ? "lg" : ""}" data-av="${esc(u.id)}" aria-hidden="true">${esc(initials(u))}</span>`;
   const toast = (msg, bad) => { const t = $("#adm-toast"); if (!t) return; t.textContent = msg; t.className = "adm-toast show" + (bad ? " bad" : ""); clearTimeout(toast.t); toast.t = setTimeout(() => (t.className = "adm-toast"), 3200); };
   const errMsg = (e) => { const m = String((e && e.message) || e), l = m.toLowerCase(); return l.includes("captcha") ? b("تعذّر التحقق الأمني، أعد المحاولة.", "Security check failed, please try again.") : l.includes("already registered") || l.includes("already been registered") ? b("هذا البريد مسجَّل مسبقًا.", "This email is already registered.") : l.includes("rate limit") ? b("تم تجاوز الحد المؤقت للمحاولات. أعد المحاولة بعد قليل.", "Temporary limit reached. Try again shortly.") : l.includes("demote the admin first") ? b("أزل صلاحية المدير أولًا قبل الحذف.", "Remove admin rights before deleting.") : l.includes("yourself") || l.includes("your own") ? b("لا يمكنك تنفيذ هذا الإجراء على حسابك.", "You can't do this on your own account.") : m; };
 

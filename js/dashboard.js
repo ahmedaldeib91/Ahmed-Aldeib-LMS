@@ -237,7 +237,7 @@
   function profileTab(D, o) {
     const c = C(), u = c && c.user, pr = (c && c.profile) || {}, name = L().S.name || pr.full_name || "";
     const rows = D.subs.map((s) => { const p = window.PROGRAMS.find((x) => x.id === s.program_id), st = subState(s), m = SUBST[st] || [st, "ss-pending"]; return `<tr><td>${esc(p ? p.name.ar : s.program_id)}${s.scope === "exams" ? ` <small class="db-tag">اختبارات فقط</small>` : ""}</td><td>${esc(s.plan || "—")}</td><td><span class="abadge ${m[1]}"><i></i>${m[0]}</span></td><td>${fmt(s.starts_at)}</td><td>${s.expires_at ? fmt(s.expires_at) : "مفتوح"}</td></tr>`; }).join("");
-    return `<div class="db-two"><section class="db-box"><h3>بياناتي</h3>
+    return `${u && window.AVATAR ? window.AVATAR.box() : ""}<div class="db-two"><section class="db-box"><h3>بياناتي</h3>
         <form id="db-pf"><label for="db-nm">الاسم (كما يظهر على الشهادة)</label><input id="db-nm" type="text" maxlength="60" required value="${esc(name)}"><small class="muted name-note">يُكتب الاسم مطابقًا لجواز السفر تمامًا.</small>
         <label for="db-ph">رقم الهاتف</label><input id="db-ph" type="tel" dir="ltr" maxlength="25" placeholder="+218…" value="${esc(pr.phone || "")}">
         <div class="db-2c"><div><label for="db-co">الدولة</label><select id="db-co">${window.countryOptions(pr.country || "", true)}</select></div><div><label for="db-ci">المدينة</label><input id="db-ci" type="text" maxlength="60" value="${esc(pr.city || "")}"></div></div>
@@ -299,6 +299,7 @@
         msg.textContent = "تم حفظ البيانات."; msg.className = "db-msg ok"; window.HOME && HOME.renderShell();
       };
       if (window.PUSH) window.PUSH.bind(view);
+      if (window.AVATAR) { window.AVATAR.bind(view); window.AVATAR.paint(); }
       const pw = view.querySelector("#db-pw");
       if (pw) pw.onsubmit = async (e) => {
         e.preventDefault(); const a = view.querySelector("#db-p1").value, b = view.querySelector("#db-p2").value, msg = view.querySelector("#db-wm");
