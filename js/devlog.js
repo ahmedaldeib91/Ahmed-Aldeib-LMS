@@ -38,6 +38,8 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    { date: "2026-12-14", commit: "(هذا الإصدار)", title: "مدة الفيديو بالثواني وإجمالي مدة كل وحدة", changes: ["تظهر مدة الدرس بالدقائق والثواني عند توفرها.","يظهر إجمالي مدة دروس كل وحدة."], files: ["js/cloud.js","js/app.js","js/home.js","js/admin-courses.js","js/training-content.js","js/study-plan.js","supabase/migrations/20261214120000_lesson_seconds.sql"] },
+    { date: "2026-12-12", commit: "(هذا الإصدار)", title: "إظهار زر الخروج في رأس الصفحة وتحسين رأس «عن المعهد»", changes: ["لم يعد زر تسجيل الخروج يُقص عند حساب المدير بالعربية، ولا رأس الإنجليزية عند 1240.","جملة التعريف بالمعهد في سطر واحد على الشاشات العريضة مع خلفية جديدة."], files: ["css/styles.css","js/institute.js","assets/institute-bg.svg","index.html"] },
     { date: "2026-12-12", commit: "(هذا الإصدار)", title: "شارة APL في صفحة «عن المعهد»", changes: ["اكتملت شارات جميع الشهادات."], files: ["js/institute.js","assets/badges/apl.png","index.html"] },
     { date: "2026-12-12", commit: "(هذا الإصدار)", title: "إزالة شارة شريك التدريب من أعلى صفحة «عن المعهد»", changes: ["بقي شعار المعهد وحده بجانب النبذة."], files: ["js/institute.js","css/styles.css","index.html"] },
     { date: "2026-12-12", commit: "(هذا الإصدار)", title: "شعار المعهد وشارة العضوية وشارة CSPP في صفحة «عن المعهد»", changes: ["أُضيف شعار PMI وشارة العضوية وشارة CSPP."], files: ["js/institute.js","assets/","css/styles.css","index.html"] },

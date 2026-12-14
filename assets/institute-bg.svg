@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" fill="none">
+<g stroke="#8fb8ff" stroke-opacity=".28" stroke-width="1.2">
+<path d="M40 250 150 190 250 232 340 140 452 176 548 78 660 112 728 40"/>
+<path d="M150 190 214 96 340 140 388 52 548 78"/>
+<path d="M250 232 372 272 452 176 590 222 660 112"/>
+<path d="M214 96 388 52M372 272 590 222"/>
+</g>
+<g fill="#0b1433" stroke-width="2.5">
+<circle cx="150" cy="190" r="9" stroke="#05bfe0"/><circle cx="340" cy="140" r="14" stroke="#ff610f"/><circle cx="548" cy="78" r="11" stroke="#d5a64a"/><circle cx="452" cy="176" r="8" stroke="#8f6bff"/><circle cx="660" cy="112" r="7" stroke="#05bfe0"/><circle cx="214" cy="96" r="6" stroke="#d5a64a"/><circle cx="590" cy="222" r="10" stroke="#ff610f"/><circle cx="250" cy="232" r="6" stroke="#8f6bff"/><circle cx="388" cy="52" r="5" stroke="#05bfe0"/><circle cx="372" cy="272" r="7" stroke="#d5a64a"/>
+</g>
+<g stroke="#8fb8ff" stroke-opacity=".12"><circle cx="340" cy="140" r="34"/><circle cx="340" cy="140" r="62"/><circle cx="548" cy="78" r="30"/></g>
+</svg>

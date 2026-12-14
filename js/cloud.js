@@ -61,6 +61,18 @@
     walk(doc.body);
     return doc.body.innerHTML;
   };
+  /* مدة الدرس: الثواني الدقيقة إن وُجدت ووافقت الدقائق المسجلة، وإلا الدقائق */
+  window.DUR = (() => {
+    const N = (n) => Number(n || 0).toLocaleString("en-US"), p = (n) => String(n).padStart(2, "0");
+    const secsOf = (l) => (l && +l.secs > 0 && Math.max(1, Math.round(l.secs / 60)) === +l.mins ? +l.secs : 0);
+    const clock = (s) => (s >= 3600 ? Math.floor(s / 3600) + ":" + p(Math.floor((s % 3600) / 60)) : Math.floor(s / 60)) + ":" + p(s % 60);
+    const text = (l, unit) => (secsOf(l) ? clock(secsOf(l)) : N(l.mins)) + " " + unit;
+    const find = (cid, idx) => { const c = (window.COURSES || []).find((x) => x.id === cid); return c && c.lessons.find((l) => l.idx === idx); };
+    /* إجمالي الوحدة: بلا ملفات ولا عناوين الأقسام */
+    const total = (ls, unit) => { const t = (ls || []).filter((l) => l.type !== "file" && (!l.group || secsOf(l))), s = t.reduce((a, l) => a + (secsOf(l) || (+l.mins || 0) * 60), 0); return !s ? "" : (t.some(secsOf) ? clock(s) : N(s / 60)) + " " + unit; };
+    const course = (cid) => (window.COURSES || []).find((x) => x.id === cid);
+    return { secsOf, clock, text, find, course, total, exact: (ls) => (ls || []).some(secsOf) };
+  })();
   C.videoEmbed = (url) => {
     const u = String(url || ""), esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     if (window.YTU && /youtu/i.test(u)) return YTU.html(u);
@@ -139,7 +151,7 @@
     const units = u.data.filter((r) => unitIds.has(r.course_id) && !r.hidden).map((r) => ({
       id: r.course_id, title: r.title, level: r.level, hours: Number(r.hours), color: r.color, summary: r.summary, outcomes: r.outcomes || [],
       passScore: r.pass_score || null, shuffle: !!r.shuffle, _loaded: false,
-      lessons: o.data.filter((x) => x.course_id === r.course_id && x.status === "published" && !x.hidden).map((x) => ({ idx: x.lesson_idx, title: x.title, mins: x.mins, type: x.lesson_type, required: x.required, lvl: x.lvl || 0, pages: x.pages || 0 })),
+      lessons: o.data.filter((x) => x.course_id === r.course_id && x.status === "published" && !x.hidden).map((x) => ({ idx: x.lesson_idx, title: x.title, mins: x.mins, secs: x.secs || 0, type: x.lesson_type, required: x.required, lvl: x.lvl || 0, pages: x.pages || 0 })),
       quiz: []
     }));
     units.forEach((u) => u.lessons.forEach((l, i) => { l.group = l.lvl === 0 && !!u.lessons[i + 1] && u.lessons[i + 1].lvl === 1; }));

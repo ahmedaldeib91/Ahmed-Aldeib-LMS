@@ -2714,3 +2714,18 @@ a.in-cert:hover{border-color:var(--blue);box-shadow:var(--sh)}
   .hdr .mainnav{margin-inline:0}
 }
 @media(min-width:1240px) and (max-width:1399px){html[lang=ar] .hdr .actions .uname{display:none}}
+/* رأس صفحة «عن المعهد»: الجملة في سطر واحد مع خلفية شبكية */
+#view .phead.in-phead{padding:68px 0 64px;background:linear-gradient(110deg,#040b1c 0%,#0b1940 48%,#2a1466 100%);border-bottom:3px solid var(--gold)}
+#view .phead.in-phead::before{background:linear-gradient(rgba(143,184,255,.06) 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,rgba(143,184,255,.06) 1px,transparent 1px) 0 0/44px 44px,radial-gradient(620px 320px at 12% 40%,rgba(5,191,224,.2),transparent 70%),radial-gradient(520px 260px at 92% 130%,rgba(255,97,15,.2),transparent 70%)}
+#view .phead.in-phead::after{content:"";position:absolute;z-index:-1;top:0;bottom:0;inset-inline-end:0;width:min(620px,40%);background:url(../assets/institute-bg.svg) center/contain no-repeat;-webkit-mask-image:none;mask-image:none;opacity:.9;pointer-events:none}
+[dir=ltr] #view .phead.in-phead::after{transform:scaleX(-1)}
+#view .phead.in-phead .lead{max-width:none;color:#dbe6ff}
+@media(min-width:900px){#view .phead.in-phead .lead{white-space:nowrap;font-size:clamp(.85rem,1.3vw,1.15rem)}}
+@media(max-width:700px){#view .phead.in-phead{padding:40px 0 36px}#view .phead.in-phead::after{opacity:.3;width:100%}}
+/* المدير المسجّل: نخفي الاسم العربي حيث يضيق الرأس حتى يبقى زر الخروج ظاهرًا */
+@media(min-width:1500px) and (max-width:1759px){html[lang=ar] .hdr .actions .uname{display:none}}
+@media(min-width:1240px) and (max-width:1279px){html[lang=en] .hdr,html[lang=en] .hdr .menu{gap:8px}
+  html[lang=en] .hdr .actions{gap:6px}
+  html[lang=en] .hdr .mainnav>a,html[lang=en] .hdr .dd>a{padding-inline:6px}
+  html[lang=en] .hdr .actions .uname{display:none}
+}

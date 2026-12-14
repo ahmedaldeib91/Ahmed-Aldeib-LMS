@@ -47,7 +47,7 @@
       u.lessons.forEach((l) => {
         if (l.state === "group") return; seq += 1;
         nodes.push({ kind: intro && seq === 1 ? "intro" : l.type === "file" ? "filelesson" : "lesson", state: l.state, title: l.title, num: "", href: "#/lesson/" + u.id + "/" + l.idx, pct: l.state === "done" ? 100 : l.state === "progress" ? 50 : 0,
-          sub: l.completed_at ? "أُكمل " + fmt(l.completed_at) : l.mins ? N(l.mins) + " د" : "", cur: nx.type === "lesson" && nx.unit === u.id && nx.idx === l.idx });
+          sub: l.completed_at ? "أُكمل " + fmt(l.completed_at) : l.mins ? DUR.text(DUR.find(u.id, l.idx) || l, "د") : "", cur: nx.type === "lesson" && nx.unit === u.id && nx.idx === l.idx });
       });
       (u.resources || []).forEach((r) => nodes.push({ kind: r.kind, state: r.state, title: r.title, num: r.kind === "mindmap" ? "الخريطة الذهنية" : "بطاقات التعلّم", href: r.state === "locked" ? "" : "#/resource/" + r.id,
         lock: r.state === "locked" ? "أكمل كل دروس هذه الوحدة المطلوبة لتُفتح الخريطة الذهنية والبطاقات." : "", pct: r.state === "done" ? 100 : 0, sub: r.required ? "مطلوبة" : "", cur: nx.type === "resource" && nx.id === r.id }));

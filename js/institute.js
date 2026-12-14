@@ -44,7 +44,7 @@
       };
       const facts = [["1969", b("سنة التأسيس", "Founded")], ["800K+", b("عضو", "Members")], ["1.7M+", b("حامل شهادة", "Certification holders")]];
       facts.push([String(core.length + spec.length), b("شهادة واعتمادًا هنا", "Credentials listed here")]);
-      return `<section class="phead"><div class="wrap"><h1>${b("عن المعهد", "About the Institute")}</h1><p class="lead">${b("معهد إدارة المشاريع (Project Management Institute – PMI): أكبر جمعية مهنية في العالم لمحترفي المشاريع.", "Project Management Institute (PMI): the world's largest professional association for project professionals.")}</p></div></section>
+      return `<section class="phead in-phead"><div class="wrap"><h1>${b("عن المعهد", "About the Institute")}</h1><p class="lead">${b("معهد إدارة المشاريع (Project Management Institute – PMI): أكبر جمعية مهنية في العالم لمحترفي المشاريع.", "Project Management Institute (PMI): the world's largest professional association for project professionals.")}</p></div></section>
       <section class="sec"><div class="wrap">
         <div class="in-intro rv"><span class="in-logo"><img src="assets/pmi-logo.png" width="390" height="219" alt="${b("شعار معهد إدارة المشاريع PMI", "Project Management Institute (PMI) logo")}"></span><p>${b("يقود المعهد المهنة منذ عام 1969، فيضع معايير إدارة المشاريع، ويمنح شهادات مهنية معترفًا بها عالميًا، ويجمع محترفي المشاريع في مجتمع واحد عبر عضويته وفروعه.", "PMI has led the profession since 1969: it sets project management standards, awards globally recognised certifications and brings project professionals together through membership and chapters.")}</p></div>
         <div class="cg-facts">${facts.map((f) => `<div><b dir="ltr">${f[0]}</b><small>${f[1]}</small></div>`).join("")}</div>
