@@ -35,8 +35,8 @@
     return { ok: true, id, kind, embedUrl: "https://www.youtube-nocookie.com/embed/" + id, watchUrl: "https://www.youtube.com/watch?v=" + id };
   }
 
-  /* عنوان الـ iframe: معلمات مسموحة فقط؛ enablejsapi لقراءة أخطاء المشغّل لا غير */
-  const src = (id) => "https://www.youtube-nocookie.com/embed/" + id + "?rel=0&playsinline=1&controls=1&iv_load_policy=3&modestbranding=1&autoplay=1&enablejsapi=1&origin=" + encodeURIComponent(location.origin);
+  /* عنوان الـ iframe: بلا أزرار يوتيوب ولا لوحة مفاتيحه؛ التحكم من شريط المنصة عبر enablejsapi */
+  const src = (id) => "https://www.youtube-nocookie.com/embed/" + id + "?rel=0&playsinline=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&modestbranding=1&autoplay=1&enablejsapi=1&origin=" + encodeURIComponent(location.origin);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const spin = () => '<div class="yt-load" role="status" aria-live="polite"><span class="yt-spin" aria-hidden="true"></span><span>' + (ar() ? "جارٍ تحميل الفيديو…" : "Loading video…") + "</span></div>";
 
@@ -56,27 +56,103 @@
     box.querySelector("[data-yt-retry]").onclick = () => { box.classList.remove("yt-err"); box.innerHTML = spin(); load(box); };
   }
 
+  /* شريط تحكم المنصة: يغطي المشغّل بطبقة شفافة فلا يصل الضغط إلى عنوان الفيديو أو شعار يوتيوب أو المشاركة أو قائمة «نسخ الرابط» */
+  const I = { play: "M8 5v14l11-7z", pause: "M6 5h4v14H6zM14 5h4v14h-4z", vol: "M4 9v6h4l5 4V5L8 9zM16 8.5a4.5 4.5 0 010 7z", mute: "M4 9v6h4l5 4V5L8 9zM15 9l6 6-1.4 1.4-6-6zM19.6 7.6L21 9l-6 6-1.4-1.4z", full: "M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z" };
+  const svg = (k) => '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="' + I[k] + '"/></svg>';
+  const clock = (t) => { t = Math.max(0, Math.floor(t || 0)); const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), x = String(t % 60).padStart(2, "0"); return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + x; };
+  const RATES = [1, 1.25, 1.5, 1.75, 2, 0.75];
+  const btn = (act, inner, label) => '<button type="button" class="yt-b" data-a="' + act + '" aria-label="' + label + '" title="' + label + '">' + inner + "</button>";
+
+  function controls(box, send) {
+    const t = (a, e) => (ar() ? a : e);
+    const shield = document.createElement("div"); shield.className = "yt-shield";
+    const bar = document.createElement("div"); bar.className = "yt-bar"; bar.dir = "ltr";
+    bar.innerHTML = btn("play", svg("play"), t("تشغيل / إيقاف", "Play / pause")) + '<span class="yt-t">0:00</span><input class="yt-seek" type="range" min="0" max="1000" value="0" aria-label="' + t("موضع الفيديو", "Seek") + '"><span class="yt-d">0:00</span>' +
+      btn("rate", "1×", t("السرعة", "Speed")) + btn("mute", svg("vol"), t("كتم الصوت", "Mute")) + btn("full", svg("full"), t("ملء الشاشة", "Fullscreen"));
+    box.append(shield, bar);
+    const q = (s) => bar.querySelector(s), seek = q(".yt-seek");
+    const S = { state: -1, time: 0, dur: 0, rate: 1, muted: false, drag: false };
+    let hideT;
+    const wake = () => { box.classList.remove("yt-idle"); clearTimeout(hideT); hideT = setTimeout(() => { if (S.state === 1 && !bar.contains(document.activeElement)) box.classList.add("yt-idle"); }, 2800); };
+    const toggle = () => { send(S.state === 1 ? "pauseVideo" : "playVideo"); wake(); };
+    const go = (s) => { S.time = Math.max(0, Math.min(S.dur || 0, s)); send("seekTo", [S.time, true]); paint(); };
+    const paint = () => { q(".yt-t").textContent = clock(S.time); q(".yt-d").textContent = clock(S.dur); if (!S.drag) seek.value = S.dur ? Math.round((S.time / S.dur) * 1000) : 0; seek.style.setProperty("--p", seek.value / 10 + "%"); };
+    const full = () => {
+      const d = document, on = d.fullscreenElement || d.webkitFullscreenElement;
+      if (on) return (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+      const req = box.requestFullscreen || box.webkitRequestFullscreen;
+      if (req && !box.classList.contains("yt-fs")) req.call(box); else box.classList.toggle("yt-fs"); /* آيفون: تكبير داخل الصفحة */
+    };
+    shield.onclick = () => { if (box.classList.contains("yt-idle")) wake(); else toggle(); };
+    shield.ondblclick = full;
+    box.oncontextmenu = (e) => e.preventDefault();
+    box.addEventListener("pointermove", wake);
+    bar.onclick = (e) => {
+      const b = e.target.closest("[data-a]"); if (!b) return; const a = b.dataset.a; wake();
+      if (a === "play") toggle();
+      else if (a === "full") full();
+      else if (a === "mute") { S.muted = !S.muted; send(S.muted ? "mute" : "unMute"); b.innerHTML = svg(S.muted ? "mute" : "vol"); }
+      else if (a === "rate") { S.rate = RATES[(RATES.indexOf(S.rate) + 1) % RATES.length]; send("setPlaybackRate", [S.rate]); b.textContent = S.rate + "×"; }
+    };
+    seek.oninput = () => { S.drag = true; q(".yt-t").textContent = clock((seek.value / 1000) * S.dur); seek.style.setProperty("--p", seek.value / 10 + "%"); wake(); };
+    seek.onchange = () => { S.drag = false; go((seek.value / 1000) * S.dur); };
+    box.tabIndex = 0;
+    box.onkeydown = (e) => {
+      if (e.target !== box) return;
+      const k = e.key.toLowerCase();
+      if (k === " " || k === "k") toggle(); else if (k === "arrowright") go(S.time + 5); else if (k === "arrowleft") go(S.time - 5); else if (k === "f") full(); else if (k === "escape") box.classList.remove("yt-fs"); else return;
+      e.preventDefault(); wake();
+    };
+    /* تحديثات المشغّل */
+    return (info) => {
+      if (!info) return;
+      if (typeof info.duration === "number" && info.duration > 0) S.dur = info.duration;
+      if (typeof info.currentTime === "number" && !S.drag) S.time = info.currentTime;
+      if (typeof info.playerState === "number") {
+        S.state = info.playerState; const playing = S.state === 1;
+        q('[data-a="play"]').innerHTML = svg(playing ? "pause" : "play");
+        box.classList.toggle("yt-paused", !playing);
+        if (playing) { box.classList.remove("yt-tap"); wake(); } else box.classList.remove("yt-idle");
+      }
+      paint();
+    };
+  }
+
   function load(box) {
     if (box._ytOn) return; box._ytOn = true;
     const id = box.getAttribute("data-yt"); if (!id) return;
     const f = document.createElement("iframe");
-    f.title = ar() ? "فيديو الدرس" : "Lesson video"; f.src = src(id);
-    f.allow = "accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen";
-    f.allowFullscreen = true; f.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-    let timer;
-    const stop = () => { clearTimeout(timer); window.removeEventListener("message", onMsg); box._ytOn = false; };
+    f.title = ar() ? "فيديو الدرس" : "Lesson video"; f.tabIndex = -1;
+    /* بلا allow-popups ولا allow-top-navigation: لا يمكن لأي رابط داخل المشغّل فتح يوتيوب */
+    f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-presentation");
+    f.allow = "autoplay; accelerometer; encrypted-media; gyroscope; picture-in-picture";
+    f.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+    f.src = src(id);
+    let timer, poll, tap, update = null, heard = false;
+    const post = (o) => { try { f.contentWindow.postMessage(JSON.stringify(Object.assign({ id: 1, channel: "widget" }, o)), "https://www.youtube-nocookie.com"); } catch (x) {} };
+    const send = (func, args) => post({ event: "command", func, args: args || [] });
+    const stop = () => { clearTimeout(timer); clearTimeout(tap); clearInterval(poll); window.removeEventListener("message", onMsg); box._ytOn = false; };
     const onMsg = (e) => {
+      if (!box.isConnected) return stop();
       if (e.source !== f.contentWindow) return;
       let d = e.data; try { if (typeof d === "string") d = JSON.parse(d); } catch (x) { return; }
-      if (d && d.event === "onError") { stop(); const c = +d.info; fail(box, c === 100 ? "p100" : c === 101 || c === 150 ? "p101" : "p2"); }
+      if (!d) return;
+      if (!heard) { heard = true; clearInterval(poll); send("addEventListener", ["onError"]); send("addEventListener", ["onStateChange"]); }
+      if (d.event === "onError") { stop(); const c = +d.info; fail(box, c === 100 ? "p100" : c === 101 || c === 150 ? "p101" : "p2"); }
+      else if (update && d.event === "onStateChange") update({ playerState: +d.info });
+      else if (update && (d.event === "infoDelivery" || d.event === "initialDelivery")) update(d.info);
     };
     window.addEventListener("message", onMsg);
     f.onload = () => {
       clearTimeout(timer); box.classList.add("yt-ready"); const l = box.querySelector(".yt-load"); if (l) l.remove();
-      try { f.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "https://www.youtube-nocookie.com"); } catch (x) {}
+      post({ event: "listening" }); let n = 0; poll = setInterval(() => { post({ event: "listening" }); if (++n > 20) clearInterval(poll); }, 400);
+      /* إن منع المتصفح التشغيل التلقائي (خاصة الجوال): يُسمح بلمس المشغّل مباشرة لبدء التشغيل، ثم تعود الطبقة */
+      tap = setTimeout(() => { if (!box.classList.contains("yt-playing-once")) box.classList.add("yt-tap"); }, 3500);
     };
     timer = setTimeout(() => { if (!box.classList.contains("yt-ready")) { stop(); fail(box, "timeout"); } }, 20000);
     box.appendChild(f);
+    const paintState = controls(box, send);
+    update = (info) => { if (info && info.playerState === 1) { box.classList.add("yt-playing-once"); clearTimeout(tap); } paintState(info); };
   }
 
   /* لا يُنشأ الـ iframe إلا عند ضغط المتدرب على زر التشغيل (مرة واحدة) */

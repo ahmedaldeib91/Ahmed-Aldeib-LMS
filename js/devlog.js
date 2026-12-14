@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    { date: "2026-12-14", commit: "(هذا الإصدار)", title: "مشغّل فيديو لا يفتح يوتيوب", changes: ["شريط تحكم خاص بالمنصة: تشغيل وتقديم وسرعة وصوت وملء الشاشة.","لا يمكن من داخل المشغّل فتح يوتيوب أو نسخ الرابط بالزر الأيمن."], files: ["js/yt-embed.js","css/yt-embed.css"] },
     { date: "2026-12-14", commit: "(هذا الإصدار)", title: "صورة شخصية للمتدرب", changes: ["يستطيع المتدرب رفع صورته وحذفها من «الملف والاشتراكات»، وتظهر في لوحته وزر حسابه.","الصور في تخزين خاص: يديرها صاحبها فقط، ويراها المدير في قوائم المستخدمين والاشتراكات."], files: ["js/avatar.js","js/admin.js","js/admin-groups.js","js/admin-courses.js","js/dashboard.js","js/home.js","css/styles.css","supabase/migrations/20261214130000_avatars.sql"] },
     { date: "2026-12-14", commit: "(هذا الإصدار)", title: "كتابة مدة الفيديو بالدقائق والثواني", changes: ["تُكتب المدة هكذا: 1 دقيقة و50 ثانية."], files: ["js/cloud.js","index.html"] },
     { date: "2026-12-14", commit: "(هذا الإصدار)", title: "مدة الفيديو بالثواني وإجمالي مدة كل وحدة", changes: ["تظهر مدة الدرس بالدقائق والثواني عند توفرها.","يظهر إجمالي مدة دروس كل وحدة."], files: ["js/cloud.js","js/app.js","js/home.js","js/admin-courses.js","js/training-content.js","js/study-plan.js","supabase/migrations/20261214120000_lesson_seconds.sql"] },
