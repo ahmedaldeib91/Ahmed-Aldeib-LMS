@@ -65,13 +65,14 @@
   window.DUR = (() => {
     const N = (n) => Number(n || 0).toLocaleString("en-US"), p = (n) => String(n).padStart(2, "0");
     const secsOf = (l) => (l && +l.secs > 0 && Math.max(1, Math.round(l.secs / 60)) === +l.mins ? +l.secs : 0);
-    const clock = (s) => (s >= 3600 ? Math.floor(s / 3600) + ":" + p(Math.floor((s % 3600) / 60)) : Math.floor(s / 60)) + ":" + p(s % 60);
-    const text = (l, unit) => (secsOf(l) ? clock(secsOf(l)) : N(l.mins)) + " " + unit;
+    /* «1 دقيقة و50 ثانية» (أو 1 min 50 s) */
+    const words = (s, unit) => { const m = Math.floor(s / 60), x = s % 60, en = unit === "min"; return [m ? N(m) + (en ? " min" : " دقيقة") : "", x ? N(x) + (en ? " s" : " ثانية") : ""].filter(Boolean).join(en ? " " : " و"); };
+    const text = (l, unit) => secsOf(l) ? words(secsOf(l), unit) : N(l.mins) + " " + unit;
     const find = (cid, idx) => { const c = (window.COURSES || []).find((x) => x.id === cid); return c && c.lessons.find((l) => l.idx === idx); };
     /* إجمالي الوحدة: بلا ملفات ولا عناوين الأقسام */
-    const total = (ls, unit) => { const t = (ls || []).filter((l) => l.type !== "file" && (!l.group || secsOf(l))), s = t.reduce((a, l) => a + (secsOf(l) || (+l.mins || 0) * 60), 0); return !s ? "" : (t.some(secsOf) ? clock(s) : N(s / 60)) + " " + unit; };
+    const total = (ls, unit) => { const t = (ls || []).filter((l) => l.type !== "file" && (!l.group || secsOf(l))), s = t.reduce((a, l) => a + (secsOf(l) || (+l.mins || 0) * 60), 0); return !s ? "" : t.some(secsOf) ? words(s, unit) : N(s / 60) + " " + unit; };
     const course = (cid) => (window.COURSES || []).find((x) => x.id === cid);
-    return { secsOf, clock, text, find, course, total, exact: (ls) => (ls || []).some(secsOf) };
+    return { secsOf, words, text, find, course, total, exact: (ls) => (ls || []).some(secsOf) };
   })();
   C.videoEmbed = (url) => {
     const u = String(url || ""), esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
