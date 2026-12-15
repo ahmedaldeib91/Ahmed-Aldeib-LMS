@@ -2739,3 +2739,26 @@ a.in-cert:hover{border-color:var(--blue);box-shadow:var(--sh)}
 .av-box label[for="av-file"]:has(+ .av-file:focus-visible){outline:2px solid var(--blue);outline-offset:2px}
 .hdr .uav{width:24px;height:24px;border-radius:50%;object-fit:cover;flex:none}
 .av{overflow:hidden}
+/* تقييمات الدورات */
+.crv-st{display:inline-flex;gap:1px;direction:ltr;font-size:1.05rem;letter-spacing:0}.crv-st i{font-style:normal;color:#c9d2e3}.crv-st i.on{color:#f0b429}
+.crv-sum{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:6px 0 0}
+.crv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px;margin-top:22px}
+.crv-card{margin:0;padding:20px;border-radius:18px;background:#fff;border:1px solid #e3e9f3;box-shadow:0 6px 20px rgba(15,35,80,.06);display:grid;gap:10px;align-content:start}
+.crv-card blockquote{margin:0;line-height:1.8;color:#2a3550;overflow-wrap:anywhere}
+.crv-card figcaption{display:grid;gap:2px;margin-top:auto}.crv-card figcaption small{color:#6474a0}
+.crv-f{border-top:1px solid #e3e9f3;padding-top:14px;margin-top:14px;display:grid;gap:8px}.crv-f:first-child{border-top:0;margin-top:0;padding-top:0}.crv-f h4{margin:0}
+.crv-pick{display:flex;gap:4px;direction:ltr;justify-content:flex-end}.crv-s{width:40px;height:40px;border:0;border-radius:10px;background:transparent;color:#c9d2e3;font-size:1.7rem;line-height:1;cursor:pointer}.crv-s.on{color:#f0b429}.crv-s:hover,.crv-s:focus-visible{background:#f3f6fc}
+.crv-ac{min-width:220px;max-width:420px;white-space:pre-wrap;overflow-wrap:anywhere}
+.crv-f textarea{width:100%;font:inherit;resize:vertical}
+.crv-prog{border-top:1px solid #e3e9f3;padding-top:14px;margin-top:14px}.crv-prog:first-child{border-top:0;margin-top:0;padding-top:0}.crv-prog .crv-f{border-top:0;margin-top:0;padding-top:0}
+.cfb{margin-top:14px;padding:14px;border-radius:14px;background:#f6f8fd;display:grid;gap:8px}.cfb h5{margin:0;font-size:.98rem}.cfb-f{display:grid;gap:8px}.cfb-f textarea{width:100%;font:inherit;resize:vertical}
+.cfb-l{list-style:none;margin:0;padding:0;display:grid;gap:10px}.cfb-i{background:#fff;border:1px solid #e3e9f3;border-radius:12px;padding:10px 12px;display:grid;gap:6px}.cfb-i p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.cfb-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.cfb-h small{color:#6474a0}.cfb-s{padding:2px 10px;border-radius:999px;background:#eef2fb;font-size:.78rem;font-weight:700}.cfb-s.s-done{background:#e8f8ee;color:#15803d}.cfb-s.s-reviewing{background:#fff4db;color:#9a6700}.cfb-e{font-size:1.3rem;margin-inline-start:auto}
+.cfb-r{border-inline-start:3px solid #f0cc7a;background:#fffaf0;border-radius:8px;padding:8px 12px;display:grid;gap:2px}.cfb-r b{font-size:.82rem;color:#8a6a1f}
+/* إدارة التغذية الراجعة */
+.afb-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.afb-ch{display:inline-flex;gap:6px;align-items:center;padding:7px 12px;border:1px solid var(--line,#e3e9f3);border-radius:999px;background:#fff;font:inherit;font-weight:600;cursor:pointer}.afb-ch em{font-style:normal;opacity:.65}.afb-ch.on{background:#1457d6;border-color:#1457d6;color:#fff}.afb-new{font-style:normal;background:#e11d48;color:#fff;border-radius:999px;padding:0 7px;font-size:.72rem;line-height:1.5}
+.afb-list{display:grid;gap:12px;margin-top:12px}.afb-c{border:1px solid var(--line,#e3e9f3);border-inline-start:4px solid #1457d6;border-radius:14px;padding:14px;display:grid;gap:10px;background:#fff}.afb-c.st-done{border-inline-start-color:#16a34a}.afb-c.st-reviewing{border-inline-start-color:#d99a00}
+.afb-h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.afb-h small{color:#6474a0}.afb-b{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8}
+.afb-row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}.afb-emo{display:flex;gap:6px;flex-wrap:wrap}.afb-e{width:40px;height:40px;border-radius:12px;border:1px solid var(--line,#e3e9f3);background:#fff;font-size:1.3rem;cursor:pointer}.afb-e:hover{background:#f3f6fc}.afb-e.on{background:#fff4db;border-color:#f0cc7a}
+.afb-sl{display:flex;gap:8px;align-items:center}.afb-sl select{width:auto}
+.afb-rf{display:grid;gap:8px}.afb-rf textarea{width:100%;font:inherit;resize:vertical}.afb-rp{border-inline-start:3px solid #f0cc7a;background:#fffaf0;border-radius:8px;padding:8px 12px;display:grid;gap:6px;justify-items:start}.afb-rp p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}

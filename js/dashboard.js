@@ -246,6 +246,7 @@
         <p class="db-msg" id="db-pm" role="status"></p><button class="btn" type="submit">حفظ البيانات</button></form></section>
       ${u ? `<section class="db-box"><h3>تغيير كلمة المرور</h3><form id="db-pw"><label for="db-p1">كلمة المرور الجديدة</label><input id="db-p1" type="password" minlength="8" autocomplete="new-password" required><label for="db-p2">تأكيد كلمة المرور</label><input id="db-p2" type="password" minlength="8" autocomplete="new-password" required><p class="db-msg" id="db-wm" role="status"></p><button class="btn alt" type="submit">تحديث كلمة المرور</button></form></section>` : ""}</div>
       ${u && window.PUSH && window.PUSH.enabled() ? window.PUSH.box() : ""}
+      ${u && window.REVIEWS ? window.REVIEWS.box(D.subs) : ""}
       <section class="db-box"><h3>اشتراكاتي</h3>${rows ? `<div class="db-tw"><table class="db-t"><thead><tr><th>البرنامج</th><th>الخطة</th><th>الحالة</th><th>البداية</th><th>الانتهاء</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="db-muted">لا توجد اشتراكات مسجلة على حسابك.</p>`}
         <p class="db-muted">لتجديد اشتراك أو تفعيل برنامج جديد، تواصل معنا عبر واتساب من صفحة البرنامج.</p></section>
 `;
@@ -300,6 +301,7 @@
       };
       if (window.PUSH) window.PUSH.bind(view);
       if (window.AVATAR) { window.AVATAR.bind(view); window.AVATAR.paint(); }
+      if (window.REVIEWS) window.REVIEWS.bind(view, D);
       const pw = view.querySelector("#db-pw");
       if (pw) pw.onsubmit = async (e) => {
         e.preventDefault(); const a = view.querySelector("#db-p1").value, b = view.querySelector("#db-p2").value, msg = view.querySelector("#db-wm");

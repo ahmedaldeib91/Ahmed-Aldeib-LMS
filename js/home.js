@@ -444,7 +444,7 @@
     let html = "", title = "", desc = "";
     switch (name) {
       case "": case "home":
-        html = sHero() + sPartner() + sPrograms() + sCourses() + sBenefits() + sJourney() + sTrainer() + sKnowledge() + sArticles() + sFaq() + sCta();
+        html = sHero() + sPartner() + sPrograms() + sCourses() + sBenefits() + sJourney() + (window.REVIEWS ? window.REVIEWS.section() : "") + sTrainer() + sKnowledge() + sArticles() + sFaq() + sCta();
         desc = b("منصة تعليمية متخصصة في إعداد وتأهيل محترفي إدارة المشاريع: برامج تدريبية، محتوى منظم، واختبارات محاكاة تفاعلية.", "A learning platform for project management professionals: training programs, structured content and interactive practice exams.");
         break;
       case "programs":
@@ -541,6 +541,7 @@
     setMeta(title, desc);
     faqLd(name === "" || name === "home");
     bindPage(view);
+    if ((name === "" || name === "home") && window.REVIEWS) window.REVIEWS.home(view);
     if (name === "install" && window.INSTALL) window.INSTALL.bind(view);
     /* التحقق الأمني (Turnstile، js/turnstile.js): يُحمَّل عند ظهور نموذج سحابي فقط؛ الرمز لمحاولة واحدة فيُعاد ضبطه بعد كل محاولة */
     const tsMount = (id) => (window.TS && $(id, view) ? window.TS.mount($(id, view), { lang }) : null);

@@ -14,6 +14,8 @@
     ["integrations", "plug", "التكاملات", "Integrations"],
     ["seb", "lock", "اختبارات آمنة SEB", "Safe Exam Browser"],
     ["announce", "bell", "الإشعارات والإعلانات", "Notifications & Announcements"],
+    ["reviews", "star", "تقييمات الدورات", "Course Reviews"],
+    ["feedback", "chat", "إدارة التغذية الراجعة", "Feedback Management"],
     ["devcheck", "server", "فحص الأجهزة الحقيقية", "Real-device checks"],
     ["supabase", "db", "Supabase", "Supabase"],
     ["devreports", "branch", "تقارير التطوير", "Development Reports"]
@@ -29,6 +31,8 @@
   const TAB = {}; /* الصفحة ← التبويب الحالي؛ يبقى عبر إعادة رسم اللوحة (X.draw) */
   const tabOf = (k) => { const t = TABS[k]; return t ? (t.items.some((i) => i[0] === TAB[k]) ? TAB[k] : t.items[0][0]) : ""; };
   const SVG = {
+    chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/>',
+    star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
     bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     db: '<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6M4 11.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
@@ -109,7 +113,7 @@
   }
 
   /* ---------- التوجيه ---------- */
-  const MODS = { audit: () => window.AAUDIT, security: () => window.ASECMON, seb: () => window.ASEB, supabase: () => window.ASUPA, announce: () => window.ANNOUNCE, devcheck: () => window.ADEVCHECK };
+  const MODS = { audit: () => window.AAUDIT, security: () => window.ASECMON, seb: () => window.ASEB, supabase: () => window.ASUPA, announce: () => window.ANNOUNCE, reviews: () => window.AREVIEWS, feedback: () => window.AFEEDBACK, devcheck: () => window.ADEVCHECK };
   /* محتوى كل تبويب في الصفحات المركّبة: وحدة موجودة تُعرض مضمَّنة (view({embedded:true})) وتُربط على حاوية التبويب،
      أو html جاهز بلا ربط (سجل الإصدارات يُرسم من admin.js ويعالج زر PDF هناك) */
   const PANES = {
@@ -189,7 +193,7 @@
   }
 
   window.ASYS = {
-    init(ctx) { X = ctx; ["AAUDIT", "AHEALTH", "ADEVR", "ASECMON", "APDFWM", "ASUPA", "ANNOUNCE", "ASUBREQ", "ADEVCHECK"].forEach((n) => { if (window[n]) window[n].init(ctx, H); }); },
+    init(ctx) { X = ctx; ["AAUDIT", "AHEALTH", "ADEVR", "ASECMON", "APDFWM", "ASUPA", "ANNOUNCE", "AREVIEWS", "AFEEDBACK", "ASUBREQ", "ADEVCHECK"].forEach((n) => { if (window[n]) window[n].init(ctx, H); }); },
     navHtml, view, wire, label, isSys, syncHash, fromHash, redirect, H
   };
 })();
