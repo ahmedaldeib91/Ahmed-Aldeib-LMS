@@ -11,6 +11,8 @@ const PMI = {
 };
 const ctx = { window: {} }; ctx.window.window = ctx.window; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(ROOT, "js/home-data.js"), "utf8"), ctx);
+vm.runInContext(fs.readFileSync(path.join(ROOT, "js/markets-data.js"), "utf8"), ctx);
+const MK = ctx.window.MARKETS.items;
 const CFG = ctx.window.SITE_CFG, PROGS = ctx.window.PROGRAMS;
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const today = new Date().toISOString().slice(0, 10);
@@ -26,7 +28,7 @@ h1{font-size:1.7rem;line-height:1.5;margin:.4rem 0}h2{font-size:1.25rem;color:#F
 .cta.alt{background:transparent;color:#F0CC7A;border:1px solid #D5A64A}a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .bd{float:left;margin:0 0 8px 16px;border-radius:12px;background:#fff;padding:6px}ul{padding-inline-start:1.2rem}footer{margin:2.4rem 0 1rem;color:#9fb0d3;font-size:.85rem;border-top:1px solid #1d2b4d;padding-top:14px}`;
 
-function page({ url, title, desc, h1, crumbs, body, ld, image }) {
+function page({ url, title, desc, h1, crumbs, body, ld, image, locale }) {
   const graph = JSON.stringify({ "@context": "https://schema.org", "@graph": ld.concat([{
     "@type": "BreadcrumbList", itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c[0], item: ORIGIN + c[1] })) }]) });
   return `<!DOCTYPE html>
@@ -37,9 +39,10 @@ function page({ url, title, desc, h1, crumbs, body, ld, image }) {
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <meta name="robots" content="index, follow, max-image-preview:large">
-<link rel="canonical" href="${ORIGIN}${url}">
+<link rel="canonical" href="${ORIGIN}${url}">${locale ? `
+<link rel="alternate" hreflang="${locale}" href="${ORIGIN}${url}">` : ""}
 <meta name="theme-color" content="#050B1A">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Ahmed Aldeib"><meta property="og:locale" content="ar_AR">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Ahmed Aldeib"><meta property="og:locale" content="${locale ? locale.replace("-", "_") : "ar_AR"}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${ORIGIN}${url}">
 <meta property="og:image" content="${ORIGIN}${image}"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${ORIGIN}${image}">
 <link rel="icon" href="/favicon.ico" sizes="any">
@@ -81,7 +84,8 @@ for (const id of LIVE) {
 <div class="card"><h3>من المستفيد من برنامج ${esc(code)}؟</h3><p>${esc(p.audience.ar)}</p></div>
 <div class="card"><h3>كيف أبدأ؟</h3><p>افتح البرنامج داخل المنصة وابدأ دروسه. يتطلب بعض المحتوى اشتراكًا، وتظهر تفاصيل الاشتراك داخل المنصة.</p></div>
 <h2>المصدر الرسمي</h2><p>لمتطلبات الأهلية والاختبار الحالية راجع صفحة المعهد الرسمية: <a href="${PMI[id]}" rel="noopener" style="color:#F0CC7A">PMI — ${esc(code)}</a>.</p>
-<h2>المدرب</h2><p><a href="/trainer/" style="color:#F0CC7A">${esc(T.name.ar)}</a> — مدرب إدارة المشاريع على منصة Ahmed Aldeib.</p>`;
+<h2>المدرب</h2><p><a href="/trainer/" style="color:#F0CC7A">${esc(T.name.ar)}</a> — مدرب إدارة المشاريع على منصة Ahmed Aldeib.</p>
+<h2>للمتدربين في ليبيا</h2><p>تفاصيل التدريب أونلاين والتواصل للمتدربين في ليبيا: <a href="/ly/" style="color:#F0CC7A">التدريب في ليبيا</a>.</p>`;
   write(`program/${id}`, page({
     url, title, desc, body, h1: `دورة ${code} — ${p.name.ar}`, image: "/" + (p.badge || "assets/logo-256.jpg"),
     crumbs: [["الرئيسية", "/"], ["البرامج", "/#/programs"], [`${code}`, url]],
@@ -112,6 +116,59 @@ ${progs.map((p) => `<div class="card"><h3><a href="/program/${p.id}/" style="col
         knowsAbout: T.areas.map((a) => a.en), worksFor: { "@id": IDS.org }, sameAs: social, hasCredential: [{ "@type": "EducationalOccupationalCredential", name: CFG.partner.name.en, url: CREDLY }] }]
   }));
   urls.push({ loc: url, pri: "0.8" });
+}
+
+
+/* صفحات الأسواق المفعّلة (js/markets-data.js). المحتوى أصلي لكل سوق ولا يُنسخ مع تبديل اسم الدولة. */
+const WA = CFG.social.whatsapp;
+const waBtn = (t) => WA ? `<p><a class="cta alt" href="${esc(WA)}" rel="noopener noreferrer" target="_blank">${t}</a></p>` : "";
+const progCards = () => LIVE.map((id) => PROGS.find((x) => x.id === id)).map((p) => `<div class="card"><h3><a href="/program/${p.id}/" style="color:#F0CC7A">${esc(p.name.ar)} (${esc(p.code.replace(/[®™]/g, ""))})</a></h3><p>${esc(p.desc.ar)}</p></div>`).join("\n");
+const ly = MK.find((m) => m.id === "ly" && m.enabled);
+if (ly) {
+  const url = "/ly/", city = ly.cities.find((c) => c.id === "tripoli" && c.enabled);
+  const title = "دورات إدارة المشاريع في ليبيا — PMP وCAPM أونلاين | Ahmed Aldeib";
+  const desc = "تدريب عربي أونلاين لشهادتي PMP وCAPM للمتدربين في ليبيا، مع دورات حضورية في طرابلس، بإشراف م. أحمد الديب على منصة Ahmed Aldeib.";
+  const body = `<p class="lead">تقدّم منصة Ahmed Aldeib تدريبًا عربيًا أونلاين على شهادات معهد إدارة المشاريع (PMI) للمتدربين في ليبيا، مع دورات حضورية في طرابلس.</p>
+<p><a class="cta" href="/#/programs">تصفّح البرامج · Browse programs</a></p>
+<h2>كيف يتم التدريب؟</h2>
+<ul><li><b>أونلاين:</b> دروس واختبارات تجريبية على المنصة تتعلم منها في الوقت المناسب لك.</li>
+<li><b>حضوريًا في طرابلس:</b> دورات حضورية، وللاستفسار عن المكان والمواعيد تواصل معنا.</li>
+<li><b>الدعم:</b> التواصل المباشر عبر واتساب للاستفسار عن البرامج والتسجيل.</li></ul>
+<h2>البرامج المتاحة</h2>
+${progCards()}
+<h2>أسئلة يسأل عنها المتدربون في ليبيا</h2>
+<div class="card"><h3>هل التدريب أونلاين أم حضوري؟</h3><p>تتوفر دورات أونلاين على المنصة، ودورات حضورية في طرابلس. للاطلاع على التفاصيل الحالية تواصل معنا عبر واتساب.</p></div>
+<div class="card"><h3>هل يمكنني البدء من خارج طرابلس؟</h3><p>نعم، التعلم عبر المنصة متاح أونلاين من أي مدينة في ليبيا، والدورات الحضورية في طرابلس.</p></div>
+<div class="card"><h3>كيف أعرف متطلبات الاختبار الرسمي؟</h3><p>شروط الأهلية والتسجيل في الاختبار يحددها المعهد وحده، راجع <a href="${PMI.pmp}" rel="noopener" style="color:#F0CC7A">صفحة PMP</a> و<a href="${PMI.capm}" rel="noopener" style="color:#F0CC7A">صفحة CAPM</a> على موقع PMI.</p></div>
+${city ? `<p>التدريب الحضوري: <a href="/ly/tripoli/" style="color:#F0CC7A">دورة PMP في طرابلس</a>.</p>` : ""}
+<h2>تواصل</h2><p>للاستفسار عن البرامج والتسجيل للمتدربين في ليبيا:</p>${waBtn("تواصل عبر واتساب")}`;
+  write("ly", page({ url, title, desc, body, h1: "دورات إدارة المشاريع في ليبيا", image: "/assets/logo-256.jpg", locale: ly.locale,
+    crumbs: [["الرئيسية", "/"], ["ليبيا", url]],
+    ld: [{ "@type": "WebPage", "@id": ORIGIN + url, url: ORIGIN + url, name: title, description: desc, inLanguage: ly.locale, isPartOf: { "@id": IDS.site }, about: { "@id": ORIGIN + url + "#service" } },
+      { "@type": "Service", "@id": ORIGIN + url + "#service", name: "تدريب إدارة المشاريع أونلاين وحضوري", serviceType: "Project management training", provider: { "@id": IDS.org }, areaServed: { "@type": "Country", name: ly.name.en } }]
+  }));
+  urls.push({ loc: url, pri: "0.8" });
+  if (city) {
+    const u2 = "/ly/tripoli/", t2 = "دورة PMP في طرابلس — دورات حضورية وأونلاين | Ahmed Aldeib";
+    const d2 = "دورات حضورية في طرابلس إلى جانب الدورات أونلاين لشهادتي PMP وCAPM بإشراف م. أحمد الديب. للمكان والمواعيد تواصل معنا.";
+    const b2 = `<p class="lead">للمتدربين في طرابلس: دورات حضورية في المدينة، إلى جانب الدورات أونلاين على منصة Ahmed Aldeib.</p>
+<h2>ما الذي يتوفر في طرابلس؟</h2>
+<ul><li>دورات حضورية مع المدرب في طرابلس.</li>
+<li>دورات أونلاين على المنصة لمن يفضّل التعلم عن بُعد.</li></ul>
+<p>للاستفسار عن المكان والمواعيد تواصل معنا.</p>${waBtn("اسأل عن الدورات الحضورية في طرابلس")}
+<h2>البرامج</h2>
+${progCards()}
+<h2>أسئلة شائعة</h2>
+<div class="card"><h3>هل يلزمني الحضور في طرابلس؟</h3><p>تتوفر لدينا دورات حضورية ودورات أونلاين، فتختار ما يناسبك. للاستفسار عن الدورات الحضورية الحالية في طرابلس تواصل معنا عبر واتساب.</p></div>
+<div class="card"><h3>أين أجد معلومات الاختبار الرسمي؟</h3><p>على موقع PMI: <a href="${PMI.pmp}" rel="noopener" style="color:#F0CC7A">PMP</a> و<a href="${PMI.capm}" rel="noopener" style="color:#F0CC7A">CAPM</a>.</p></div>
+<p>صفحة أعم: <a href="/ly/" style="color:#F0CC7A">التدريب في ليبيا</a>.</p>`;
+    write("ly/tripoli", page({ url: u2, title: t2, desc: d2, body: b2, h1: "دورة PMP في طرابلس", image: "/assets/logo-256.jpg", locale: ly.locale,
+      crumbs: [["الرئيسية", "/"], ["ليبيا", url], ["طرابلس", u2]],
+      ld: [{ "@type": "WebPage", "@id": ORIGIN + u2, url: ORIGIN + u2, name: t2, description: d2, inLanguage: ly.locale, isPartOf: { "@id": IDS.site }, about: { "@id": ORIGIN + u2 + "#service" } },
+        { "@type": "Service", "@id": ORIGIN + u2 + "#service", name: "دورات تدريب إدارة المشاريع الحضورية في طرابلس", serviceType: "Project management training", provider: { "@id": IDS.org }, areaServed: { "@type": "City", name: city.name.en, containedInPlace: { "@type": "Country", name: ly.name.en } } }]
+    }));
+    urls.push({ loc: u2, pri: "0.7" });
+  }
 }
 
 fs.writeFileSync(path.join(ROOT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${ORIGIN}${u.loc}</loc><lastmod>${today}</lastmod><priority>${u.pri}</priority></url>`).join("\n")}\n</urlset>\n`);
