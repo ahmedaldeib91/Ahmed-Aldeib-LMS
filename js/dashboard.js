@@ -82,7 +82,7 @@
     const bar = '<div class="dc-xtabs" role="tablist" aria-label="أقسام الاختبارات">' + tabs.map((t) => '<button type="button" role="tab" aria-selected="' + (t[0] === cur) + '" class="dc-xtab ' + (t[0] === cur ? "on" : "") + '" data-xt="' + t[0] + '">' + t[1] + ' <small>' + N(t[2]) + '</small></button>').join("") + "</div>";
     const list = (arr, empty) => (arr.length ? '<div class="dc-xlist">' + arr.map(examCard).join("") + "</div>" : '<div class="db-empty sm"><p>' + empty + "</p></div>");
     let body = "";
-    if (cur === "domain") body = '<p class="db-muted dc-xnote">اجتزت <b>' + N(dp) + "</b> من <b>" + N(dt) + "</b> من اختبارات المجالات.</p>" + list(dom, "لا توجد اختبارات مجالات في هذه الدورة بعد.");
+    if (cur === "domain") body = '<p class="db-muted dc-xnote">اجتزت <b>' + N(dp) + "</b> من <b>" + N(dt) + "</b> من اختبارات المجالات.</p>" + (dom.length ? '<div class="dc-xlist">' + groupedCards(D, dom) + "</div>" : list(dom, "لا توجد اختبارات مجالات في هذه الدورة بعد."));
     else if (cur === "full") body = (lockedFull ? '<div class="db-lockbox">🔒 تُفتح الاختبارات الشاملة بعد اجتياز <b>كل اختبارات المجالات</b> بدرجة النجاح (أنجزت ' + N(dp) + " من " + N(dt) + ').<div class="bar-p"><i style="width:' + (dt ? Math.round((dp / dt) * 100) : 0) + '%"></i></div></div>' : "") + list(full, "لا توجد اختبارات شاملة في هذه الدورة بعد.");
     else if (cur === "mist") body = '<p class="db-muted dc-xnote">كل الأسئلة التي أخطأت فيها في اختبارات هذه الدورة تُجمع هنا. أجب عنها صحيحًا لتخرج من القائمة.</p>' + list(mis, "لا أخطاء للمراجعة الآن. ستظهر هنا الأسئلة التي تخطئ فيها.");
     else body = resultsHtml(D, pid, es, att);
@@ -220,6 +220,17 @@
       ${best != null ? `<div class="db-best"><div class="bar-p ${best >= pass ? "ok" : ""}"><i style="width:${Math.min(100, best)}%"></i></div><span>أفضل نتيجة <b>${N(Math.round(best))}٪</b></span></div>` : `<p class="db-muted">لم تحاول بعد.</p>`}
       <div class="db-act">${act}${e.last_attempt && !e.locked ? `<a class="btn alt" href="#/exam/${esc(e.id)}">مراجعة آخر محاولة</a>` : ""}</div></article>`;
   };
+  /* اختبارات المجالات: ما يحمل اسم مجموعة (config.group) يُجمع في مجلد واحد قابل للفتح، في موضع أول اختبار منه */
+  function groupedCards(D, arr) {
+    const seen = new Set();
+    return arr.map((e) => {
+      if (!e.group) return examCard(e);
+      if (seen.has(e.group)) return "";
+      seen.add(e.group);
+      const l = arr.filter((x) => x.group === e.group), ok = l.filter((x) => x.best_pct != null && +x.best_pct >= (+x.pass_pct || 70)).length, open = D.exGroups && D.exGroups.has(e.group);
+      return `<details class="db-exg" data-exg="${esc(e.group)}"${open ? " open" : ""}><summary><b>${esc(e.group)}</b><small>${N(l.length)} ${l.length > 10 ? "اختبارًا" : "اختبارات"} · اجتزت ${N(ok)} من ${N(l.length)}</small></summary><div class="db-grid">${l.map(examCard).join("")}</div></details>`;
+    }).join("");
+  }
   function examsTab(D) {
     const ids = [...new Set(D.exams.map((e) => e.program_id))], progs = ids.map((id) => window.PROGRAMS.find((p) => p.id === id) || { id, code: id, name: { ar: id } });
     if (!progs.length) return `<h3 class="db-h">اختبارات دوراتي</h3><div class="db-empty sm"><p>لا توجد اختبارات منشورة في دوراتك الفعّالة حاليًا.</p></div>`;
@@ -230,7 +241,7 @@
       return `<button type="button" class="btn alt sm db-exback" data-exback="1">→ كل الدورات</button>
         <div data-pid="${esc(open.id)}"><div class="db-exhead" style="--cc:${colorOf(open.id)}">${open.badge ? `<img class="db-badge sm" src="${esc(open.badge)}" alt="">` : ""}<div><h3 class="db-h" style="margin:0">${esc(open.name.ar)}</h3><p class="db-muted" style="margin:2px 0 0">${esc(open.code || "")}</p></div></div>
         ${mis.length ? `<h3 class="db-h">اختبر أخطاءك</h3><div class="db-grid">${mis.map(examCard).join("")}</div>` : ""}
-        <h3 class="db-h">اختبارات المجالات <small class="db-sub">اجتزت ${N(dp)} من ${N(dt)}</small></h3>${dom.length ? `<div class="db-grid">${dom.map(examCard).join("")}</div>` : `<div class="db-empty sm"><p>لا توجد اختبارات مجالات في هذه الدورة بعد.</p></div>`}
+        <h3 class="db-h">اختبارات المجالات <small class="db-sub">اجتزت ${N(dp)} من ${N(dt)}</small></h3>${dom.length ? `<div class="db-grid">${groupedCards(D, dom)}</div>` : `<div class="db-empty sm"><p>لا توجد اختبارات مجالات في هذه الدورة بعد.</p></div>`}
         <h3 class="db-h">الاختبارات الشاملة${lockedFull ? ` <small class="db-sub">🔒 مقفلة` : ""}${lockedFull ? "</small>" : ""}</h3>${lockedFull ? `<div class="db-lockbox">🔒 تُفتح الاختبارات الشاملة بعد اجتياز <b>كل اختبارات المجالات</b> بدرجة النجاح (أنجزت ${N(dp)} من ${N(dt)}).<div class="bar-p"><i style="width:${dt ? Math.round((dp / dt) * 100) : 0}%"></i></div></div>` : ""}${full.length ? `<div class="db-grid">${full.map(examCard).join("")}</div>` : `<div class="db-empty sm"><p>لا توجد اختبارات شاملة في هذه الدورة بعد.</p></div>`}</div>`;
     }
     return `<h3 class="db-h">اختبارات دوراتي</h3><div class="db-grid">${progs.map((p) => {
@@ -339,6 +350,7 @@
       if (window.NOTIF) window.NOTIF.bind();
       const lo = view.querySelector("#db-logout"); if (lo) lo.onclick = () => L().logout();
       view.querySelectorAll("[data-extab]").forEach((b4) => (b4.onclick = () => { tab = "exams"; D.exCourse = b4.dataset.extab; draw(); window.scrollTo(0, 0); }));
+      view.querySelectorAll("[data-exg]").forEach((g) => (g.ontoggle = () => { D.exGroups = D.exGroups || new Set(); D.exGroups[g.open ? "add" : "delete"](g.dataset.exg); }));
       view.querySelectorAll("[data-xt]").forEach((bx) => (bx.onclick = () => { D.exTab = bx.dataset.xt; draw(); }));
       view.querySelectorAll("[data-exc]").forEach((b2) => (b2.onclick = () => { D.exCourse = b2.dataset.exc; draw(); window.scrollTo(0, 0); }));
       const eb = view.querySelector("[data-exback]"); if (eb) eb.onclick = () => { D.exCourse = null; draw(); };
