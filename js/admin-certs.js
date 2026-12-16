@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   let X = null;
-  const M = { tab: "issued", certs: [], settings: {}, loaded: false, loading: false, f: { course: "all", status: "all", q: "", src: "all", from: "", to: "", sort: "new", group: false }, page: 1, cand: null, candCourse: "", sel: new Set(), setCourse: "" };
+  const M = { tab: "issued", elig: null, eligLoading: false, eligCourse: "all", certs: [], settings: {}, loaded: false, loading: false, f: { course: "all", status: "all", q: "", src: "all", from: "", to: "", sort: "new", group: false }, page: 1, cand: null, candCourse: "", sel: new Set(), setCourse: "" };
   const b = (...a) => X.b(...a), esc = (s) => X.esc(s), N = (n) => X.N(n);
   const progs = () => window.PROGRAMS || [];
   const pname = (id) => { const p = progs().find((x) => x.id === id); return p ? (p.name && p.name.ar) || p.code || id : id; };
@@ -13,6 +13,21 @@
   const fmt = (d) => (d ? new Date(d).toLocaleDateString("ar-u-nu-latn") : "—");
   const cno = (c) => c.serial || (c.cert_no != null ? String(c.cert_no).padStart(3, "0") : "—");
 
+  const dlv = (c) => (c.pdf_sent_at || c.delivery === "pdf" ? "pdf" : c.source === "auto" ? "auto" : "manual");
+  const dlvLabel = (c) => { const k = dlv(c); return k === "pdf" ? (c.pdf_sent_at ? b("PDF جاهز مُرسل", "Ready PDF sent") + " · " + fmt(c.pdf_sent_at) : b("PDF — لم يُرسل بعد", "PDF — not sent yet")) : k === "auto" ? b("من المنصة تلقائيًا", "Platform, automatic") : b("من المنصة (بقرار المدير)", "Platform (admin decision)"); };
+  async function loadElig() {
+    if (M.eligLoading) return; M.eligLoading = true; M.eligErr = "";
+    try {
+      const rows = [];
+      for (const p of progs()) {
+        const st = M.settings[p.id] || {}; if (st.enabled === false) continue;
+        const { data, error } = await X.db.rpc("admin_certificate_candidates", { p_course: p.id }); if (error) throw error;
+        (data || []).forEach((r) => { if (r.completed && (!st.require_domain_exams || r.domain_ok)) rows.push(Object.assign({ course_id: p.id }, r)); });
+      }
+      M.elig = rows;
+    } catch (e) { M.eligErr = (e && e.message) || String(e); M.elig = []; }
+    M.eligLoading = false; X.draw();
+  }
   async function load() {
     if (M.loading) return; M.loading = true;
     try {
@@ -25,7 +40,7 @@
   const day = (d) => (d ? new Date(d).toISOString().slice(0, 10) : "");
   const filtered = () => {
     const q = (M.f.q || "").trim().toLowerCase();
-    const l = M.certs.filter((c) => (M.f.course === "all" || c.course_id === M.f.course) && (M.f.status === "all" || c.status === M.f.status) && (M.f.src === "all" || c.source === M.f.src) && (!M.f.from || day(c.issued_at) >= M.f.from) && (!M.f.to || day(c.issued_at) <= M.f.to) && (!q || (c.holder_name + " " + user(c.user_id).email + " " + c.serial + " " + cno(c) + " " + pname(c.course_id)).toLowerCase().includes(q)));
+    const l = M.certs.filter((c) => (M.f.course === "all" || c.course_id === M.f.course) && (M.f.status === "all" || c.status === M.f.status) && (M.f.src === "all" || dlv(c) === M.f.src) && (!M.f.from || day(c.issued_at) >= M.f.from) && (!M.f.to || day(c.issued_at) <= M.f.to) && (!q || (c.holder_name + " " + user(c.user_id).email + " " + c.serial + " " + cno(c) + " " + pname(c.course_id)).toLowerCase().includes(q)));
     const by = { new: (a, c) => new Date(c.issued_at) - new Date(a.issued_at), old: (a, c) => new Date(a.issued_at) - new Date(c.issued_at), no: (a, c) => String(cno(a)).localeCompare(String(cno(c)), "en", { numeric: true }), name: (a, c) => String(a.holder_name || "").localeCompare(String(c.holder_name || ""), "en") }[M.f.sort] || (() => 0);
     return l.sort((a, c) => (M.f.group ? pname(a.course_id).localeCompare(pname(c.course_id), "ar") : 0) || by(a, c));
   };
@@ -37,12 +52,23 @@
     const opt = (v, l, cur) => `<option value="${esc(v)}" ${cur === v ? "selected" : ""}>${esc(l)}</option>`;
     return `<div class="adm-hbtns kc-tb"><button type="button" class="btn btn-gold sm" data-ct="tab" data-a="issue">${X.ic("plus", 16)} ${b("إصدار شهادة", "Issue certificate")}</button><button type="button" class="btn btn-line sm" data-ct="export">${X.ic("download", 16)} ${b("تصدير CSV", "Export CSV")}</button></div>
       <div class="ct-cards" role="group" aria-label="${b("الدورات", "Courses")}"><button type="button" class="ct-cc ${M.f.course === "all" ? "on" : ""}" data-ct="course" data-a="all"><b>${N(M.certs.length)}</b><span>${b("كل الدورات", "All courses")}</span></button>${progs().map((p) => { const r = M.certs.filter((c) => c.course_id === p.id), v = r.filter((c) => c.status === "valid").length; return `<button type="button" class="ct-cc ${M.f.course === p.id ? "on" : ""}" data-ct="course" data-a="${esc(p.id)}" style="border-top:4px solid ${esc(window.CERTV.colorOf(p.id, M.settings[p.id]))}"><b>${N(r.length)}</b><span>${esc(pname(p.id))}</span><small>${v === r.length ? "" : b("سارية: ", "valid: ") + N(v)}${r.length ? " · " + b("آخر إصدار ", "last ") + fmt(r.reduce((m, c) => (c.issued_at > m ? c.issued_at : m), "")) : ""}</small></button>`; }).join("")}</div>
-      <div class="ct-tools"><label class="adm-search">${X.ic("search", 18)}<input id="ct-q" type="search" placeholder="${b("بحث بالاسم أو البريد أو رقم الشهادة أو الدورة…", "Search name, email, number or course…")}" value="${esc(M.f.q)}"></label><select id="ct-c" aria-label="${b("الدورة", "Course")}">${opt("all", b("كل الدورات", "All courses"), M.f.course)}${progs().map((p) => opt(p.id, pname(p.id), M.f.course)).join("")}</select><select id="ct-s" aria-label="${b("الحالة", "Status")}">${opt("all", b("كل الحالات", "All statuses"), M.f.status)}${opt("valid", b("سارية", "Valid"), M.f.status)}${opt("revoked", b("ملغاة", "Revoked"), M.f.status)}</select><select id="ct-src" aria-label="${b("المصدر", "Source")}">${opt("all", b("كل المصادر", "All sources"), M.f.src)}${opt("auto", b("تلقائي", "Auto"), M.f.src)}${opt("manual", b("يدوي", "Manual"), M.f.src)}</select><select id="ct-o" aria-label="${b("الترتيب", "Sort")}">${opt("new", b("الأحدث أولًا", "Newest first"), M.f.sort)}${opt("old", b("الأقدم أولًا", "Oldest first"), M.f.sort)}${opt("no", b("حسب الرقم", "By number"), M.f.sort)}${opt("name", b("حسب الاسم", "By name"), M.f.sort)}</select></div>
+      <div class="ct-tools"><label class="adm-search">${X.ic("search", 18)}<input id="ct-q" type="search" placeholder="${b("بحث بالاسم أو البريد أو رقم الشهادة أو الدورة…", "Search name, email, number or course…")}" value="${esc(M.f.q)}"></label><select id="ct-c" aria-label="${b("الدورة", "Course")}">${opt("all", b("كل الدورات", "All courses"), M.f.course)}${progs().map((p) => opt(p.id, pname(p.id), M.f.course)).join("")}</select><select id="ct-s" aria-label="${b("الحالة", "Status")}">${opt("all", b("كل الحالات", "All statuses"), M.f.status)}${opt("valid", b("سارية", "Valid"), M.f.status)}${opt("revoked", b("ملغاة", "Revoked"), M.f.status)}</select><select id="ct-src" aria-label="${b("المصدر", "Source")}">${opt("all", b("كل طرق التسليم", "All delivery"), M.f.src)}${opt("auto", b("من المنصة تلقائيًا", "Platform, automatic"), M.f.src)}${opt("manual", b("من المنصة (بقرار المدير)", "Platform (admin)"), M.f.src)}${opt("pdf", b("PDF جاهز مُرسل", "Ready PDF"), M.f.src)}</select><select id="ct-o" aria-label="${b("الترتيب", "Sort")}">${opt("new", b("الأحدث أولًا", "Newest first"), M.f.sort)}${opt("old", b("الأقدم أولًا", "Oldest first"), M.f.sort)}${opt("no", b("حسب الرقم", "By number"), M.f.sort)}${opt("name", b("حسب الاسم", "By name"), M.f.sort)}</select></div>
       <div class="ct-tools"><label class="ct-dt">${b("من تاريخ", "From")} <input id="ct-f" type="date" value="${esc(M.f.from)}"></label><label class="ct-dt">${b("إلى تاريخ", "To")} <input id="ct-t" type="date" value="${esc(M.f.to)}"></label><label class="ct-chk"><input id="ct-g" type="checkbox" ${M.f.group ? "checked" : ""}> <span>${b("تجميع حسب الدورة", "Group by course")}</span></label><button type="button" class="btn btn-line sm" data-ct="clearf">${b("مسح التصفية", "Clear filters")}</button></div>
-      <p><b>${N(list.length)}</b> ${b("شهادة", "certificates")} · ${b("سارية", "valid")}: <b>${N(list.filter((c) => c.status === "valid").length)}</b> · ${b("ملغاة", "revoked")}: <b>${N(list.filter((c) => c.status !== "valid").length)}</b> · ${b("يدوي", "manual")}: <b>${N(list.filter((c) => c.source === "manual").length)}</b></p>
-      ${sl.length ? `<div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("الرقم", "No.")}</th><th>${b("الاسم على الشهادة", "Name")}</th><th class="hide-m">${b("البريد", "Email")}</th><th>${b("الدورة", "Course")}</th><th class="hide-m">${b("تاريخ الإصدار", "Issue date")}</th><th class="hide-m">${b("الساعات", "Hours")}</th><th class="hide-m">${b("المصدر", "Source")}</th><th>${b("الحالة", "Status")}</th><th class="col-a"></th></tr></thead><tbody>${sl.map((c, i) => (M.f.group && (i === 0 || sl[i - 1].course_id !== c.course_id) ? `<tr class="ct-gh"><td colspan="9"><b>${esc(pname(c.course_id))}</b> · ${N(list.filter((x) => x.course_id === c.course_id).length)}</td></tr>` : "") + `<tr><td dir="ltr"><b>${esc(cno(c))}</b></td><td>${esc(c.holder_name)}</td><td class="hide-m" dir="ltr">${esc(user(c.user_id).email || "")}</td><td><span class="ct-tag" style="border-inline-start:6px solid ${esc(window.CERTV.colorOf(c.course_id, M.settings[c.course_id]))}">${esc(pname(c.course_id))}</span></td><td class="hide-m">${fmt(c.issued_at)}</td><td class="hide-m">${c.hours ? N(c.hours) : "—"}</td><td class="hide-m">${c.source === "manual" ? b("يدوي", "Manual") : b("تلقائي", "Auto")}</td><td><span class="abadge ${c.status === "valid" ? "ss-active" : "ss-cancelled"}">${c.status === "valid" ? b("سارية", "Valid") : b("ملغاة", "Revoked")}</span></td>
+      <p><b>${N(list.length)}</b> ${b("شهادة", "certificates")} · ${b("سارية", "valid")}: <b>${N(list.filter((c) => c.status === "valid").length)}</b> · ${b("ملغاة", "revoked")}: <b>${N(list.filter((c) => c.status !== "valid").length)}</b> · ${b("من المنصة", "platform")}: <b>${N(list.filter((c) => dlv(c) !== "pdf").length)}</b> · ${b("PDF مُرسل", "PDF sent")}: <b>${N(list.filter((c) => dlv(c) === "pdf").length)}</b></p>
+      ${sl.length ? `<div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("الرقم", "No.")}</th><th>${b("الاسم على الشهادة", "Name")}</th><th class="hide-m">${b("البريد", "Email")}</th><th>${b("الدورة", "Course")}</th><th class="hide-m">${b("تاريخ الإصدار", "Issue date")}</th><th class="hide-m">${b("الساعات", "Hours")}</th><th class="hide-m">${b("طريقة التسليم", "Delivery")}</th><th>${b("الحالة", "Status")}</th><th class="col-a"></th></tr></thead><tbody>${sl.map((c, i) => (M.f.group && (i === 0 || sl[i - 1].course_id !== c.course_id) ? `<tr class="ct-gh"><td colspan="9"><b>${esc(pname(c.course_id))}</b> · ${N(list.filter((x) => x.course_id === c.course_id).length)}</td></tr>` : "") + `<tr><td dir="ltr"><b>${esc(cno(c))}</b></td><td>${esc(c.holder_name)}</td><td class="hide-m" dir="ltr">${esc(user(c.user_id).email || "")}</td><td><span class="ct-tag" style="border-inline-start:6px solid ${esc(window.CERTV.colorOf(c.course_id, M.settings[c.course_id]))}">${esc(pname(c.course_id))}</span></td><td class="hide-m">${fmt(c.issued_at)}</td><td class="hide-m">${c.hours ? N(c.hours) : "—"}</td><td class="hide-m"><span class="ct-dl ${dlv(c)}">${dlvLabel(c)}</span></td><td><span class="abadge ${c.status === "valid" ? "ss-active" : "ss-cancelled"}">${c.status === "valid" ? b("سارية", "Valid") : b("ملغاة", "Revoked")}</span></td>
         <td class="col-a"><button type="button" class="btn btn-line sm" data-ct="view" data-a="${c.id}">${b("عرض", "View")}</button> <button type="button" class="btn btn-line sm" data-ct="copy" data-a="${c.id}">${b("نسخ رابط التحقق", "Copy verify link")}</button> ${c.status === "valid" ? `<button type="button" class="btn btn-line sm" data-ct="pdfdl" data-a="${c.id}">${b("تنزيل PDF", "Download PDF")}</button> <button type="button" class="btn btn-gold sm" data-ct="pdfsend" data-a="${c.id}">${c.pdf_sent_at ? b("إعادة إرسال PDF", "Resend PDF") : b("إرسال PDF للمتدرب", "Send PDF to learner")}</button>${c.pdf_sent_at ? `<small class="hint" style="display:block">${b("أُرسلت", "Sent")}: ${fmt(c.pdf_sent_at)}</small>` : ""}` : ""} <button type="button" class="btn btn-line sm" data-ct="edit" data-a="${c.id}">${b("تعديل التفاصيل", "Edit details")}</button> <button type="button" class="btn btn-line sm" data-ct="${c.status === "valid" ? "revoke" : "restore"}" data-a="${c.id}">${c.status === "valid" ? b("إلغاء", "Revoke") : b("استعادة", "Restore")}</button> <button type="button" class="btn btn-line sm danger" data-ct="del" data-a="${c.id}">${b("حذف", "Delete")}</button></td></tr>`).join("")}</tbody></table></div>
         <div class="adm-pg"><span>${N(list.length)}</span><div><button type="button" class="btn btn-line sm" data-ct="page" data-a="${M.page - 1}" ${M.page <= 1 ? "disabled" : ""}>${b("السابق", "Prev")}</button> <button type="button" class="btn btn-line sm" data-ct="page" data-a="${M.page + 1}" ${M.page >= pages ? "disabled" : ""}>${b("التالي", "Next")}</button></div></div>` : `<div class="adm-empty"><h3>${b("لا شهادات", "No certificates")}</h3><p>${b("تُسجَّل الشهادة تلقائيًا عندما يفتحها متدرب أكمل الدورة، أو أصدرها يدويًا من «إصدار شهادة».", "A certificate is recorded when a learner who completed the course opens it, or issue one manually.")}</p></div>`}`;
+  }
+
+  /* ---------- المستحقون للشهادة ---------- */
+  function eligTab() {
+    if (M.elig === null) { setTimeout(loadElig, 0); return `<div class="adm-load"><span class="spin"></span></div>`; }
+    if (M.eligErr) return `<p class="adm-err">${esc(M.eligErr)}</p>`;
+    const rows = M.elig.filter((r) => M.eligCourse === "all" || r.course_id === M.eligCourse);
+    const copts = [["all", b("كل الدورات", "All courses")]].concat(progs().map((p) => [p.id, pname(p.id)])).map(([v, l]) => `<option value="${esc(v)}" ${M.eligCourse === v ? "selected" : ""}>${esc(l)} (${N(M.elig.filter((r) => v === "all" || r.course_id === v).length)})</option>`).join("");
+    return `<p class="hint">${b("متدربون أكملوا الدورة (وبكج كامل فعّال) ولم تصدر لهم شهادة بعد. لا تُصدر الشهادة تلقائيًا: قرّر لكل متدرب إن كنت تصدرها من المنصة (تظهر في لوحته مع إشعار) أم ترسلها له PDF جاهزًا بالبريد.", "Learners who completed the course and have no certificate yet. Nothing is issued automatically: choose per learner to issue from the platform or send a ready PDF by email.")}</p>
+      <div class="ct-tools"><select id="ce-course" aria-label="${b("الدورة", "Course")}">${copts}</select><button type="button" class="btn btn-line sm" data-ct="eligrefresh">${b("تحديث القائمة", "Refresh")}</button></div>
+      ${rows.length ? `<div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("المتدرب", "Learner")}</th><th>${b("الدورة", "Course")}</th><th>${b("الاسم على الشهادة (بالإنجليزية)", "Name on certificate (English)")}</th><th class="col-a"></th></tr></thead><tbody>${rows.map((r) => `<tr data-eu="${esc(r.user_id)}" data-ec="${esc(r.course_id)}"><td>${esc(r.full_name || r.email || r.user_id)}<small dir="ltr" style="display:block">${esc(r.email || "")}</small></td><td><span class="ct-tag" style="border-inline-start:6px solid ${esc(window.CERTV.colorOf(r.course_id, M.settings[r.course_id]))}">${esc(pname(r.course_id))}</span></td><td><input type="text" class="ce-name" maxlength="120" dir="ltr" value="${esc(r.full_name || "")}" aria-label="${b("الاسم على الشهادة", "Name on certificate")}"></td><td class="col-a"><button type="button" class="btn btn-gold sm" data-ct="eligissue" data-a="${esc(r.user_id)}">${b("إصدار من المنصة", "Issue on platform")}</button> <button type="button" class="btn btn-line sm" data-ct="eligpdf" data-a="${esc(r.user_id)}">${b("إرسال PDF جاهز", "Send ready PDF")}</button></td></tr>`).join("")}</tbody></table></div>` : `<div class="adm-empty"><h3>${b("لا مستحقين حاليًا", "No eligible learners")}</h3><p>${b("سيظهر هنا كل متدرب يكمل دورته ولم تصدر له شهادة.", "Learners who finish a course will appear here.")}</p></div>`}`;
   }
 
   /* ---------- إصدار ---------- */
@@ -88,15 +114,15 @@
 
   function view() {
     if (!M.loaded && !M.loading) setTimeout(load, 0);
-    const tabs = [["issued", "الشهادات الصادرة", "Issued"], ["issue", "إصدار شهادة", "Issue"], ["settings", "إعدادات الشهادات", "Settings"]];
+    const tabs = [["elig", "المستحقون للشهادة" + (M.elig ? " (" + N(M.elig.length) + ")" : ""), "Eligible" + (M.elig ? " (" + N(M.elig.length) + ")" : "")], ["issued", "الشهادات الصادرة", "Issued"], ["issue", "إصدار شهادة", "Issue"], ["settings", "إعدادات الشهادات", "Settings"]];
     return `<div class="adm-head"><h1>${b("الشهادات", "Certificates")}</h1><p class="adm-sub">${b("تصميم الشهادة لكل دورة (بلون إطار مختلف)، وإصدارها للمشتركين، ومتابعة الصادر. للتحقق العام: #/verify/الرقم", "Design the certificate per course (different border color), issue to subscribers, and manage issued ones. Public check: #/verify/SERIAL")}</p></div>
       <div class="adm-tabs" role="tablist">${tabs.map((t) => `<button type="button" role="tab" class="${M.tab === t[0] ? "on" : ""}" data-ct="tab" data-a="${t[0]}">${b(t[1], t[2])}</button>`).join("")}</div>
-      <div class="kc-body">${!M.loaded ? `<div class="adm-load"><span class="spin"></span></div>` : M.err ? `<p class="adm-err">${esc(M.err)}</p><p class="hint">${b("إن ظهر خطأ جدول غير موجود فنفّذ ملف supabase/certificates.sql.", "If a table is missing, run supabase/certificates.sql.")}</p>` : M.tab === "issued" ? issuedTab() : M.tab === "issue" ? issueTab() : settingsTab()}</div>`;
+      <div class="kc-body">${!M.loaded ? `<div class="adm-load"><span class="spin"></span></div>` : M.err ? `<p class="adm-err">${esc(M.err)}</p><p class="hint">${b("إن ظهر خطأ جدول غير موجود فنفّذ ملف supabase/certificates.sql.", "If a table is missing, run supabase/certificates.sql.")}</p>` : M.tab === "elig" ? eligTab() : M.tab === "issued" ? issuedTab() : M.tab === "issue" ? issueTab() : settingsTab()}</div>`;
   }
 
   /* ---------- عمليات ---------- */
   async function issueRows(rows) { const { error } = await X.db.from("certificates").insert(rows); if (error) throw error; await load(); }
-  const mk = (uid, cid, name, note, date) => { const r = { user_id: uid, course_id: cid, holder_name: name || uname(user(uid)), hours: hoursOf(cid), source: "manual", issued_by: X.C.user.id, notes: note || null }; if (date) r.issued_at = new Date(date + "T12:00:00").toISOString(); return r; };
+  const mk = (uid, cid, name, note, date) => { const r = { user_id: uid, course_id: cid, holder_name: name || uname(user(uid)), hours: hoursOf(cid), source: "manual", delivery: "platform", issued_by: X.C.user.id, notes: note || null }; if (date) r.issued_at = new Date(date + "T12:00:00").toISOString(); return r; };
   function preview(c) {
     const d = X.dialog(`<div class="adm-dlgf wide"><div class="no-print">${b("رقم التحقق", "Verification code")}: <code dir="ltr">${esc(c.serial)}</code></div><div class="cert-wrap" id="ct-prev">${window.CERTV.html(c, M.settings[c.course_id], prog(c.course_id))}</div><div class="adm-fa"><button type="button" class="btn btn-gold sm" data-p>${b("طباعة / حفظ PDF", "Print / Save PDF")}</button><button type="button" class="btn btn-line sm" data-close>${b("إغلاق", "Close")}</button></div></div>`); d.classList.add("wide");
     d.querySelector("[data-close]").onclick = () => d.close();
@@ -109,14 +135,30 @@
     const u = user(c.user_id); if (!u.email) { X.toast(b("لا يوجد بريد لهذا المتدرب.", "This learner has no email."), true); return; }
     if (!(await X.confirmDlg(b("إرسال الشهادة PDF؟", "Send the PDF certificate?"), b("يُنشأ ملف PDF بالبيانات الحالية للشهادة ويُرسل إلى بريد المتدرب ", "A PDF is generated from the current details and emailed to ") + u.email + b("، ويظهر له زر تنزيل في لوحته وإشعار.", ", and a download button plus a notification appear in their dashboard."), b("إرسال", "Send")))) return;
     const label = btn.textContent; btn.disabled = true;
+    try { const j = await deliverPdf(c, (t) => (btn.textContent = t)); X.toast(b("أُرسلت الشهادة إلى ", "Sent to ") + (j && j.to ? j.to : "")); await load(); }
+    catch (er) { X.toast((er && er.message) || String(er), true); btn.disabled = false; btn.textContent = label; }
+  }
+  async function deliverPdf(c, step) {
+    step(b("جارٍ إنشاء الملف…", "Generating…")); const bytes = await makePdf(c);
+    const path = c.user_id + "/" + String(c.serial).replace(/[^A-Za-z0-9._-]/g, "_") + ".pdf";
+    step(b("جارٍ الرفع…", "Uploading…")); const up = await X.db.storage.from("cert-pdfs").upload(path, new Blob([bytes], { type: "application/pdf" }), { upsert: true, contentType: "application/pdf" }); if (up.error) throw up.error;
+    const u2 = await X.db.from("certificates").update({ pdf_path: path }).eq("id", c.id); if (u2.error) throw u2.error;
+    step(b("جارٍ الإرسال…", "Sending…")); return window.ASYS.H.edge("certificate-send", { certificate_id: c.id, course_title: pname(c.course_id) });
+  }
+  async function eligAct(t, mode) {
+    const tr = t.closest("tr"), uid = tr.dataset.eu, cid = tr.dataset.ec, name = tr.querySelector(".ce-name").value.trim(), r = (M.elig || []).find((x) => x.user_id === uid && x.course_id === cid); if (!r) return;
+    if (!name) { X.toast(b("اكتب الاسم على الشهادة.", "Enter the name on the certificate."), true); return; }
+    const pdf = mode === "pdf";
+    if (!(await X.confirmDlg(pdf ? b("إرسال الشهادة PDF؟", "Send the PDF certificate?") : b("إصدار الشهادة من المنصة؟", "Issue on the platform?"), (pdf ? b("تُسجَّل الشهادة ويُرسل ملف PDF جاهز إلى بريد ", "The certificate is recorded and a ready PDF is emailed to ") : b("تُصدر الشهادة وتظهر في لوحة ", "The certificate is issued and appears in the dashboard of ")) + (r.email || name) + (pdf ? "" : b("، ويصله إشعار وبريد تلقائيان بإصدارها.", ", with an automatic notification and email.")), pdf ? b("إرسال", "Send") : b("إصدار", "Issue")))) return;
+    const all = tr.querySelectorAll("button"); all.forEach((x) => (x.disabled = true)); const label = t.textContent;
     try {
-      btn.textContent = b("جارٍ إنشاء الملف…", "Generating…"); const bytes = await makePdf(c);
-      const path = c.user_id + "/" + String(c.serial).replace(/[^A-Za-z0-9._-]/g, "_") + ".pdf";
-      btn.textContent = b("جارٍ الرفع…", "Uploading…"); const up = await X.db.storage.from("cert-pdfs").upload(path, new Blob([bytes], { type: "application/pdf" }), { upsert: true, contentType: "application/pdf" }); if (up.error) throw up.error;
-      const u2 = await X.db.from("certificates").update({ pdf_path: path }).eq("id", c.id); if (u2.error) throw u2.error;
-      btn.textContent = b("جارٍ الإرسال…", "Sending…"); const j = await window.ASYS.H.edge("certificate-send", { certificate_id: c.id, course_title: pname(c.course_id) });
-      X.toast(b("أُرسلت الشهادة إلى ", "Sent to ") + (j && j.to ? j.to : "")); await load();
-    } catch (er) { X.toast((er && er.message) || String(er), true); btn.disabled = false; btn.textContent = label; }
+      const row = mk(uid, cid, name, "", ""); row.delivery = pdf ? "pdf" : "platform";
+      const ins = await X.db.from("certificates").insert(row).select().single(); if (ins.error) throw ins.error;
+      M.certs.unshift(ins.data); M.elig = M.elig.filter((x) => !(x.user_id === uid && x.course_id === cid));
+      if (pdf) { try { const j = await deliverPdf(ins.data, (s) => (t.textContent = s)); X.toast(b("أُرسلت الشهادة إلى ", "Sent to ") + (j && j.to ? j.to : "")); } catch (er) { X.toast(b("سُجّلت الشهادة لكن تعذّر إرسال الـPDF: ", "Recorded, but the PDF could not be sent: ") + ((er && er.message) || er) + b(" — أعد المحاولة من «الشهادات الصادرة».", " — retry from Issued."), true); } }
+      else X.toast(b("أُصدرت الشهادة من المنصة.", "Issued on the platform."));
+      await load(); X.draw();
+    } catch (er) { X.toast((er && er.message) || String(er), true); all.forEach((x) => (x.disabled = false)); t.textContent = label; }
   }
   function editDlg(c) {
     const d = X.dialog(`<form class="adm-dlgf" id="ce-f"><h3>${b("تعديل تفاصيل الشهادة", "Edit certificate details")}</h3><p><b dir="ltr">${esc(cno(c))}</b> · ${esc(pname(c.course_id))} · <span dir="ltr">${esc(user(c.user_id).email || "")}</span></p>
@@ -141,6 +183,9 @@
     try {
       if (k === "tab") { M.tab = a; X.draw(); }
       else if (k === "page") { M.page = +a; X.draw(); }
+      else if (k === "eligrefresh") { M.elig = null; X.draw(); }
+      else if (k === "eligissue") await eligAct(t, "platform");
+      else if (k === "eligpdf") await eligAct(t, "pdf");
       else if (k === "course") { M.f.course = a; M.page = 1; X.draw(); }
       else if (k === "clearf") { M.f = { course: "all", status: "all", q: "", src: "all", from: "", to: "", sort: "new", group: false }; M.page = 1; X.draw(); }
       else if (k === "copy" && c) { try { await navigator.clipboard.writeText(vlink(c)); X.toast(b("نُسخ رابط التحقق.", "Verify link copied.")); } catch (er) { window.prompt(b("رابط التحقق", "Verify link"), vlink(c)); } }
@@ -152,7 +197,7 @@
       else if (k === "revoke" && c) { const why = window.prompt(b("سبب الإلغاء (اختياري)", "Reason (optional)"), ""); if (why === null) return; const { error } = await X.db.from("certificates").update({ status: "revoked", revoked_at: new Date().toISOString(), revoke_reason: why || null }).eq("id", a); if (error) throw error; await load(); X.toast(b("أُلغيت الشهادة.", "Revoked.")); }
       else if (k === "restore" && c) { const { error } = await X.db.from("certificates").update({ status: "valid", revoked_at: null, revoke_reason: null }).eq("id", a); if (error) throw error; await load(); X.toast(b("استُعيدت.", "Restored.")); }
       else if (k === "del" && c) { if (!(await X.confirmDlg(b("حذف الشهادة؟", "Delete certificate?"), b("يُحذف السجل نهائيًا ويتوقف التحقق منها. لإبطالها مع بقاء السجل استعمل «إلغاء».", "The record is deleted and no longer verifies. Use Revoke to keep the record."), b("حذف", "Delete"), true))) return; const { error } = await X.db.from("certificates").delete().eq("id", a); if (error) throw error; await load(); X.toast(b("حُذفت.", "Deleted.")); }
-      else if (k === "export") { X.downloadCsv("certificates-" + new Date().toISOString().slice(0, 10) + ".csv", [[b("الرقم", "No."), b("رمز التحقق", "Code"), b("الاسم", "Name"), b("البريد", "Email"), b("الدورة", "Course"), b("تاريخ الإصدار", "Issue date"), b("الساعات", "Hours"), b("المصدر", "Source"), b("الحالة", "Status"), b("رابط التحقق", "Verify link")], ...filtered().map((r) => [cno(r), r.serial, r.holder_name, user(r.user_id).email || "", pname(r.course_id), fmt(r.issued_at), r.hours || "", r.source, r.status, vlink(r)])]); }
+      else if (k === "export") { X.downloadCsv("certificates-" + new Date().toISOString().slice(0, 10) + ".csv", [[b("الرقم", "No."), b("رمز التحقق", "Code"), b("الاسم", "Name"), b("البريد", "Email"), b("الدورة", "Course"), b("تاريخ الإصدار", "Issue date"), b("الساعات", "Hours"), b("طريقة التسليم", "Delivery"), b("الحالة", "Status"), b("رابط التحقق", "Verify link")], ...filtered().map((r) => [cno(r), r.serial, r.holder_name, user(r.user_id).email || "", pname(r.course_id), fmt(r.issued_at), r.hours || "", dlvLabel(r), r.status, vlink(r)])]); }
       else if (k === "issue1") { const cid = $("#ci-c").value, uid = $("#ci-u").value, er = $("#ci-e"); er.textContent = ""; if (!uid) { er.textContent = b("اختر المتدرب.", "Choose a learner."); return; } if (M.certs.some((x) => x.user_id === uid && x.course_id === cid)) { er.textContent = b("لهذا المتدرب شهادة لهذه الدورة بالفعل.", "This learner already has a certificate for this course."); return; } await issueRows([mk(uid, cid, $("#ci-n").value.trim(), $("#ci-t").value.trim(), $("#ci-d").value)]); X.toast(b("أُصدرت الشهادة.", "Issued.")); M.tab = "issued"; X.draw(); }
       else if (k === "cand") { const cid = $("#cb-c").value; M.candCourse = cid; const { data, error } = await X.db.rpc("admin_certificate_candidates", { p_course: cid }); if (error) throw error; M.cand = data || []; M.sel = new Set(); X.draw(); }
       else if (k === "sel") { t.checked ? M.sel.add(a) : M.sel.delete(a); X.draw(); }
@@ -164,7 +209,7 @@
   }
   function change(e) {
     const el = e.target;
-    if (el.id === "ct-c") { M.f.course = el.value; M.page = 1; X.draw(); return true; } if (el.id === "ct-s") { M.f.status = el.value; M.page = 1; X.draw(); return true; }
+    if (el.id === "ce-course") { M.eligCourse = el.value; X.draw(); return true; } if (el.id === "ct-c") { M.f.course = el.value; M.page = 1; X.draw(); return true; } if (el.id === "ct-s") { M.f.status = el.value; M.page = 1; X.draw(); return true; }
     if (el.id === "ct-src") { M.f.src = el.value; M.page = 1; X.draw(); return true; } if (el.id === "ct-o") { M.f.sort = el.value; M.page = 1; X.draw(); return true; }
     if (el.id === "ct-f") { M.f.from = el.value; M.page = 1; X.draw(); return true; } if (el.id === "ct-t") { M.f.to = el.value; M.page = 1; X.draw(); return true; } if (el.id === "ct-g") { M.f.group = el.checked; M.page = 1; X.draw(); return true; }
     if (el.id === "cs-c") { M.setCourse = el.value; X.draw(); return true; } if (el.id === "ci-c") { M.candCourse = el.value; return true; }

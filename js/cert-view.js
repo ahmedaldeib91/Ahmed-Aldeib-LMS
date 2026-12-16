@@ -7,7 +7,7 @@
   const COLORS = { pmp: "#363d94", capm: "#0f766e", rmp: "#7c2d92", acp: "#b45309", cp: "#0e7490", pmocp: "#9f1239" };
   const PALETTE = ["#363d94", "#0f766e", "#7c2d92", "#b45309", "#0e7490", "#9f1239", "#1d4ed8", "#166534"];
   const DEF = {
-    enabled: true, auto_issue: true, require_domain_exams: false, show_hours: true, show_serial: true,
+    enabled: true, auto_issue: false, require_domain_exams: false, show_hours: true, show_serial: true,
     title: "CERTIFICATE OF COMPLETION", intro_text: "THIS IS TO CERTIFY THAT", body_text: "Has earned {hours} contact hours by completing the\n{course}",
     frame_color: "#b0122f", name_color: "#b0122f",
     logo_url: "assets/cert/logo.webp", stamp_url: "assets/cert/stamp.webp",
