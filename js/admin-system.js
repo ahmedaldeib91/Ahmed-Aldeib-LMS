@@ -96,10 +96,16 @@
   const GKEY = "adm.sysgrp.v1";
   /* شارة عدّاد اختيارية بجانب عنصر القائمة (كانت لتقرير التطوير في القائمة الرئيسية): عدد إصدارات سجل التطوير */
   const COUNT = { devreports: () => (window.DEVLOG && window.DEVLOG.releases ? window.DEVLOG.releases.length : 0) };
+  /* صفحات تُعرض كقسم رئيسي في القائمة (خارج مجموعة «إدارة النظام») مع بقائها هنا تقنيًا */
+  const MAIN = ["engage"];
+  const isMain = (sec) => isSys(sec) && MAIN.includes(key(sec));
+  function mainNav(cur) {
+    return MAIN.map((k) => { const p = PAGES.find((x) => x[0] === k), on = cur === "sys:" + k; return p ? `<button type="button" class="adm-nav ${on ? "on" : ""}" data-sec="sys:${k}" ${on ? 'aria-current="page"' : ""}>${sic(p[1], 18)}<span>${b(p[2], p[3])}</span></button>` : ""; }).join("");
+  }
   function navHtml(cur) {
     let saved = "1"; try { saved = localStorage.getItem(GKEY) || "1"; } catch (z) {}
-    const open = isSys(cur) || saved !== "0";
-    return `<details class="adm-navgrp sy-grp" ${open ? "open" : ""}><summary>${sic("server", 18)}<span>${b("إدارة النظام", "System Administration")}</span><i class="sy-chev">${sic("down", 16)}</i></summary><nav aria-label="${b("إدارة النظام", "System Administration")}">${PAGES.map((p) => { const k = "sys:" + p[0], on = cur === k, n = COUNT[p[0]] ? COUNT[p[0]]() : 0; return `<button type="button" class="adm-nav adm-snav ${on ? "on" : ""}" data-sec="${k}" title="${esc(b(p[2], p[3]))}" ${on ? 'aria-current="page"' : ""}>${sic(p[1], 18)}<span>${b(p[2], p[3])}</span>${n ? `<em>${X.N(n)}</em>` : ""}</button>`; }).join("")}</nav></details>`;
+    const open = (isSys(cur) && !isMain(cur)) || saved !== "0";
+    return `<details class="adm-navgrp sy-grp" ${open ? "open" : ""}><summary>${sic("server", 18)}<span>${b("إدارة النظام", "System Administration")}</span><i class="sy-chev">${sic("down", 16)}</i></summary><nav aria-label="${b("إدارة النظام", "System Administration")}">${PAGES.filter((p) => !MAIN.includes(p[0])).map((p) => { const k = "sys:" + p[0], on = cur === k, n = COUNT[p[0]] ? COUNT[p[0]]() : 0; return `<button type="button" class="adm-nav adm-snav ${on ? "on" : ""}" data-sec="${k}" title="${esc(b(p[2], p[3]))}" ${on ? 'aria-current="page"' : ""}>${sic(p[1], 18)}<span>${b(p[2], p[3])}</span>${n ? `<em>${X.N(n)}</em>` : ""}</button>`; }).join("")}</nav></details>`;
   }
 
   /* ---------- الصفحات قيد التنفيذ (لا تتظاهر بالعمل) ---------- */
@@ -198,6 +204,6 @@
 
   window.ASYS = {
     init(ctx) { X = ctx; ["AAUDIT", "AHEALTH", "ADEVR", "ASECMON", "APDFWM", "ASUPA", "ANNOUNCE", "AREVIEWS", "AFEEDBACK", "ACONTACT", "ASUBREQ", "ADEVCHECK"].forEach((n) => { if (window[n]) window[n].init(ctx, H); }); },
-    navHtml, view, wire, label, isSys, syncHash, fromHash, redirect, H
+    navHtml, mainNav, isMain, view, wire, label, isSys, syncHash, fromHash, redirect, H
   };
 })();
