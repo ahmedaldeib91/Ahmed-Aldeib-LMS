@@ -2765,3 +2765,22 @@ a.in-cert:hover{border-color:var(--blue);box-shadow:var(--sh)}
 .ct-cards{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.ct-cc{display:grid;gap:2px;text-align:start;min-width:120px;padding:10px 14px;border:1px solid var(--line,#e3e9f3);border-radius:12px;background:#fff;font:inherit;cursor:pointer}.ct-cc b{font-size:1.3rem}.ct-cc small{color:#6474a0}.ct-cc.on{outline:2px solid #1457d6}
 .ct-dt{display:inline-flex;gap:6px;align-items:center}.ct-gh td{background:#eef2fb;font-weight:700}
 .ct-dl{display:inline-block;padding:2px 10px;border-radius:999px;background:#eef2fb;font-size:.78rem;font-weight:700}.ct-dl.pdf{background:#fff4db;color:#9a6700}.ct-dl.auto{background:#e8f8ee;color:#15803d}
+
+/* ===== تذييل الموقع: تصميم أنيق + أيقونات تواصل أكبر (CSS فقط) ===== */
+.foot{background:radial-gradient(900px 320px at 85% -40px,rgba(213,166,74,.13),transparent 70%),radial-gradient(700px 300px at 8% 100%,rgba(47,139,255,.09),transparent 70%),linear-gradient(180deg,#050b1c,#030712)}
+.foot .fgrid{padding-bottom:44px}
+.foot .fabout{padding:22px 22px 24px;border:1px solid rgba(213,166,74,.22);border-radius:20px;background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.015));box-shadow:0 18px 40px -22px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.06);gap:16px}
+.foot .fabout p{color:#b4c4e2;max-width:34ch}
+.foot .fabout .atp,.foot .fabout img[class*="atp"]{filter:drop-shadow(0 6px 16px rgba(120,70,200,.35))}
+.foot .fsoc{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;padding-top:18px;border-top:1px dashed rgba(255,255,255,.14);width:100%;justify-content:flex-start}
+.foot .fsoc .soc-a{width:50px;height:50px;border-radius:16px;background:linear-gradient(145deg,color-mix(in srgb,var(--c) 26%,#0b1426),color-mix(in srgb,var(--c) 8%,#0b1426))!important;border:1px solid color-mix(in srgb,var(--c) 60%,transparent)!important;animation:none;box-shadow:0 8px 18px -8px color-mix(in srgb,var(--c) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.12)}
+.foot .fsoc .soc-a .ic{width:24px;height:24px}
+.foot .fsoc .soc-a:hover,.foot .fsoc .soc-a:focus-visible{background:var(--c)!important;transform:translateY(-5px) scale(1.06)!important;box-shadow:0 14px 26px -8px var(--c)!important}
+.foot .fcol h2{letter-spacing:.3px}
+.foot .fcol a{position:relative;transition:color .2s,transform .2s,padding .2s}
+.foot .fcol a::before{content:"";display:inline-block;width:0;height:2px;margin-inline-end:0;border-radius:2px;background:#D5A64A;vertical-align:middle;transition:width .22s,margin .22s}
+.foot .fcol a:hover::before,.foot .fcol a:focus-visible::before{width:12px;margin-inline-end:8px}
+.foot .fline{background:linear-gradient(90deg,rgba(213,166,74,.07),rgba(255,255,255,.02) 50%,rgba(213,166,74,.07))}
+@media(max-width:700px){.foot .fabout{padding:18px 16px 20px}.foot .fsoc{gap:10px}.foot .fsoc .soc-a{width:46px;height:46px;border-radius:14px}.foot .fsoc .soc-a .ic{width:22px;height:22px}}
+@media(prefers-reduced-motion:reduce){.foot .fcol a,.foot .fcol a::before{transition:none}}
+@media(min-width:900px){.foot .fgrid{grid-template-columns:minmax(360px,2.4fr) repeat(4,minmax(0,1fr));gap:40px 36px}.foot .fsoc{gap:10px}.foot .fsoc .soc-a{width:48px;height:48px}}
