@@ -18,6 +18,7 @@ window.SITE_CFG = {
   /* شارة الشراكة: اضبط enabled على false لإخفائها من كل المواضع */
   partner: {
     enabled: true, year: 2026, badge: "assets/pmi-atp-2026.png",
+    verify: "https://www.credly.com/badges/f364fefd-ff14-4868-bf99-52a0725adaf8", /* رابط التحقق من الشارة على Credly؛ اتركه فارغًا لإلغاء الربط */
     name: { ar: "شريك تدريب معتمد من معهد إدارة المشاريع (PMI®)", en: "Authorized Training Partner of the Project Management Institute (PMI®)" }
   },
   trainer: {

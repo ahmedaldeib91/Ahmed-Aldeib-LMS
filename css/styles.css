@@ -2784,3 +2784,4 @@ a.in-cert:hover{border-color:var(--blue);box-shadow:var(--sh)}
 @media(max-width:700px){.foot .fabout{padding:18px 16px 20px}.foot .fsoc{gap:10px}.foot .fsoc .soc-a{width:46px;height:46px;border-radius:14px}.foot .fsoc .soc-a .ic{width:22px;height:22px}}
 @media(prefers-reduced-motion:reduce){.foot .fcol a,.foot .fcol a::before{transition:none}}
 @media(min-width:900px){.foot .fgrid{grid-template-columns:minmax(360px,2.4fr) repeat(4,minmax(0,1fr));gap:40px 36px}.foot .fsoc{gap:10px}.foot .fsoc .soc-a{width:48px;height:48px}}
+.atp-link{display:inline-block;align-self:flex-start;border-radius:50%;transition:transform .25s}.atp-link:hover,.atp-link:focus-visible{transform:scale(1.06)}.atp-link:focus-visible{outline:3px solid #F0CC7A;outline-offset:4px}
