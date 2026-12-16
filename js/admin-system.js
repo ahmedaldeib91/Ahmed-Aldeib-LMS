@@ -13,10 +13,7 @@
     ["security", "shield", "الحماية والمراقبة الأمنية", "Content Protection & Security"],
     ["integrations", "plug", "التكاملات", "Integrations"],
     ["seb", "lock", "اختبارات آمنة SEB", "Safe Exam Browser"],
-    ["announce", "bell", "الإشعارات والإعلانات", "Notifications & Announcements"],
-    ["reviews", "star", "تقييمات الدورات", "Course Reviews"],
-    ["feedback", "chat", "إدارة التغذية الراجعة", "Feedback Management"],
-    ["contactmsgs", "mail", "رسائل التواصل", "Contact Messages"],
+    ["engage", "chat", "إدارة التواصل والتفاعل", "Communication & Engagement"],
     ["devcheck", "server", "فحص الأجهزة الحقيقية", "Real-device checks"],
     ["supabase", "db", "Supabase", "Supabase"],
     ["devreports", "branch", "تقارير التطوير", "Development Reports"]
@@ -25,10 +22,11 @@
      head = [عنوان الصفحة عربي، إنجليزي، وصفها عربي، إنجليزي]، items = [[معرّف التبويب، عربي، إنجليزي]] والأول افتراضي */
   const TABS = {
     health: { head: ["فحص المنصة", "Platform Check", "فحص الخدمات والتكاملات (قاعدة البيانات والمصادقة والتخزين والبريد والواجهات) وفحص سلامة بيانات المنصة وواجهتها، في مكان واحد.", "Check the services and integrations (database, auth, storage, email, APIs) and the integrity of the platform's data and UI, in one place."], items: [["services", "الخدمات والتكاملات", "Services & integrations"], ["data", "فحص البيانات", "Data check"]] },
+    engage: { head: ["إدارة التواصل والتفاعل", "Communication & Engagement", "كل ما يخص تواصلك مع المتدربين وتفاعلهم معك: الإشعارات والإعلانات، تقييمات الدورات، التوصيات والتغذية الراجعة، ورسائل صفحة «تواصل معنا».", "Everything about your communication with learners and their engagement: notifications and announcements, course reviews, recommendations and feedback, and Contact page messages."], items: [["announce", "الإشعارات والإعلانات", "Notifications & announcements"], ["reviews", "تقييمات الدورات", "Course reviews"], ["feedback", "التغذية الراجعة", "Feedback"], ["contactmsgs", "رسائل التواصل", "Contact messages"]] },
     devreports: { head: ["تقارير التطوير", "Development Reports", "سجل إصدارات الموقع (ما تغيّر وأين وصل العمل)، والتقارير والنسخ المسجّلة في قاعدة البيانات.", "The site's release log (what changed and where the work stands) and the reports and versions recorded in the database."], items: [["releases", "سجل الإصدارات", "Release log"], ["reports", "التقارير والنسخ", "Reports & versions"]] }
   };
   /* أقسام كانت في القائمة الرئيسية ونُقلت إلى هنا (seb / diag / devlog): [الصفحة الجديدة، التبويب]. تُحوَّل تلقائيًا (انظر redirect) */
-  const LEGACY = { seb: ["seb"], diag: ["health", "data"], devlog: ["devreports", "releases"] };
+  const LEGACY = { seb: ["seb"], diag: ["health", "data"], devlog: ["devreports", "releases"], announce: ["engage", "announce"], reviews: ["engage", "reviews"], feedback: ["engage", "feedback"], contactmsgs: ["engage", "contactmsgs"] };
   const TAB = {}; /* الصفحة ← التبويب الحالي؛ يبقى عبر إعادة رسم اللوحة (X.draw) */
   const tabOf = (k) => { const t = TABS[k]; return t ? (t.items.some((i) => i[0] === TAB[k]) ? TAB[k] : t.items[0][0]) : ""; };
   const SVG = {
@@ -121,6 +119,10 @@
   const PANES = {
     "health/services": { m: () => window.AHEALTH },
     "health/data": { m: () => window.ADIAG },
+    "engage/announce": { m: () => window.ANNOUNCE },
+    "engage/reviews": { m: () => window.AREVIEWS },
+    "engage/feedback": { m: () => window.AFEEDBACK },
+    "engage/contactmsgs": { m: () => window.ACONTACT },
     "devreports/releases": { html: () => (X.devlogView ? X.devlogView(true) : "") },
     "devreports/reports": { m: () => window.ADEVR }
   };

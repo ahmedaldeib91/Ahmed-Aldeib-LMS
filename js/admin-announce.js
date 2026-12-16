@@ -49,11 +49,12 @@
   }
   const count = () => (R.aud === "all" ? X.S.users.length : R.sel.size);
 
-  function view() {
+  function view(o) {
+    const emb = !!(o && o.embedded);
     const sts = swState().map(([t, ok]) => `<li class="an-st ${ok ? "ok" : "no"}"><i></i>${esc(t)}</li>`).join("");
     const stat = R.stLoading ? H.loading() : R.stErr ? H.errBox(R.stErr, "stats")
       : R.st ? `<div class="an-nums"><div><b>${N(R.st.devices)}</b><small>${b("جهاز مشترك بالدفع", "Subscribed devices")}</small></div><div><b>${N(R.st.users)}</b><small>${b("متدرب فعّل الدفع", "Learners with push on")}</small></div><div><b>${N(X.S.users.length)}</b><small>${b("إجمالي الحسابات (يصلهم الجرس)", "Total accounts (get the bell)")}</small></div></div>` : "";
-    return `<header class="adm-head"><div><h1>${b("الإشعارات والإعلانات", "Notifications & Announcements")}</h1><p>${b("أرسل إشعارًا يظهر في جرس المتدرب ويصل جهازه إن فعّل الإشعارات.", "Send a notification that shows in the learner's bell and reaches their device if push is on.")}</p></div></header>
+    return `<header class="adm-head${emb ? " sy-emb" : ""}"><div>${emb ? "" : `<h1>${b("الإشعارات والإعلانات", "Notifications & Announcements")}</h1>`}<p>${b("أرسل إشعارًا يظهر في جرس المتدرب ويصل جهازه إن فعّل الإشعارات.", "Send a notification that shows in the learner's bell and reaches their device if push is on.")}</p></div></header>
       <div class="an-grid"><section class="sy-card an-form"><h2>${b("إشعار جديد", "New notification")}</h2><div id="an-form"></div></section>
       <section class="sy-card"><h2>${b("حالة المنظومة", "System status")}</h2><div id="an-stat">${stat}</div><ul class="an-sts">${sts}</ul><p class="an-note">${b("الصفان الأخيران يخصّان متصفحك الحالي لا متصفحات المتدربين.", "The last two rows describe your current browser, not learners' browsers.")}</p></section></div>
       <section class="sy-card an-logc"><div class="an-logh"><h2>${b("سجل الإشعارات المرسلة", "Sent notifications log")}</h2><button type="button" class="btn btn-line sm" data-an="log">${b("تحديث", "Refresh")}</button></div><div id="an-log">${logHtml()}</div></section>`;

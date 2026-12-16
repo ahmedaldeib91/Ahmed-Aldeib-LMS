@@ -2880,3 +2880,21 @@ html[data-theme="dark"] .crv-pro{background:#111b33;border-color:#25324f}html[da
 html[data-theme="dark"] .crv-pane textarea{background:#0f1a33!important;border-color:#2c3b5c!important;color:#e6edf8!important}html[data-theme="dark"] .crv-ph p{color:#9fb0d0}
 html[data-theme="dark"] .crv-s:hover,html[data-theme="dark"] .crv-s:focus-visible{background:#18274a}html[data-theme="dark"] .cfb-i{background:#111b33;border-color:#25324f}
 .crv-pane .crv-fh{font-size:1rem;font-weight:800}
+/* تقارير الدورة (المدير) */
+.rp-ks{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+.rp-ks .adm-k{display:grid;gap:2px;justify-items:center}.rp-ks .adm-k b{font-size:1.45rem}.rp-ks .adm-k.ok b{color:#15803d}.rp-ks .adm-k.warn{background:#fff7e0}.rp-ks .adm-k.warn b{color:#a16207}.rp-ks .adm-k.bad{background:#fdecec}.rp-ks .adm-k.bad b{color:#b91c1c}
+.rp-h{display:flex;align-items:center;gap:8px;margin:6px 0 10px;font-size:1.1rem}
+.rp-three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px;margin-bottom:14px}
+.rp-three h4{margin:0 0 8px;display:flex;align-items:center;gap:8px}.rp-n{margin-inline-start:auto;background:#eef2fb;border-radius:999px;padding:1px 10px;font-size:.82rem}
+.rp-list{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:6px}.rp-list li{display:flex;align-items:center;gap:8px;justify-content:space-between;border-bottom:1px dashed var(--line,#e3e9f3);padding-bottom:6px}
+.rp-list .adm-ucell{display:grid;text-align:start;gap:1px;background:none;border:0;padding:0;cursor:pointer;color:inherit;min-width:0}.rp-list .adm-ucell small{color:#6474a0;font-weight:400}
+.rp-wa{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#e8f8ee;color:#128c4a;flex:none}.rp-wa:hover{background:#d3f1de}
+.rp-bar{display:grid;grid-template-columns:62px 1fr auto;gap:10px;align-items:center;margin-bottom:8px}.rp-bar small{min-width:70px;text-align:end;color:#6474a0}
+.rp-cols{display:flex;gap:6px;align-items:flex-end;height:150px;padding-top:6px}.rp-cols.sm{height:110px;margin-bottom:10px}
+.rp-col{flex:1;display:grid;grid-template-rows:1fr auto auto;justify-items:center;height:100%;gap:2px;min-width:0}.rp-col i{align-self:end;width:70%;min-height:3px;border-radius:6px 6px 0 0;background:linear-gradient(180deg,#3b82f6,#1457d6)}.rp-col b{font-size:.78rem}.rp-col small{font-size:.68rem;color:#6474a0}
+.rp-chips button small{opacity:.7;margin-inline-start:4px}
+.rp-sort{display:inline-flex;gap:8px;align-items:center;font-size:.9rem}
+.rp-tb td{vertical-align:middle}.rp-tb .bar-p{min-width:110px}.rp-act{width:44px}
+.rp-st{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:700;background:#eef2fb}.rp-st.ok{background:#e8f8ee;color:#15803d}.rp-st.warn{background:#fff4db;color:#9a6700}.rp-st.bad{background:#fdecec;color:#b91c1c}
+.rp-sum{margin:10px 0 0;color:#4a5a80}
+html[data-theme="dark"] .rp-ks .adm-k.warn{background:#3a2a10}html[data-theme="dark"] .rp-ks .adm-k.bad{background:#3a1717}html[data-theme="dark"] .rp-n,html[data-theme="dark"] .rp-st{background:#1c2a4a}html[data-theme="dark"] .rp-wa{background:#12301f;color:#4ade80}

@@ -35,8 +35,9 @@
       ${rows.length ? `<div class="afb-list">${rows.map(card).join("")}</div>` : `<p class="an-note">${b("لا توصيات في هذا العرض.", "No feedback in this view.")}</p>`}`;
   }
   function paint() { const el = root && root.querySelector("#afb-body"); if (el) el.innerHTML = body(); }
-  function view() {
-    return `<header class="adm-head"><div><h1>${b("إدارة التغذية الراجعة", "Feedback Management")}</h1><p>${b("توصيات ونصائح المتدربين لتحسين دوراتهم، منظّمة لكل دورة. ردّ على صاحب التوصية وضع عليها ردّ فعل، ويصله ذلك في لوحته.", "Learners' suggestions for improving their courses, organised per course. Reply to the author and add a reaction; they see it in their dashboard.")}</p></div><button type="button" class="btn btn-line sm" data-sy="load">${b("تحديث", "Refresh")}</button></header><section class="sy-card" id="afb-body">${body()}</section>`;
+  function view(o) {
+    const emb = !!(o && o.embedded);
+    return `<header class="adm-head${emb ? " sy-emb" : ""}"><div>${emb ? "" : `<h1>${b("إدارة التغذية الراجعة", "Feedback Management")}</h1>`}<p>${b("توصيات ونصائح المتدربين لتحسين دوراتهم، منظّمة لكل دورة. ردّ على صاحب التوصية وضع عليها ردّ فعل، ويصله ذلك في لوحته.", "Learners' suggestions for improving their courses, organised per course. Reply to the author and add a reaction; they see it in their dashboard.")}</p></div><button type="button" class="btn btn-line sm" data-sy="load">${b("تحديث", "Refresh")}</button></header><section class="sy-card" id="afb-body">${body()}</section>`;
   }
   async function save(id, patch) {
     const f = (R.rows || []).find((x) => x.id === id); if (!f) return;
