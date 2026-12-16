@@ -2796,3 +2796,8 @@ a.in-cert:hover{border-color:var(--blue);box-shadow:var(--sh)}
 .pbadge.porbit>.atp-link{position:relative;z-index:2;display:block;width:44%;align-self:center;border-radius:50%;animation:atpFloat 6s ease-in-out infinite}
 .pbadge.porbit>.atp-link .atp-badge{display:block;width:100%;height:auto;animation:none}
 .pbadge.porbit:hover>.atp-link{transform:scale(1.05)}
+/* شعار التذييل: الصورة والاسم على محور واحد (تعويض مسافة الحرف الأخير) */
+.foot .fabout .brand{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:max-content;max-width:100%;margin-inline:auto;gap:12px}
+.foot .fabout .brand .bmark{margin:0;align-self:center}
+.foot .fabout .brand .brand-name{align-items:center;text-align:center;align-self:center;padding-inline-start:.16em}
+.foot .fabout .brand .brand-name b{margin:0}
