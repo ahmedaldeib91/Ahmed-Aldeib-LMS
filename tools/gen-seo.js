@@ -14,6 +14,7 @@ vm.runInContext(fs.readFileSync(path.join(ROOT, "js/home-data.js"), "utf8"), ctx
 const CFG = ctx.window.SITE_CFG, PROGS = ctx.window.PROGRAMS;
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const today = new Date().toISOString().slice(0, 10);
+const CREDLY = "https://www.credly.com/badges/f364fefd-ff14-4868-bf99-52a0725adaf8"; /* رابط التحقق من شارة PMI Authorized Training Partner (قدّمه المالك) */
 const IDS = { org: ORIGIN + "/#organization", person: ORIGIN + "/#ahmed-aldeib", site: ORIGIN + "/#website" };
 
 const CSS = `*{box-sizing:border-box}body{margin:0;background:#050B1A;color:#eef2fb;font-family:Tahoma,"IBM Plex Sans Arabic",Arial,sans-serif;line-height:1.9}
@@ -98,7 +99,7 @@ for (const id of LIVE) {
   const progs = LIVE.map((id) => PROGS.find((x) => x.id === id));
   const body = `<p class="lead">${esc(T.name.ar)} (${esc(T.name.en)}) مدرب في إدارة المشاريع على منصة Ahmed Aldeib، ومجالات عمله: ${T.areas.map((a) => esc(a.ar)).join("، ")}.</p>
 <p><img class="bd" src="/${esc(T.photo)}" width="160" height="200" alt="${esc(T.name.ar)}" loading="lazy" style="float:none;display:block;margin:12px 0;object-fit:cover;background:none;padding:0;border-radius:14px"></p>
-${CFG.partner && CFG.partner.enabled ? `<h2>شراكة PMI</h2><p>${esc(CFG.partner.name.ar)} — كما تعرضه المنصة لعام ${CFG.partner.year}. للتحقق راجع الموقع الرسمي للمعهد: <a href="https://www.pmi.org" rel="noopener" style="color:#F0CC7A">pmi.org</a>.</p>` : ""}
+${CFG.partner && CFG.partner.enabled ? `<h2>شراكة PMI</h2><p>${esc(CFG.partner.name.ar)} — كما تعرضه المنصة لعام ${CFG.partner.year}. رابط التحقق من الشارة: <a href="${CREDLY}" rel="noopener" style="color:#F0CC7A">Credly — PMI Authorized Training Partner</a>. الموقع الرسمي للمعهد: <a href="https://www.pmi.org" rel="noopener" style="color:#F0CC7A">pmi.org</a>.</p>` : ""}
 <h2>البرامج التي يقدمها</h2>
 ${progs.map((p) => `<div class="card"><h3><a href="/program/${p.id}/" style="color:#F0CC7A">${esc(p.name.ar)} (${esc(p.code.replace(/[®™]/g, ""))})</a></h3><p>${esc(p.desc.ar)}</p></div>`).join("\n")}
 <h2>الحسابات الرسمية</h2><ul>${social.map((u) => `<li><a href="${esc(u)}" rel="noopener me" style="color:#F0CC7A">${esc(u.replace(/^https?:\/\/(www\.)?/, ""))}</a></li>`).join("")}</ul>
@@ -108,7 +109,7 @@ ${progs.map((p) => `<div class="card"><h3><a href="/program/${p.id}/" style="col
     crumbs: [["الرئيسية", "/"], ["المدرب", url]],
     ld: [{ "@type": "ProfilePage", "@id": ORIGIN + url, url: ORIGIN + url, name: title, description: desc, inLanguage: "ar", isPartOf: { "@id": IDS.site }, mainEntity: { "@id": IDS.person } },
       { "@type": "Person", "@id": IDS.person, name: T.name.en, alternateName: T.name.ar, url: ORIGIN + url, image: ORIGIN + "/" + T.photo,
-        knowsAbout: T.areas.map((a) => a.en), worksFor: { "@id": IDS.org }, sameAs: social }]
+        knowsAbout: T.areas.map((a) => a.en), worksFor: { "@id": IDS.org }, sameAs: social, hasCredential: [{ "@type": "EducationalOccupationalCredential", name: CFG.partner.name.en, url: CREDLY }] }]
   }));
   urls.push({ loc: url, pri: "0.8" });
 }
