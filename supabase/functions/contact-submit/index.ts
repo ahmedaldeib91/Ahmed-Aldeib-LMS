@@ -3,7 +3,7 @@
 // Public endpoint (verify_jwt = false): protected by a honeypot, a minimum fill time, field validation and rate limits
 // (3 messages per address per day, 40 per hour overall). The message is saved first; the email is best effort and the row
 // records whether it went out (email_sent). The visitor's address is used as Reply-To so the owner just presses "Reply".
-// Recipient: secret CONTACT_TO_EMAIL, else the Brevo sender address. Brevo key / sender / kill switch come from the same
+// Recipient: secret CONTACT_TO_EMAIL, else info@ahmedaldeib.ly (the sender address stays the Brevo one). Brevo key / sender / kill switch come from the same
 // sources as `send-email` (Vault + integrations config, env fallback). Nothing is sent while Brevo is switched off.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
       } else if (!error && data === null) enabled = true;
     } catch { /* enabled stays null */ }
     apiKey = apiKey || env("BREVO_API_KEY");
-    const to = EMAIL_RE.test(env("CONTACT_TO_EMAIL")) ? env("CONTACT_TO_EMAIL") : senderEmail;
+    const to = EMAIL_RE.test(env("CONTACT_TO_EMAIL")) ? env("CONTACT_TO_EMAIL") : "info@ahmedaldeib.ly";
     if (enabled === true && apiKey) {
       const row = (k: string, v: string) => `<tr><td style="padding:6px 10px;color:#64748b;white-space:nowrap">${k}</td><td style="padding:6px 10px;color:#0b1f4a;font-weight:700">${v}</td></tr>`;
       const html = `<!doctype html><html lang="ar" dir="rtl"><body style="margin:0;padding:24px;background:#f4f6fb;font-family:Tahoma,Arial,sans-serif"><div style="max-width:600px;margin:auto;background:#fff;border-radius:14px;overflow:hidden;border:1px solid #e3e9f4"><div style="background:#0b1f4a;color:#fff;padding:16px 22px;font-size:18px;font-weight:700">رسالة جديدة من صفحة «تواصل معنا»</div><div style="padding:18px 22px"><table style="border-collapse:collapse;width:100%">${row("الاسم", esc(name))}${row("البريد", `<a href="mailto:${esc(email)}">${esc(email)}</a>`)}${phone ? row("الهاتف", `<span dir="ltr">${esc(phone)}</span>`) : ""}${row("الموضوع", esc(TOPICS[topic]))}${row("الرقم", esc(code))}</table><div style="margin-top:14px;padding:14px;background:#f8fafc;border-radius:10px;line-height:1.9;color:#1e293b;white-space:pre-wrap">${esc(message)}</div><p style="color:#64748b;font-size:13px;margin:14px 0 0">للرد اضغط «Reply» وسيصل ردّك إلى بريد المرسل مباشرة.</p></div></div></body></html>`;

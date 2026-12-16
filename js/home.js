@@ -562,7 +562,7 @@
           </form>
           <div class="cx-ok" id="cx-ok" hidden><span class="cx-okic">${ic("check", 34)}</span><h2>${b("وصلتنا رسالتك", "We received your message")}</h2><p>${b("شكرًا لتواصلك. سنرد عليك على بريدك الإلكتروني.", "Thank you for getting in touch. We will reply to your email.")}</p><p class="cx-code" dir="ltr"></p><button type="button" class="btn ghost" id="cx-again">${b("إرسال رسالة أخرى", "Send another message")}</button></div>
           <aside class="cx-side rv" aria-label="${b("قنوات التواصل", "Contact channels")}"><h2>${b("أو تواصل مباشرة", "Or reach us directly")}</h2>
-            ${chans.length ? `<ul class="cx-chans">${chans.map((r) => `<li><a href="${esc(r[3])}"${/^https?:/.test(r[3]) ? ' target="_blank" rel="noopener noreferrer"' : ""}><span class="bico">${ic(r[0], 22)}</span><span><b>${r[1]}</b><small dir="ltr">${esc(r[2])}</small></span></a></li>`).join("")}</ul>` : ""}
+            ${chans.length ? `<ul class="cx-chans">${chans.map((r) => `<li${/^https?:/.test(r[3]) ? ' class="cx-soc"' : ""}><a href="${esc(r[3])}"${/^https?:/.test(r[3]) ? ' target="_blank" rel="noopener noreferrer" aria-label="' + esc(r[1]) + '"' : ""}><span class="bico">${ic(r[0], 22)}</span><span><b>${r[1]}</b>${/^https?:/.test(r[3]) ? "" : `<small dir="ltr">${esc(r[2])}</small>`}</span></a></li>`).join("")}</ul>` : ""}
             ${rows.filter((r) => !r[3]).map((r) => `<p class="cx-addr">${ic(r[0], 18)} <span>${esc(r[2])}</span></p>`).join("")}
           </aside></div></section>`;
         break;
