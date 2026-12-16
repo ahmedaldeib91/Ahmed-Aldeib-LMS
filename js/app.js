@@ -435,6 +435,8 @@
     const full = location.hash.replace(/^#\/?/, ""), qi = full.indexOf("?"), h = qi < 0 ? full : full.slice(0, qi);
     const query = qi < 0 ? "" : decodeURIComponent(full.slice(qi + 1).replace(/^q=/, ""));
     const p = h.split("/");
+    /* SEO: صفحات الحساب والمحتوى المدفوع لا تُفهرس (الحماية الفعلية بالصلاحيات؛ هذا وسم إضافي) */
+    (function () { const priv = ["login", "register", "signup", "reset", "complete", "dashboard", "admin", "certificate", "exam", "unitdone", "lesson", "quiz", "course", "resource", "tools"].includes(p[0]); let m = document.querySelector('meta[name="robots"]'); if (!m) { m = document.createElement("meta"); m.name = "robots"; document.head.appendChild(m); } m.setAttribute("content", priv ? "noindex, nofollow" : "index, follow, max-image-preview:large"); })();
     /* فتح التطبيق المثبَّت (start_url فيه source=pwa): المستخدم المسجَّل يذهب مباشرة إلى لوحته حسب دوره */
     if (!h && /[?&]source=pwa\b/.test(location.search) && S.name) { try { history.replaceState(null, "", location.pathname); } catch (e) {} location.replace(window.CLOUD && CLOUD.isAdmin && CLOUD.isAdmin() ? "#/admin" : "#/dashboard"); return; }
     if (p[0] === "courses") { location.replace("#/programs"); return; }
