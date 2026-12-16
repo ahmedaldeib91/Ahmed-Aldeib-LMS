@@ -140,7 +140,7 @@
     return `<h3 class="db-h">اشتراكاتي <small class="db-sub">${N(subs.length)} ${subs.length > 1 ? "دورات — اختر الدورة لعرض بطاقاتها" : "دورة"}</small></h3><div class="dc-strip" role="tablist" aria-label="اشتراكاتي">${chips}</div>
       <section class="dc-ws" data-pid="${esc(c.pid)}" style="--cc:${c.color}" aria-label="${esc(c.name)}">${wsHeader(c, "")}
         ${c.dl != null && c.dl <= 14 && c.dl > 0 ? `<p class="db-warn" style="margin:12px 0 0">⏳ ينتهي اشتراكك خلال ${N(c.dl)} يومًا</p>` : ""}
-        <div class="dc-stack dc-stack3">${cards.join("")}</div></section>`;
+        <div class="dc-stack dc-stack3">${cards.join("")}</div>${C() && C().user && window.REVIEWS ? window.REVIEWS.box(c.pid) : ""}</section>`;
   }
   function wsHeader(c, secTitle) {
     return `<header class="dc-wh">${c.p && c.p.badge ? `<img class="dc-badge" src="${esc(c.p.badge)}" alt="">` : ""}<div><small>${esc(c.p ? c.p.code : "")}${secTitle ? " · " + esc(c.name) : ""}</small><h2>${esc(secTitle || c.name)}</h2><p class="dc-pkgsub"><b>${c.pk.label.replace(/^[^ ]+ /, "")}:</b> ${c.pk.sub} ${c.s.expires_at ? (c.dl > 0 ? "· متبقٍ " + N(c.dl) + " يوم" : "· ينتهي اليوم") : "· اشتراك مفتوح"}</p></div><span class="dc-pkgb">${c.pk.label}</span></header>`;
@@ -246,7 +246,6 @@
         <p class="db-msg" id="db-pm" role="status"></p><button class="btn" type="submit">حفظ البيانات</button></form></section>
       ${u ? `<section class="db-box"><h3>تغيير كلمة المرور</h3><form id="db-pw"><label for="db-p1">كلمة المرور الجديدة</label><input id="db-p1" type="password" minlength="8" autocomplete="new-password" required><label for="db-p2">تأكيد كلمة المرور</label><input id="db-p2" type="password" minlength="8" autocomplete="new-password" required><p class="db-msg" id="db-wm" role="status"></p><button class="btn alt" type="submit">تحديث كلمة المرور</button></form></section>` : ""}</div>
       ${u && window.PUSH && window.PUSH.enabled() ? window.PUSH.box() : ""}
-      ${u && window.REVIEWS ? window.REVIEWS.box(D.subs) : ""}
       <section class="db-box"><h3>اشتراكاتي</h3>${rows ? `<div class="db-tw"><table class="db-t"><thead><tr><th>البرنامج</th><th>الخطة</th><th>الحالة</th><th>البداية</th><th>الانتهاء</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="db-muted">لا توجد اشتراكات مسجلة على حسابك.</p>`}
         <p class="db-muted">لتجديد اشتراك أو تفعيل برنامج جديد، تواصل معنا عبر واتساب من صفحة البرنامج.</p></section>
 `;

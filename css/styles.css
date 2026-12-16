@@ -2861,3 +2861,22 @@ html[data-theme="dark"] .cx-card .cx-f input:focus,html[data-theme="dark"] .cx-c
 .acm-row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .acm-note{width:100%;font:inherit;border:1.5px solid var(--line,#e3e9f3);border-radius:10px;padding:8px 12px;background:transparent;color:inherit}
 html[data-theme="dark"] .acm-c{background:#111b33;border-color:#25324f}html[data-theme="dark"] .acm-warn{background:#3a2a10;color:#fbbf24}
+/* رأي المتدرب داخل صفحة الدورة: تقييم + توصيات في بطاقتين متجاورتين */
+.crv-pro{margin-top:26px;padding:22px;border-radius:20px;background:var(--card,#fff);border:1px solid var(--line,#e3e9f3);box-shadow:0 8px 26px rgba(15,30,70,.06);border-top:4px solid var(--cc,#1457d6)}
+.crv-ph{display:flex;gap:14px;align-items:center;margin-bottom:18px}
+.crv-pi{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#f6c84c,#e0a21b);color:#fff;box-shadow:0 6px 14px rgba(224,162,27,.35)}
+.crv-ph h3{margin:0 0 3px;font-size:1.2rem}.crv-ph p{margin:0;color:#6474a0;line-height:1.7;font-size:.92rem}
+.crv-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.crv-pane{background:var(--bg2,#f6f8fd);border:1px solid var(--line,#e3e9f3);border-radius:16px;padding:16px 18px;display:grid;gap:10px;min-width:0}
+.crv-pane .crv-f,.crv-pane .cfb{margin:0;padding:0;border:0;background:transparent}
+.crv-fh{margin:0;font-size:1rem;display:flex;align-items:center;gap:8px}.crv-fh::before{content:"";width:4px;height:18px;border-radius:3px;background:var(--cc,#1457d6)}
+.crv-pane .crv-pick{justify-content:flex-start}.crv-pane .crv-s{width:44px;height:44px;font-size:1.9rem}
+.crv-pane textarea{width:100%;font:inherit;border:1.5px solid var(--line,#dbe3f1);border-radius:12px;padding:10px 12px;background:var(--card,#fff);color:inherit;min-height:96px;resize:vertical}
+.crv-pane textarea:focus-visible{outline:2px solid var(--cc,#1457d6);outline-offset:1px}
+.crv-pane .btn{justify-self:start}
+.crv-pane .cfb-l{margin-top:4px}
+@media(max-width:760px){.crv-cols{grid-template-columns:1fr}.crv-pro{padding:16px}}
+html[data-theme="dark"] .crv-pro{background:#111b33;border-color:#25324f}html[data-theme="dark"] .crv-pane{background:#0b1427;border-color:#25324f}
+html[data-theme="dark"] .crv-pane textarea{background:#0f1a33!important;border-color:#2c3b5c!important;color:#e6edf8!important}html[data-theme="dark"] .crv-ph p{color:#9fb0d0}
+html[data-theme="dark"] .crv-s:hover,html[data-theme="dark"] .crv-s:focus-visible{background:#18274a}html[data-theme="dark"] .cfb-i{background:#111b33;border-color:#25324f}
+.crv-pane .crv-fh{font-size:1rem;font-weight:800}

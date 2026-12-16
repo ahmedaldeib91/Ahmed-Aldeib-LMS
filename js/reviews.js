@@ -11,12 +11,13 @@
 
   /* ---------- لوحة المتدرب ---------- */
   const programs = (subs) => [...new Set((subs || []).filter((s) => s.scope !== "exams").map((s) => s.program_id))];
-  const box = (subs) => (programs(subs).length ? '<section class="db-box crv-box" id="crv-box"><h3>قيّم دوراتك وشاركنا توصياتك</h3><p class="db-muted">رأيك يهمنا. قد يظهر تعليق التقييم في الصفحة الرئيسية بعد موافقة الإدارة، أما التوصيات فتصل إلى الإدارة فقط.</p><div id="rv-body" aria-busy="true"><p class="db-muted">جارٍ التحميل…</p></div></section>' : "");
+    const STAR = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>';
+  const box = (pid) => (pid ? '<section class="crv-pro" id="crv-box" aria-labelledby="crv-t"><header class="crv-ph"><span class="crv-pi">' + STAR + '</span><div><h3 id="crv-t">رأيك يصنع الفرق</h3><p>قيّم هذه الدورة وشاركنا توصياتك لتطويرها. قد يظهر تعليق التقييم في الصفحة الرئيسية بعد موافقة الإدارة، أما التوصيات فتصل إلى الإدارة فقط.</p></div></header><div id="rv-body" data-pid="' + esc(pid) + '" aria-busy="true"><p class="db-muted">جارٍ التحميل…</p></div></section>' : "");
 
   function form(pid, r) {
     const v = r ? r.rating : 0;
     const note = !r ? "" : r.visible ? "تقييمك ظاهر في الصفحة الرئيسية." : r.comment ? "تقييمك محفوظ وينتظر موافقة الإدارة ليظهر في الصفحة الرئيسية." : "تقييمك محفوظ (أضف تعليقًا ليكون مؤهلًا للظهور).";
-    return '<form class="crv-f" data-pid="' + esc(pid) + '" data-v="' + v + '"><h4>' + esc(pname(pid)) + '</h4>' +
+    return '<form class="crv-f" data-pid="' + esc(pid) + '" data-v="' + v + '"><h4 class="crv-fh">تقييمك للدورة</h4>' +
       '<div class="crv-pick" role="radiogroup" aria-label="التقييم">' + [1, 2, 3, 4, 5].map((i) => '<button type="button" class="crv-s' + (i <= v ? " on" : "") + '" role="radio" aria-checked="' + (i === v) + '" data-v="' + i + '" aria-label="' + i + ' من 5">★</button>').join("") + "</div>" +
       '<textarea maxlength="600" rows="3" placeholder="اكتب رأيك في الدورة (اختياري)">' + esc(r && r.comment ? r.comment : "") + '</textarea>' +
       '<p class="db-msg" role="status">' + esc(note) + '</p><button class="btn sm" type="submit">' + (r ? "تحديث تقييمي" : "إرسال التقييم") + "</button></form>";
@@ -26,12 +27,12 @@
   const FST = { new: "وصلت للإدارة", reviewing: "قيد المراجعة", done: "تم الأخذ بها" };
   const fdate = (d) => { try { return new Date(d).toLocaleDateString("en-GB"); } catch (e) { return ""; } };
   const fitem = (x) => '<li class="cfb-i"><div class="cfb-h"><small>' + esc(fdate(x.created_at)) + '</small><span class="cfb-s s-' + esc(x.status) + '">' + esc(FST[x.status] || "") + "</span>" + (x.reaction && EMO[x.reaction] ? '<span class="cfb-e" title="' + esc(EMO[x.reaction][1]) + '" aria-label="' + esc(EMO[x.reaction][1]) + '">' + EMO[x.reaction][0] + "</span>" : "") + '</div><p dir="auto">' + esc(x.body) + "</p>" + (x.reply ? '<div class="cfb-r"><b>رد المدرب</b><p dir="auto">' + esc(x.reply) + "</p></div>" : "") + "</li>";
-  const fblock = (pid, list) => '<div class="cfb" data-pid="' + esc(pid) + '"><h5>توصياتك ونصائحك لتحسين الدورة</h5><form class="cfb-f"><textarea maxlength="1500" rows="3" placeholder="اكتب أي توصية أو نصيحة لتطوير هذه الدورة…"></textarea><p class="db-msg" role="status"></p><button class="btn sm alt" type="submit">إرسال التوصية</button></form><ul class="cfb-l">' + list.map(fitem).join("") + "</ul></div>";
+  const fblock = (pid, list) => '<div class="cfb" data-pid="' + esc(pid) + '"><h5 class="crv-fh">توصياتك ونصائحك لتحسين الدورة</h5><form class="cfb-f"><textarea maxlength="1500" rows="3" placeholder="اكتب أي توصية أو نصيحة لتطوير هذه الدورة…"></textarea><p class="db-msg" role="status"></p><button class="btn sm alt" type="submit">إرسال التوصية</button></form><ul class="cfb-l">' + list.map(fitem).join("") + "</ul></div>";
 
   async function bind(view, D) {
     const host = view.querySelector("#rv-body"); if (!host) return;
     const c = C(); if (!c || !c.user) return;
-    const pids = programs(D && D.subs);
+    const pids = host.dataset.pid ? [host.dataset.pid] : programs(D && D.subs);
     let mine = {};
     try {
       const r = await c.client.from("course_reviews").select("program_id,rating,comment,visible").eq("user_id", c.user.id);
@@ -40,7 +41,7 @@
     if (!host.isConnected) return;
     let fb = {};
     try { const r = await c.client.from("course_feedback").select("id,program_id,body,status,reaction,reply,created_at").eq("user_id", c.user.id).order("created_at", { ascending: false }); (r.data || []).forEach((x) => (fb[x.program_id] = fb[x.program_id] || []).push(x)); } catch (e) { /* تبقى النماذج */ }
-    host.innerHTML = pids.map((id) => '<div class="crv-prog">' + form(id, mine[id]) + fblock(id, fb[id] || []) + "</div>").join(""); host.removeAttribute("aria-busy");
+    host.innerHTML = pids.map((id) => '<div class="crv-cols"><div class="crv-pane">' + form(id, mine[id]) + '</div><div class="crv-pane">' + fblock(id, fb[id] || []) + "</div></div>").join(""); host.removeAttribute("aria-busy");
     host.onclick = (e) => {
       const s = e.target.closest(".crv-s"); if (!s) return;
       const f = s.closest("form"), v = +s.dataset.v; f.dataset.v = v;
