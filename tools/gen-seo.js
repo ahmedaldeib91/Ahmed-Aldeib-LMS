@@ -17,6 +17,14 @@ const CFG = ctx.window.SITE_CFG, PROGS = ctx.window.PROGRAMS;
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const today = new Date().toISOString().slice(0, 10);
 const CREDLY = "https://www.credly.com/badges/f364fefd-ff14-4868-bf99-52a0725adaf8"; /* رابط التحقق من شارة PMI Authorized Training Partner (قدّمه المالك) */
+const PUBLISHED = "2026-12-16"; /* تاريخ أول نشر للصفحات الثابتة */
+const AUTHOR = { "@id": "https://ahmedaldeib.ly/#ahmed-aldeib" };
+const wc = (t) => t.trim().split(/\s+/).length;
+/* ملخص متطلبات الأهلية كما تعرضها PMI وقت الكتابة (تتغير؛ المرجع الرسمي هو الرابط) */
+const ELIG = {
+  pmp: ["خبرة في قيادة المشاريع تختلف مدتها بحسب المؤهل الدراسي.", "35 ساعة تدريب في إدارة المشاريع، أو شهادة CAPM فعّالة."],
+  capm: ["شهادة ثانوية أو ما يعادلها.", "23 ساعة تعليم في إدارة المشاريع قبل الاختبار."]
+};
 const IDS = { org: ORIGIN + "/#organization", person: ORIGIN + "/#ahmed-aldeib", site: ORIGIN + "/#website" };
 
 const CSS = `*{box-sizing:border-box}body{margin:0;background:#050B1A;color:#eef2fb;font-family:Tahoma,"IBM Plex Sans Arabic",Arial,sans-serif;line-height:1.9}
@@ -26,9 +34,10 @@ h1{font-size:1.7rem;line-height:1.5;margin:.4rem 0}h2{font-size:1.25rem;color:#F
 .en{color:#9fb0d3;font-size:.95rem}.card{background:#0B1B3A;border:1px solid #1d2b4d;border-radius:14px;padding:16px 18px;margin:12px 0}
 .cta{display:inline-block;padding:.75rem 1.6rem;border-radius:999px;background:#D5A64A;color:#0B1B3A;font-weight:700;text-decoration:none;margin:.6rem .4rem .6rem 0}
 .cta.alt{background:transparent;color:#F0CC7A;border:1px solid #D5A64A}a:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.bd{float:left;margin:0 0 8px 16px;border-radius:12px;background:#fff;padding:6px}ul{padding-inline-start:1.2rem}footer{margin:2.4rem 0 1rem;color:#9fb0d3;font-size:.85rem;border-top:1px solid #1d2b4d;padding-top:14px}`;
+.sum{border-inline-start:4px solid #D5A64A}.sum p{margin:.3rem 0 0}.meta{color:#9fb0d3;font-size:.85rem;margin:.2rem 0 1rem}dt{font-weight:700;color:#F0CC7A;margin-top:.8rem}dd{margin:.1rem 0 0}.bd{float:left;margin:0 0 8px 16px;border-radius:12px;background:#fff;padding:6px}ul{padding-inline-start:1.2rem}footer{margin:2.4rem 0 1rem;color:#9fb0d3;font-size:.85rem;border-top:1px solid #1d2b4d;padding-top:14px}`;
 
 function page({ url, title, desc, h1, crumbs, body, ld, image, locale }) {
+  ld.forEach((n) => { if (["WebPage", "ProfilePage"].includes(n["@type"])) Object.assign(n, { datePublished: PUBLISHED, dateModified: today, author: AUTHOR }); });
   const graph = JSON.stringify({ "@context": "https://schema.org", "@graph": ld.concat([{
     "@type": "BreadcrumbList", itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c[0], item: ORIGIN + c[1] })) }]) });
   return `<!DOCTYPE html>
@@ -55,6 +64,7 @@ function page({ url, title, desc, h1, crumbs, body, ld, image, locale }) {
 <nav class="bc" aria-label="مسار التنقل">${crumbs.map((c, i) => i < crumbs.length - 1 ? `<a href="${c[1]}">${esc(c[0])}</a>` : `<span aria-current="page">${esc(c[0])}</span>`).join(" › ")}</nav>
 <main>
 <h1>${esc(h1)}</h1>
+<p class="meta">الكاتب: م. أحمد الديب · نُشر: ${PUBLISHED} · آخر تحديث: ${today}</p>
 ${body}
 </main>
 <footer>© Ahmed Aldeib · <a href="/" style="color:#9fb0d3">ahmedaldeib.ly</a> · آخر تحديث: ${today}</footer>
@@ -75,7 +85,10 @@ for (const id of LIVE) {
   const code = p.code.replace(/[®™]/g, ""), url = `/program/${id}/`, app = `/#/program/${id}`;
   const title = `${p.name.ar} (${code}) — دورة ${code} أونلاين | Ahmed Aldeib`;
   const desc = `${p.desc.ar} تدريب عربي أونلاين على منصة Ahmed Aldeib بإشراف ${T.name.ar}.`.slice(0, 300);
+  const SUM = `${code} (${p.name.ar}): ${p.desc.ar} تقدّم منصة Ahmed Aldeib برنامجًا عربيًا أونلاين لهذه الشهادة بإشراف ${T.name.ar}، ويضم دروسًا منظمة واختبارات تجريبية وخطة دراسة. الفئة المستهدفة: ${p.audience.ar}`;
+  if (wc(SUM) < 40 || wc(SUM) > 80) throw new Error(`summary words for ${id}: ${wc(SUM)}`);
   const body = `<p class="lead">${esc(p.desc.ar)}</p>
+<div class="card sum"><b>باختصار</b><p>${esc(SUM)}</p></div>
 <p class="en" dir="ltr" lang="en">${esc(p.name.en)} (${esc(code)}). ${esc(p.desc.en)}</p>
 <p><a class="cta" href="${app}">ابدأ من المنصة · Open the course</a></p>
 <h2>لمن هذا البرنامج؟</h2><p>${esc(p.audience.ar)}</p>
@@ -83,9 +96,15 @@ for (const id of LIVE) {
 <div class="card"><h3>ما هي شهادة ${esc(code)}؟</h3><p>${esc(p.desc.ar)}</p></div>
 <div class="card"><h3>من المستفيد من برنامج ${esc(code)}؟</h3><p>${esc(p.audience.ar)}</p></div>
 <div class="card"><h3>كيف أبدأ؟</h3><p>افتح البرنامج داخل المنصة وابدأ دروسه. يتطلب بعض المحتوى اشتراكًا، وتظهر تفاصيل الاشتراك داخل المنصة.</p></div>
+<h2>تعريفات سريعة</h2>
+<dl><dt>PMI</dt><dd>معهد إدارة المشاريع (Project Management Institute)، جهة مهنية دولية تمنح شهادات في إدارة المشاريع.</dd>
+<dt>${esc(code)}</dt><dd>${esc(p.name.ar)} (${esc(p.name.en)}): ${esc(p.desc.ar)}</dd>
+<dt>الاختبار التجريبي</dt><dd>اختبار تدريبي على المنصة لقياس جاهزيتك، ولا يغني عن الاختبار الرسمي الذي تقدمه PMI.</dd></dl>
+${ELIG[id] ? `<h2>ملخص متطلبات الأهلية</h2><ul>${ELIG[id].map((x) => `<li>${esc(x)}</li>`).join("")}</ul><p class="en">وفق صفحة PMI وقت الكتابة؛ المتطلبات قد تتغير فراجع الصفحة الرسمية قبل التسجيل.</p>` : ""}
 <h2>المصدر الرسمي</h2><p>لمتطلبات الأهلية والاختبار الحالية راجع صفحة المعهد الرسمية: <a href="${PMI[id]}" rel="noopener" style="color:#F0CC7A">PMI — ${esc(code)}</a>.</p>
 <h2>المدرب</h2><p><a href="/trainer/" style="color:#F0CC7A">${esc(T.name.ar)}</a> — مدرب إدارة المشاريع على منصة Ahmed Aldeib.</p>
-<h2>للمتدربين في ليبيا</h2><p>تفاصيل التدريب أونلاين والتواصل للمتدربين في ليبيا: <a href="/ly/" style="color:#F0CC7A">التدريب في ليبيا</a>.</p>`;
+<h2>للمتدربين في ليبيا</h2><p>تفاصيل التدريب أونلاين والتواصل للمتدربين في ليبيا: <a href="/ly/" style="color:#F0CC7A">التدريب في ليبيا</a>.</p>
+<h2>الخلاصة</h2><p>${esc(code)} هي ${esc(p.name.ar)}. ابدأ من المنصة بالدروس والاختبارات التجريبية، وراجع متطلبات الأهلية على موقع PMI قبل التسجيل في الاختبار الرسمي.</p>`;
   write(`program/${id}`, page({
     url, title, desc, body, h1: `دورة ${code} — ${p.name.ar}`, image: "/" + (p.badge || "assets/logo-256.jpg"),
     crumbs: [["الرئيسية", "/"], ["البرامج", "/#/programs"], [`${code}`, url]],
@@ -101,7 +120,10 @@ for (const id of LIVE) {
   const url = "/trainer/", title = `${T.name.ar} (${T.name.en}) — مدرب إدارة المشاريع | Ahmed Aldeib`;
   const desc = `${T.name.ar}: مهندس مدني ومدرب في إدارة المشاريع والمخاطر والإنشاءات ومكاتب المشاريع. برامج PMP وCAPM على منصة Ahmed Aldeib.`;
   const progs = LIVE.map((id) => PROGS.find((x) => x.id === id));
+  const TSUM = `${T.name.ar} (${T.name.en}) مهندس ومدرب في إدارة المشاريع على منصة Ahmed Aldeib. تشمل مجالات عمله ${T.areas.map((a) => a.ar).join("، ")}. يقدّم برنامجي PMP وCAPM أونلاين، مع دورات حضورية في طرابلس، وتعرض المنصة شارة شريك تدريب معتمد من PMI يمكن التحقق منها عبر Credly.`;
+  if (wc(TSUM) < 40 || wc(TSUM) > 80) throw new Error("TSUM " + wc(TSUM));
   const body = `<p class="lead">${esc(T.name.ar)} (${esc(T.name.en)}) مدرب في إدارة المشاريع على منصة Ahmed Aldeib، ومجالات عمله: ${T.areas.map((a) => esc(a.ar)).join("، ")}.</p>
+<div class="card sum"><b>باختصار</b><p>${esc(TSUM)}</p></div>
 <p><img class="bd" src="/${esc(T.photo)}" width="160" height="200" alt="${esc(T.name.ar)}" loading="lazy" style="float:none;display:block;margin:12px 0;object-fit:cover;background:none;padding:0;border-radius:14px"></p>
 ${CFG.partner && CFG.partner.enabled ? `<h2>شراكة PMI</h2><p>${esc(CFG.partner.name.ar)} — كما تعرضه المنصة لعام ${CFG.partner.year}. رابط التحقق من الشارة: <a href="${CREDLY}" rel="noopener" style="color:#F0CC7A">Credly — PMI Authorized Training Partner</a>. الموقع الرسمي للمعهد: <a href="https://www.pmi.org" rel="noopener" style="color:#F0CC7A">pmi.org</a>.</p>` : ""}
 <h2>البرامج التي يقدمها</h2>
@@ -128,7 +150,10 @@ if (ly) {
   const url = "/ly/", city = ly.cities.find((c) => c.id === "tripoli" && c.enabled);
   const title = "دورات إدارة المشاريع في ليبيا — PMP وCAPM أونلاين | Ahmed Aldeib";
   const desc = "تدريب عربي أونلاين لشهادتي PMP وCAPM للمتدربين في ليبيا، مع دورات حضورية في طرابلس، بإشراف م. أحمد الديب على منصة Ahmed Aldeib.";
+  const LYSUM = "يمكنك التدريب في ليبيا بطريقتين: دورات أونلاين على منصة Ahmed Aldeib من أي مدينة، أو دورات حضورية في طرابلس. البرامج المتاحة الآن هي PMP وCAPM بإشراف م. أحمد الديب، وتشمل دروسًا منظمة واختبارات تجريبية وخطة دراسة. للتسجيل أو الاستفسار عن الدورات الحضورية تواصل معنا عبر واتساب.";
+  if (wc(LYSUM) < 40 || wc(LYSUM) > 80) throw new Error("LYSUM " + wc(LYSUM));
   const body = `<p class="lead">تقدّم منصة Ahmed Aldeib تدريبًا عربيًا أونلاين على شهادات معهد إدارة المشاريع (PMI) للمتدربين في ليبيا، مع دورات حضورية في طرابلس.</p>
+<div class="card sum"><b>باختصار</b><p>${esc(LYSUM)}</p></div>
 <p><a class="cta" href="/#/programs">تصفّح البرامج · Browse programs</a></p>
 <h2>كيف يتم التدريب؟</h2>
 <ul><li><b>أونلاين:</b> دروس واختبارات تجريبية على المنصة تتعلم منها في الوقت المناسب لك.</li>
@@ -141,6 +166,7 @@ ${progCards()}
 <div class="card"><h3>هل يمكنني البدء من خارج طرابلس؟</h3><p>نعم، التعلم عبر المنصة متاح أونلاين من أي مدينة في ليبيا، والدورات الحضورية في طرابلس.</p></div>
 <div class="card"><h3>كيف أعرف متطلبات الاختبار الرسمي؟</h3><p>شروط الأهلية والتسجيل في الاختبار يحددها المعهد وحده، راجع <a href="${PMI.pmp}" rel="noopener" style="color:#F0CC7A">صفحة PMP</a> و<a href="${PMI.capm}" rel="noopener" style="color:#F0CC7A">صفحة CAPM</a> على موقع PMI.</p></div>
 ${city ? `<p>التدريب الحضوري: <a href="/ly/tripoli/" style="color:#F0CC7A">دورة PMP في طرابلس</a>.</p>` : ""}
+<h2>الخلاصة</h2><p>التدريب في ليبيا متاح أونلاين وحضوريًا في طرابلس، والبرنامجان المتاحان الآن هما PMP وCAPM. ابدأ بالتواصل معنا لاختيار الأنسب لك.</p>
 <h2>تواصل</h2><p>للاستفسار عن البرامج والتسجيل للمتدربين في ليبيا:</p>${waBtn("تواصل عبر واتساب")}`;
   write("ly", page({ url, title, desc, body, h1: "دورات إدارة المشاريع في ليبيا", image: "/assets/logo-256.jpg", locale: ly.locale,
     crumbs: [["الرئيسية", "/"], ["ليبيا", url]],
@@ -151,7 +177,10 @@ ${city ? `<p>التدريب الحضوري: <a href="/ly/tripoli/" style="color:
   if (city) {
     const u2 = "/ly/tripoli/", t2 = "دورة PMP في طرابلس — دورات حضورية وأونلاين | Ahmed Aldeib";
     const d2 = "دورات حضورية في طرابلس إلى جانب الدورات أونلاين لشهادتي PMP وCAPM بإشراف م. أحمد الديب. للمكان والمواعيد تواصل معنا.";
+    const SUM2 = "إذا كنت في طرابلس فيمكنك اختيار دورة حضورية مع م. أحمد الديب، أو التعلم أونلاين على منصة Ahmed Aldeib لشهادتي PMP وCAPM. للاستفسار عن الدورات الحضورية الحالية ومكانها وموعدها تواصل معنا عبر واتساب، وتجد معلومات الاختبار الرسمي لدى معهد PMI على موقعه.";
+    if (wc(SUM2) < 40 || wc(SUM2) > 80) throw new Error("SUM2 " + wc(SUM2));
     const b2 = `<p class="lead">للمتدربين في طرابلس: دورات حضورية في المدينة، إلى جانب الدورات أونلاين على منصة Ahmed Aldeib.</p>
+<div class="card sum"><b>باختصار</b><p>${esc(SUM2)}</p></div>
 <h2>ما الذي يتوفر في طرابلس؟</h2>
 <ul><li>دورات حضورية مع المدرب في طرابلس.</li>
 <li>دورات أونلاين على المنصة لمن يفضّل التعلم عن بُعد.</li></ul>
@@ -161,6 +190,7 @@ ${progCards()}
 <h2>أسئلة شائعة</h2>
 <div class="card"><h3>هل يلزمني الحضور في طرابلس؟</h3><p>تتوفر لدينا دورات حضورية ودورات أونلاين، فتختار ما يناسبك. للاستفسار عن الدورات الحضورية الحالية في طرابلس تواصل معنا عبر واتساب.</p></div>
 <div class="card"><h3>أين أجد معلومات الاختبار الرسمي؟</h3><p>على موقع PMI: <a href="${PMI.pmp}" rel="noopener" style="color:#F0CC7A">PMP</a> و<a href="${PMI.capm}" rel="noopener" style="color:#F0CC7A">CAPM</a>.</p></div>
+<h2>الخلاصة</h2><p>في طرابلس تتوفر دورات حضورية وأخرى أونلاين، ويمكنك اختيار ما يناسبك والتواصل معنا لمعرفة التفاصيل.</p>
 <p>صفحة أعم: <a href="/ly/" style="color:#F0CC7A">التدريب في ليبيا</a>.</p>`;
     write("ly/tripoli", page({ url: u2, title: t2, desc: d2, body: b2, h1: "دورة PMP في طرابلس", image: "/assets/logo-256.jpg", locale: ly.locale,
       crumbs: [["الرئيسية", "/"], ["ليبيا", url], ["طرابلس", u2]],
@@ -171,5 +201,18 @@ ${progCards()}
   }
 }
 
+fs.writeFileSync(path.join(ROOT, "llms.txt"), [
+  "# Ahmed Aldeib",
+  "> منصة تعليمية عربية لتأهيل محترفي إدارة المشاريع (PMP وCAPM وغيرها) بإشراف م. أحمد الديب، أونلاين مع دورات حضورية في طرابلس، ليبيا. Arabic project management training platform (PMI certifications).",
+  "",
+  "## الصفحات الرئيسية",
+  ...urls.map((u) => "- " + ORIGIN + u.loc),
+  "",
+  "## ملاحظات",
+  "- المصدر الرسمي لشروط الشهادات واختباراتها هو موقع PMI: https://www.pmi.org",
+  "- شهادة الإتمام الصادرة من المنصة ليست شهادة PMI.",
+  "- آخر تحديث: " + today,
+  ""
+].join("\n"));
 fs.writeFileSync(path.join(ROOT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${ORIGIN}${u.loc}</loc><lastmod>${today}</lastmod><priority>${u.pri}</priority></url>`).join("\n")}\n</urlset>\n`);
 console.log("generated:", urls.map((u) => u.loc).join(" "));

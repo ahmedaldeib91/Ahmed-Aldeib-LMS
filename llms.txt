@@ -1,0 +1,15 @@
+# Ahmed Aldeib
+> منصة تعليمية عربية لتأهيل محترفي إدارة المشاريع (PMP وCAPM وغيرها) بإشراف م. أحمد الديب، أونلاين مع دورات حضورية في طرابلس، ليبيا. Arabic project management training platform (PMI certifications).
+
+## الصفحات الرئيسية
+- https://ahmedaldeib.ly/
+- https://ahmedaldeib.ly/program/pmp/
+- https://ahmedaldeib.ly/program/capm/
+- https://ahmedaldeib.ly/trainer/
+- https://ahmedaldeib.ly/ly/
+- https://ahmedaldeib.ly/ly/tripoli/
+
+## ملاحظات
+- المصدر الرسمي لشروط الشهادات واختباراتها هو موقع PMI: https://www.pmi.org
+- شهادة الإتمام الصادرة من المنصة ليست شهادة PMI.
+- آخر تحديث: 2026-12-16
