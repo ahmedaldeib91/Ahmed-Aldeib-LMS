@@ -414,7 +414,34 @@
     const h = $(".hero2"); if (h) requestAnimationFrame(() => h.classList.add("go"));
   }
 
+  function bindContact(root) {
+    const f = $("#cx-form", root); if (!f) return;
+    const t0 = Date.now(), err = $("#cx-err", root), btn = $("#cx-send", root), cnt = $("#cx-cnt", root), ok = $("#cx-ok", root);
+    const M = { name: b("اكتب اسمك (حرفان على الأقل).", "Enter your name (2 letters or more)."), email: b("اكتب بريدًا إلكترونيًا صحيحًا.", "Enter a valid email address."), phone: b("رقم الهاتف غير صحيح (أرقام مع رمز الدولة).", "Invalid phone number (digits with country code)."), message: b("اكتب رسالتك (10 أحرف على الأقل).", "Write your message (10 characters or more).") };
+    const show = (m) => { err.textContent = m; err.hidden = !m; };
+    f.message.addEventListener("input", () => { cnt.textContent = f.message.value.length + " / 2000"; });
+    $("#cx-again", root).onclick = () => { f.reset(); cnt.textContent = "0 / 2000"; ok.hidden = true; f.hidden = false; f.name.focus(); };
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault(); show("");
+      const v = { name: f.name.value.trim(), email: f.email.value.trim(), phone: f.phone.value.replace(/[\s\-().]/g, "").replace(/^00/, "+"), topic: f.topic.value, message: f.message.value.trim() };
+      const bad = v.name.length < 2 ? "name" : !/^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[A-Za-z]{2,}$/.test(v.email) ? "email" : v.phone && !/^\+?[0-9]{7,15}$/.test(v.phone) ? "phone" : v.message.length < 10 ? "message" : "";
+      if (bad) { show(M[bad]); f[bad].focus(); return; }
+      const cfg = window.SUPABASE_CFG || {};
+      if (!cfg.url) { show(b("الإرسال غير متاح حاليًا. تواصل معنا عبر القنوات المجاورة.", "Sending is unavailable right now. Please use the channels beside the form.")); return; }
+      btn.disabled = true; const lbl = btn.querySelector("span"), old = lbl.textContent; lbl.textContent = b("جارٍ الإرسال…", "Sending…");
+      try {
+        const res = await fetch(cfg.url + "/functions/v1/contact-submit", { method: "POST", headers: { "Content-Type": "application/json", apikey: cfg.anonKey, Authorization: "Bearer " + cfg.anonKey }, body: JSON.stringify(Object.assign(v, { lang: (document.documentElement.lang || "ar").slice(0, 2), website: f.website.value, t: Date.now() - t0 })), signal: AbortSignal.timeout(25000) });
+        let j = {}; try { j = await res.json(); } catch (z) { /* ignore */ }
+        if (res.status === 429) show(b("أرسلت عدة رسائل مؤخرًا. حاول لاحقًا أو تواصل معنا عبر واتساب.", "You have sent several messages recently. Please try later or use WhatsApp."));
+        else if (!res.ok || !j.ok) show(b("تعذر إرسال الرسالة. حاول مرة أخرى أو تواصل معنا عبر القنوات المجاورة.", "The message could not be sent. Try again or use the channels beside the form."));
+        else { f.hidden = true; ok.hidden = false; $(".cx-code", ok).textContent = b("رقم رسالتك: ", "Your reference: ") + (j.code || ""); ok.scrollIntoView({ block: "center", behavior: "smooth" }); }
+      } catch (z) { show(b("تعذر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.", "Connection failed. Check your internet and try again.")); }
+      btn.disabled = false; lbl.textContent = old;
+    });
+  }
+
   function bindPage(root) {
+    bindContact(root);
     root.querySelectorAll(".faq-q").forEach((q) => q.onclick = () => { const o = q.getAttribute("aria-expanded") !== "true"; q.setAttribute("aria-expanded", o); q.closest(".faq-i").classList.toggle("open", o); $("#" + q.getAttribute("aria-controls")).hidden = !o; });
     const img = $("#tphoto img", root);
     if (img) { const fail = () => { img.hidden = true; $(".tph-ph", root).hidden = false; }; img.addEventListener("error", fail); if (img.complete && img.naturalWidth === 0) fail(); }
@@ -518,7 +545,26 @@
       case "contact": {
         title = b("تواصل معنا", "Contact");
         const c = CFG.contact, rows = [["mail", b("البريد الإلكتروني", "Email"), c.email, "mailto:" + c.email], ["phone", b("الهاتف", "Phone"), c.phone, "tel:" + c.phone], ["phone", "WhatsApp", c.whatsapp, "https://wa.me/" + String(c.whatsapp).replace(/\D/g, "")], ["globe", b("العنوان", "Address"), c.address, ""]].filter((r) => r[2]).concat(socList().map(([k, v]) => [SOC[k][0], SOC[k][1], v.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""), v]));
-        html = pageHead(title, b("يسعدنا تواصلك.", "We would be glad to hear from you.")) + `<section class="sec"><div class="wrap narrow">${rows.length ? `<ul class="clist">${rows.map((r) => `<li>${r[3] ? `<a href="${esc(r[3])}">` : "<div>"}<span class="bico">${ic(r[0], 22)}</span><span><b>${r[1]}</b><small dir="ltr">${esc(r[2])}</small></span>${r[3] ? "</a>" : "</div>"}</li>`).join("")}</ul>` : emptyState("mail", b("قنوات التواصل قيد الاعتماد", "Contact channels are being confirmed"), b("ستظهر بيانات التواصل الرسمية هنا فور اعتمادها. يمكنك في الأثناء الاطلاع على الأسئلة الشائعة.", "Official contact details will appear here as soon as they are confirmed. Meanwhile, see the FAQ."), "#/", b("العودة للرئيسية", "Back to home"))}</div></section>`;
+        const chans = rows.filter((r) => r[3]);
+        const TOP = [["general", "استفسار عام", "General question"], ["subscription", "الاشتراك في دورة", "Course subscription"], ["pmp", "دورة PMP", "PMP course"], ["capm", "دورة CAPM", "CAPM course"], ["inperson", "الدورات الحضورية", "In-person courses"], ["technical", "مشكلة تقنية", "Technical issue"], ["other", "أخرى", "Other"]];
+        html = pageHead(title, b("اكتب لنا وسنرد على بريدك، أو تواصل مباشرة عبر القنوات أدناه.", "Write to us and we will reply by email, or reach us directly through the channels below.")) + `<section class="sec cx"><div class="wrap cx-grid">
+          <form id="cx-form" class="cx-card rv" novalidate aria-labelledby="cx-t">
+            <h2 id="cx-t">${b("أرسل لنا رسالة", "Send us a message")}</h2><p class="cx-sub">${b("اترك استفسارك وبريدك الإلكتروني، وسنرد عليك عبر البريد.", "Leave your question and email address and we will reply by email.")}</p>
+            <div class="cx-row"><label class="cx-f"><span>${b("الاسم", "Name")}</span><input name="name" type="text" maxlength="80" autocomplete="name" required placeholder="${b("اسمك الكامل", "Your full name")}"></label>
+            <label class="cx-f"><span>${b("البريد الإلكتروني", "Email")}</span><input name="email" type="email" dir="ltr" maxlength="254" autocomplete="email" required placeholder="name@example.com"></label></div>
+            <div class="cx-row"><label class="cx-f"><span>${b("الهاتف (اختياري)", "Phone (optional)")}</span><input name="phone" type="tel" dir="ltr" maxlength="30" autocomplete="tel" placeholder="+218…"></label>
+            <label class="cx-f"><span>${b("موضوع الرسالة", "Topic")}</span><select name="topic">${TOP.map((t) => `<option value="${t[0]}">${b(t[1], t[2])}</option>`).join("")}</select></label></div>
+            <label class="cx-f"><span>${b("رسالتك", "Your message")}</span><textarea name="message" rows="6" maxlength="2000" required placeholder="${b("اكتب استفسارك هنا…", "Write your question here…")}"></textarea><small class="cx-cnt" id="cx-cnt">0 / 2000</small></label>
+            <div class="cx-hp" aria-hidden="true"><label>Website<input name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
+            <p class="cx-err" id="cx-err" role="alert" hidden></p>
+            <button class="btn btn-gold cx-send" type="submit" id="cx-send">${ic("mail", 18)} <span>${b("إرسال الرسالة", "Send message")}</span></button>
+            <p class="cx-note">${b("نستخدم بريدك للرد على استفسارك فقط.", "We use your email only to reply to your enquiry.")}</p>
+          </form>
+          <div class="cx-ok" id="cx-ok" hidden><span class="cx-okic">${ic("check", 34)}</span><h2>${b("وصلتنا رسالتك", "We received your message")}</h2><p>${b("شكرًا لتواصلك. سنرد عليك على بريدك الإلكتروني.", "Thank you for getting in touch. We will reply to your email.")}</p><p class="cx-code" dir="ltr"></p><button type="button" class="btn ghost" id="cx-again">${b("إرسال رسالة أخرى", "Send another message")}</button></div>
+          <aside class="cx-side rv" aria-label="${b("قنوات التواصل", "Contact channels")}"><h2>${b("أو تواصل مباشرة", "Or reach us directly")}</h2>
+            ${chans.length ? `<ul class="cx-chans">${chans.map((r) => `<li><a href="${esc(r[3])}"${/^https?:/.test(r[3]) ? ' target="_blank" rel="noopener noreferrer"' : ""}><span class="bico">${ic(r[0], 22)}</span><span><b>${r[1]}</b><small dir="ltr">${esc(r[2])}</small></span></a></li>`).join("")}</ul>` : ""}
+            ${rows.filter((r) => !r[3]).map((r) => `<p class="cx-addr">${ic(r[0], 18)} <span>${esc(r[2])}</span></p>`).join("")}
+          </aside></div></section>`;
         break;
       }
       case "privacy": case "terms": {
