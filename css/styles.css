@@ -2792,3 +2792,7 @@ a.in-cert:hover{border-color:var(--blue);box-shadow:var(--sh)}
 .foot .fabout .atp-link{display:flex;justify-content:center;align-self:center;margin:2px 0}
 .foot .fabout .atp-badge.ft{margin:0 auto}
 .foot .fabout .fsoc{justify-content:center;align-self:stretch;margin-top:6px;padding-top:20px}
+/* شارة الشريك الكبيرة (المدار): الرابط هو العنصر المتحرك ليبقى التصميم كما هو */
+.pbadge.porbit>.atp-link{position:relative;z-index:2;display:block;width:44%;align-self:center;border-radius:50%;animation:atpFloat 6s ease-in-out infinite}
+.pbadge.porbit>.atp-link .atp-badge{display:block;width:100%;height:auto;animation:none}
+.pbadge.porbit:hover>.atp-link{transform:scale(1.05)}
