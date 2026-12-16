@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
   // email to the owner (best effort)
   let sent = false;
   try {
-    let apiKey = "", enabled: boolean | null = null, senderEmail = "ahmedaldeib2024@gmail.com", senderName = "Ahmed Aldeib";
+    let apiKey = "", enabled: boolean | null = null, senderEmail = EMAIL_RE.test(env("BREVO_SENDER_EMAIL")) ? env("BREVO_SENDER_EMAIL") : "no-reply@ahmedaldeib.ly", senderName = "Ahmed Aldeib"; // must be an ACTIVE Brevo sender (no-reply@ahmedaldeib.ly is)
     try { const { data } = await db.rpc("_integration_secret_get", { p_key: "brevo", p_name: "api_key" }); if (typeof data === "string" && data.length >= 8) apiKey = data; } catch { /* env fallback */ }
     try {
       const { data, error } = await db.rpc("_integration_brevo_config");
