@@ -2785,3 +2785,10 @@ a.in-cert:hover{border-color:var(--blue);box-shadow:var(--sh)}
 @media(prefers-reduced-motion:reduce){.foot .fcol a,.foot .fcol a::before{transition:none}}
 @media(min-width:900px){.foot .fgrid{grid-template-columns:minmax(360px,2.4fr) repeat(4,minmax(0,1fr));gap:40px 36px}.foot .fsoc{gap:10px}.foot .fsoc .soc-a{width:48px;height:48px}}
 .atp-link{display:inline-block;align-self:flex-start;border-radius:50%;transition:transform .25s}.atp-link:hover,.atp-link:focus-visible{transform:scale(1.06)}.atp-link:focus-visible{outline:3px solid #F0CC7A;outline-offset:4px}
+/* بطاقة التعريف في التذييل: محاذاة مركزية منسقة (شعار ← نص ← شارة ← أيقونات) */
+.foot .fabout{align-items:center;text-align:center;gap:18px;padding:26px 22px 24px}
+.foot .fabout .brand{flex-direction:column;align-items:center;gap:10px;text-align:center;margin:0 auto}
+.foot .fabout p{margin:0 auto;max-width:30ch;line-height:1.85;text-align:center}
+.foot .fabout .atp-link{display:flex;justify-content:center;align-self:center;margin:2px 0}
+.foot .fabout .atp-badge.ft{margin:0 auto}
+.foot .fabout .fsoc{justify-content:center;align-self:stretch;margin-top:6px;padding-top:20px}
