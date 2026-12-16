@@ -80,9 +80,9 @@
     const tabs = [["domain", "اختبارات المجالات", dom.length], ["full", "الاختبارات الشاملة", full.length], ["mist", "اختبر أخطاءك", mis.reduce((n, e) => n + (e.question_count || 0), 0)], ["res", "النتائج", att.length]];
     let cur = D.exTab || "domain"; if (!tabs.some((t) => t[0] === cur)) cur = "domain";
     const bar = '<div class="dc-xtabs" role="tablist" aria-label="أقسام الاختبارات">' + tabs.map((t) => '<button type="button" role="tab" aria-selected="' + (t[0] === cur) + '" class="dc-xtab ' + (t[0] === cur ? "on" : "") + '" data-xt="' + t[0] + '">' + t[1] + ' <small>' + N(t[2]) + '</small></button>').join("") + "</div>";
-    const list = (arr, empty) => (arr.length ? '<div class="dc-xlist">' + arr.map(examCard).join("") + "</div>" : '<div class="db-empty sm"><p>' + empty + "</p></div>");
+    const list = (arr, empty) => (arr.length ? '<div class="db-rows">' + arr.map(examCard).join("") + "</div>" : '<div class="db-empty sm"><p>' + empty + "</p></div>");
     let body = "";
-    if (cur === "domain") body = '<p class="db-muted dc-xnote">اجتزت <b>' + N(dp) + "</b> من <b>" + N(dt) + "</b> من اختبارات المجالات.</p>" + (dom.length ? '<div class="dc-xlist">' + groupedCards(D, dom) + "</div>" : list(dom, "لا توجد اختبارات مجالات في هذه الدورة بعد."));
+    if (cur === "domain") body = '<p class="db-muted dc-xnote">اجتزت <b>' + N(dp) + "</b> من <b>" + N(dt) + "</b> من اختبارات المجالات.</p>" + (dom.length ? '<div class="db-rows">' + groupedCards(D, dom) + "</div>" : list(dom, "لا توجد اختبارات مجالات في هذه الدورة بعد."));
     else if (cur === "full") body = (lockedFull ? '<div class="db-lockbox">🔒 تُفتح الاختبارات الشاملة بعد اجتياز <b>كل اختبارات المجالات</b> بدرجة النجاح (أنجزت ' + N(dp) + " من " + N(dt) + ').<div class="bar-p"><i style="width:' + (dt ? Math.round((dp / dt) * 100) : 0) + '%"></i></div></div>' : "") + list(full, "لا توجد اختبارات شاملة في هذه الدورة بعد.");
     else if (cur === "mist") body = '<p class="db-muted dc-xnote">كل الأسئلة التي أخطأت فيها في اختبارات هذه الدورة تُجمع هنا. أجب عنها صحيحًا لتخرج من القائمة.</p>' + list(mis, "لا أخطاء للمراجعة الآن. ستظهر هنا الأسئلة التي تخطئ فيها.");
     else body = resultsHtml(D, pid, es, att);
@@ -228,7 +228,7 @@
       if (seen.has(e.group)) return "";
       seen.add(e.group);
       const l = arr.filter((x) => x.group === e.group), ok = l.filter((x) => x.best_pct != null && +x.best_pct >= (+x.pass_pct || 70)).length, open = D.exGroups && D.exGroups.has(e.group);
-      return `<details class="db-exg" data-exg="${esc(e.group)}"${open ? " open" : ""}><summary><b>${esc(e.group)}</b><small>${N(l.length)} ${l.length > 10 ? "اختبارًا" : "اختبارات"} · اجتزت ${N(ok)} من ${N(l.length)}</small></summary><div class="db-grid">${l.map(examCard).join("")}</div></details>`;
+      return `<details class="db-exg" data-exg="${esc(e.group)}"${open ? " open" : ""}><summary><b>${esc(e.group)}</b><small>${N(l.length)} ${l.length > 10 ? "اختبارًا" : "اختبارات"} · اجتزت ${N(ok)} من ${N(l.length)}</small></summary><div class="db-rows">${l.map(examCard).join("")}</div></details>`;
     }).join("");
   }
   function examsTab(D) {
@@ -240,9 +240,9 @@
       const dp = (es[0] || {}).domain_passed || 0, dt = (es[0] || {}).domain_total || dom.length, lockedFull = full.some((e) => e.locked);
       return `<button type="button" class="btn alt sm db-exback" data-exback="1">→ كل الدورات</button>
         <div data-pid="${esc(open.id)}"><div class="db-exhead" style="--cc:${colorOf(open.id)}">${open.badge ? `<img class="db-badge sm" src="${esc(open.badge)}" alt="">` : ""}<div><h3 class="db-h" style="margin:0">${esc(open.name.ar)}</h3><p class="db-muted" style="margin:2px 0 0">${esc(open.code || "")}</p></div></div>
-        ${mis.length ? `<h3 class="db-h">اختبر أخطاءك</h3><div class="db-grid">${mis.map(examCard).join("")}</div>` : ""}
-        <h3 class="db-h">اختبارات المجالات <small class="db-sub">اجتزت ${N(dp)} من ${N(dt)}</small></h3>${dom.length ? `<div class="db-grid">${groupedCards(D, dom)}</div>` : `<div class="db-empty sm"><p>لا توجد اختبارات مجالات في هذه الدورة بعد.</p></div>`}
-        <h3 class="db-h">الاختبارات الشاملة${lockedFull ? ` <small class="db-sub">🔒 مقفلة` : ""}${lockedFull ? "</small>" : ""}</h3>${lockedFull ? `<div class="db-lockbox">🔒 تُفتح الاختبارات الشاملة بعد اجتياز <b>كل اختبارات المجالات</b> بدرجة النجاح (أنجزت ${N(dp)} من ${N(dt)}).<div class="bar-p"><i style="width:${dt ? Math.round((dp / dt) * 100) : 0}%"></i></div></div>` : ""}${full.length ? `<div class="db-grid">${full.map(examCard).join("")}</div>` : `<div class="db-empty sm"><p>لا توجد اختبارات شاملة في هذه الدورة بعد.</p></div>`}</div>`;
+        ${mis.length ? `<h3 class="db-h">اختبر أخطاءك</h3><div class="db-rows">${mis.map(examCard).join("")}</div>` : ""}
+        <h3 class="db-h">اختبارات المجالات <small class="db-sub">اجتزت ${N(dp)} من ${N(dt)}</small></h3>${dom.length ? `<div class="db-rows">${groupedCards(D, dom)}</div>` : `<div class="db-empty sm"><p>لا توجد اختبارات مجالات في هذه الدورة بعد.</p></div>`}
+        <h3 class="db-h">الاختبارات الشاملة${lockedFull ? ` <small class="db-sub">🔒 مقفلة` : ""}${lockedFull ? "</small>" : ""}</h3>${lockedFull ? `<div class="db-lockbox">🔒 تُفتح الاختبارات الشاملة بعد اجتياز <b>كل اختبارات المجالات</b> بدرجة النجاح (أنجزت ${N(dp)} من ${N(dt)}).<div class="bar-p"><i style="width:${dt ? Math.round((dp / dt) * 100) : 0}%"></i></div></div>` : ""}${full.length ? `<div class="db-rows">${full.map(examCard).join("")}</div>` : `<div class="db-empty sm"><p>لا توجد اختبارات شاملة في هذه الدورة بعد.</p></div>`}</div>`;
     }
     return `<h3 class="db-h">اختبارات دوراتي</h3><div class="db-grid">${progs.map((p) => {
       const es = D.exams.filter((e) => e.program_id === p.id), dom = es.filter((e) => e.kind === "domain"), full = es.filter((e) => e.kind === "full"), mis = es.filter((e) => e.kind === "mistakes");
