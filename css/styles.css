@@ -2850,3 +2850,14 @@ html[data-theme="dark"] .cx-card .cx-f input:focus,html[data-theme="dark"] .cx-c
 .cx-chans li.cx-soc a{padding:10px 14px}
 .cx-chans li.cx-soc .bico{width:38px;height:38px}
 @media(min-width:480px){.cx-chans{grid-template-columns:1fr}}
+/* صندوق رسائل التواصل (الإدارة) */
+.acm-list{display:grid;gap:12px;margin-top:12px}
+.acm-c{border:1px solid var(--line,#e3e9f3);border-inline-start:4px solid #1457d6;border-radius:14px;padding:14px 16px;background:var(--card,#fff);display:grid;gap:10px}
+.acm-c.st-new{border-inline-start-color:#d4a63a;background:linear-gradient(0deg,rgba(213,166,74,.06),rgba(213,166,74,.06)),var(--card,#fff)}.acm-c.st-replied{border-inline-start-color:#16a34a}
+.acm-h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.acm-h small{color:#6474a0}
+.acm-m{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.acm-code{color:#6474a0;font-weight:700;font-size:.82rem}
+.acm-warn{background:#fff4e5;color:#b45309;border-radius:8px;padding:2px 8px;font-size:.78rem;font-weight:700}
+.acm-b{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8}
+.acm-row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.acm-note{width:100%;font:inherit;border:1.5px solid var(--line,#e3e9f3);border-radius:10px;padding:8px 12px;background:transparent;color:inherit}
+html[data-theme="dark"] .acm-c{background:#111b33;border-color:#25324f}html[data-theme="dark"] .acm-warn{background:#3a2a10;color:#fbbf24}
