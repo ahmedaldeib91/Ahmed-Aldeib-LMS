@@ -41,13 +41,27 @@
     D.loaded = true; D.attemptsLoaded = true;
   }
 
+  /* محتوى الدورة على بطاقتها: الدروس والمدة من الكتالوج الظاهر للمتدرب (مجموع مدد الدروس دون الملفات وعناوين الأقسام)،
+     وباقي الأعداد من course_card_stats. ما لا نعرفه لا نعرضه. */
+  const durText = (sec) => { const m = Math.round(sec / 60), h = Math.floor(m / 60), r = m % 60; return h ? N(h) + " س" + (r ? " " + N(r) + " د" : "") : N(m) + " د"; };
+  function courseStats(p, o) {
+    if (!p) return "";
+    const ls = unitsOf(p).flatMap(leaves), x = p.cardStats || {};
+    const sec = ls.filter((l) => l.type !== "file").reduce((a, l) => a + ((window.DUR && window.DUR.secsOf(l)) || (+l.mins || 0) * 60), 0);
+    let items = [["play", "درس", ls.length], ["clipboard", "سؤال", x.questions], ["layers", "بطاقة تعلّم", x.flashcards], ["file", "ملف", x.files], ["compass", "خريطة ذهنية", x.mindmaps], ["calendar", "مدة الدورة", sec, durText]];
+    if (o.examsOnly) items = items.filter((i) => i[1] === "سؤال");
+    items = items.filter((i) => i[2] != null && (o.zeros || i[2] > 0));
+    if (!items.length) return "";
+    return '<ul class="dc-cst" aria-label="محتوى الدورة">' + items.map((i) => "<li>" + ic(i[0], 18) + "<b>" + (i[3] ? i[3](i[2]) : N(i[2])) + "</b><small>" + i[1] + "</small></li>").join("") + "</ul>";
+  }
+
   /* ---------- الأقسام ---------- */
   function otherPrograms(D) {
     const mine = new Set(D.subs.filter((s) => subState(s) === "active").map((s) => s.program_id)), list = window.PROGRAMS.filter((p) => !mine.has(p.id));
     if (!list.length) return "";
     const wa = (window.SITE_CFG && window.SITE_CFG.social && window.SITE_CFG.social.whatsapp) || "";
     return `<h3 class="db-h">دورات أخرى تقدّمها المنصة</h3><p class="db-muted">استعرض برامجنا التدريبية، وتواصل معنا للاشتراك في أي منها.</p><div class="db-grid">${list.map((p) => `<article class="db-card db-promo"><div class="db-card-top" ${p.cover ? `style="background-image:linear-gradient(180deg,rgba(5,11,26,.1),rgba(5,11,26,.7)),url('${esc(p.cover)}')"` : ""}>${p.badge ? `<img class="db-badge" src="${esc(p.badge)}" alt="" loading="lazy">` : `<span class="db-glyph">${ic("book", 34)}</span>`}<span class="db-code">${esc(p.code)}</span>${p.soon ? `<span class="db-soon">قريبًا</span>` : ""}</div>
-      <div class="db-card-b"><h3>${esc(p.name.ar)}</h3><p class="db-desc">${esc(p.desc && p.desc.ar ? p.desc.ar : "")}</p><ul class="db-mini">${p.hours ? `<li>${ic("calendar", 15)} ${N(p.hours)} ساعة</li>` : ""}${p.courses.length ? `<li>${ic("layers", 15)} ${N(p.courses.length)} وحدات</li>` : ""}</ul>
+      <div class="db-card-b"><h3>${esc(p.name.ar)}</h3><p class="db-desc">${esc(p.desc && p.desc.ar ? p.desc.ar : "")}</p>${courseStats(p, { zeros: false }) || `<ul class="db-mini">${p.hours ? `<li>${ic("calendar", 15)} ${N(p.hours)} ساعة</li>` : ""}${p.courses.length ? `<li>${ic("layers", 15)} ${N(p.courses.length)} وحدات</li>` : ""}</ul>`}
         <div class="db-act"><a class="btn alt" href="#/program/${esc(p.id)}">التفاصيل</a>${wa ? `<a class="btn amber" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${p.soon ? "أبدِ اهتمامك" : "اشترك الآن"}</a>` : ""}</div></div></article>`).join("")}</div>`;
   }
   function coursesTab(D) {
@@ -139,6 +153,7 @@
     if (ai) cards.push(aiCard(c, ai));
     return `<h3 class="db-h">اشتراكاتي <small class="db-sub">${N(subs.length)} ${subs.length > 1 ? "دورات — اختر الدورة لعرض بطاقاتها" : "دورة"}</small></h3><div class="dc-strip" role="tablist" aria-label="اشتراكاتي">${chips}</div>
       <section class="dc-ws" data-pid="${esc(c.pid)}" style="--cc:${c.color}" aria-label="${esc(c.name)}">${wsHeader(c, "")}
+        ${courseStats(c.p, { zeros: true, examsOnly: pk.ex })}
         ${c.dl != null && c.dl <= 14 && c.dl > 0 ? `<p class="db-warn" style="margin:12px 0 0">⏳ ينتهي اشتراكك خلال ${N(c.dl)} يومًا</p>` : ""}
         <div class="dc-stack dc-stack3">${cards.join("")}</div>${C() && C().user && window.REVIEWS ? window.REVIEWS.box(c.pid) : ""}</section>`;
   }

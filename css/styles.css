@@ -1625,6 +1625,11 @@ button,a,summary,label,select,[role=button]{touch-action:manipulation}
 .dc-wh h2{margin:0;font-size:1.35rem;color:#fff}.dc-wh small{opacity:.85;font-weight:700;letter-spacing:.05em}
 .dc-badge{width:58px;height:58px;border-radius:50%;background:#fff;padding:3px;object-fit:contain}
 .dc-pkgb{margin-inline-start:auto;background:#fff;color:#0b1f4a;font-weight:800;padding:6px 16px;border-radius:999px}
+.dc-cst{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media(min-width:900px){.dc-ws>.dc-cst{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}}
+.dc-cst li{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 6px;border:1px solid #e2e8f0;border-radius:14px;background:#f8fafc;text-align:center}
+.dc-cst svg{color:var(--cc,#1457d6)}.dc-cst b{font-size:1rem;color:#0f172a}.dc-cst small{color:#64748b;font-size:.76rem}
+.db-promo .dc-cst{grid-template-columns:repeat(3,1fr);margin:0}
 .dc-wb{padding:18px 22px}.dc-pkgsub{margin:0 0 12px;color:#475569}
 .dc-sec{border-top:1px dashed #d6deec;padding:14px 0}.dc-sec:first-of-type{border-top:0}
 .dc-sec h4{margin:0 0 10px;font-size:1.05rem;color:var(--cct,var(--cc));border-inline-start:5px solid var(--cc);padding-inline-start:10px}
