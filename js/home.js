@@ -159,6 +159,8 @@
   const availProgs = () => window.PROGRAMS.filter((p) => !p.soon);
   const progCourses = (p) => p.courses.map((id) => window.LMS.course(id)).filter(Boolean);
   const progLessons = (p) => progCourses(p).reduce((a, c) => a + c.lessons.filter((l) => !l.group).length, 0);
+  /* أرقام محتوى الدورة والمساعد الذكي على صفحتها (تظهر للزائر) */
+  const progContent = (p) => `${window.DASH ? window.DASH.courseStats(p, { zeros: false, en: lang !== "ar" }) : ""}${p.aiTutor ? `<div class="pd-ai"><img src="assets/ai-assistant.webp" alt="" width="44" height="44" decoding="async"><div><b>${b("مساعد ذكي للدورة", "AI course assistant")}</b><small><bdi>${esc(p.aiTutor)}</bdi> · ${b("يجيب عن أسئلتك من مادة الدورة، للمشتركين.", "Answers your questions from the course material, for subscribers.")}</small></div></div>` : ""}`;
   const progQuestions = (p) => progCourses(p).reduce((a, c) => a + c.quiz.length, 0);
   const progByTrack = (t) => window.PROGRAMS.filter((p) => pmeta(p).track === t);
   const navModel = () => [
@@ -508,7 +510,7 @@
           <div id="pd-ex" class="pds"><h2>${b("الامتحان والشهادة", "Exam & Certification")}</h2>${guide ? guide.ex : `<p>${b("شروط الأهلية وتفاصيل الامتحان تحددها الجهة المانحة للشهادة. سنضيف هنا ملخصًا موثّقًا فور اعتماده، وستحصل على شهادة إتمام عن كل دورة تُكملها على المنصة.", "Eligibility and exam details are set by the credential's issuing body. A verified summary will be added here once confirmed; you earn a completion certificate for every course you finish on the platform.")}</p>`}${trademark()}</div>
           <div id="pd-fq" class="pds"><h2>${b("الأسئلة الشائعة", "FAQ")}</h2><div class="faq">${(guide ? guide.faq : [1, 3, 5].map((k) => ({ q: L(window.FAQS[k].q), a: L(window.FAQS[k].a) }))).map((f, i) => { return `<div class="faq-i open"><h3><button type="button" class="faq-q" id="pq${i}" aria-expanded="true" aria-controls="pa${i}"><span>${f.q}</span>${ic("plus", 20)}</button></h3><div class="faq-a" id="pa${i}" role="region" aria-labelledby="pq${i}"><p>${f.a}</p></div></div>`; }).join("")}</div></div>
         </div>
-        <aside class="pdaside"><div class="sidecard"><h3>${b("ابدأ رحلتك", "Begin your journey")}</h3><ul class="facts"><li>${ic("award", 18)}<span>${LEVEL(m.level)}</span></li>${soon ? `<li>${ic("calendar", 18)}<span>${b("قريبًا", "Coming soon")}</span></li>` : `<li>${ic("book", 18)}<span>${b(progLessons(p) + " درسًا", progLessons(p) + " lessons")}</span></li>${progQuestions(p) ? `<li>${ic("check", 18)}<span>${b(progQuestions(p) + " سؤال تقييم", progQuestions(p) + " assessment questions")}</span></li>` : ""}`}</ul>
+        <aside class="pdaside"><div class="sidecard"><h3>${b("ابدأ رحلتك", "Begin your journey")}</h3><ul class="facts"><li>${ic("award", 18)}<span>${LEVEL(m.level)}</span></li>${soon ? `<li>${ic("calendar", 18)}<span>${b("قريبًا", "Coming soon")}</span></li>` : ""}</ul>${soon ? "" : progContent(p)}
           ${progAct(p, "block")}</div>
           <div class="sidecard alt"><h3>${b("برامج أخرى", "Other programs")}</h3><ul class="olist">${window.PROGRAMS.filter((x) => x.id !== p.id).slice(0, 4).map((x) => `<li><a href="#/program/${x.id}"><b>${x.code}</b><small>${L(x.name)}</small></a></li>`).join("")}</ul></div></aside></div></section>`;
         break;

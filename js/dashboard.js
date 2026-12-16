@@ -43,16 +43,17 @@
 
   /* محتوى الدورة على بطاقتها: الدروس والمدة من الكتالوج الظاهر للمتدرب (مجموع مدد الدروس دون الملفات وعناوين الأقسام)،
      وباقي الأعداد من course_card_stats. ما لا نعرفه لا نعرضه. */
-  const durText = (sec) => { const m = Math.round(sec / 60), h = Math.floor(m / 60), r = m % 60; return h ? N(h) + " س" + (r ? " " + N(r) + " د" : "") : N(m) + " د"; };
+  const durText = (sec, en) => { const m = Math.round(sec / 60), h = Math.floor(m / 60), r = m % 60, H = en ? "h" : " س", M = en ? "m" : " د"; return h ? N(h) + H + (r ? " " + N(r) + M : "") : N(m) + M; };
   function courseStats(p, o) {
     if (!p) return "";
     const ls = unitsOf(p).flatMap(leaves), x = p.cardStats || {};
     const sec = ls.filter((l) => l.type !== "file").reduce((a, l) => a + ((window.DUR && window.DUR.secsOf(l)) || (+l.mins || 0) * 60), 0);
     let items = [["play", "درس", ls.length], ["clipboard", "سؤال", x.questions], ["layers", "بطاقة تعلّم", x.flashcards], ["file", "ملف", x.files], ["compass", "خريطة ذهنية", x.mindmaps], ["calendar", "مدة الدورة", sec, durText]];
+    const EN = { "درس": "Lessons", "سؤال": "Questions", "بطاقة تعلّم": "Flashcards", "ملف": "Files", "خريطة ذهنية": "Mind maps", "مدة الدورة": "Duration" };
     if (o.examsOnly) items = items.filter((i) => i[1] === "سؤال");
     items = items.filter((i) => i[2] != null && (o.zeros || i[2] > 0));
     if (!items.length) return "";
-    return '<ul class="dc-cst" aria-label="محتوى الدورة">' + items.map((i) => "<li>" + ic(i[0], 18) + "<b>" + (i[3] ? i[3](i[2]) : N(i[2])) + "</b><small>" + i[1] + "</small></li>").join("") + "</ul>";
+    return '<ul class="dc-cst" aria-label="' + (o.en ? "Course content" : "محتوى الدورة") + '">' + items.map((i) => "<li>" + ic(i[0], 18) + "<b>" + (i[3] ? i[3](i[2], o.en) : N(i[2])) + "</b><small>" + (o.en ? EN[i[1]] : i[1]) + "</small></li>").join("") + "</ul>";
   }
 
   /* ---------- الأقسام ---------- */
@@ -133,16 +134,21 @@
   const stat = (n, l, i) => `<div class="db-stat"><span>${ic(i, 20)}</span><b>${n}</b><small>${l}</small></div>`;
   const lessonHref = (c) => { if (c.nx && !c.done) return c.nx.href; const u = c.units.find((x) => leaves(x).length); return u ? "#/lesson/" + u.id + "/" + leaves(u)[0].idx : "#/dashboard/c/" + c.pid; };
   const sumCard = (c, sec, icon, title, body, foot) => `<a class="dc-card dc-sum" href="#/dashboard/c/${esc(c.pid)}/${sec}"><h4 class="dc-ct"><span>${ic(icon, 20)}</span> ${title}</h4>${body}<div class="dc-go">${foot} <span aria-hidden="true">${"←"}</span></div></a>`;
-  /* الصفحة الرئيسية للدورة: بطاقات ملخّصة فقط؛ النقر على أي بطاقة يفتح صفحتها المفصولة */
+  /* «دوراتي»: كل دورة في صف أفقي بأرقام محتواها؛ النقر يفتح صفحة الدورة المستقلة (#/dashboard/c/<id>) */
   function ownCourses(D) {
     const subs = D.subs.filter((s) => subState(s) === "active");
     if (!subs.length) return `<div class="db-empty">${ic("book", 40)}<h3>${C() && C().user ? "لا توجد دورات فعّالة بعد" : "سجّل الدخول لعرض دوراتك"}</h3><p>${C() && C().user ? "بعد تفعيل اشتراكك في أحد البرامج ستظهر دورته هنا مع تقدمك." : "ستظهر دوراتك واشتراكاتك بعد تسجيل الدخول."}</p><a class="btn amber" href="#/programs">تصفّح البرامج</a></div>`;
-    if (!D.selCourse || !subs.some((s) => s.program_id === D.selCourse)) D.selCourse = subs[0].program_id;
-    const chips = subs.map((s) => {
-      const p = window.PROGRAMS.find((x) => x.id === s.program_id), pk = pkgOf(s), dl = daysLeft(s), on = s.program_id === D.selCourse;
-      return `<button type="button" role="tab" aria-selected="${on}" class="dc-chip ${on ? "on" : ""}" data-pid="${esc(s.program_id)}" data-selc="${esc(s.program_id)}" style="--cc:${colorOf(s.program_id)}"><span class="dc-code">${esc(p ? p.code : s.program_id)}</span><b>${esc(p ? p.name.ar : s.program_id)}</b><span class="dc-pk ${pk.ex ? "ex" : ""}">${pk.label}</span><small>${s.expires_at ? (dl > 0 ? "متبقٍ " + N(dl) + " يوم" : "ينتهي اليوم") : "اشتراك مفتوح"}</small></button>`;
+    const rows = subs.map((s) => {
+      const p = window.PROGRAMS.find((x) => x.id === s.program_id), pk = pkgOf(s), dl = daysLeft(s);
+      return `<li><a class="dc-row" href="#/dashboard/c/${esc(s.program_id)}" style="--cc:${colorOf(s.program_id)}"><div class="dc-row-h">${p && p.badge ? `<img class="dc-badge" src="${esc(p.badge)}" alt="" loading="lazy">` : ""}<div><span class="dc-code">${esc(p ? p.code : s.program_id)}</span><b>${esc(p ? p.name.ar : s.program_id)}</b><p><span class="dc-pk ${pk.ex ? "ex" : ""}">${pk.label}</span><small>${s.expires_at ? (dl > 0 ? "متبقٍ " + N(dl) + " يوم" : "ينتهي اليوم") : "اشتراك مفتوح"}</small></p></div></div>${courseStats(p, { zeros: true, examsOnly: pk.ex })}<span class="dc-row-go">افتح الدورة <span aria-hidden="true">←</span></span></a></li>`;
     }).join("");
-    const c = ctx(D, D.selCourse), p = c.p, pk = c.pk;
+    return `<h3 class="db-h">اشتراكاتي <small class="db-sub">${N(subs.length)} ${subs.length > 1 ? "دورات — اختر الدورة لفتح محتواها" : "دورة"}</small></h3><ul class="dc-list">${rows}</ul>`;
+  }
+  /* صفحة دورة واحدة: رأسها وأرقامها وبطاقات أقسامها والتقييم */
+  function coursePage(D, pid) {
+    const c = ctx(D, pid);
+    if (!c) return `<div class="wrap" style="padding-block:32px"><div class="db-empty"><h3>هذه الدورة غير متاحة في اشتراكاتك</h3><a class="btn" href="#/dashboard">لوحتي</a></div></div>`;
+    const pk = c.pk;
     const cards = [];
     cards.push(sumCard(c, "plan", "layers", "خطة الدراسة", '<ul class="db-mini"><li>خارطة تعلّم تفاعلية: الوحدات والدروس، اختبارات الوحدات، ثم الاختبارات الشاملة</li><li>تقدّمك الحقيقي والنشاط التالي المقترح</li></ul>', "افتح خطتك"));
     cards.push(sumCard(c, "content", "book", "المحتوى التدريبي", pk.ex ? '<ul class="db-mini"><li>اختبارات الوحدات</li><li>الاختبارات الشاملة ونتائجي</li></ul>' : `<div class="db-prog"><div class="bar-p"><i style="width:${c.pr.pct}%"></i></div><span><b>${N(c.pr.pct)}٪</b> · ${N(c.lessonsDone)} من ${N(c.lessonsAll)} درسًا</span></div><ul class="db-mini"><li>${ic("layers", 15)} ${N(c.units.length)} وحدات · دروس وملفات وأنشطة واختبارات</li>${c.nx && !c.done ? `<li>التالي: ${esc(c.nx.title)}</li>` : c.done ? "<li>✓ أكملت الدورة</li>" : ""}</ul>`, pk.ex ? "افتح الاختبارات" : c.done ? "مراجعة المحتوى" : c.lessonsDone ? "متابعة التعلّم" : "ابدأ التعلّم"));
@@ -151,11 +157,11 @@
     /* المساعد الذكي: آخر قسم في الدورة (بعد الاختبارات ونتائجي)، ويظهر فقط إن أكّد الخادم الإتاحة */
     const ai = D.ai && D.ai[c.pid];
     if (ai) cards.push(aiCard(c, ai));
-    return `<h3 class="db-h">اشتراكاتي <small class="db-sub">${N(subs.length)} ${subs.length > 1 ? "دورات — اختر الدورة لعرض بطاقاتها" : "دورة"}</small></h3><div class="dc-strip" role="tablist" aria-label="اشتراكاتي">${chips}</div>
+    return `<div class="wrap dc-subpage" style="--cc:${c.color}"><div class="dc-subtop"><a class="btn alt sm dc-back" href="#/dashboard">→ كل دوراتي</a></div>
       <section class="dc-ws" data-pid="${esc(c.pid)}" style="--cc:${c.color}" aria-label="${esc(c.name)}">${wsHeader(c, "")}
         ${courseStats(c.p, { zeros: true, examsOnly: pk.ex })}
         ${c.dl != null && c.dl <= 14 && c.dl > 0 ? `<p class="db-warn" style="margin:12px 0 0">⏳ ينتهي اشتراكك خلال ${N(c.dl)} يومًا</p>` : ""}
-        <div class="dc-stack dc-stack3">${cards.join("")}</div>${C() && C().user && window.REVIEWS ? window.REVIEWS.box(c.pid) : ""}</section>`;
+        <div class="dc-stack dc-stack3">${cards.join("")}</div>${C() && C().user && window.REVIEWS ? window.REVIEWS.box(c.pid) : ""}</section></div>`;
   }
   function wsHeader(c, secTitle) {
     return `<header class="dc-wh">${c.p && c.p.badge ? `<img class="dc-badge" src="${esc(c.p.badge)}" alt="">` : ""}<div><small>${esc(c.p ? c.p.code : "")}${secTitle ? " · " + esc(c.name) : ""}</small><h2>${esc(secTitle || c.name)}</h2><p class="dc-pkgsub"><b>${c.pk.label.replace(/^[^ ]+ /, "")}:</b> ${c.pk.sub} ${c.s.expires_at ? (c.dl > 0 ? "· متبقٍ " + N(c.dl) + " يوم" : "· ينتهي اليوم") : "· اشتراك مفتوح"}</p></div><span class="dc-pkgb">${c.pk.label}</span></header>`;
@@ -274,8 +280,8 @@
     const nv = window.NAV.seq;
     const name = S.name || (c && c.profile && c.profile.full_name) || "";
     const draw = () => {
-      if (sub && sub.sec) {
-        view.innerHTML = '<div class="db db-sub">' + (D.loaded ? subPage(D, sub) : '<div class="wrap"><p class="db-muted" aria-busy="true" style="padding:40px 0">جارٍ التحميل…</p></div>') + "</div>"; bind();
+      if (sub) {
+        view.innerHTML = '<div class="db db-sub">' + (D.loaded ? (sub.sec ? subPage(D, sub) : coursePage(D, sub.pid)) : '<div class="wrap"><p class="db-muted" aria-busy="true" style="padding:40px 0">جارٍ التحميل…</p></div>') + "</div>"; bind();
         const tch = view.querySelector(".tc-host"); if (tch && window.TCONT) window.TCONT.mount(tch, tch.dataset.tcPid);
         /* زر المساعد الذكي العائم داخل «المحتوى التدريبي»: ثابت أثناء التمرير، يفتح لوحة محادثة (الإتاحة يقرّرها الخادم؛ لا يظهر إلا إن أكّد توفره للدورة) */
         if (tch && window.AICHAT && D.ai && D.ai[tch.dataset.tcPid]) {
@@ -335,11 +341,10 @@
       view.querySelectorAll("[data-extab]").forEach((b4) => (b4.onclick = () => { tab = "exams"; D.exCourse = b4.dataset.extab; draw(); window.scrollTo(0, 0); }));
       view.querySelectorAll("[data-xt]").forEach((bx) => (bx.onclick = () => { D.exTab = bx.dataset.xt; draw(); }));
       view.querySelectorAll("[data-exc]").forEach((b2) => (b2.onclick = () => { D.exCourse = b2.dataset.exc; draw(); window.scrollTo(0, 0); }));
-      view.querySelectorAll("[data-selc]").forEach((b5) => (b5.onclick = () => { D.selCourse = b5.dataset.selc; draw(); }));
       const eb = view.querySelector("[data-exback]"); if (eb) eb.onclick = () => { D.exCourse = null; draw(); };
       view.querySelectorAll("[data-restart]").forEach((b3) => (b3.onclick = async () => { if (!confirm("سيُمسح تقدمك في كل دروس هذه الدورة لتبدأ من جديد، وستحتاج إلى إكمالها مرة أخرى للحصول على الشهادة. تبقى الدروس متاحة دائمًا للمراجعة. هل تريد المتابعة؟")) return; await L().restartProgram(b3.dataset.restart); draw(); }));
     };
     draw(); if (D.loaded && fresh) return; fetchData(D).then(() => { CACHE = { D, uid, t: Date.now() }; if (!window.NAV.stale(nv) && view.querySelector(".db")) { draw(); if (window.LMS && window.LMS.decorate) window.LMS.decorate(); } });
   }
-  window.DASH = { mount };
+  window.DASH = { mount, courseStats };
 })();

@@ -140,10 +140,10 @@
   C.loadCatalog = async () => {
     if (!C.enabled || !C.client) return false;
     const db = C.client;
-    const [cs, u, o, pc, qc, ps, cx] = await Promise.all([
+    const [cs, u, o, pc, qc, ps, cx, ca] = await Promise.all([
       /* أعداد بطاقة الدورة؛ غيابها لا يعطّل الكتالوج */
       db.from("courses").select("*"), db.from("course_units").select("*").order("sort"), db.from("lesson_outline").select("*").order("sort"),
-      db.from("program_courses").select("program_id,course_id,sort").order("sort"), db.rpc("quiz_counts"), db.rpc("program_public_stats"), db.rpc("course_card_stats")
+      db.from("program_courses").select("program_id,course_id,sort").order("sort"), db.rpc("quiz_counts"), db.rpc("program_public_stats"), db.rpc("course_card_stats"), db.rpc("course_public_assistants")
     ]);
     if (cs.error || u.error || o.error || pc.error || !cs.data || !cs.data.length) return false;
     const pub = cs.data.filter((c) => c.status === "published"), pubIds = new Set(pub.map((c) => c.id));
@@ -163,7 +163,7 @@
     const prog = window.PROGRAMS || [], order = prog.map((p) => p.id);
     const progs = pub.map((c) => ({
       id: c.id, code: c.code || c.title_ar, art: c.art || "roadmap", badge: c.badge || "", cover: c.cover_url || "", soon: !!c.coming_soon, track: c.category, level: c.level,
-      hours: Number(c.hours), instructor: c.instructor, regOpen: c.reg_open, meta: c.meta || {}, stats: pst[c.id] || null, cardStats: cst[c.id] || null,
+      hours: Number(c.hours), instructor: c.instructor, regOpen: c.reg_open, meta: c.meta || {}, stats: pst[c.id] || null, cardStats: cst[c.id] || null, aiTutor: ((ca && ca.data) || []).filter((r) => r.program_id === c.id).map((r) => r.name)[0] || null,
       name: { ar: c.title_ar, en: c.title_en || c.title_ar }, desc: { ar: c.short_ar, en: c.short_en || c.short_ar }, long: { ar: c.long_ar, en: c.long_en || c.long_ar },
       audience: (c.meta && c.meta.audience) || { ar: "", en: "" },
       courses: linked.filter((x) => x.program_id === c.id).map((x) => x.course_id).filter((id) => have.has(id)), _t: new Date(c.created_at).getTime()
