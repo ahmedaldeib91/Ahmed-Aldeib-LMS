@@ -36,7 +36,16 @@ Deno.serve(async (req) => {
   // 3) recipients: the given users, or every learner profile (broadcast)
   const db = createClient(url, svc);
   let rec: string[] | null = ids;
-  if (!rec) { const { data: ps, error: pe } = await db.from("profiles").select("id").limit(5000); if (pe) return json({ error: "read failed" }, 500); rec = (ps ?? []).map((p: any) => p.id); }
+  // (service_role has no privilege on profiles by design, so the learner list is read as the verified admin caller, in pages)
+  if (!rec) {
+    rec = [];
+    for (let from = 0; from < 5000; from += 1000) {
+      const { data: ps, error: pe } = await asUser.from("profiles").select("id").order("id").range(from, from + 999);
+      if (pe) return json({ error: "read failed" }, 500);
+      rec.push(...(ps ?? []).map((p: any) => p.id));
+      if ((ps ?? []).length < 1000) break;
+    }
+  }
 
   // 4) store the notification for the in-app bell (works even when the learner has no push subscription)
   let notified = 0;
