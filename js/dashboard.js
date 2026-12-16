@@ -37,7 +37,7 @@
       await Promise.all(ids.map(async (pid) => { try { const { data: st, error: se } = await c.client.rpc("ai_course_assistant_status", { p_course: pid }); if (!se && st && st.available) D.ai[pid] = st; } catch (e3) { /* غير متاح */ } }));
       await Promise.all(ids.map(async (pid) => { const { data: ex } = await c.client.rpc("exams_for_course", { p_course: pid }); (ex || []).forEach((e) => D.exams.push({ ...e, program_id: pid })); try { const { data: at } = await c.client.rpc("my_exam_attempts", { p_course: pid }); (at || []).forEach((x) => D.attempts.push({ ...x, program_id: pid })); } catch (e2) {} }));
     } catch (e) { D.err = "تعذّر تحميل بياناتك الآن. حدّث الصفحة وحاول مجددًا."; }
-    try { const cr = await c.client.from("certificates").select("course_id,serial,status").eq("user_id", c.user.id); D.certs = cr.data || []; } catch (e) { D.certs = []; }
+    try { const cr = await c.client.from("certificates").select("course_id,serial,status,pdf_path").eq("user_id", c.user.id); D.certs = cr.data || []; } catch (e) { D.certs = []; }
     D.loaded = true; D.attemptsLoaded = true;
   }
 
@@ -230,7 +230,7 @@
     const st = (n, l, i) => `<div class="db-stat"><span>${ic(i, 20)}</span><b>${n}</b><small>${l}</small></div>`;
     const todo = progs.filter((p) => !comp.includes(p) && unitsOf(p).some((u) => L().doneSet(u.id).size));
     return `<div class="db-stats">${st(N(lessonsDone), "درس مكتمل", "play")}${st(N(Math.round((mins / 60) * 10) / 10), "ساعة تعلّم", "calendar")}${st(N(comp.length), "شهادة", "award")}${st(eavg == null ? "—" : N(eavg) + "٪", "متوسط اختبارات المحاكاة", "chart")}${st(N(att), "محاولة اختبار", "clipboard")}</div>
-      <h3 class="db-h">شهاداتي</h3>${comp.length ? `<div class="db-grid">${comp.map((p) => `<article class="db-cert"><span class="db-cert-i">${ic("award", 30)}</span><h4>${esc(p.name.ar)}</h4><p class="db-muted">${N(L().progHours(p))} ساعات تعلّم</p>${cmap[p.id] ? `<small class="db-muted" dir="ltr">${esc(cmap[p.id].serial)}</small>` : ""}<a class="btn amber" href="#/certificate/${esc(p.id)}">عرض الشهادة</a></article>`).join("")}</div>` : `<div class="db-empty sm"><p>تُمنح شهادة واحدة لكل دورة عند إتمام كل دروسها، وستظهر هنا.</p></div>`}
+      <h3 class="db-h">شهاداتي</h3>${comp.length ? `<div class="db-grid">${comp.map((p) => `<article class="db-cert"><span class="db-cert-i">${ic("award", 30)}</span><h4>${esc(p.name.ar)}</h4><p class="db-muted">${N(L().progHours(p))} ساعات تعلّم</p>${cmap[p.id] ? `<small class="db-muted" dir="ltr">${esc(cmap[p.id].serial)}</small>` : ""}<a class="btn amber" href="#/certificate/${esc(p.id)}">عرض الشهادة</a>${cmap[p.id] && cmap[p.id].pdf_path && cmap[p.id].status === "valid" ? `<button type="button" class="btn btn-line" data-certpdf="${esc(cmap[p.id].pdf_path)}">تنزيل PDF</button>` : ""}</article>`).join("")}</div>` : `<div class="db-empty sm"><p>تُمنح شهادة واحدة لكل دورة عند إتمام كل دروسها، وستظهر هنا.</p></div>`}
       ${todo.length ? `<h3 class="db-h">قيد الإنجاز</h3><ul class="db-todo">${todo.map((p) => { const pr = progOf(unitsOf(p)), nx = nextOf(unitsOf(p)); return `<li><a href="${esc(nx ? nx.href : "#/program/" + p.id)}"><span>${esc(p.name.ar)}</span><div class="bar-p"><i style="width:${pr.pct}%"></i></div><small>${N(pr.pct)}٪</small></a></li>`; }).join("")}</ul>` : ""}`;
   }
 
@@ -302,6 +302,7 @@
       if (window.PUSH) window.PUSH.bind(view);
       if (window.AVATAR) { window.AVATAR.bind(view); window.AVATAR.paint(); }
       if (window.REVIEWS) window.REVIEWS.bind(view, D);
+      view.querySelectorAll("[data-certpdf]").forEach((bt) => { bt.onclick = async () => { const old = bt.textContent; bt.disabled = true; bt.textContent = "جارٍ التحضير…"; try { const r = await window.CLOUD.client.storage.from("cert-pdfs").createSignedUrl(bt.dataset.certpdf, 120, { download: true }); if (r.error || !r.data) throw r.error || new Error("x"); const a = document.createElement("a"); a.href = r.data.signedUrl; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); } catch (e) { bt.textContent = "تعذّر التنزيل، حاول لاحقًا"; setTimeout(() => (bt.textContent = old), 3000); bt.disabled = false; return; } bt.disabled = false; bt.textContent = old; }; });
       const pw = view.querySelector("#db-pw");
       if (pw) pw.onsubmit = async (e) => {
         e.preventDefault(); const a = view.querySelector("#db-p1").value, b = view.querySelector("#db-p2").value, msg = view.querySelector("#db-wm");

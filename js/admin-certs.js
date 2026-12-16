@@ -41,7 +41,7 @@
       <div class="ct-tools"><label class="ct-dt">${b("من تاريخ", "From")} <input id="ct-f" type="date" value="${esc(M.f.from)}"></label><label class="ct-dt">${b("إلى تاريخ", "To")} <input id="ct-t" type="date" value="${esc(M.f.to)}"></label><label class="ct-chk"><input id="ct-g" type="checkbox" ${M.f.group ? "checked" : ""}> <span>${b("تجميع حسب الدورة", "Group by course")}</span></label><button type="button" class="btn btn-line sm" data-ct="clearf">${b("مسح التصفية", "Clear filters")}</button></div>
       <p><b>${N(list.length)}</b> ${b("شهادة", "certificates")} · ${b("سارية", "valid")}: <b>${N(list.filter((c) => c.status === "valid").length)}</b> · ${b("ملغاة", "revoked")}: <b>${N(list.filter((c) => c.status !== "valid").length)}</b> · ${b("يدوي", "manual")}: <b>${N(list.filter((c) => c.source === "manual").length)}</b></p>
       ${sl.length ? `<div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("الرقم", "No.")}</th><th>${b("الاسم على الشهادة", "Name")}</th><th class="hide-m">${b("البريد", "Email")}</th><th>${b("الدورة", "Course")}</th><th class="hide-m">${b("تاريخ الإصدار", "Issue date")}</th><th class="hide-m">${b("الساعات", "Hours")}</th><th class="hide-m">${b("المصدر", "Source")}</th><th>${b("الحالة", "Status")}</th><th class="col-a"></th></tr></thead><tbody>${sl.map((c, i) => (M.f.group && (i === 0 || sl[i - 1].course_id !== c.course_id) ? `<tr class="ct-gh"><td colspan="9"><b>${esc(pname(c.course_id))}</b> · ${N(list.filter((x) => x.course_id === c.course_id).length)}</td></tr>` : "") + `<tr><td dir="ltr"><b>${esc(cno(c))}</b></td><td>${esc(c.holder_name)}</td><td class="hide-m" dir="ltr">${esc(user(c.user_id).email || "")}</td><td><span class="ct-tag" style="border-inline-start:6px solid ${esc(window.CERTV.colorOf(c.course_id, M.settings[c.course_id]))}">${esc(pname(c.course_id))}</span></td><td class="hide-m">${fmt(c.issued_at)}</td><td class="hide-m">${c.hours ? N(c.hours) : "—"}</td><td class="hide-m">${c.source === "manual" ? b("يدوي", "Manual") : b("تلقائي", "Auto")}</td><td><span class="abadge ${c.status === "valid" ? "ss-active" : "ss-cancelled"}">${c.status === "valid" ? b("سارية", "Valid") : b("ملغاة", "Revoked")}</span></td>
-        <td class="col-a"><button type="button" class="btn btn-line sm" data-ct="view" data-a="${c.id}">${b("عرض", "View")}</button> <button type="button" class="btn btn-line sm" data-ct="copy" data-a="${c.id}">${b("نسخ رابط التحقق", "Copy verify link")}</button> <button type="button" class="btn btn-line sm" data-ct="name" data-a="${c.id}">${b("تعديل الاسم", "Edit name")}</button> <button type="button" class="btn btn-line sm" data-ct="${c.status === "valid" ? "revoke" : "restore"}" data-a="${c.id}">${c.status === "valid" ? b("إلغاء", "Revoke") : b("استعادة", "Restore")}</button> <button type="button" class="btn btn-line sm danger" data-ct="del" data-a="${c.id}">${b("حذف", "Delete")}</button></td></tr>`).join("")}</tbody></table></div>
+        <td class="col-a"><button type="button" class="btn btn-line sm" data-ct="view" data-a="${c.id}">${b("عرض", "View")}</button> <button type="button" class="btn btn-line sm" data-ct="copy" data-a="${c.id}">${b("نسخ رابط التحقق", "Copy verify link")}</button> ${c.status === "valid" ? `<button type="button" class="btn btn-line sm" data-ct="pdfdl" data-a="${c.id}">${b("تنزيل PDF", "Download PDF")}</button> <button type="button" class="btn btn-gold sm" data-ct="pdfsend" data-a="${c.id}">${c.pdf_sent_at ? b("إعادة إرسال PDF", "Resend PDF") : b("إرسال PDF للمتدرب", "Send PDF to learner")}</button>${c.pdf_sent_at ? `<small class="hint" style="display:block">${b("أُرسلت", "Sent")}: ${fmt(c.pdf_sent_at)}</small>` : ""}` : ""} <button type="button" class="btn btn-line sm" data-ct="edit" data-a="${c.id}">${b("تعديل التفاصيل", "Edit details")}</button> <button type="button" class="btn btn-line sm" data-ct="${c.status === "valid" ? "revoke" : "restore"}" data-a="${c.id}">${c.status === "valid" ? b("إلغاء", "Revoke") : b("استعادة", "Restore")}</button> <button type="button" class="btn btn-line sm danger" data-ct="del" data-a="${c.id}">${b("حذف", "Delete")}</button></td></tr>`).join("")}</tbody></table></div>
         <div class="adm-pg"><span>${N(list.length)}</span><div><button type="button" class="btn btn-line sm" data-ct="page" data-a="${M.page - 1}" ${M.page <= 1 ? "disabled" : ""}>${b("السابق", "Prev")}</button> <button type="button" class="btn btn-line sm" data-ct="page" data-a="${M.page + 1}" ${M.page >= pages ? "disabled" : ""}>${b("التالي", "Next")}</button></div></div>` : `<div class="adm-empty"><h3>${b("لا شهادات", "No certificates")}</h3><p>${b("تُسجَّل الشهادة تلقائيًا عندما يفتحها متدرب أكمل الدورة، أو أصدرها يدويًا من «إصدار شهادة».", "A certificate is recorded when a learner who completed the course opens it, or issue one manually.")}</p></div>`}`;
   }
 
@@ -102,6 +102,40 @@
     d.querySelector("[data-close]").onclick = () => d.close();
     d.querySelector("[data-p]").onclick = () => { const box = document.createElement("div"); box.id = "adm-print"; box.className = "cert-print"; box.innerHTML = `<div class="cert-page">${window.CERTV.html(c, M.settings[c.course_id], prog(c.course_id))}</div>`; document.body.appendChild(box); const done = () => { box.remove(); window.removeEventListener("afterprint", done); }; window.addEventListener("afterprint", done); window.print(); };
   }
+  const recOf = (c) => ({ holder_name: c.holder_name, serial: c.serial, cert_no: c.cert_no, issued_at: c.issued_at, hours: c.hours, status: c.status });
+  const savePdf = (blob, name) => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  async function makePdf(c) { return window.CERTPDF.pdfBytes(recOf(c), M.settings[c.course_id], prog(c.course_id)); }
+  async function sendPdf(c, btn) {
+    const u = user(c.user_id); if (!u.email) { X.toast(b("لا يوجد بريد لهذا المتدرب.", "This learner has no email."), true); return; }
+    if (!(await X.confirmDlg(b("إرسال الشهادة PDF؟", "Send the PDF certificate?"), b("يُنشأ ملف PDF بالبيانات الحالية للشهادة ويُرسل إلى بريد المتدرب ", "A PDF is generated from the current details and emailed to ") + u.email + b("، ويظهر له زر تنزيل في لوحته وإشعار.", ", and a download button plus a notification appear in their dashboard."), b("إرسال", "Send")))) return;
+    const label = btn.textContent; btn.disabled = true;
+    try {
+      btn.textContent = b("جارٍ إنشاء الملف…", "Generating…"); const bytes = await makePdf(c);
+      const path = c.user_id + "/" + String(c.serial).replace(/[^A-Za-z0-9._-]/g, "_") + ".pdf";
+      btn.textContent = b("جارٍ الرفع…", "Uploading…"); const up = await X.db.storage.from("cert-pdfs").upload(path, new Blob([bytes], { type: "application/pdf" }), { upsert: true, contentType: "application/pdf" }); if (up.error) throw up.error;
+      const u2 = await X.db.from("certificates").update({ pdf_path: path }).eq("id", c.id); if (u2.error) throw u2.error;
+      btn.textContent = b("جارٍ الإرسال…", "Sending…"); const j = await window.ASYS.H.edge("certificate-send", { certificate_id: c.id, course_title: pname(c.course_id) });
+      X.toast(b("أُرسلت الشهادة إلى ", "Sent to ") + (j && j.to ? j.to : "")); await load();
+    } catch (er) { X.toast((er && er.message) || String(er), true); btn.disabled = false; btn.textContent = label; }
+  }
+  function editDlg(c) {
+    const d = X.dialog(`<form class="adm-dlgf" id="ce-f"><h3>${b("تعديل تفاصيل الشهادة", "Edit certificate details")}</h3><p><b dir="ltr">${esc(cno(c))}</b> · ${esc(pname(c.course_id))} · <span dir="ltr">${esc(user(c.user_id).email || "")}</span></p>
+      <label for="ce-n">${b("الاسم على الشهادة", "Name on certificate")}</label><input id="ce-n" type="text" maxlength="120" dir="ltr" required value="${esc(c.holder_name)}">
+      <label for="ce-d">${b("تاريخ الإصدار", "Issue date")}</label><input id="ce-d" type="date" required value="${esc(day(c.issued_at))}">
+      <label for="ce-h">${b("عدد الساعات", "Hours")}</label><input id="ce-h" type="number" min="0" max="1000" step="0.5" value="${c.hours != null ? esc(c.hours) : ""}">
+      <label for="ce-t">${b("ملاحظة داخلية", "Internal note")}</label><input id="ce-t" type="text" maxlength="300" value="${esc(c.notes || "")}">
+      <p class="hint">${b("رقم الشهادة ورمز التحقق ثابتان ولا يُعدَّلان حتى لا ينكسر رابط التحقق.", "The number and verification code are fixed so the verify link keeps working.")}</p>
+      <p id="ce-e" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("حفظ", "Save")}</button></div></form>`);
+    d.querySelector("[data-close]").onclick = () => d.close();
+    d.querySelector("#ce-f").onsubmit = async (ev) => {
+      ev.preventDefault(); const er = d.querySelector("#ce-e"), name = d.querySelector("#ce-n").value.trim(), dt = d.querySelector("#ce-d").value, hv = d.querySelector("#ce-h").value, note = d.querySelector("#ce-t").value.trim();
+      if (!name || !dt) { er.textContent = b("الاسم والتاريخ مطلوبان.", "Name and date are required."); return; }
+      const row = { holder_name: name.slice(0, 120), issued_at: new Date(dt + "T12:00:00").toISOString(), hours: hv === "" ? null : +hv, notes: note || null };
+      if (row.hours != null && !(row.hours >= 0)) { er.textContent = b("عدد ساعات غير صالح.", "Invalid hours."); return; }
+      const { error } = await X.db.from("certificates").update(row).eq("id", c.id); if (error) { er.textContent = error.message; return; }
+      d.close(); await load(); X.toast(b("حُفظت تفاصيل الشهادة.", "Certificate details saved."));
+    };
+  }
   async function click(e, t) {
     const k = t.dataset.ct, a = t.dataset.a, c = M.certs.find((x) => x.id === a), $ = (s) => document.querySelector(s);
     try {
@@ -111,6 +145,9 @@
       else if (k === "clearf") { M.f = { course: "all", status: "all", q: "", src: "all", from: "", to: "", sort: "new", group: false }; M.page = 1; X.draw(); }
       else if (k === "copy" && c) { try { await navigator.clipboard.writeText(vlink(c)); X.toast(b("نُسخ رابط التحقق.", "Verify link copied.")); } catch (er) { window.prompt(b("رابط التحقق", "Verify link"), vlink(c)); } }
       else if (k === "view" && c) preview(c);
+      else if (k === "edit" && c) editDlg(c);
+      else if (k === "pdfdl" && c) { t.disabled = true; try { savePdf(new Blob([await makePdf(c)], { type: "application/pdf" }), "Certificate-" + c.serial + ".pdf"); } finally { t.disabled = false; } }
+      else if (k === "pdfsend" && c) await sendPdf(c, t);
       else if (k === "name" && c) { const v = window.prompt(b("الاسم على الشهادة", "Name on certificate"), c.holder_name); if (v === null || !v.trim()) return; const { error } = await X.db.from("certificates").update({ holder_name: v.trim().slice(0, 120) }).eq("id", a); if (error) throw error; await load(); X.toast(b("حُدّث الاسم.", "Name updated.")); }
       else if (k === "revoke" && c) { const why = window.prompt(b("سبب الإلغاء (اختياري)", "Reason (optional)"), ""); if (why === null) return; const { error } = await X.db.from("certificates").update({ status: "revoked", revoked_at: new Date().toISOString(), revoke_reason: why || null }).eq("id", a); if (error) throw error; await load(); X.toast(b("أُلغيت الشهادة.", "Revoked.")); }
       else if (k === "restore" && c) { const { error } = await X.db.from("certificates").update({ status: "valid", revoked_at: null, revoke_reason: null }).eq("id", a); if (error) throw error; await load(); X.toast(b("استُعيدت.", "Restored.")); }
