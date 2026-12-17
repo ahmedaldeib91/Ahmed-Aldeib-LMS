@@ -167,7 +167,7 @@
     { r: "home", href: "#/", l: b("الرئيسية", "Home"), pos: "before" },
     { r: "institute", href: "#/institute", l: b("عن المعهد", "About PMI"), pos: "before" },
     { r: "stats", href: "#/stats", l: b("إحصائيات", "Statistics"), pos: "before" },
-    { r: "about", href: "#/about", l: b("حول المنصة", "About the Platform") },
+    { r: "about", href: "#/about", l: b("حول المنصة", "About the Platform"), pos: "before" },
     { r: "knowledge", href: "#/knowledge", l: b("مركز المعرفة", "Knowledge Center"), mega: "knowledge", dd: window.KCATS.map((c) => ({ href: c.href || "#/knowledge/" + c.slug, l: L(c.t), i: c.icon })) },
     { r: "contact", href: "#/contact", l: b("تواصل معنا", "Contact") }
   ];
@@ -199,7 +199,7 @@
     const soc = socIcons("");
     $("#foot").innerHTML = `<div class="wrap fgrid">
       <div class="fcol fabout">${brandHtml("light")}<p>${window.SITESET ? window.SITESET.tagline() : b("منصة تعليمية متخصصة في إعداد وتأهيل محترفي إدارة المشاريع.", "A learning platform specialized in preparing and qualifying project management professionals.")}</p>${atpOn() ? atpLink(atpImg(104, "ft")) : ""}${soc ? `<div class="soc fsoc" aria-label="${b("تابعنا", "Follow us")}">${soc}</div>` : ""}</div>
-      <nav class="fcol" aria-label="${b("روابط الموقع", "Site links")}"><h2>${b("التنقل", "Navigation")}</h2>${["#/|" + b("الرئيسية", "Home"), "#/institute|" + b("عن المعهد", "About PMI"), "#/stats|" + b("إحصائيات", "Statistics"), "#/programs|" + b("البرامج", "Programs"), "#/about|" + b("حول المنصة", "About the Platform"), "#/contact|" + b("تواصل معنا", "Contact")].map((x) => `<a href="${x.split("|")[0]}">${x.split("|")[1]}</a>`).join("")}${window.INSTALL ? window.INSTALL.footLink() : ""}</nav>
+      <nav class="fcol" aria-label="${b("روابط الموقع", "Site links")}"><h2>${b("التنقل", "Navigation")}</h2>${["#/|" + b("الرئيسية", "Home"), "#/institute|" + b("عن المعهد", "About PMI"), "#/stats|" + b("إحصائيات", "Statistics"), "#/about|" + b("حول المنصة", "About the Platform"), "#/programs|" + b("البرامج", "Programs"), "#/contact|" + b("تواصل معنا", "Contact")].map((x) => `<a href="${x.split("|")[0]}">${x.split("|")[1]}</a>`).join("")}${window.INSTALL ? window.INSTALL.footLink() : ""}</nav>
       <nav class="fcol" aria-label="${b("البرامج التدريبية", "Training programs")}"><h2>${b("البرامج التدريبية", "Training Programs")}</h2>${window.PROGRAMS.map((p) => `<a href="#/program/${p.id}">${p.code}</a>`).join("")}</nav>
       <nav class="fcol" aria-label="${b("مركز المعرفة", "Knowledge center")}"><h2>${b("مركز المعرفة", "Knowledge Center")}</h2>${window.KCATS.map((c) => `<a href="${c.href || "#/knowledge/" + c.slug}">${L(c.t)}</a>`).join("")}</nav>
       <nav class="fcol" aria-label="${b("السياسات", "Legal")}"><h2>${b("السياسات", "Legal")}</h2><a href="#/privacy">${b("سياسة الخصوصية", "Privacy Policy")}</a><a href="#/terms">${b("شروط الاستخدام", "Terms of Use")}</a></nav>

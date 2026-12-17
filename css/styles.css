@@ -2990,3 +2990,22 @@ html[data-theme="dark"] .db-rows>.db-ex>.db-ex-h{border-color:hsl(222 28% 28%)}
 .pst-list b{color:var(--gold-2)}
 .pst-note{margin:16px 0 0;font-size:13px;color:#8fa4c8}
 @media (max-width:900px){.pst-grid{grid-template-columns:1fr}.pst-globe{height:460px}.pst-list{height:420px}.pst-facts{grid-template-columns:repeat(2,1fr)}}
+
+/* مع تبويبة «إحصائيات»: ضغط فراغات الرأس على الحاسوب المتوسط حتى لا يُقص زر الدخول */
+@media(min-width:1240px) and (max-width:1499px){
+  .hdr.hdr{gap:8px}
+  .hdr .menu{gap:4px}
+  .hdr .mainnav{gap:0}
+  .hdr .mainnav>a,.hdr .dd>a{padding-inline:6px;font-size:.86rem}
+  .hdr .mainnav>a.on::after,.hdr .dd>a.on::after{inset-inline:6px}
+  .hdr .actions{gap:5px}
+  .hdr .actions .btn.sm,.hdr .lang{padding-inline:9px}
+  .hdr .allp-btn{padding-inline:9px}
+}
+@media(min-width:1240px) and (max-width:1359px){
+  html[lang=en] .hdr .mainnav>a,html[lang=en] .hdr .dd>a{padding-inline:3px;font-size:.8rem}
+  html[lang=en] .hdr .mainnav>a.on::after,html[lang=en] .hdr .dd>a.on::after{inset-inline:3px}
+  html[lang=en] .hdr .allp-btn{font-size:.8rem;padding-inline:8px}
+  html[lang=en] .hdr .auth-btn{font-size:.8rem}
+  html[lang=en] .hdr .brand{zoom:.86}
+}
