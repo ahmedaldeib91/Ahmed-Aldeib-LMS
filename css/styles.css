@@ -2973,6 +2973,10 @@ html[data-theme="dark"] .db-rows>.db-ex>.db-ex-h{border-color:hsl(222 28% 28%)}
 .pst-hint{position:absolute;inset-inline:0;bottom:8px;margin:0;text-align:center;font-size:12px;color:#8fa4c8;pointer-events:none;padding:0 12px}
 .pst-ctl{position:absolute;top:12px;inset-inline-end:12px;display:flex;flex-direction:column;gap:6px}
 .pst-ctl button{width:36px;height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(5,11,26,.7);color:#fff;font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.pst-total{position:absolute;top:12px;inset-inline-start:12px;background:rgba(5,11,26,.82);border:1px solid rgba(213,166,74,.55);border-radius:14px;padding:8px 16px;text-align:center;pointer-events:none}
+.pst-total small{display:block;font-size:12px;color:#c3d1ea}
+.pst-total b{display:block;font:800 28px/1.25 Manrope,Inter,sans-serif;color:var(--gold-2)}
+@media (max-width:520px){.pst-total{padding:6px 10px}.pst-total b{font-size:21px}}
 .pst-tip{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#0B1B3A;border-radius:10px;padding:7px 12px;text-align:center;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.4);white-space:nowrap;z-index:2}
 .pst-tip b,.pst-tip span{display:block;font-size:13px}
 .pst-list{display:flex;flex-direction:column;height:620px;border-radius:22px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);padding:12px}

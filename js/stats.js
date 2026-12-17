@@ -51,6 +51,7 @@
       <div class="pst-grid">
         <div class="pst-globe" id="pst-globe">
           <canvas id="pst-canvas" role="img" aria-label="${b("كرة أرضية تبيّن عدد حاملي CAPM في كل دولة؛ الأرقام كاملة في الجدول المجاور.", "Globe showing CAPM holders per country; all figures are in the table.")}"></canvas>
+          <div class="pst-total"><small>${b("العدد الكلي لشهادة CAPM", "Total CAPM holders")}</small><b dir="ltr">${fmt(total)}</b></div>
           <div class="pst-tip" id="pst-tip" hidden></div>
           <p class="pst-load" id="pst-load">${b("جارٍ تحميل الخريطة…", "Loading the map…")}</p>
           <div class="pst-ctl"><button type="button" data-z="in" aria-label="${b("تكبير", "Zoom in")}">+</button><button type="button" data-z="out" aria-label="${b("تصغير", "Zoom out")}">−</button><button type="button" data-z="spin" aria-label="${b("إيقاف أو تشغيل الدوران", "Pause or resume rotation")}">${ic("play", 16)}</button></div>
