@@ -157,7 +157,8 @@
   function qHtml(q, ans, i, reveal, en) {
     const E = !!en && hasEn(q), oAt = (k) => (E && Array.isArray(q.options_en) && q.options_en[k] && String(q.options_en[k]).trim()) || q.options[k];
     const mAt = (side, k) => (E && q.options_en && !Array.isArray(q.options_en) && (q.options_en[side] || [])[k] && String(q.options_en[side][k]).trim()) || q.options[side][k];
-    const sc = q.scenario ? `<div class="ex-scen"><h3>${esc(q.scenario.title)}</h3><div class="article">${C().cleanHtml(q.scenario.body || "")}</div>${q.scenario.image_url ? zm(q.scenario.image_url, "ex-img") : ""}</div>` : "";
+    const sE = !!q.scenario && E && q.scenario.body_en && String(q.scenario.body_en).trim();
+    const sc = q.scenario ? `<div class="ex-scen"><h3>${esc(sE && q.scenario.title_en && String(q.scenario.title_en).trim() ? q.scenario.title_en : q.scenario.title)}</h3><div class="article" ${sE ? 'dir="ltr" lang="en"' : ""}>${C().cleanHtml((sE ? q.scenario.body_en : q.scenario.body) || "")}</div>${q.scenario.image_url ? zm(q.scenario.image_url, "ex-img") : ""}</div>` : "";
     const img = q.image_url && q.qtype !== "hotspot" ? zm(q.image_url, "ex-img") : "";
     let body = "";
     if (q.qtype === "matching") {
