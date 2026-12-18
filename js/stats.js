@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   const ATLAS = "https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json";
-  const CERTS = [["capm", "CAPM"], ["pmp", "PMP"], ["rmp", "PMI-RMP"], ["acp", "PMI-ACP"], ["pmocp", "PMI-PMOCP"], ["pmicp", "PMI-CP"], ["pba", "PMI-PBA"], ["sp", "PMI-SP"], ["pgmp", "PgMP"], ["pfmp", "PfMP"]];
+  const CERTS = [["capm", "CAPM"], ["pmp", "PMP"], ["rmp", "PMI-RMP"], ["acp", "PMI-ACP"], ["pmocp", "PMI-PMOCP"], ["pmicp", "PMI-CP"], ["pba", "PMI-PBA"], ["sp", "PMI-SP"], ["pgmp", "PgMP"], ["pfmp", "PfMP"], ["cpmai", "PMI-CPMAI"], ["cspp", "CSPP"]];
   /* رمز PMI الثلاثي + الرمز الثنائي (للاسم العربي) + الرقم في ملف الخريطة (ISO 3166-1) */
   const ISO = ("AFGAF004 ALAAX248 ALBAL008 DZADZ012 ASMAS016 ANDAD020 AGOAO024 AIAAI660 ATAAQ010 ATGAG028 ARGAR032 ARMAM051 ABWAW533 AUSAU036 AUTAT040 AZEAZ031 " +
     "BHSBS044 BHRBH048 BGDBD050 BRBBB052 BLRBY112 BELBE056 BLZBZ084 BENBJ204 BMUBM060 BTNBT064 BOLBO068 BESBQ535 BIHBA070 BWABW072 BVTBV074 BRABR076 IOTIO086 BRNBN096 BGRBG100 BFABF854 BDIBI108 " +
@@ -45,25 +45,25 @@
     const d = (window.PMI_STATS || {})[cur], list = rows(cur);
     const total = list.reduce((a, r) => a + r.n, 0), ly = list.findIndex((r) => r.c === "LBY");
     const date = d ? new Date(d.date + "T12:00:00").toLocaleDateString(lang === "en" ? "en-GB" : "ar-LY-u-nu-latn", { day: "numeric", month: "long", year: "numeric" }) : "";
-    const facts = [[fmt(total), b("حامل " + code + " في السجل", code + " holders in the registry")], [fmt(list.length), b("دولة وإقليمًا", "Countries and territories")],
-      [list[0] ? fmt(list[0].n) : "—", list[0] ? b("الأولى: ", "Top: ") + list[0].name : ""], [ly >= 0 ? fmt(list[ly].n) : "0", ly >= 0 ? b("ليبيا — الترتيب ", "Libya — rank ") + (ly + 1) : b("ليبيا", "Libya")]];
-    return `<section class="phead dark"><div class="wrap"><h1>${b("إحصائيات شهادات PMI", "PMI Certification Statistics")}</h1><p class="lead">${b("توزّع حاملي الشهادات المهنية على دول العالم.", "Where certification holders are, country by country.")}</p></div></section>
+    const facts = [[fmt(total), b("إجمالي حاملي شهادة " + code, "Total " + code + " holders")], [fmt(list.length), b("دولة وإقليمًا فيها حاملون للشهادة", "Countries and territories with holders")],
+      [list[0] ? fmt(list[0].n) : "—", list[0] ? b("أعلى دولة: ", "Top country: ") + list[0].name : ""], [ly >= 0 ? fmt(list[ly].n) : "0", ly >= 0 ? b("في ليبيا — المرتبة " + (ly + 1) + " عالميًا", "In Libya — ranked " + (ly + 1) + " worldwide") : b("في ليبيا", "In Libya")]];
+    return `<section class="phead dark"><div class="wrap"><h1>${b("شهادات PMI حول العالم", "PMI Certifications Around the World")}</h1><p class="lead">${b("أعداد الحاصلين على شهادات معهد إدارة المشاريع (PMI) في كل دولة. اختر الشهادة لتعرف مدى انتشارها وترتيب الدول فيها.", "How many people hold each Project Management Institute (PMI) certification, country by country. Pick a certification to see its reach and the country ranking.")}</p></div></section>
     <section class="pst-sec"><div class="wrap">
       <div class="pst-tabs" role="tablist" aria-label="${b("الشهادة", "Certification")}">${CERTS.map(([id, code]) => { const on = !!(window.PMI_STATS || {})[id]; return `<button type="button" role="tab" data-cert="${id}" class="${id === cur ? "on" : ""}" aria-selected="${id === cur}" ${on ? "" : "disabled"}><bdi>${code}</bdi>${on ? "" : `<small>${b("قريبًا", "Soon")}</small>`}</button>`; }).join("")}</div>
       <div class="pst-facts">${facts.map((f) => `<div><b dir="ltr">${f[0]}</b><small>${esc(f[1])}</small></div>`).join("")}</div>
       <div class="pst-grid">
         <div class="pst-globe" id="pst-globe">
           <canvas id="pst-canvas" role="img" aria-label="${b("كرة أرضية تبيّن عدد حاملي " + code + " في كل دولة؛ الأرقام كاملة في الجدول المجاور.", "Globe showing " + code + " holders per country; all figures are in the table.")}"></canvas>
-          <div class="pst-total"><small>${b("العدد الكلي لشهادة " + code, "Total " + code + " holders")}</small><b dir="ltr">${fmt(total)}</b></div>
+          <div class="pst-total"><small>${b("حاملو " + code + " حول العالم", code + " holders worldwide")}</small><b dir="ltr">${fmt(total)}</b></div>
           <div class="pst-tip" id="pst-tip" hidden></div>
           <p class="pst-load" id="pst-load">${b("جارٍ تحميل الخريطة…", "Loading the map…")}</p>
           <div class="pst-ctl"><button type="button" data-z="in" aria-label="${b("تكبير", "Zoom in")}">+</button><button type="button" data-z="out" aria-label="${b("تصغير", "Zoom out")}">−</button><button type="button" data-z="spin" aria-label="${b("إيقاف أو تشغيل الدوران", "Pause or resume rotation")}">${ic("play", 16)}</button></div>
-          <p class="pst-hint">${b("اسحب للتدوير، وكبّر لتظهر أرقام الدول الصغيرة.", "Drag to rotate; zoom in to see smaller countries.")}</p>
+          <p class="pst-hint">${b("اسحب لتدوير الكرة، وكبّرها لإظهار أرقام الدول الصغيرة.", "Drag to rotate the globe; zoom in to show smaller countries.")}</p>
         </div>
         <div class="pst-list"><input type="search" id="pst-q" placeholder="${b("ابحث عن دولة…", "Search a country…")}" aria-label="${b("ابحث عن دولة", "Search a country")}">
           <ol id="pst-ol">${list.map((r, i) => `<li data-n="${esc(r.name.toLowerCase())}"><button type="button" data-c="${r.c}"><i>${i + 1}</i><span>${esc(r.name)}</span><b dir="ltr">${fmt(r.n)}</b></button></li>`).join("")}</ol></div>
       </div>
-      <p class="pst-note">${b("المصدر: سجل شهادات PMI العام (pmi.org) بتاريخ ", "Source: PMI's public Certification Registry (pmi.org), as of ")}${date}. ${b("يشمل الشهادات النشطة والمنتهية، ولا يشمل من اختار عدم الظهور في السجل، فالأعداد الفعلية قد تكون أعلى. " + code + " علامة تجارية مملوكة لمعهد إدارة المشاريع، وهذه الصفحة ليست صادرة عنه.", "Includes active and retired credentials and excludes holders who opted out of the registry, so actual numbers may be higher. " + code + " is a mark of the Project Management Institute; this page is not published by PMI.")}</p>
+      <p class="pst-note">${b("المصدر: السجل العام للشهادات في معهد إدارة المشاريع (pmi.org)، بتاريخ ", "Source: PMI's public Certification Registry (pmi.org), as of ")}${date}. ${b("تشمل الأعداد الشهادات السارية والمنتهية، ولا تشمل من اختاروا عدم الظهور في السجل، لذا قد يكون العدد الفعلي أكبر. " + code + " علامة تجارية لمعهد إدارة المشاريع، وهذه الصفحة غير صادرة عنه.", "Includes active and retired credentials and excludes holders who opted out of the registry, so actual numbers may be higher. " + code + " is a mark of the Project Management Institute; this page is not published by PMI.")}</p>
     </div></section>`;
   }
 
