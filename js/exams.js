@@ -95,13 +95,15 @@
   const slotHtml = (R, j, E, live) => (j != null && j >= 0 && R[j] != null ? `<span class="ex-chip" ${live ? `role="button" tabindex="0" data-chip="${j}" data-in` : ""}>${esc(R[j])}</span>` : `<span class="mt-ph">${E ? "Drop here" : "أفلت الإجابة هنا"}</span>`);
   // ترتيب عرض الخيارات يختلف عن ترتيب العناصر (وثابت للسؤال الواحد) كي لا يكشف الموضعُ الإجابة
   const mixed = (q, n) => { let h = 7; for (const c of String(q.id || q.stem)) h = (h * 31 + c.charCodeAt(0)) >>> 0; const a = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = (h >>> 8) % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } if (n > 1 && a.every((v, i) => v === i)) a.push(a.shift()); return a; };
+  // خياران يحملان النص نفسه (مثل «سجل المخاطر» مرتين) متكافئان: المهم الفئة لا ترتيب الخيار المكرر
+  const sameRight = (q, a, b) => a === b || (a != null && b != null && q.options && q.options.right && String(q.options.right[a] ?? "").trim() !== "" && String(q.options.right[a]).trim() === String(q.options.right[b] ?? "").trim());
   function matchHtml(q, ans, reveal, E) {
     const at = (side, k) => (E && q.options_en && !Array.isArray(q.options_en) && (q.options_en[side] || [])[k] && String(q.options_en[side][k]).trim()) || q.options[side][k];
     const L = q.options.left.map((x, k) => at("left", k)), R = q.options.right.map((x, k) => at("right", k)), map = {}; (Array.isArray(ans) ? ans : []).forEach((p) => (map[p[0]] = p[1]));
     const live = !reveal && !q._review, reuse = R.length < L.length, used = new Set(Object.values(map));
     const pool = live ? `<div class="mt-pool" aria-label="${E ? "Choices" : "الخيارات"}">${mixed(q, R.length).map((j) => `<button type="button" class="ex-chip" data-chip="${j}" ${!reuse && used.has(j) ? "hidden" : ""}>${esc(R[j])}</button>`).join("")}</div>` : "";
     const rows = L.map((l, k) => { const cp = reveal ? (q.correct.find((p) => p[0] === k) || [])[1] : undefined, mine = map[k];
-      const note = (q._review ? `<small class="m-mine ${reveal && mine != null ? (mine === cp ? "ok" : "bad") : ""}">${E ? "Your answer" : "إجابتك"}: ${mine != null ? esc(R[mine]) : E ? "none" : "بلا إجابة"}${reveal && mine != null ? (mine === cp ? " ✓" : " ✗") : ""}</small>` : "") + (reveal ? `<b class="kc-ok">${E ? "Correct" : "الصحيح"}: ${esc(R[cp] || "")}</b>` : "");
+      const note = (q._review ? `<small class="m-mine ${reveal && mine != null ? (sameRight(q, mine, cp) ? "ok" : "bad") : ""}">${E ? "Your answer" : "إجابتك"}: ${mine != null ? esc(R[mine]) : E ? "none" : "بلا إجابة"}${reveal && mine != null ? (sameRight(q, mine, cp) ? " ✓" : " ✗") : ""}</small>` : "") + (reveal ? `<b class="kc-ok">${E ? "Correct" : "الصحيح"}: ${esc(R[cp] || "")}</b>` : "");
       return `<li data-k="${k}"><span class="mt-q">${esc(l)}</span><select data-ml="${k}" aria-label="${esc(l)}" hidden><option value="-1">—</option>${R.map((r, j) => `<option value="${j}" ${mine === j ? "selected" : ""}>${esc(r)}</option>`).join("")}</select>${live ? `<div class="mt-slot" role="button" tabindex="0" aria-label="${esc(l)}">${slotHtml(R, mine, E, true)}</div>` : ""}${note}</li>`; }).join("");
     return `${live ? `<p class="hint">${E ? "Drag each choice onto its matching item (or tap the choice, then the item)." : "اسحب كل خيار وأفلته على العنصر المناسب (أو انقر الخيار ثم انقر العنصر)."}</p>` : ""}<div class="mt ${live ? "is-live" : ""}" data-mt data-reuse="${reuse ? 1 : 0}" data-en="${E ? 1 : 0}">${pool}<ul class="ex-match">${rows}</ul></div>`;
   }
@@ -360,7 +362,7 @@
   const inReg = (r, x, y) => (r.type === "rect" ? x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h : r.type === "circle" ? (x - r.x) ** 2 + (y - r.y) ** 2 <= r.r * r.r : (() => { let o = false; const P = r.pts || []; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { if (P[i][1] > y !== P[j][1] > y && x < ((P[j][0] - P[i][0]) * (y - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) o = !o; } return o; })());
   function scoreQ(q, a) {
     if (a == null) return 0;
-    if (q.qtype === "matching") { const m = q.correct || []; return Array.isArray(a) && m.length && a.length === m.length && m.every((p) => a.some((z) => z[0] === p[0] && z[1] === p[1])) ? 1 : 0; }
+    if (q.qtype === "matching") { const m = q.correct || []; return Array.isArray(a) && m.length && a.length === m.length && m.every((p) => a.some((z) => z[0] === p[0] && sameRight(q, z[1], p[1]))) ? 1 : 0; }
     if (q.qtype === "hotspot") return a.x != null && (q.correct || []).some((r) => inReg(r, a.x, a.y)) ? 1 : 0;
     return Array.isArray(a) && a.length && sameSet(a.slice().sort(), (q.correct || []).slice().sort()) ? 1 : 0;
   }
