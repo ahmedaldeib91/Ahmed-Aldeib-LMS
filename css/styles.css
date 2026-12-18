@@ -1087,6 +1087,10 @@ html[dir=ltr] .topbar .mtn-bar{direction:ltr}
 .ex-foot{display:flex;gap:10px;justify-content:space-between;margin-top:16px;flex-wrap:wrap}
 .ex-stem{font-size:1.2rem;line-height:1.8}
 .ex-scen{border:1px dashed var(--blue);border-radius:14px;padding:14px;margin-bottom:14px;background:#F4F8FE}
+/* سؤال السيناريو: النص يبقى ظاهرًا ثابتًا بجانب السؤال (أو أعلاه على الجوال) حتى انتهاء أسئلته الفرعية */
+.ex-sw{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+.ex-sw .ex-scen{position:sticky;top:12px;max-height:78vh;overflow:auto;margin:0}
+@media(max-width:900px){.ex-sw{display:block}.ex-sw .ex-scen{top:0;z-index:3;max-height:36vh;margin-bottom:14px;box-shadow:0 6px 12px -8px rgba(10,21,48,.35)}}
 .ex-match{list-style:none;padding:0;display:grid;gap:10px}.ex-match li{display:flex;gap:10px;align-items:center;justify-content:space-between}.ex-match select{min-width:160px}
 .ex-nocopy,.ex-nocopy *{user-select:none;-webkit-user-select:none}
 .ex-wm{position:fixed;inset:0;pointer-events:none;z-index:40;background-repeat:repeat}
