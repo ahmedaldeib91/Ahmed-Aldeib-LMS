@@ -3038,3 +3038,10 @@ html[data-theme="dark"] .db-rows>.db-ex>.db-ex-h{border-color:hsl(222 28% 28%)}
 .ex-pal button.rv-ok{background:#E6F6EC;border-color:#15803d;color:#14532d}.ex-pal button.rv-bad{background:#FDECEC;border-color:#b91c1c;color:#7f1d1d}.ex-pal button.rv-part{background:#FFF4DD;border-color:#d97706;color:#7a4b00}.ex-pal button.rv-no{background:#F1F1F1;border-color:#8a8a8a;color:#444;border-style:dashed}
 .ex-pal button.on{outline:3px solid var(--blue);outline-offset:1px}
 .xr-rvsum{margin:4px 0 0}
+
+/* نقاط الضعف والنصائح في تقرير الأداء */
+.xr-wk{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+.xr-wk li{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:6px;background:#fff}
+.xr-wk small{color:#475569}
+.xr-tip{background:#FFF8E6;border-inline-start:4px solid #D5A64A;border-radius:8px;padding:6px 10px;font-size:.92rem;line-height:1.7}
+html[data-theme="dark"] .xr-wk li{background:hsl(222 38% 14.5%);border-color:hsl(222 28% 24%)}html[data-theme="dark"] .xr-wk small{color:#c3d1e8}html[data-theme="dark"] .xr-tip{background:hsl(40 40% 16%)}

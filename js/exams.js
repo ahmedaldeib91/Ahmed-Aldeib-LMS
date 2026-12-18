@@ -309,12 +309,27 @@
         <details class="xr-how"><summary>ماذا يعني هذا المقياس؟</summary><p>${isDom ? "هذا الاختبار خاص بمجال واحد، فيُقيَّم أداؤك في هذا المجال وحده" : "يقيّم المقياس أداءك العام في الاختبار"} بأربع فئات تعكس نسبة الأسئلة التي أجبت عنها إجابة صحيحة. الفئات للإرشاد فقط، لتعرف أين تحتاج إلى مزيد من الاستعداد، ولا تُستخدم لأي غرض آخر كقرارات التوظيف.</p><ul class="xr-leg">${BANDS.map((b2, i) => `<li><i style="background:${b2[2]}"></i><b>${b2[1]}</b> <small>(${rng(i)})</small><span>${BAND_MSG[i]}</span></li>`).join("")}</ul>
         <h4>كيف تُحسب نتيجتك؟</h4><p>لكل سؤال درجته المحددة (ولكل سؤال فرعي داخل السيناريو درجته الخاصة)، وتُحسب نتيجتك النهائية من مجموع الدرجات التي حصلت عليها. وتحدد النسبة المئوية الفئة التي يقع فيها أداؤك.</p></details></section>
       ${domHtml ? `<section class="panel xr-dm">${domHtml}</section>` : ""}
+      ${R.can_review ? `<section class="panel xr-weak" id="xr-weak" hidden></section>` : ""}
       <section class="panel xr-nx"><h3>ماذا يمكنك أن تفعل بعد ذلك؟</h3>${next}</section>
       <div class="row xr-act no-print">${R.can_review ? `<button class="btn" id="ex-rev">مراجعة الإجابات</button>` : ""}${canRetry ? `<a class="btn alt" href="#/exam/${esc(ex.id)}">إعادة الاختبار</a>` : ""}<button type="button" class="btn" id="ex-done">العودة إلى الدورة</button><a class="btn alt" href="${courseExams(ex)}">اختبارات الدورة</a><button type="button" class="btn alt" onclick="window.print()">🖨 طباعة التقرير</button></div></div>`;
+  }
+  /* نقاط ضعف المتدرب: من إجاباته الخاطئة وغير المجابة يُستخرج لكل سؤال «الخلاصة» من شرحه كنصيحة (Tips & Tricks) تُعرض في التقرير */
+  async function weakPaint(R, ex) {
+    try {
+      let items = R._items; if (!items) { const { data, error } = await C().client.rpc("exam_review", { p_attempt: R.attempt_id }); if (error) return; items = data; }
+      const box = $("#xr-weak"); if (!box || !Array.isArray(items)) return;
+      const miss = items.filter((it) => { const un = it.user_answer == null || (Array.isArray(it.user_answer) && !it.user_answer.length); return it.got != null && (un || it.got < (+it.points || 1) - 1e-6); });
+      if (!miss.length) { box.hidden = false; box.innerHTML = `<h3>نقاط ضعفك ونصائح</h3><p class="hint">لم تُخطئ في أي سؤال. أحسنت، واصل التدرّب للحفاظ على مستواك.</p>`; return; }
+      const tip = (e) => { e = String(e || ""); let m = e.match(/الخلاصة\s*:?\s*([\s\S]*?)(?:\n\s*\n|🧠|$)/); if (!m) m = e.match(/الإجابة الصحيحة\s*:?\s*([\s\S]*?)(?:\n|$)/); return m ? m[1].replace(/👉|🎯/g, "").replace(/\s+/g, " ").trim() : ""; };
+      const short = (t) => { t = String(t || "").replace(/\s+/g, " ").trim(); return t.length > 120 ? t.slice(0, 120) + "…" : t; };
+      const rows = miss.slice(0, 6).map((it) => { const t = tip(it.explanation), ok = it.qtype === "mcq_single" || it.qtype === "mcq_multi" || !it.qtype ? (it.correct || []).map((k) => (it.options || [])[k]).filter(Boolean) : []; return `<li><b><bdi dir="auto">${esc(short(it.stem))}</bdi></b>${ok.length ? `<small>الإجابة الصحيحة: <bdi dir="auto">${esc(ok.join(" / "))}</bdi></small>` : ""}${t ? `<span class="xr-tip">💡 <bdi dir="auto">${esc(t)}</bdi></span>` : ""}</li>`; }).join("");
+      box.hidden = false; box.innerHTML = `<h3>نقاط ضعفك ونصائح لتجاوزها</h3><p class="hint">أخطأت أو تركت ${N(miss.length)} ${miss.length === 1 ? "سؤالًا" : "أسئلة"}. هذه أهم الأسئلة مع الفكرة التي تفيدك في أمثالها، وراجع بقيتها من «مراجعة الإجابات».</p><ul class="xr-wk">${rows}</ul>${miss.length > 6 ? `<p class="hint">وتوجد ${N(miss.length - 6)} أسئلة أخرى في «مراجعة الإجابات».</p>` : ""}`;
+    } catch (e) { /* القسم اختياري ولا يعطّل التقرير */ }
   }
   function resultView(view, R, ex) {
     view.innerHTML = `<div class="wrap" style="max-width:860px;padding-block:32px">${R.show_score ? reportHtml(R, ex) : `<h1 class="ex-title">${esc(ex.title)}</h1><div class="panel result"><p>تم تسليم الاختبار.</p><div class="row" style="justify-content:center">${R.can_review ? `<button class="btn" id="ex-rev">مراجعة الإجابات</button>` : ""}<button type="button" class="btn" id="ex-done">العودة إلى الدورة</button><a class="btn alt" href="${courseExams(ex)}">اختبارات الدورة</a></div></div>`}</div>`;
     $("#ex-done").onclick = () => leaveExam(ex);
+    if (R.show_score && R.can_review) weakPaint(R, ex);
     const rb = $("#ex-rev"); if (rb) rb.onclick = async () => { if (R._try) return reviewView(view, R._items, ex); const { data, error } = await C().client.rpc("exam_review", { p_attempt: R.attempt_id }); if (!rb.isConnected) return; if (error) return toast(errMsg(error)); reviewView(view, data, ex); };
   }
   /* مراجعة الإجابات: سؤال واحد في كل صفحة مع لوحة ملوّنة (صحيح/خاطئ/بلا إجابة) وتنقّل حتى نهاية المراجعة */
