@@ -19,7 +19,9 @@
     if (E.course === cid && E.ready) return;
     E.course = cid; E.ready = false; E.exam = null; E.sel = new Set(); E.esel = new Set();
     const db = X.db;
-    const [q, s, ex, eq] = await Promise.all([db.from("qb_questions").select("*").eq("course_id", cid).order("created_at", { ascending: false }), db.from("qb_scenarios").select("*").eq("course_id", cid), db.from("exams").select("*").eq("course_id", cid).neq("kind", "mistakes").order("sort").order("created_at"), db.from("exam_questions").select("*")]);
+    /* الخادم يقصّ أي استعلام عند 1000 صف؛ نقرأ على صفحات بترتيب ثابت كي لا يضيع شيء (روابط الأسئلة بالاختبارات تجاوزت 1000) */
+    const pageAll = async (mk) => { const out = []; for (let from = 0; ; from += 1000) { const r = await mk().range(from, from + 999); if (r.error) return { data: null, error: r.error }; const rows = r.data || []; out.push(...rows); if (rows.length < 1000) break; } return { data: out, error: null }; };
+    const [q, s, ex, eq] = await Promise.all([pageAll(() => db.from("qb_questions").select("*").eq("course_id", cid).order("created_at", { ascending: false }).order("id")), db.from("qb_scenarios").select("*").eq("course_id", cid), db.from("exams").select("*").eq("course_id", cid).neq("kind", "mistakes").order("sort").order("created_at"), pageAll(() => db.from("exam_questions").select("*").order("exam_id").order("question_id"))]);
     E.bank = q.data || []; E.scen = s.data || []; E.exams = ex.data || [];
     try { const mq = await db.from("exams").select("*").eq("course_id", cid).eq("kind", "mistakes").order("sort"); const ml = mq.data || []; E.mist = ml.find((x) => (x.config || {}).phase !== "post_full") || null; E.mist2 = ml.find((x) => (x.config || {}).phase === "post_full") || null; } catch (z) { E.mist = null; }
     const ids = new Set(E.exams.map((e) => e.id)); E.eq = (eq.data || []).filter((r) => ids.has(r.exam_id));
