@@ -213,6 +213,7 @@
     const left = ex.max_attempts ? ex.max_attempts - ex.attempts_used : null;
     view.innerHTML = `<div class="wrap" style="max-width:820px;padding-block:32px"><div class="crumbs"><a href="${courseExams(ex)}">اختبارات الدورة</a> / ${esc(ex.program.code)}</div><h1 class="ex-title">${esc(ex.title)}</h1><p>${esc(ex.description || "")}</p>
       <ul class="facts"><li>${N(ex.question_count)} سؤال</li><li>${ex.duration_min ? N(ex.duration_min) + " دقيقة (يُحتسب الوقت في الخادم)" : ex.seconds_per_question ? N(ex.seconds_per_question) + " ثانية لكل سؤال (المجموع " + N(Math.ceil((ex.seconds_per_question * ex.question_count) / 60)) + " دقيقة تقريبًا)" : "بلا مدة"}</li><li>درجة النجاح ${N(ex.pass_pct)}٪</li>${left !== null ? `<li>المحاولات المتبقية: ${N(Math.max(0, left))}</li>` : ""}</ul>
+      ${introNotes(ex)}
       <div id="ex-info"></div><div class="row"><button class="btn" id="ex-go" ${(left !== null && left <= 0 && !ex.in_progress) || (ex.locked && !ex.in_progress) ? "disabled" : ""}>${ex.in_progress ? "متابعة المحاولة" : ex.locked ? "🔒 مقفل" : "ابدأ الاختبار"}</button>${ex.last_attempt ? `<button class="btn alt" id="ex-last">عرض آخر نتيجة</button>` : ""}</div></div>`;
     /* Safe Exam Browser: إن كان الاختبار يتطلبه وليس المتصفح SEB تظهر بطاقة التحويل ويُعطَّل زر البدء */
     const sebBox = $("#ex-info");
@@ -227,9 +228,24 @@
     /* تحذير الحماية قبل البدء: نقرأ إعداد الحماية من نتيجة البدء، لكن نعرض تنبيهًا عامًا هنا إن وُجد */
     $("#ex-info").innerHTML = (ex.locked ? `<p class="db-lockbox">🔒 هذا الاختبار الشامل يُفتح بعد اجتياز كل اختبارات المجالات في الدورة بدرجة النجاح (أنجزت ${N(ex.domain_passed || 0)} من ${N(ex.domain_total || 0)}). <a href="#/dashboard">ارجع إلى اختباراتي</a></p>` : "") + `<p class="hint">قد يكون محتوى هذا الاختبار محميًا: تُسجَّل مغادرة الصفحة، وقد تظهر علامة مائية باسمك. لا تشارك الأسئلة.</p>`;
   }
+  /* ملاحظات للمتدرب قبل بدء الاختبار، حسب نوعه */
+  function introNotes(ex) {
+    const timed = !!(ex.duration_min || ex.seconds_per_question), li = [];
+    const mins = ex.duration_min ? ex.duration_min : ex.seconds_per_question ? Math.ceil((ex.seconds_per_question * ex.question_count) / 60) : 0;
+    if (timed) li.push(`مدة الاختبار ${N(mins)} دقيقة تقريبًا (${ex.seconds_per_question ? N(ex.seconds_per_question) + " ثانية لكل سؤال" : "مدة محددة"})، ويُحتسب الوقت في الخادم ويستمر حتى لو خرجت من الصفحة.`);
+    li.push("تُحفظ إجاباتك تلقائيًا أثناء الاختبار، ويمكنك التنقل بين الأسئلة ووضع علامة «للمراجعة» على أي سؤال والعودة إليه قبل التسليم.");
+    if (ex.kind === "domain" && timed) li.push("عند انتهاء الوقت يظهر لك تنبيه بأن الوقت المقرر انتهى، لكن يمكنك إكمال الاختبار وتسليمه. حاول إنهاءه ضمن الوقت المقرر لتتدرّب على إدارة الوقت.");
+    if (ex.kind === "full" && timed) li.push("<b>عند انتهاء الوقت يُغلق الاختبار تلقائيًا</b> ولا يمكنك إكماله: تُسلَّم الأسئلة التي أجبت عنها، وتُحتسب الأسئلة التي لم تجب عنها بدرجة صفر ضمن الدرجة الكلية للاختبار. لذلك وزّع وقتك، ولا تُطل على سؤال واحد.");
+    if (ex.kind === "full") li.push("هذا اختبار شامل يحاكي الاختبار الحقيقي: جيّب كل الأسئلة قبل انتهاء الوقت، فالسؤال غير المجاب يساوي صفرًا.");
+    if (ex.kind === "mistakes") li.push("يضم هذا الاختبار الأسئلة التي أخطأت فيها أو لم تجب عنها سابقًا، لتراجعها وتثبّت فهمها.");
+    li.push(`درجة النجاح ${N(ex.pass_pct)}٪.` + (ex.kind === "full" ? " ويظهر لك بعد التسليم تقرير أداء حسب المجالات المعرفية." : ""));
+    li.push("زر «حفظ والخروج» يحفظ تقدمك لتتابع لاحقًا، لكن المؤقت يستمر في العد." );
+    li.push("تأكد من استقرار الإنترنت وتفرّغ لبقية الوقت قبل البدء، ولا تشارك الأسئلة مع أحد.");
+    return `<section class="panel ex-notes" style="margin-block:14px"><h3>ملاحظات قبل البدء</h3><ul>${li.map((x) => `<li>${x}</li>`).join("")}</ul></section>`;
+  }
   function run(view, P, ex) {
     const S = P.settings || {}, pr = S.protection || {}, qs = P.questions, offset = new Date(P.server_now).getTime() - Date.now(), deadline = P.deadline ? new Date(P.deadline).getTime() : null;
-    const TRY = !!(ex && ex._try), TL = S.tools || {}, ST = { i: 0, answers: P.answers || {}, events: [], dirty: false, submitted: false, en: {} }; const timers = [], handlers = [];
+    const KIND = S.kind || (ex && ex.kind) || ""; const TRY = !!(ex && ex._try), TL = S.tools || {}, ST = { i: 0, answers: P.answers || {}, events: [], dirty: false, submitted: false, en: {} }; const timers = [], handlers = [];
     /* علامات المراجعة: تخص المتدرب، تُحفظ في متصفحه لكل محاولة ولا تؤثر في الدرجة */
     const FK = "ex-flags:" + P.attempt_id; let flags; try { flags = new Set(JSON.parse(localStorage.getItem(FK) || "[]")); } catch (e) { flags = new Set(); }
     const on = (t, ev, fn, o) => { t.addEventListener(ev, fn, o); handlers.push(() => t.removeEventListener(ev, fn, o)); };
@@ -251,7 +267,7 @@
       if (TRY) { cleanup(); resultView(view, tryResult(qs, ST.answers, ex), ex); return; }
       try { const { data, error } = await C().client.rpc("exam_submit", { p_attempt: P.attempt_id, p_answers: ST.answers, p_events: ST.events.splice(0) }); if (error) throw error; cleanup(); resultView(view, data, ex); } catch (e) { ST.submitted = false; $("#ex-sub").disabled = false; toast(errMsg(e)); }
     };
-    const tick = () => { if (!deadline) return; const left = Math.max(0, Math.floor((deadline - (Date.now() + offset)) / 1000)), m = Math.floor(left / 60), s = left % 60, t = $("#ex-t"); if (t) { t.textContent = String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0"); t.classList.toggle("warn", left <= 300); const t2 = $("#ex-t2"); if (t2) { t2.textContent = t.textContent; t2.classList.toggle("warn", left <= 300); } } if (left === 300 || left === 60) toast("متبقي " + (left === 300 ? "5 دقائق" : "دقيقة واحدة")); if (left <= 0) submit(true); };
+    const tick = () => { if (!deadline) return; const left = Math.max(0, Math.floor((deadline - (Date.now() + offset)) / 1000)), m = Math.floor(left / 60), s = left % 60, t = $("#ex-t"); if (t) { t.textContent = String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0"); t.classList.toggle("warn", left <= 300); const t2 = $("#ex-t2"); if (t2) { t2.textContent = t.textContent; t2.classList.toggle("warn", left <= 300); } } if (left === 300 || left === 60) toast("متبقي " + (left === 300 ? "5 دقائق" : "دقيقة واحدة")); if (left <= 0) { if (KIND === "domain") { if (!ST.over) { ST.over = true; alert("انتهى الوقت المقرر لهذا الاختبار. يمكنك متابعة الإجابة وتسليم الاختبار عندما تنتهي."); } } else { toast("انتهى الوقت: سُلِّمت الأسئلة التي أجبت عنها، وتُحتسب غير المجابة بدرجة صفر."); submit(true); } } };
     function cleanup() { timers.forEach(clearInterval); handlers.forEach((f) => f()); document.body.classList.remove("ex-active"); window.onbeforeunload = null; active = null; }
     document.body.classList.add("ex-active"); tick(); timers.push(setInterval(tick, 1000), setInterval(save, 15000));
     $("#ex-pal").onclick = (e) => { const b = e.target.closest("[data-go],[data-nf]"); if (!b) return; keep(); if (b.dataset.go) ST.i = +b.dataset.go; else { for (let s = 1; s <= qs.length; s++) { const k = (ST.i + s) % qs.length; if (flags.has(qs[k].id)) { ST.i = k; break; } } } paintQ(); save(); };
