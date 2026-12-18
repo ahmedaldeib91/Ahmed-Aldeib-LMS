@@ -263,18 +263,63 @@
     $("#ex-exit").onclick = async () => { if (!confirm(TRY ? "الخروج من تجربة الاختبار؟ لا يُحفظ شيء." : "سيُحفظ تقدمك في هذا الاختبار ويمكنك العودة لمتابعته" + (deadline ? "، لكن المؤقت يستمر ويُسلَّم الاختبار تلقائيًا عند انتهاء الوقت." : ".") + " هل تريد الخروج الآن؟")) return; keep(); ST.dirty = true; await save(); if (ST.submitted) return; cleanup(); if (!TRY) toast("تم حفظ تقدمك. تابع الاختبار من اختبارات الدورة."); leaveExam(ex); };
     active = { cleanup, flush: async () => { if (ST.submitted) return; keep(); ST.dirty = true; await save(); } }; paintQ();
   }
+  /* تقرير الأداء بعد التسليم: مقياس بأربع فئات + أداء كل مجال + توصيات. الفئات للإرشاد فقط وليست قرار توظيف */
+  const BANDS = [["needs", "بحاجة إلى تحسين", "#b91c1c"], ["below", "دون المستوى", "#d97706"], ["good", "جيد", "#2563eb"], ["top", "ممتاز", "#15803d"]];
+  function bandCuts(ex) { const c = Math.max(50, Math.min(+ex.pass_pct || 70, 85)); return [50, c, 85]; }
+  function bandOf(pct, cuts) { return pct >= cuts[2] ? 3 : pct >= cuts[1] ? 2 : pct >= cuts[0] ? 1 : 0; }
+  const BAND_MSG = [
+    "لديك نقاط ضعف كثيرة في هذا الاختبار. ادرس وحدات المجال من جديد ثم أعد الاختبار.",
+    "أداؤك دون المستوى المطلوب. راجع أخطاءك جيدًا ثم أعد الاختبار قبل الانتقال إلى الاختبار التالي.",
+    "أداؤك جيد. راجع أخطاءك ثم انتقل إلى الاختبار التالي.",
+    "أداؤك ممتاز. راجع أخطاءك القليلة ثم انتقل إلى الاختبار التالي.",
+  ];
+  function reportHtml(R, ex) {
+    const cuts = bandCuts(ex), pct = Math.max(0, Math.min(100, +R.pct || 0)), bi = bandOf(pct, cuts), col = BANDS[bi][2], pass = !!R.passed;
+    const segs = [[0, cuts[0]], [cuts[0], cuts[1]], [cuts[1], cuts[2]], [cuts[2], 100]];
+    const rng = (i) => (i === 0 ? "أقل من " + N(cuts[0]) + "٪" : i === 3 ? N(cuts[2]) + "٪ فأكثر" : N(segs[i][0]) + "٪ إلى أقل من " + N(segs[i][1]) + "٪");
+    const gauge = `<div class="xr-gauge" role="img" aria-label="نتيجتك ${N(pct)}٪ — ${BANDS[bi][1]}"><div class="xr-segs">${segs.map((g, i) => `<span style="flex:${Math.max(g[1] - g[0], 0.0001)};background:${BANDS[i][2]}"></span>`).join("")}</div><i class="xr-pass" style="right:${Math.min(+ex.pass_pct || 70, 100)}%" title="درجة النجاح"></i><b class="xr-mark" style="right:${pct}%;border-color:${col}"><em>أنت</em></b><div class="xr-lbl">${segs.map((g, i) => `<span style="flex:${Math.max(g[1] - g[0], 0.0001)};color:${BANDS[i][2]}">${BANDS[i][1]}</span>`).join("")}</div></div>`;
+    const dom = R.domain_scores ? Object.entries(R.domain_scores).map(([k, v]) => ({ k, pct: v.max ? Math.round((v.got / v.max) * 1000) / 10 : 0, got: v.got, max: v.max })) : [];
+    const domHtml = dom.length ? `<h3>أداؤك حسب المجالات المعرفية</h3><p class="hint">حُسب أداؤك في كل مجال بالفئات نفسها، لتعرف نقاط قوتك والمجالات التي تحتاج إلى تطوير.</p><div class="xr-doms">${dom.map((d) => { const b2 = bandOf(d.pct, cuts); return `<div class="xr-dom"><div class="xr-dh"><b><bdi dir="auto">${esc(d.k)}</bdi></b><span class="xr-chip" style="background:${BANDS[b2][2]}">${BANDS[b2][1]}</span></div><div class="bar-p"><i style="width:${Math.round(d.pct)}%;background:${BANDS[b2][2]}"></i></div><small>${N(d.got)} من ${N(d.max)} · ${N(Math.round(d.pct))}٪</small></div>`; }).join("")}</div>` : "";
+    const weak = dom.filter((d) => bandOf(d.pct, cuts) <= 1).sort((a, c) => a.pct - c.pct), strong = dom.filter((d) => bandOf(d.pct, cuts) === 3);
+    const left = ex.max_attempts ? ex.max_attempts - ((+ex.attempts_used || 0) + 1) : null, canRetry = !ex._try && ex.id && (left === null || left > 0);
+    const next = `<ul class="xr-next"><li>${BAND_MSG[bi]}</li>${weak.length ? `<li>ركّز مراجعتك على: <b>${weak.slice(0, 4).map((d) => `<bdi dir="auto">${esc(d.k)}</bdi>`).join("، ")}</b>.</li>` : ""}${strong.length ? `<li>نقاط قوتك: <b>${strong.slice(0, 4).map((d) => `<bdi dir="auto">${esc(d.k)}</bdi>`).join("، ")}</b>، حافظ عليها.</li>` : ""}${isDom ? `<li>هذا التقييم يخص <b><bdi dir="auto">${esc(area)}</bdi></b> فقط، ولا يعكس أداءك في بقية المجالات؛ ستظهر نتيجة كل مجال في اختباره الخاص.</li>` : ""}<li>استمر في التدرّب على الاختبارات حتى تبلغ نتيجة ممتازة (${N(cuts[2])}٪ فأكثر).</li><li>بعد اجتياز الاختبار انتقل إلى الاختبار التالي في مسارك، وراجع الأسئلة التي أخطأت فيها من «مراجعة الإجابات».</li></ul>`;
+    const isDom = ex.kind === "domain", area = String(ex.title || "").replace(/^\s*اختبار\s+/, "");
+    const who = (window.LMS && window.LMS.S && window.LMS.S.name) || "", dt = new Date().toLocaleDateString("ar", { year: "numeric", month: "long", day: "numeric" });
+    return `<div class="xr"><header class="xr-hd"><div><h1 class="ex-title">${esc(ex.title)}</h1><small>تقرير الأداء${who ? " · " + esc(who) : ""} · ${esc(dt)}</small></div><div class="xr-st xr-st-${pass ? "ok" : "no"}">${pass ? "ناجح" : "لم تجتز بعد"}</div></header>
+      <section class="panel xr-main"><div class="xr-score"><div class="score ${pass ? "pass" : "fail"}">${N(pct)}٪</div><p>${N(R.score)} من ${N(R.max_score)} درجة · درجة النجاح ${N(+ex.pass_pct || 70)}٪</p></div>
+        <h3>${isDom ? `أداؤك في <bdi dir="auto">${esc(area)}</bdi>` : "أداؤك العام"}: <span style="color:${col}">${BANDS[bi][1]}</span></h3>${gauge}
+        <details class="xr-how"><summary>ماذا يعني هذا المقياس؟</summary><p>${isDom ? "هذا الاختبار خاص بمجال واحد، فيُقيَّم أداؤك في هذا المجال وحده" : "يقيّم المقياس أداءك العام في الاختبار"} بأربع فئات تعكس نسبة الأسئلة التي أجبت عنها إجابة صحيحة. الفئات للإرشاد فقط، لتعرف أين تحتاج إلى مزيد من الاستعداد، ولا تُستخدم لأي غرض آخر كقرارات التوظيف.</p><ul class="xr-leg">${BANDS.map((b2, i) => `<li><i style="background:${b2[2]}"></i><b>${b2[1]}</b> <small>(${rng(i)})</small><span>${BAND_MSG[i]}</span></li>`).join("")}</ul>
+        <h4>كيف تُحسب نتيجتك؟</h4><p>لكل سؤال درجته المحددة (ولكل سؤال فرعي داخل السيناريو درجته الخاصة)، وتُحسب نتيجتك النهائية من مجموع الدرجات التي حصلت عليها. وتحدد النسبة المئوية الفئة التي يقع فيها أداؤك.</p></details></section>
+      ${domHtml ? `<section class="panel xr-dm">${domHtml}</section>` : ""}
+      <section class="panel xr-nx"><h3>ماذا يمكنك أن تفعل بعد ذلك؟</h3>${next}</section>
+      <div class="row xr-act no-print">${R.can_review ? `<button class="btn" id="ex-rev">مراجعة الإجابات</button>` : ""}${canRetry ? `<a class="btn alt" href="#/exam/${esc(ex.id)}">إعادة الاختبار</a>` : ""}<button type="button" class="btn" id="ex-done">العودة إلى الدورة</button><a class="btn alt" href="${courseExams(ex)}">اختبارات الدورة</a><button type="button" class="btn alt" onclick="window.print()">🖨 طباعة التقرير</button></div></div>`;
+  }
   function resultView(view, R, ex) {
-    const dom = R.domain_scores ? Object.entries(R.domain_scores) : [];
-    view.innerHTML = `<div class="wrap" style="max-width:820px;padding-block:32px"><h1 class="ex-title">${esc(ex.title)}</h1><div class="panel result">${R.show_score ? `<div class="score ${R.passed ? "pass" : "fail"}">${N(R.pct)}٪</div><p>${R.passed ? "أحسنت! اجتزت الاختبار." : "لم تبلغ درجة النجاح بعد."} (${N(R.score)} من ${N(R.max_score)} درجة)</p>` : `<p>تم تسليم الاختبار.</p>`}
-      ${dom.length && R.show_score ? `<div class="ex-dom">${dom.map(([k, v]) => `<div class="kc-row"><b>${esc(k)}</b><div class="bar-p"><i style="width:${v.max ? Math.round((v.got / v.max) * 100) : 0}%"></i></div><small>${v.max ? N(Math.round((v.got / v.max) * 100)) : 0}٪</small></div>`).join("")}</div>` : ""}
-      <div class="row" style="justify-content:center">${R.can_review ? `<button class="btn" id="ex-rev">مراجعة الإجابات</button>` : ""}<button type="button" class="btn" id="ex-done">العودة إلى الدورة</button><a class="btn alt" href="${courseExams(ex)}">اختبارات الدورة</a></div></div></div>`;
+    view.innerHTML = `<div class="wrap" style="max-width:860px;padding-block:32px">${R.show_score ? reportHtml(R, ex) : `<h1 class="ex-title">${esc(ex.title)}</h1><div class="panel result"><p>تم تسليم الاختبار.</p><div class="row" style="justify-content:center">${R.can_review ? `<button class="btn" id="ex-rev">مراجعة الإجابات</button>` : ""}<button type="button" class="btn" id="ex-done">العودة إلى الدورة</button><a class="btn alt" href="${courseExams(ex)}">اختبارات الدورة</a></div></div>`}</div>`;
     $("#ex-done").onclick = () => leaveExam(ex);
     const rb = $("#ex-rev"); if (rb) rb.onclick = async () => { if (R._try) return reviewView(view, R._items, ex); const { data, error } = await C().client.rpc("exam_review", { p_attempt: R.attempt_id }); if (!rb.isConnected) return; if (error) return toast(errMsg(error)); reviewView(view, data, ex); };
   }
+  /* مراجعة الإجابات: سؤال واحد في كل صفحة مع لوحة ملوّنة (صحيح/خاطئ/بلا إجابة) وتنقّل حتى نهاية المراجعة */
   function reviewView(view, items, ex) {
-    view.innerHTML = `<div class="ex-stamp" aria-hidden="true"></div><div class="wrap" style="max-width:820px;padding-block:32px"><div class="crumbs"><a href="${courseExams(ex)}">اختبارات الدورة</a> / مراجعة</div><h1 class="ex-title">${esc(ex.title)} — مراجعة</h1>${items.map((it, i) => `<div class="panel" style="margin-block:14px" data-rv="${i}"><div class="ex-trrow"><button type="button" class="ex-tr" data-rtr="${i}">🌐 Translate to English</button></div>${qHtml({ ...it, correct: it.correct || [], explanation: it.explanation || "", _review: true, _got: it.got }, it.user_answer, i, !!it.correct, it._en)}<p>${it.got != null ? "درجتك: " + N(it.got) + " من " + N(it.points) : ""}</p></div>`).join("")}<a class="btn" href="#/exams">رجوع</a></div>`;
-    $$("input,select", view).forEach((x) => (x.disabled = true));
-    view.onclick = async (e) => { const b = e.target.closest("[data-rtr]"); if (!b) return; const i = +b.dataset.rtr, it = items[i], box = b.closest("[data-rv]"); if (!it._en && !hasEn(it)) { b.disabled = true; b.textContent = "⏳ Translating…"; if (!(await MT(it))) { b.disabled = false; b.textContent = "تعذّرت الترجمة، أعد المحاولة"; return; } } it._en = !it._en; const trow = `<div class="ex-trrow"><button type="button" class="ex-tr ${it._en ? "on" : ""}" data-rtr="${i}">🌐 ${it._en ? "عرض بالعربية" : "Translate to English"}</button></div>`; box.innerHTML = trow + qHtml({ ...it, correct: it.correct || [], explanation: it.explanation || "", _review: true, _got: it.got }, it.user_answer, i, !!it.correct, it._en) + `<p>${it.got != null ? "درجتك: " + N(it.got) + " من " + N(it.points) : ""}</p>`; $$("input,select", box).forEach((x) => (x.disabled = true)); };
+    let i = 0; const pts = (it) => +it.points || 1, st = (it) => { const un = it.user_answer == null || (Array.isArray(it.user_answer) && !it.user_answer.length); return un ? "no" : it.got == null ? "" : it.got >= pts(it) - 1e-6 ? "ok" : it.got > 0 ? "part" : "bad"; };
+    const cnt = { ok: 0, part: 0, bad: 0, no: 0 }; items.forEach((it) => { const k = st(it); if (cnt[k] != null) cnt[k]++; });
+    const sum = items.some((it) => it.got != null) ? `<p class="hint xr-rvsum">✓ صحيحة: <b>${N(cnt.ok)}</b> · ✗ خاطئة: <b>${N(cnt.bad + cnt.part)}</b> · ⚠ بلا إجابة: <b>${N(cnt.no)}</b></p>` : "";
+    view.innerHTML = `<div class="ex-stamp" aria-hidden="true"></div><div class="wrap exam-wrap" style="max-width:980px;padding-block:32px"><div class="crumbs"><a href="${courseExams(ex)}">اختبارات الدورة</a> / مراجعة</div><h1 class="ex-title">${esc(ex.title)} — مراجعة الإجابات</h1>${sum}<div class="ex-body"><aside class="ex-pal" id="rv-pal" aria-label="الأسئلة"></aside><section id="rv-q" class="panel"></section></div><div class="ex-foot"><button class="btn alt" id="rv-prev">→ السابق</button><button class="btn alt" id="rv-next">التالي ←</button><a class="btn amber" id="rv-end" href="${courseExams(ex)}">إنهاء المراجعة</a></div></div>`;
+    const paint = () => {
+      const it = items[i];
+      $("#rv-pal").innerHTML = items.map((x, k) => `<button type="button" class="${k === i ? "on" : ""} rv-${st(x) || "x"}" data-go="${k}" aria-label="السؤال ${N(k + 1)}">${N(k + 1)}</button>`).join("");
+      $("#rv-q").innerHTML = `<div class="ex-trrow"><button type="button" class="ex-tr ${it._en ? "on" : ""}" id="rv-tr">🌐 ${it._en ? "عرض بالعربية" : "Translate to English"}</button></div>${qHtml({ ...it, correct: it.correct || [], explanation: it.explanation || "", _review: true, _got: it.got }, it.user_answer, i, !!it.correct, it._en)}<p>${it.got != null ? "درجتك: " + N(it.got) + " من " + N(it.points) : ""}</p><p class="hint" style="text-align:center">${N(i + 1)} / ${N(items.length)}</p>`;
+      $$("#rv-q input,#rv-q select").forEach((x) => (x.disabled = true)); $("#rv-prev").disabled = i === 0; $("#rv-next").disabled = i === items.length - 1; $("#rv-next").style.display = i === items.length - 1 ? "none" : "";
+    };
+    view.onclick = async (e) => {
+      const go = e.target.closest("#rv-pal [data-go]"); if (go) { i = +go.dataset.go; paint(); window.scrollTo(0, 0); return; }
+      if (e.target.closest("#rv-prev")) { i = Math.max(0, i - 1); paint(); window.scrollTo(0, 0); return; }
+      if (e.target.closest("#rv-next")) { i = Math.min(items.length - 1, i + 1); paint(); window.scrollTo(0, 0); return; }
+      const b = e.target.closest("#rv-tr"); if (!b) return; const it = items[i];
+      if (!it._en && !hasEn(it)) { b.disabled = true; b.textContent = "⏳ Translating…"; if (!(await MT(it))) { b.disabled = false; b.textContent = "تعذّرت الترجمة، أعد المحاولة"; return; } }
+      it._en = !it._en; paint();
+    };
+    paint();
   }
   /* تجربة المدير: يُشغَّل الاختبار بالواجهة نفسها التي يراها المتدرب (مؤقت، لوحة أسئلة، أدوات، سيناريو ثابت، تسليم ونتيجة ومراجعة)
      لكن بلا أي محاولة أو حفظ أو قراءة من الخادم، والتصحيح يتم محليًا بالدرجات المعتمدة للأسئلة. */
