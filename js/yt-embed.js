@@ -68,10 +68,30 @@
     const shield = document.createElement("div"); shield.className = "yt-shield";
     const bar = document.createElement("div"); bar.className = "yt-bar"; bar.dir = "ltr";
     bar.innerHTML = btn("play", svg("play"), t("تشغيل / إيقاف", "Play / pause")) + '<span class="yt-t">0:00</span><input class="yt-seek" type="range" min="0" max="1000" value="0" aria-label="' + t("موضع الفيديو", "Seek") + '"><span class="yt-d">0:00</span>' +
-      btn("rate", "1×", t("السرعة", "Speed")) + btn("mute", svg("vol"), t("كتم الصوت", "Mute")) + btn("full", svg("full"), t("ملء الشاشة", "Fullscreen"));
-    box.append(shield, bar);
+      btn("rate", "1×", t("السرعة", "Speed")) + btn("qual", "HD", t("جودة الفيديو", "Video quality")) + btn("mute", svg("vol"), t("كتم الصوت", "Mute")) + btn("full", svg("full"), t("ملء الشاشة", "Fullscreen"));
+    const qm = document.createElement("div"); qm.className = "yt-qm"; qm.hidden = true; qm.dir = "ltr";
+    box.append(shield, bar, qm);
     const q = (s) => bar.querySelector(s), seek = q(".yt-seek");
-    const S = { state: -1, time: 0, dur: 0, rate: 1, muted: false, drag: false };
+    const S = { state: -1, time: 0, dur: 0, rate: 1, muted: false, drag: false, levels: [], pick: "auto", cur: "" };
+    const QN = { hd2160: "2160p", hd1440: "1440p", highres: "4320p", hd1080: "1080p", hd720: "720p", large: "480p", medium: "360p", small: "240p", tiny: "144p" };
+    const qLabel = (l) => QN[l] || l;
+    const paintQ = () => { const b = q('[data-a="qual"]'); b.textContent = S.pick === "auto" ? t("تلقائي", "Auto") : qLabel(S.pick); };
+    const openQ = () => {
+      if (!qm.hidden) { qm.hidden = true; return; }
+      const ls = S.levels.filter((l) => l !== "auto" && QN[l]);
+      if (!ls.length) send("getAvailableQualityLevels");
+      qm.innerHTML = [["auto", t("تلقائي", "Auto")]].concat(ls.map((l) => [l, qLabel(l) + (S.cur === l && S.pick === "auto" ? " ✓" : "")]))
+        .map((o) => '<button type="button" data-q="' + o[0] + '" class="' + (S.pick === o[0] ? "on" : "") + '">' + o[1] + "</button>").join("");
+      qm.hidden = false;
+    };
+    qm.onclick = (e) => {
+      const b = e.target.closest("[data-q]"); if (!b) return; e.stopPropagation();
+      S.pick = b.dataset.q; qm.hidden = true; paintQ(); wake();
+      /* يوتيوب قد يتجاهل الطلب أحيانًا؛ نطلبه بالطريقتين (قيمة واحدة ثم نطاق) */
+      const lvl = S.pick === "auto" ? "default" : S.pick;
+      send("setPlaybackQuality", [lvl]);
+      send("setPlaybackQualityRange", [lvl, lvl]);
+    };
     let hideT;
     const wake = () => { box.classList.remove("yt-idle"); clearTimeout(hideT); hideT = setTimeout(() => { if (S.state === 1 && !bar.contains(document.activeElement)) box.classList.add("yt-idle"); }, 2800); };
     const toggle = () => { send(S.state === 1 ? "pauseVideo" : "playVideo"); wake(); };
@@ -83,7 +103,7 @@
       const req = box.requestFullscreen || box.webkitRequestFullscreen;
       if (req && !box.classList.contains("yt-fs")) req.call(box); else box.classList.toggle("yt-fs"); /* آيفون: تكبير داخل الصفحة */
     };
-    shield.onclick = () => { if (box.classList.contains("yt-idle")) wake(); else toggle(); };
+    shield.onclick = () => { if (!qm.hidden) { qm.hidden = true; return; } if (box.classList.contains("yt-idle")) wake(); else toggle(); };
     shield.ondblclick = full;
     box.oncontextmenu = (e) => e.preventDefault();
     box.addEventListener("pointermove", wake);
@@ -92,6 +112,7 @@
       if (a === "play") toggle();
       else if (a === "full") full();
       else if (a === "mute") { S.muted = !S.muted; send(S.muted ? "mute" : "unMute"); b.innerHTML = svg(S.muted ? "mute" : "vol"); }
+      else if (a === "qual") openQ();
       else if (a === "rate") { S.rate = RATES[(RATES.indexOf(S.rate) + 1) % RATES.length]; send("setPlaybackRate", [S.rate]); b.textContent = S.rate + "×"; }
     };
     seek.oninput = () => { S.drag = true; q(".yt-t").textContent = clock((seek.value / 1000) * S.dur); seek.style.setProperty("--p", seek.value / 10 + "%"); wake(); };
@@ -108,11 +129,13 @@
       if (!info) return;
       if (typeof info.duration === "number" && info.duration > 0) S.dur = info.duration;
       if (typeof info.currentTime === "number" && !S.drag) S.time = info.currentTime;
+      if (Array.isArray(info.availableQualityLevels) && info.availableQualityLevels.length) S.levels = info.availableQualityLevels;
+      if (typeof info.playbackQuality === "string") S.cur = info.playbackQuality;
       if (typeof info.playerState === "number") {
         S.state = info.playerState; const playing = S.state === 1;
         q('[data-a="play"]').innerHTML = svg(playing ? "pause" : "play");
         box.classList.toggle("yt-paused", !playing);
-        if (playing) { box.classList.remove("yt-tap"); wake(); } else box.classList.remove("yt-idle");
+        if (playing) { box.classList.remove("yt-tap"); wake(); if (!S.levels.length) send("getAvailableQualityLevels"); } else box.classList.remove("yt-idle");
       }
       paint();
     };
