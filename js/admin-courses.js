@@ -591,7 +591,7 @@
     } catch (x) { /* يُعاد المحاولة لاحقًا */ }
   }
   function filesPane(l) {
-    if (!l.ref) return `<div class="lf-drop is-off" aria-disabled="true">${ic("file", 28)}<b>${b("إرفاق ملفات", "Attach files")}</b><p class="hint">${b("احفظ الدرس أولًا (زر «حفظ الدرس» ثم انتظر «تم الحفظ»)، ثم أعد فتحه لإرفاق الملفات.", "Save the lesson first (“Save lesson”, then wait for “Saved”), then reopen it to attach files.")}</p></div>`;
+    if (!l.ref) return `<div class="lf-drop is-off" aria-disabled="true">${ic("file", 28)}<b>${b("إرفاق ملفات", "Attach files")}</b><p class="hint">${b("اكتب عنوان الملف في تبويب «المحتوى» ثم اضغط «حفظ الدرس»؛ سيُعاد فتح هذه النافذة تلقائيًا هنا لإرفاق الملف.", "Enter the file title in the “Content” tab and press “Save lesson”; this window reopens here automatically so you can attach the file.")}</p></div>`;
     return `<div class="lf-drop" tabindex="0" role="button" aria-describedby="lf-help">${ic("file", 28)}<b>${b("إرفاق ملفات", "Attach files")}</b><span>${b("اسحب الملفات وأفلتها هنا أو اضغط للاختيار", "Drag & drop files here or click to choose")}</span><input type="file" id="lf-in" multiple hidden accept="${Object.keys(C().FILE_TYPES).map((e) => "." + e).join(",")}"></div>
       <p class="hint" id="lf-help">${b("المسموح: PDF، Word، PowerPoint، Excel، CSV، TXT، ZIP، PNG، JPG، WEBP — حتى 100 ميجابايت للملف. تُحفظ الملفات فورًا ويراها المشتركون فقط.", "Allowed: PDF, Word, PowerPoint, Excel, CSV, TXT, ZIP, PNG, JPG, WEBP — up to 100 MB each. Files save immediately and only subscribers can see them.")}</p>
       <div class="lf-ext"><label for="lf-gd">${b("أو اربط ملفًا من Google Drive", "Or link a file from Google Drive")}</label><div class="yt-fld"><input id="lf-gd" type="url" dir="ltr" autocomplete="off" placeholder="https://drive.google.com/file/d/…/view"><button type="button" class="btn btn-line sm" id="lf-gdb">${b("ربط", "Link")}</button></div><p class="hint" id="lf-gdm" role="status">${b("يُعالَج بنفس محرك العلامة المائية. شارك الملف مع حساب خدمة المنصة (للقراءة فقط) أولًا.", "Processed by the same watermark engine. Share the file (read-only) with the platform service account first.")}</p></div>
@@ -698,7 +698,7 @@
     };
     load();
   }
-  function lessonDlg(mi, li) {
+  function lessonDlg(mi, li, tab) {
     const m = B().modules[mi], l = m.lessons[li]; const isNew = !!l._new;
     const d = X.dialog(`<form class="adm-dlgf wide" id="lf"><h3>${b("تعديل الدرس", "Edit lesson")}</h3><div class="adm-tabs" role="tablist"><button type="button" class="on" data-lt="main">${b("المحتوى", "Content")}</button><button type="button" data-lt="settings">${b("الإعدادات", "Settings")}</button><button type="button" data-lt="media">${b("فيديو ورابط", "Video & link")}</button><button type="button" data-lt="files">${b("الملفات", "Files")}${l.nfiles ? ` (${N(l.nfiles)})` : ""}</button></div>
       <div class="kc-pane" data-lp="main"><label for="l-t">${b("عنوان الدرس *", "Lesson title *")}</label><input id="l-t" type="text" maxlength="200" value="${esc(l.title)}"><div class="rte-bar" role="toolbar">${[["bold", "B"], ["italic", "I"], ["underline", "U"], ["h2", "H2"], ["h3", "H3"], ["insertUnorderedList", "•"], ["insertOrderedList", "1."], ["blockquote", "❝"], ["createLink", "🔗"], ["image", "🖼"], ["table", "▦"], ["removeFormat", "Tx"], ["dir", "⇄"], ["source", "&lt;/&gt;"]].map((x) => `<button type="button" class="btn btn-line sm" data-rc="${x[0]}">${x[1]}</button>`).join("")}</div>
@@ -718,6 +718,9 @@
       vi.oninput = () => { clearTimeout(tm); tm = setTimeout(upd, 350); }; vi.onchange = upd;
       vx.onclick = () => { vi.value = ""; upd(); vi.focus(); }; upd(); }
     $("[data-close]", d).onclick = () => { if (isNew && !l.title) { B().modules[mi].lessons.splice(li, 1); } d.close(); paintB(); };
+    /* إغلاق النافذة بـEsc أو الخلفية يترك درسًا جديدًا بلا عنوان: يُزال كما يفعل زر «إلغاء» */
+    d.addEventListener("close", () => { const ls = B() && B().modules[mi] && B().modules[mi].lessons, i = ls ? ls.indexOf(l) : -1; if (i > -1 && l._new && !l.title) { ls.splice(i, 1); paintB(); } });
+    if (tab) { const tb = $(`[data-lt="${tab}"]`, d); if (tb) tb.click(); }
     $$("[data-lt]", d).forEach((t) => (t.onclick = () => { $$("[data-lt]", d).forEach((x) => x.classList.toggle("on", x === t)); $$("[data-lp]", d).forEach((p) => (p.hidden = p.dataset.lp !== t.dataset.lt)); }));
     $("#l-ty", d).onchange = () => { const f = $("#l-ty", d).value === "file"; $("#l-minsw", d).hidden = f; $("#l-pagesw", d).hidden = !f; };
     const html = () => C().cleanHtml(srcMode ? src.value : rte.innerHTML);
@@ -739,6 +742,8 @@
       if (v.video_url) { const yp = YTU.parse(v.video_url); if (!yp.ok) { err.textContent = yp.error; $("#l-v", d).focus(); return; } v.video_url = yp.embedUrl; }
       if ((v.link_url && !/^https?:\/\//i.test(v.link_url))) { err.textContent = b("الروابط يجب أن تبدأ بـ http أو https.", "Links must start with http or https."); return; }
       delete l._new; mut(isNew ? b("إضافة درس: ", "Add lesson: ") + v.title : b("تعديل درس: ", "Edit lesson: ") + v.title, () => { const was = l.html; Object.assign(l, v); l.htmlDirty = l.htmlDirty || v.html !== was; }); d.close();
+      /* ملف جديد: بعد أول حفظ يحصل الدرس على معرّفه، فنعيد فتحه على تبويب «الملفات» ليرفع المدير الملف فورًا */
+      if (isNew && v.type === "file") { let n = 0; const t = setInterval(() => { const ls = B() && B().modules[mi] && B().modules[mi].lessons, i = ls ? ls.indexOf(l) : -1; if (i < 0 || ++n > 40) { clearInterval(t); return; } if (l.ref) { clearInterval(t); lessonDlg(mi, i, "files"); } }, 250); }
     };
   }
   const C = () => X.C;
