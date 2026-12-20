@@ -1,14 +1,28 @@
 // contact-submit — public "Contact us" form: stores the message and emails it to the owner through Brevo.
 // POST { name, email, phone?, topic, message, lang?, website (honeypot, must be empty), t (ms the form was open) }
 // Public endpoint (verify_jwt = false): protected by a honeypot, a minimum fill time, field validation and rate limits
-// (3 messages per address per day, 40 per hour overall). The message is saved first; the email is best effort and the row
+// (3 messages per address per day, 4 per IP per hour / 8 per IP per day, 40 per hour overall; CORS limited to the site). The message is saved first; the email is best effort and the row
 // records whether it went out (email_sent). The visitor's address is used as Reply-To so the owner just presses "Reply".
 // Recipient: secret CONTACT_TO_EMAIL, else info@ahmedaldeib.ly (the sender address stays the Brevo one). Brevo key / sender / kill switch come from the same
 // sources as `send-email` (Vault + integrations config, env fallback). Nothing is sent while Brevo is switched off.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
-const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS" };
-const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+// CORS limited to the site (and localhost for development); override with the ALLOWED_ORIGINS secret (comma separated).
+const DEFAULT_ORIGINS = ["https://ahmedaldeib.ly", "https://www.ahmedaldeib.ly"];
+const ORIGINS = Deno.env.get("ALLOWED_ORIGINS") ? Deno.env.get("ALLOWED_ORIGINS")!.split(",").map((x) => x.trim()).filter(Boolean) : DEFAULT_ORIGINS;
+const LOCAL_RE = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/;
+const corsFor = (req: Request): Record<string, string> => {
+  const o = req.headers.get("origin") ?? "";
+  return { "Access-Control-Allow-Origin": ORIGINS.includes(o) || LOCAL_RE.test(o) ? o : ORIGINS[0], "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Max-Age": "600", "Vary": "Origin" };
+};
+const mkJson = (CORS: Record<string, string>) => (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+// visitor IP is stored only as a salted hash, used for the per-IP rate limit
+const ipHash = async (req: Request, salt: string): Promise<string | null> => {
+  const ip = (req.headers.get("cf-connecting-ip") || (req.headers.get("x-forwarded-for") || "").split(",")[0] || "").trim();
+  if (!ip) return null;
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + "|" + ip));
+  return Array.from(new Uint8Array(d)).slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
+};
 const env = (k: string) => (Deno.env.get(k) ?? "").trim();
 const EMAIL_RE = /^[^\s@<>()"',;:]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,}$/;
 const clean = (v: unknown, max: number) => String(v ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, " ").trim().slice(0, max);
@@ -17,6 +31,7 @@ const esc = (v: unknown) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g,
 const TOPICS: Record<string, string> = { general: "استفسار عام", subscription: "الاشتراك في دورة", pmp: "دورة PMP", capm: "دورة CAPM", inperson: "الدورات الحضورية", technical: "مشكلة تقنية", other: "أخرى" };
 
 Deno.serve(async (req) => {
+  const CORS = corsFor(req), json = mkJson(CORS);
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   const url = env("SUPABASE_URL"), svc = env("SUPABASE_SERVICE_ROLE_KEY");
@@ -38,15 +53,19 @@ Deno.serve(async (req) => {
 
   const db = createClient(url, svc, { auth: { persistSession: false, autoRefreshToken: false } });
   const day = new Date(Date.now() - 864e5).toISOString(), hour = new Date(Date.now() - 36e5).toISOString();
-  const [{ count: perEmail }, { count: overall }] = await Promise.all([
+  const iph = await ipHash(req, svc.slice(0, 24));
+  const [{ count: perEmail }, { count: overall }, { count: perIpHour }, { count: perIpDay }] = await Promise.all([
     db.from("contact_messages").select("id", { count: "exact", head: true }).eq("email", email).gt("created_at", day),
     db.from("contact_messages").select("id", { count: "exact", head: true }).gt("created_at", hour),
+    iph ? db.from("contact_messages").select("id", { count: "exact", head: true }).eq("ip_hash", iph).gt("created_at", hour) : Promise.resolve({ count: 0 }),
+    iph ? db.from("contact_messages").select("id", { count: "exact", head: true }).eq("ip_hash", iph).gt("created_at", day) : Promise.resolve({ count: 0 }),
   ]);
+  if ((perIpHour ?? 0) >= 4 || (perIpDay ?? 0) >= 8) return json({ error: "rate limit" }, 429);
   if ((perEmail ?? 0) >= 3) return json({ error: "rate limit" }, 429);
   if ((overall ?? 0) >= 40) return json({ error: "busy" }, 429);
 
   const code = "C" + crypto.randomUUID().replace(/-/g, "").slice(0, 5).toUpperCase();
-  const ins = await db.from("contact_messages").insert({ code, name, email, phone: phone || null, topic, message, lang }).select("id").single();
+  const ins = await db.from("contact_messages").insert({ code, name, email, phone: phone || null, topic, message, lang, ip_hash: iph }).select("id").single();
   if (ins.error || !ins.data) { console.error("contact-submit: insert", ins.error?.code); return json({ error: "save failed" }, 500); }
 
   // email to the owner (best effort)

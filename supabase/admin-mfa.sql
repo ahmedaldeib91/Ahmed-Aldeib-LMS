@@ -16,3 +16,6 @@ as $function$
       )
   );
 $function$;
+
+-- مراجعة الأمان (المرحلة 1): تثبيت مسار البحث لدالة الحماية من التعديل.
+alter function public._security_events_immutable() set search_path = '';
