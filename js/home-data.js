@@ -23,7 +23,7 @@ window.SITE_CFG = {
   },
   trainer: {
     name: { ar: "م. أحمد الديب", en: "Eng. Ahmed Aldeib" },
-    photo: "assets/hero-3.webp",              /* صورة المدرب (تُقصّ تلقائيًا) */
+    photo: "assets/hero-7.webp",              /* صورة المدرب (تُقصّ تلقائيًا) */
     credentials: [],                        /* أضف المؤهلات الموثّقة فقط: [{ ar:"", en:"" }] */
     areas: [
       { ar: "الهندسة المدنية", en: "Civil Engineering", icon: "building" },
