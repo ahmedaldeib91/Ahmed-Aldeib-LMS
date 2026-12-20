@@ -16,11 +16,16 @@ const corsFor = (req: Request): Record<string, string> => {
   return { "Access-Control-Allow-Origin": ORIGINS.includes(o) || LOCAL_RE.test(o) ? o : ORIGINS[0], "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Max-Age": "600", "Vary": "Origin" };
 };
 const mkJson = (CORS: Record<string, string>) => (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" } });
-// visitor IP is stored only as a salted hash, used for the per-IP rate limit
-const ipHash = async (req: Request, salt: string): Promise<string | null> => {
-  const ip = (req.headers.get("cf-connecting-ip") || (req.headers.get("x-forwarded-for") || "").split(",")[0] || "").trim();
-  if (!ip) return null;
-  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + "|" + ip));
+// Visitor IP is stored only as HMAC-SHA256(service-role key, ip): the key is a server-side secret, so the hash cannot be reversed by
+// brute-forcing the IPv4 space. The IP comes from the header the platform sets (cf-connecting-ip, overwritten by the Cloudflare edge);
+// the fallback is the LAST x-forwarded-for hop (appended by the proxy), never the first one, which a client can forge. With no IP the
+// per-IP limit is skipped and only the per-address and overall limits apply.
+const ipHash = async (req: Request, secret: string): Promise<string | null> => {
+  const xff = (req.headers.get("x-forwarded-for") || "").split(",").map((x) => x.trim()).filter(Boolean);
+  const ip = (req.headers.get("cf-connecting-ip") || xff[xff.length - 1] || "").trim();
+  if (!ip || ip.length > 64) return null;
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const d = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(ip));
   return Array.from(new Uint8Array(d)).slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
 };
 const env = (k: string) => (Deno.env.get(k) ?? "").trim();
@@ -53,7 +58,7 @@ Deno.serve(async (req) => {
 
   const db = createClient(url, svc, { auth: { persistSession: false, autoRefreshToken: false } });
   const day = new Date(Date.now() - 864e5).toISOString(), hour = new Date(Date.now() - 36e5).toISOString();
-  const iph = await ipHash(req, svc.slice(0, 24));
+  const iph = await ipHash(req, svc);
   const [{ count: perEmail }, { count: overall }, { count: perIpHour }, { count: perIpDay }] = await Promise.all([
     db.from("contact_messages").select("id", { count: "exact", head: true }).eq("email", email).gt("created_at", day),
     db.from("contact_messages").select("id", { count: "exact", head: true }).gt("created_at", hour),
