@@ -266,18 +266,19 @@
     const G = window.GLOSSARY || [], GR = window.GLOSS_GROUPS || [], ar = lang === "ar";
     const grp = (k) => GR.find((x) => x.k === k) || { ar: "", en: "" };
     const day = Math.floor(Date.now() / 86400000), tod = G[day % G.length];
+    const nm = (t) => { const A = `<span dir="rtl">${esc(t.ar)}</span>`, E = `<span dir="ltr">${esc(t.en)}</span>`; return ar ? A + ` <i class="gl-bar">|</i> ` + E : E + ` <i class="gl-bar">|</i> ` + A; };
     const card = (t, i) => {
-      const main = ar ? t.ar : t.en, sub = ar ? t.en : t.ar, def = ar ? t.da : t.de;
+      const def = ar ? t.da : t.de;
       return `<article class="gl-card rv" style="--gc:${GCOL[t.g] || "#1F7BFF"};--d:${(i % 6) * 0.05}s" data-g="${t.g}" data-q="${esc((t.ar + " " + t.en + " " + t.da + " " + t.de).toLowerCase())}">
         <span class="gl-chip">${esc(L(grp(t.g)))}</span>
-        <h3>${esc(main)}</h3><p class="gl-sub" dir="${ar ? "ltr" : "rtl"}">${esc(sub)}</p>
+        <h3>${nm(t)}</h3>
         <p class="gl-def">${esc(def)}</p>
         <button type="button" class="gl-more" aria-expanded="false">${b("اقرأ المزيد", "Read more")}</button>
       </article>`;
     };
     return `<section class="gl-hero"><div class="wrap">
         <div class="gl-today rv" style="--gc:${GCOL[tod.g] || "#1F7BFF"}"><span class="gl-tl">${ic("award", 16)} ${b("مصطلح اليوم", "Term of the day")}</span>
-          <h2>${esc(ar ? tod.ar : tod.en)}</h2><p class="gl-sub" dir="${ar ? "ltr" : "rtl"}">${esc(ar ? tod.en : tod.ar)}</p><p class="gl-tdef">${esc(ar ? tod.da : tod.de)}</p></div>
+          <h2>${nm(tod)}</h2><p class="gl-tdef">${esc(ar ? tod.da : tod.de)}</p></div>
         <div class="gl-tools rv"><label class="gl-search">${ic("search", 20)}<input id="gl-q" type="search" autocomplete="off" placeholder="${b("ابحث في المصطلحات بالعربية أو الإنجليزية…", "Search terms in Arabic or English…")}" aria-label="${b("بحث", "Search")}"></label>
           <div class="gl-pills" role="group" aria-label="${b("التصنيف", "Category")}"><button type="button" class="gl-pill on" data-f="all">${b("الكل", "All")} <i>${G.length}</i></button>${GR.map((x) => `<button type="button" class="gl-pill" data-f="${x.k}" style="--gc:${GCOL[x.k]}">${esc(L(x))} <i>${G.filter((t) => t.g === x.k).length}</i></button>`).join("")}</div>
           <p class="gl-count" id="gl-count" aria-live="polite"></p></div>
