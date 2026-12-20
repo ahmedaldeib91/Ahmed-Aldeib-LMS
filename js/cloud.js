@@ -190,10 +190,12 @@
   C.resetProgress = async (units) => { if (!C.user || !units || !units.length) return 0; const { data, error } = await C.client.rpc("lesson_progress_reset", { p_units: units }); if (error) throw error; return data; };
   C.pushQuiz = (course, q) => C.user && C.client.from("quiz_results").upsert({ user_id: C.user.id, course_id: course, best_score: q.score, passed: q.passed, updated_at: new Date().toISOString() });
   C.loadArticles = async () => {
-    const { data, error } = await C.client.from("articles").select("*").eq("is_published", true).order("published_at", { ascending: false });
+    const { data, error } = await C.client.from("articles").select("slug,category,title_ar,title_en,summary_ar,summary_en,image_url,published_at").eq("is_published", true).order("published_at", { ascending: false });
     if (error || !data) return;
     window.ARTICLES = data.map((a) => ({ slug: a.slug, category: a.category, title: { ar: a.title_ar, en: a.title_en || a.title_ar }, summary: { ar: a.summary_ar || "", en: a.summary_en || a.summary_ar || "" }, date: a.published_at, image: a.image_url }));
   };
+  /* مقال واحد بنصه الكامل (للزوار: المنشور فقط بسياسة RLS) */
+  C.loadArticle = async (slug) => { if (!C.client) return null; const { data } = await C.client.from("articles").select("*").eq("slug", slug).eq("is_published", true).maybeSingle(); return data || null; };
   C.profile = null;
   C.loadProfile = async () => {
     if (!C.user) { C.profile = null; return null; }

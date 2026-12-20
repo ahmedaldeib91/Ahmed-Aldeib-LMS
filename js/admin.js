@@ -50,7 +50,7 @@
       db.from("profiles").select("id,full_name,email,phone,country,city,role,status,created_at"),
       db.from("lesson_progress").select("user_id,course_id,lesson_idx,completed_at"),
       db.from("quiz_results").select("user_id,course_id,best_score,passed,updated_at"),
-      db.from("articles").select("slug,category,title_ar,title_en,summary_ar,summary_en,image_url,is_published,published_at")
+      db.from("articles").select("slug,category,title_ar,title_en,summary_ar,summary_en,image_url,is_published,published_at,body_ar,body_en,author_ar,author_en")
     ]);
     S.users = pr.data || []; S.lessons = lp.data || []; S.quizzes = qr.data || []; S.arts = ar.data || [];
     derive();
@@ -294,6 +294,9 @@
       <label for="a-s">${b("المعرّف (slug)", "Slug")}</label><input id="a-s" type="text" required pattern="[a-z0-9\\-]+" dir="ltr" placeholder="my-first-article" value="${esc(ed ? x.slug : "")}" ${ed ? "readonly" : ""}>
       <label for="a-m">${b("ملخص (عربي)", "Summary (Arabic)")}</label><textarea id="a-m" rows="2" maxlength="400">${esc(ed ? x.summary_ar || "" : "")}</textarea>
       <label for="a-me">${b("ملخص بالإنجليزية (اختياري)", "English summary (optional)")}</label><textarea id="a-me" rows="2" dir="ltr" maxlength="400">${esc(ed ? x.summary_en || "" : "")}</textarea>
+      <label for="a-au">${b("الكاتب (اختياري)", "Author (optional)")}</label><input id="a-au" type="text" maxlength="120" placeholder="${b("م. أحمد الديب | Eng. Ahmed Aldeib", "Eng. Ahmed Aldeib")}" value="${esc(ed ? x.author_ar || "" : "")}">
+      <label for="a-b">${b("نص المقال الكامل (HTML، عربي)", "Full article body (HTML, Arabic)")}</label><textarea id="a-b" rows="8" dir="auto" placeholder="&lt;p&gt;…&lt;/p&gt;">${esc(ed ? x.body_ar || "" : "")}</textarea>
+      <label for="a-be">${b("نص المقال بالإنجليزية (HTML، اختياري)", "Article body in English (HTML, optional)")}</label><textarea id="a-be" rows="4" dir="ltr">${esc(ed ? x.body_en || "" : "")}</textarea>
       <label for="a-i">${b("رابط الصورة (اختياري)", "Image URL (optional)")}</label><input id="a-i" type="text" dir="ltr" placeholder="https://…" value="${esc(ed ? x.image_url || "" : "")}">
       <label class="chk"><input id="a-p" type="checkbox" ${ed && x.is_published ? "checked" : ""}> ${ed ? b("منشور للزوار", "Published to visitors") : b("نشر الآن", "Publish now")}</label>
       <p id="a-e" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${ed ? b("حفظ", "Save") : b("إضافة", "Add")}</button></div></form>`);
@@ -301,7 +304,7 @@
     $("#artf", d).onsubmit = async (ev) => {
       ev.preventDefault(); const pub = $("#a-p", d).checked, err = $("#a-e", d); err.textContent = "";
       const img = $("#a-i", d).value.trim(); if (img && !/^(https:\/\/|assets\/)/.test(img)) { err.textContent = b("رابط الصورة يجب أن يبدأ بـ https.", "Image link must start with https."); return; }
-      const row = { category: $("#a-c", d).value, title_ar: $("#a-t", d).value.trim(), title_en: $("#a-te", d).value.trim() || null, summary_ar: $("#a-m", d).value.trim() || null, summary_en: $("#a-me", d).value.trim() || null, image_url: img || null, is_published: pub };
+      const row = { category: $("#a-c", d).value, title_ar: $("#a-t", d).value.trim(), title_en: $("#a-te", d).value.trim() || null, summary_ar: $("#a-m", d).value.trim() || null, summary_en: $("#a-me", d).value.trim() || null, image_url: img || null, author_ar: $("#a-au", d).value.trim() || null, body_ar: $("#a-b", d).value.trim() || null, body_en: $("#a-be", d).value.trim() || null, is_published: pub };
       if (pub && !(ed && x.published_at)) row.published_at = new Date().toISOString(); if (!pub && !ed) row.published_at = null;
       const { error } = ed ? await db.from("articles").update(row).eq("slug", x.slug) : await db.from("articles").insert({ ...row, slug: $("#a-s", d).value.trim() });
       if (error) { err.textContent = errMsg(error); return; }

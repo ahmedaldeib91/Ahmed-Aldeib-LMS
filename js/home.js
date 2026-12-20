@@ -302,6 +302,28 @@
     grid.addEventListener("click", (e) => { const bt = e.target.closest(".gl-more"); if (!bt) return; const c = bt.closest(".gl-card"), o = !c.classList.contains("open"); c.classList.toggle("open", o); bt.setAttribute("aria-expanded", o); bt.textContent = o ? (lang === "ar" ? "إخفاء" : "Show less") : (lang === "ar" ? "اقرأ المزيد" : "Read more"); });
     run();
   }
+  /* صفحة المقال الكاملة #/blog/<slug>: الهيكل فورًا ثم النص من قاعدة البيانات (المنشور فقط بسياسة RLS) */
+  const articleShell = () => `<section class="ar-hero"><div class="ar-prog" id="ar-prog"></div><div class="wrap ar-w"><a class="ar-back" href="#/blog">${arrowBack()} ${b("المدونة", "Blog")}</a><div id="ar-head"></div></div></section><section class="sec ar-sec"><div class="wrap ar-w"><article class="ar-body" id="ar-body"><p class="ar-load">${b("جارٍ تحميل المقال…", "Loading article…")}</p></article><div id="ar-foot"></div></div></section>`;
+  const arrowBack = () => ic("arrow", 16, "ar-ba");
+  async function mountArticle(root, slug) {
+    const head = $("#ar-head", root), body = $("#ar-body", root), foot = $("#ar-foot", root);
+    const miss = () => { head.innerHTML = `<h1>${b("المقال غير متاح", "Article not available")}</h1>`; body.innerHTML = emptyState("file", b("لم نجد هذا المقال", "We couldn't find this article"), b("قد يكون غير منشور أو أن الرابط غير صحيح.", "It may be unpublished or the link is incorrect."), "#/blog", b("العودة إلى المدونة", "Back to the blog")); };
+    let a = null; try { a = window.CLOUD && window.CLOUD.loadArticle ? await window.CLOUD.loadArticle(slug) : null; } catch (e) { a = null; }
+    if (!a) { miss(); return; }
+    const ar = lang === "ar", t = ar ? a.title_ar : a.title_en || a.title_ar, sum = ar ? a.summary_ar : a.summary_en || a.summary_ar;
+    const raw = (!ar && a.body_en) || a.body_ar || "", htm = window.CLOUD.cleanHtml(raw);
+    const words = String(htm).replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length, mins = Math.max(1, Math.round(words / (ar ? 170 : 220)));
+    const date = a.published_at ? new Date(a.published_at).toLocaleDateString(ar ? "ar-u-nu-latn" : "en-GB", { year: "numeric", month: "long", day: "numeric" }) : "";
+    const cat = window.KCATS.find((c) => c.slug === a.category), who = (!ar && a.author_en) || a.author_ar || "م. أحمد الديب | Eng. Ahmed Aldeib";
+    head.innerHTML = `${cat ? `<span class="ar-cat">${esc(L(cat.t))}</span>` : ""}<h1>${esc(t)}</h1>${sum ? `<p class="ar-sum">${esc(sum)}</p>` : ""}<div class="ar-meta"><span class="ar-by">${ic("user", 16)} ${esc(who)}</span>${date ? `<span>${ic("calendar", 16)} ${date}</span>` : ""}<span>${ic("play", 16)} ${b("قراءة " + mins.toLocaleString("en-US") + " دقائق", mins.toLocaleString("en-US") + " min read")}</span></div>`;
+    body.innerHTML = htm || `<p>${b("لا يوجد نص لهذا المقال بعد.", "This article has no text yet.")}</p>`;
+    const more = (window.ARTICLES || []).filter((x) => x.slug !== slug).slice(0, 3);
+    foot.innerHTML = `<div class="ar-cta"><div><h3>${b("هل أعجبك المقال؟ ابدأ رحلتك في إدارة المشاريع", "Liked it? Start your project management journey")}</h3><p>${b("دورات تحضيرية عملية للشهادات الدولية (PMP وCAPM وغيرهما) باختبارات محاكية وشهادة إتمام.", "Practical preparation courses for international certifications (PMP, CAPM and more), with mock exams and a completion certificate.")}</p></div><a class="btn amber" href="#/programs">${b("استكشف الدورات", "Explore the courses")}</a></div>
+      ${more.length ? `<h3 class="ar-more-h">${b("اقرأ أيضًا", "Keep reading")}</h3><div class="grid3">${more.map(articleCard).join("")}</div>` : ""}`;
+    setMeta(t, sum || "");
+    const bar = $("#ar-prog", root); if (bar) { const on = () => { const el = document.documentElement, m = el.scrollHeight - el.clientHeight; bar.style.transform = "scaleX(" + (m > 0 ? Math.min(1, window.scrollY / m) : 0) + ")"; }; window.addEventListener("scroll", on, { passive: true }); on(); }
+    root.querySelectorAll(".rv").forEach((e) => e.classList.add("in"));
+  }
   const emptyState = (icon, t, d, href, label) => `<div class="empty rv">${ic(icon, 34)}<h3>${t}</h3><p>${d}</p>${href ? `<a class="btn btn-line sm" href="${href}">${label}</a>` : ""}</div>`;
   const pageHead = (title, lead) => `<section class="phead"><div class="wrap"><h1>${title}</h1>${lead ? `<p class="lead">${lead}</p>` : ""}</div></section>`;
   const trademark = () => `<p class="note">${b("PMP وCAPM وPMI-RMP وPMI-ACP وPMI-CP وPMI-PMOCP علامات تجارية مملوكة لأصحابها، وتُذكر هنا للتعريف بالبرامج فقط.", "PMP, CAPM, PMI-RMP, PMI-ACP, PMI-CP and PMI-PMOCP are trademarks of their respective owners and are mentioned here to describe the programs only.")}</p>`;
@@ -573,6 +595,7 @@
         break;
       }
       case "blog":
+        if (arg) { title = b("المدونة", "Blog"); html = articleShell(); break; }
         title = b("المدونة", "Blog");
         const posts = window.ARTICLES.filter((a) => a.category === "blog");
         html = pageHead(title, b("آخر ما نُشر.", "Latest publications.")) + `<section class="sec"><div class="wrap">${posts.length ? `<div class="grid3">${posts.map(articleCard).join("")}</div>` : emptyState("file", b("لا توجد مقالات منشورة بعد", "No articles published yet"), b("سنعلن عن المقالات هنا فور نشرها.", "Articles will be announced here as soon as they are published."), "#/knowledge", b("تصفّح مركز المعرفة", "Browse the Knowledge Center"))}</div></section>`;
@@ -640,6 +663,7 @@
     faqLd(name === "" || name === "home");
     bindPage(view);
     if ((name === "" || name === "home") && window.REVIEWS) window.REVIEWS.home(view);
+    if (name === "blog" && arg) mountArticle(view, arg);
     if (name === "install" && window.INSTALL) window.INSTALL.bind(view);
     if (name === "stats" && window.STATS) window.STATS.mount(view);
     /* التحقق الأمني (Turnstile، js/turnstile.js): يُحمَّل عند ظهور نموذج سحابي فقط؛ الرمز لمحاولة واحدة فيُعاد ضبطه بعد كل محاولة */
