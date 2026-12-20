@@ -859,6 +859,45 @@
     };
   }
 
+  /* ---------- المصادقة الثنائية للمدير ---------- */
+  function mfaChallenge(factorId, title) {
+    return new Promise((res) => {
+      view.innerHTML = U.pageHead(title, "") + `<section class="sec"><div class="wrap"><form class="adm-mfa-box" id="mfa-f" autocomplete="off"><span class="adm-mfa-ic">${ic("lock", 28)}</span><h3>${b("التحقق بخطوتين", "Two-step verification")}</h3><p>${b("أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة (Google Authenticator أو ما يماثله).", "Enter the 6-digit code from your authenticator app.")}</p><input id="mfa-c" type="text" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" dir="ltr" autocomplete="one-time-code" required autofocus><div class="adm-err" id="mfa-e" role="alert"></div><button class="btn btn-gold" id="mfa-b" type="submit">${b("تأكيد", "Verify")}</button><a href="#/" class="adm-mfa-out" id="mfa-x">${b("تسجيل الخروج", "Sign out")}</a></form></div></section>`;
+      const f = $("#mfa-f", view), inp = $("#mfa-c", view), er = $("#mfa-e", view); inp.focus();
+      $("#mfa-x", view).onclick = async (e) => { e.preventDefault(); try { await C.client.auth.signOut(); } catch (x) {} location.hash = "#/"; location.reload(); };
+      f.onsubmit = async (e) => {
+        e.preventDefault(); er.textContent = ""; const bt = $("#mfa-b", view); bt.disabled = true;
+        const r = await C.mfa.verify(factorId, inp.value);
+        if (r.error) { er.textContent = b("الرمز غير صحيح أو منتهٍ. حاول مرة أخرى.", "Invalid or expired code. Try again."); bt.disabled = false; inp.select(); return; }
+        res(true);
+      };
+    });
+  }
+  async function mfaEnrollDlg() {
+    const r = await C.mfa.enroll();
+    if (r.error || !r.data) { toast(b("تعذّر بدء التفعيل: ", "Could not start: ") + errMsg(r.error), true); return; }
+    const t = r.data.totp, fid = r.data.id;
+    const d = dialog(`<form class="adm-dlgf" id="mfae" autocomplete="off"><h3>${b("تفعيل التحقق بخطوتين", "Enable two-step verification")}</h3><p>${b("1) افتح تطبيق المصادقة وامسح الرمز، أو أدخل المفتاح يدويًا. 2) اكتب الرمز الظاهر في التطبيق للتأكيد.", "1) Scan the code in your authenticator app, or enter the key manually. 2) Type the code it shows to confirm.")}</p><div class="adm-mfa-qr"><img src="${esc(t.qr_code)}" alt="QR" width="176" height="176"></div><p class="adm-mfa-key" dir="ltr">${esc(t.secret)}</p><label for="mfa-v">${b("رمز التأكيد (6 أرقام)", "Confirmation code (6 digits)")}</label><input id="mfa-v" type="text" inputmode="numeric" maxlength="7" dir="ltr" autocomplete="one-time-code" required><div class="adm-err" id="mfa-ee" role="alert"></div><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button class="btn btn-gold sm" type="submit">${b("تفعيل", "Enable")}</button></div></form>`);
+    $("[data-close]", d).onclick = () => d.close();
+    d.addEventListener("close", async () => { if (!d.dataset.ok) { try { await C.client.auth.mfa.unenroll({ factorId: fid }); } catch (x) {} } });
+    $("#mfae", d).onsubmit = async (e) => {
+      e.preventDefault(); const er = $("#mfa-ee", d); er.textContent = "";
+      const v = await C.mfa.verify(fid, $("#mfa-v", d).value);
+      if (v.error) { er.textContent = b("الرمز غير صحيح. تأكد من ساعة الجهاز وأعد المحاولة.", "Wrong code. Check your device clock and retry."); return; }
+      d.dataset.ok = "1"; d.close(); const bar = $("#adm-mfa-bar"); if (bar) bar.remove();
+      toast(b("تم تفعيل التحقق بخطوتين. سيُطلب الرمز عند كل دخول.", "Two-step verification enabled. A code will be asked at every sign-in."));
+    };
+  }
+  function mfaBar() {
+    if ($("#adm-mfa-bar")) return;
+    const el = document.createElement("div"); el.id = "adm-mfa-bar"; el.className = "adm-mfa-bar";
+    el.innerHTML = `<span>${ic("lock", 16)} ${b("حسابك بلا تحقق بخطوتين. فعّله لحماية لوحة الإدارة.", "Your account has no two-step verification. Enable it to protect the admin panel.")}</span><button class="btn btn-gold sm" type="button">${b("تفعيل الآن", "Enable now")}</button>`;
+    $("button", el).onclick = () => mfaEnrollDlg();
+    document.body.appendChild(el);
+    const off = () => { if (!/^#\/admin/.test(location.hash)) { el.remove(); window.removeEventListener("hashchange", off); } };
+    window.addEventListener("hashchange", off);
+  }
+
   /* ---------- نقطة الدخول ---------- */
   async function render(v, util) {
     U = util; view = v; C = window.CLOUD;
@@ -869,7 +908,11 @@
     view.innerHTML = '<section class="adm-wrap"><div class="wrap wide"><div class="adm-load" aria-busy="true"><span class="spin"></span> ' + b("جارٍ التحميل…", "Loading…") + "</div></div></section>";
     await C.loadProfile();
     if (!C.isAdmin()) return gate("lock", b("صلاحية غير كافية", "Not authorized"), b("هذا الحساب ليس مديرًا.", "This account is not an administrator."), "#/", b("الرئيسية", "Home"));
-    db = C.client; bind(); wire();
+    db = C.client;
+    /* المصادقة الثنائية: من فعّلها يُطلب رمزه قبل أي بيانات إدارية؛ ومن لم يفعّلها يظهر له شريط تفعيل */
+    let mst = null; try { mst = C.mfa ? await C.mfa.state() : null; } catch (e) { mst = null; }
+    if (mst && mst.enrolled && mst.aal !== "aal2") { const ok = await mfaChallenge(mst.factorId, title); if (!ok) return; }
+    bind(); wire();
     if (window.KADM) KADM.init({ S, b, esc, ic, N, fmtD, $, $$, isAr, dialog, confirmDlg, toast, rpc, db, C, draw, serr, subDlg, closeMenus, initials, uname, userOf, eff, subBadge, downloadCsv,
       rpcv: async (fn, args) => { const { data, error } = await db.rpc(fn, args); if (error) throw error; return data; },
       reload: async () => { C.clearContent(); await C.loadCatalog(); await refresh(); }, reloadQuiet: async () => { await KADM.load(); } }, view);
@@ -880,6 +923,7 @@
     /* إدارة المساعد الذكي: #/admin/ai/<tab> (بعد ASYS لأنها تستخدم أدواته المشتركة) */
     if (window.AAI) { AAI.init(ax); const ha = AAI.fromHash(); if (ha) S.section = ha; else if (AAI.isAi(S.section)) S.section = "overview"; }
     await load(); draw();
+    if (mst && !mst.enrolled) mfaBar();
   }
   window.ADMIN = { render };
 })();

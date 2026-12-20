@@ -203,6 +203,25 @@
     C.profile = data || null; return C.profile;
   };
   C.isAdmin = () => !!(C.profile && C.profile.role === "admin");
+  /* المصادقة الثنائية (TOTP) من Supabase Auth: الفرض الفعلي في قاعدة البيانات (is_admin تشترط aal2 لمن فعّل عاملًا)؛ هذه مساعدات الواجهة فقط */
+  C.mfa = {
+    state: async () => {
+      if (!C.client) return { enrolled: false, factorId: null, aal: null };
+      const [f, a] = await Promise.all([C.client.auth.mfa.listFactors(), C.client.auth.mfa.getAuthenticatorAssuranceLevel()]);
+      const t = ((f.data && f.data.totp) || []).find((x) => x.status === "verified");
+      return { enrolled: !!t, factorId: t ? t.id : null, aal: a.data ? a.data.currentLevel : null };
+    },
+    enroll: async () => {
+      const f = await C.client.auth.mfa.listFactors();
+      for (const x of (f.data && f.data.all) || []) if (x.factor_type === "totp" && x.status !== "verified") await C.client.auth.mfa.unenroll({ factorId: x.id });
+      return C.client.auth.mfa.enroll({ factorType: "totp", friendlyName: "Admin-" + Date.now() });
+    },
+    verify: async (factorId, code) => {
+      const ch = await C.client.auth.mfa.challenge({ factorId });
+      if (ch.error) return ch;
+      return C.client.auth.mfa.verify({ factorId, challengeId: ch.data.id, code: String(code || "").replace(/\s/g, "") });
+    },
+  };
   /* حالة الوصول للدورات: للقفل في الواجهة فقط؛ الفرض الفعلي في سياسات قاعدة البيانات */
   C.access = null;
   C.loadAccess = async () => {
