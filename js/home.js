@@ -346,7 +346,7 @@
     const AP = availProgs(), seen = new Set(), CC = AP.flatMap((p) => progCourses(p)).filter((c) => !seen.has(c.id) && seen.add(c.id)), lessons = CC.reduce((a, c) => a + c.lessons.filter((l) => !l.group).length, 0), qn = CC.reduce((a, c) => a + c.quiz.length, 0);
     const stat = (n, t) => `<li><b class="cnt" data-count="${n}">0</b><span>${t}</span></li>`;
     return `<section class="hero2" aria-labelledby="h-title">
-      <img class="hero2-img" src="assets/hero-5.webp" alt="${esc(L(CFG.trainer.name))}" width="1706" height="922" fetchpriority="high" decoding="async">
+      <img class="hero2-img" src="assets/hero-6.webp" alt="${esc(L(CFG.trainer.name))}" width="1706" height="922" fetchpriority="high" decoding="async">
       <div class="hero2-glow" aria-hidden="true"></div><div class="hero2-grid" aria-hidden="true"></div>
       <div class="wrap hero2-in"><div class="hero2-copy">
         <p class="badge"><span class="dot"></span>${b("منصة تعلّم إدارة المشاريع", "Project Management Learning Platform")}</p>
