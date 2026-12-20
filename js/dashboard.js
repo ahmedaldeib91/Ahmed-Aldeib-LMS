@@ -277,7 +277,7 @@
         <label for="db-em">البريد الإلكتروني</label><input id="db-em" type="email" dir="ltr" value="${esc((u && u.email) || pr.email || "")}" readonly>
         ${u ? `<p class="db-muted">عضو منذ ${fmt(u.created_at)}</p>` : `<p class="db-muted">أنت تتصفح بدون حساب؛ التقدم محفوظ على جهازك فقط.</p>`}
         <p class="db-msg" id="db-pm" role="status"></p><button class="btn" type="submit">حفظ البيانات</button></form></section>
-      ${u ? `<section class="db-box"><h3>تغيير كلمة المرور</h3><form id="db-pw"><label for="db-p1">كلمة المرور الجديدة</label><input id="db-p1" type="password" minlength="8" autocomplete="new-password" required><label for="db-p2">تأكيد كلمة المرور</label><input id="db-p2" type="password" minlength="8" autocomplete="new-password" required><p class="db-msg" id="db-wm" role="status"></p><button class="btn alt" type="submit">تحديث كلمة المرور</button></form></section>` : ""}</div>
+      ${u ? `<section class="db-box"><h3>تغيير كلمة المرور</h3><form id="db-pw"><label for="db-p1">كلمة المرور الجديدة</label><input id="db-p1" type="password" minlength="10" autocomplete="new-password" required><label for="db-p2">تأكيد كلمة المرور</label><input id="db-p2" type="password" minlength="10" autocomplete="new-password" required><p class="db-msg" id="db-wm" role="status"></p><button class="btn alt" type="submit">تحديث كلمة المرور</button></form></section>` : ""}</div>
       ${u && window.PUSH && window.PUSH.enabled() ? window.PUSH.box() : ""}
       <section class="db-box"><h3>اشتراكاتي</h3>${rows ? `<div class="db-tw"><table class="db-t"><thead><tr><th>البرنامج</th><th>الخطة</th><th>الحالة</th><th>البداية</th><th>الانتهاء</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="db-muted">لا توجد اشتراكات مسجلة على حسابك.</p>`}
         <p class="db-muted">لتجديد اشتراك أو تفعيل برنامج جديد، تواصل معنا عبر واتساب من صفحة البرنامج.</p></section>
@@ -338,7 +338,7 @@
       const pw = view.querySelector("#db-pw");
       if (pw) pw.onsubmit = async (e) => {
         e.preventDefault(); const a = view.querySelector("#db-p1").value, b = view.querySelector("#db-p2").value, msg = view.querySelector("#db-wm");
-        if (a.length < 8) { msg.textContent = "كلمة المرور 8 أحرف على الأقل."; msg.className = "db-msg bad"; return; }
+        if (a.length < 10) { msg.textContent = "كلمة المرور 10 أحرف على الأقل."; msg.className = "db-msg bad"; return; }
         if (a !== b) { msg.textContent = "كلمتا المرور غير متطابقتين."; msg.className = "db-msg bad"; return; }
         const sb = pw.querySelector("button"); msg.textContent = ""; sb.disabled = true;
         try {

@@ -77,7 +77,7 @@
     { id: "security", ic: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z", t: ["الأمان", "Security"], reset: "security",
       d: ["قيم سياسة للتوثيق (خاصة بالمدير). لا تُضعف ولا تغيّر ضوابط الأمان الفعلية.", "Policy values for documentation (admin-only). They never weaken or change the real security controls."],
       note: ["محفوظة فقط. الفرض الفعلي: طول كلمة المرور والتحقق (Turnstile CAPTCHA) ومدة الجلسة في إعدادات Supabase Auth؛ فحص كلمات المرور المسرّبة في js/pwned.js؛ صلاحيات المدير بـ is_admin() داخل كل دالة وسياسات RLS.", "Stored only. Real enforcement: password length, CAPTCHA (Turnstile) and session lifetime in Supabase Auth settings; leaked-password check in js/pwned.js; admin rights via is_admin() in every function plus RLS policies."],
-      f: [F("security.min_password_length", "num", ["الحد الأدنى لطول كلمة المرور (سياسة)", "Minimum password length (policy)"], { def: 8, min: 8, max: 128, step: 1, ap: "stored" }),
+      f: [F("security.min_password_length", "num", ["الحد الأدنى لطول كلمة المرور (سياسة)", "Minimum password length (policy)"], { def: 10, min: 8, max: 128, step: 1, ap: "stored" }),
         F("security.session_timeout_minutes", "num", ["مهلة الجلسة بالدقائق (سياسة)", "Session timeout, minutes (policy)"], { def: 10080, min: 5, max: 43200, step: 1, ap: "stored" })] },
     { id: "privacy", ic: "M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3", t: ["الخصوصية", "Privacy"], reset: "privacy",
       d: ["روابط الخصوصية وسياسة الاحتفاظ بالبيانات.", "Privacy links and data-retention policy."],

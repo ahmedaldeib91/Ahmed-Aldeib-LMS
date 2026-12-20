@@ -280,11 +280,11 @@
   function resetPage() {
     setTitle("كلمة مرور جديدة");
     if (!(window.CLOUD && CLOUD.enabled && CLOUD.recovery && CLOUD.user)) { view.innerHTML = '<div class="welcome panel"><h2>الرابط غير صالح أو منتهٍ</h2><p style="color:var(--muted)">اطلب رابط استعادة جديدًا من صفحة تسجيل الدخول.</p><a class="btn" href="#/login">تسجيل الدخول</a></div>'; return; }
-    view.innerHTML = `<div class="welcome panel"><h2>تعيين كلمة مرور جديدة</h2><form id="rsf"><label for="rp1">كلمة المرور الجديدة (8 أحرف فأكثر)</label><input type="password" id="rp1" minlength="8" required autocomplete="new-password" dir="ltr"><label for="rp2">تأكيد كلمة المرور</label><input type="password" id="rp2" minlength="8" required autocomplete="new-password" dir="ltr"><p id="rsm" role="alert" style="min-height:1.2em"></p><button class="btn" type="submit">حفظ كلمة المرور</button></form></div>`;
+    view.innerHTML = `<div class="welcome panel"><h2>تعيين كلمة مرور جديدة</h2><form id="rsf"><label for="rp1">كلمة المرور الجديدة (10 أحرف فأكثر)</label><input type="password" id="rp1" minlength="10" required autocomplete="new-password" dir="ltr"><label for="rp2">تأكيد كلمة المرور</label><input type="password" id="rp2" minlength="10" required autocomplete="new-password" dir="ltr"><p id="rsm" role="alert" style="min-height:1.2em"></p><button class="btn" type="submit">حفظ كلمة المرور</button></form></div>`;
     $("#rp1").focus();
     $("#rsf").onsubmit = async (e) => {
       e.preventDefault(); const a = $("#rp1").value, b2 = $("#rp2").value, m = $("#rsm"), btn = $("#rsf button");
-      if (a.length < 8) { m.textContent = "كلمة المرور 8 أحرف على الأقل."; return; }
+      if (a.length < 10) { m.textContent = "كلمة المرور 10 أحرف على الأقل."; return; }
       if (a !== b2) { m.textContent = "كلمتا المرور غير متطابقتين."; return; }
       m.textContent = ""; btn.disabled = true;
       try {

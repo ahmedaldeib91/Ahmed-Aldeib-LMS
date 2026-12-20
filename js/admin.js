@@ -246,7 +246,7 @@
       <label for="n-email">${b("البريد الإلكتروني", "Email")}</label><input id="n-email" type="email" required dir="ltr" autocomplete="off">
       <label for="n-phone">${b("رقم الهاتف (اختياري)", "Phone (optional)")}</label><input id="n-phone" type="tel" dir="ltr" maxlength="25" autocomplete="off" placeholder="+218…">
       <div class="adm-2c"><div><label for="n-co">${b("الدولة (اختياري)", "Country (optional)")}</label><select id="n-co">${window.countryOptions("", isAr())}</select></div><div><label for="n-ci">${b("المدينة (اختياري)", "City (optional)")}</label><input id="n-ci" type="text" maxlength="60"></div></div>
-      <label for="n-pass">${b("كلمة المرور (8 أحرف فأكثر)", "Password (8+ characters)")}</label><input id="n-pass" type="password" required minlength="8" dir="ltr" autocomplete="new-password">
+      <label for="n-pass">${b("كلمة المرور (10 أحرف فأكثر)", "Password (10+ characters)")}</label><input id="n-pass" type="password" required minlength="10" dir="ltr" autocomplete="new-password">
       <label for="n-role">${b("الدور", "Role")}</label><select id="n-role"><option value="learner">${b("متدرب", "Learner")}</option><option value="admin">${b("مدير", "Admin")}</option></select>
       <label for="n-reg">${b("تاريخ التسجيل (اختياري؛ الافتراضي اليوم)", "Registration date (optional; defaults to today)")}</label><input id="n-reg" type="date" max="${ymd(new Date())}">
       <p id="n-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("إنشاء المستخدم", "Create user")}</button></div></form>`);
@@ -268,13 +268,13 @@
   const genPass = () => { const al = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789", a = new Uint32Array(12); crypto.getRandomValues(a); return Array.from(a, (x) => al[x % al.length]).join(""); };
   function passwordDlg(u) {
     const d = dialog(`<form class="adm-dlgf" id="pwf"><h3>${b("تعيين كلمة مرور جديدة", "Set a new password")}</h3><p><b>${esc(uname(u))}</b> · <span dir="ltr">${esc(u.email || "")}</span></p>
-      <label for="pw-v">${b("كلمة المرور الجديدة (8 أحرف فأكثر)", "New password (8+ characters)")}</label><div class="adm-row"><input id="pw-v" type="text" dir="ltr" minlength="8" maxlength="72" required autocomplete="off" value="${esc(genPass())}"><button type="button" class="btn btn-line sm" id="pw-gen">${b("توليد", "Generate")}</button></div>
+      <label for="pw-v">${b("كلمة المرور الجديدة (10 أحرف فأكثر)", "New password (10+ characters)")}</label><div class="adm-row"><input id="pw-v" type="text" dir="ltr" minlength="10" maxlength="72" required autocomplete="off" value="${esc(genPass())}"><button type="button" class="btn btn-line sm" id="pw-gen">${b("توليد", "Generate")}</button></div>
       <p class="hint">${b("سيُنهى تسجيل دخول المستخدم الحالي في أجهزته ويحتاج الدخول بالكلمة الجديدة. سلّمها له بقناة آمنة؛ لن تظهر لك مرة أخرى بعد الحفظ.", "The user's current sessions end and they must log in with the new password. Hand it over securely; it won't be shown again after saving.")}</p>
       <p id="pw-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("حفظ كلمة المرور", "Save password")}</button></div></form>`);
     $("[data-close]", d).onclick = () => d.close(); $("#pw-gen", d).onclick = () => { $("#pw-v", d).value = genPass(); };
     $("#pwf", d).onsubmit = async (e) => {
       e.preventDefault(); const v = $("#pw-v", d).value, err = $("#pw-err", d), btn = $("[type=submit]", d); err.textContent = "";
-      if (v.length < 8) { err.textContent = b("كلمة المرور 8 أحرف على الأقل.", "At least 8 characters."); return; }
+      if (v.length < 10) { err.textContent = b("كلمة المرور 10 أحرف على الأقل.", "At least 10 characters."); return; }
       btn.disabled = true;
       try {
         const leak = leakCheck(v); /* بالتوازي مع الحفظ؛ تنبيه فقط */
@@ -426,7 +426,7 @@
   const IMPORT_MAX = 200;
   function importDlg() {
     const d = dialog(`<form class="adm-dlgf" id="impf"><h3>${b("استيراد مستخدمين", "Import users")}</h3>
-      <p>${b("ارفع ملف Excel (.xlsx) أو CSV بالأعمدة: full_name, email, password. تُنشأ الحسابات بدور «متدرب»، وكلمة المرور 8 أحرف فأكثر. الحد الأقصى ", "Upload an Excel (.xlsx) or CSV file with columns: full_name, email, password. Accounts are created as learners; passwords need 8+ characters. Maximum ")}${N(IMPORT_MAX)}${b(" صفًا.", " rows.")}</p>
+      <p>${b("ارفع ملف Excel (.xlsx) أو CSV بالأعمدة: full_name, email, password. تُنشأ الحسابات بدور «متدرب»، وكلمة المرور 10 أحرف فأكثر. الحد الأقصى ", "Upload an Excel (.xlsx) or CSV file with columns: full_name, email, password. Accounts are created as learners; passwords need 8+ characters. Maximum ")}${N(IMPORT_MAX)}${b(" صفًا.", " rows.")}</p>
       <div class="adm-chips"><button type="button" class="btn btn-line sm" data-tplx>${ic("download", 16)} ${b("قالب Excel", "Excel template")}</button><button type="button" class="btn btn-line sm" data-tpl>${ic("download", 16)} ${b("قالب CSV", "CSV template")}</button></div>
       <label for="i-file">${b("ملف Excel أو CSV", "Excel or CSV file")}</label><input id="i-file" type="file" accept=".xlsx,.csv,text/csv">
       <div id="i-prev" class="adm-iprev" aria-live="polite"></div>
@@ -451,7 +451,7 @@
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) why = b("بريد غير صالح", "Invalid email");
         else if (existing.has(email)) why = b("مسجّل مسبقًا", "Already registered");
         else if (seen.has(email)) why = b("مكرر في الملف", "Duplicate in file");
-        else if (pass.length < 8) why = b("كلمة المرور أقل من 8 أحرف", "Password under 8 characters");
+        else if (pass.length < 10) why = b("كلمة المرور أقل من 10 أحرف", "Password under 10 characters");
         if (why) report.push([i + 2, email || "—", why]); else { seen.add(email); valid.push({ name, email, pass, row: i + 2 }); }
       });
       const skipped = rows.length - 1 > IMPORT_MAX ? rows.length - 1 - IMPORT_MAX : 0;
