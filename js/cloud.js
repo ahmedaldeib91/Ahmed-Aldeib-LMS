@@ -69,10 +69,12 @@
     const words = (s, unit) => { const m = Math.floor(s / 60), x = s % 60, en = unit === "min"; return [m ? N(m) + (en ? " min" : " دقيقة") : "", x ? N(x) + (en ? " s" : " ثانية") : ""].filter(Boolean).join(en ? " " : " و"); };
     const text = (l, unit) => secsOf(l) ? words(secsOf(l), unit) : N(l.mins) + " " + unit;
     const find = (cid, idx) => { const c = (window.COURSES || []).find((x) => x.id === cid); return c && c.lessons.find((l) => l.idx === idx); };
+    /* «2 ساعة و57 دقيقة» (أو 2 h 57 min): إجمالي الوحدة بالساعات والدقائق */
+    const hm = (s, unit) => { const m = Math.round(s / 60), h = Math.floor(m / 60), r = m % 60, en = unit === "min"; return [h ? N(h) + (en ? " h" : " ساعة") : "", r || !h ? N(r) + (en ? " min" : " دقيقة") : ""].filter(Boolean).join(en ? " " : " و"); };
     /* إجمالي الوحدة: بلا ملفات ولا عناوين الأقسام */
-    const total = (ls, unit) => { const t = (ls || []).filter((l) => l.type !== "file" && (!l.group || secsOf(l))), s = t.reduce((a, l) => a + (secsOf(l) || (+l.mins || 0) * 60), 0); return !s ? "" : t.some(secsOf) ? words(s, unit) : N(s / 60) + " " + unit; };
+    const total = (ls, unit) => { const t = (ls || []).filter((l) => l.type !== "file" && (!l.group || secsOf(l))), s = t.reduce((a, l) => a + (secsOf(l) || (+l.mins || 0) * 60), 0); return !s ? "" : hm(s, unit); };
     const course = (cid) => (window.COURSES || []).find((x) => x.id === cid);
-    return { secsOf, words, text, find, course, total, exact: (ls) => (ls || []).some(secsOf) };
+    return { secsOf, words, hm, text, find, course, total, exact: (ls) => (ls || []).some(secsOf) };
   })();
   C.videoEmbed = (url) => {
     const u = String(url || ""), esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

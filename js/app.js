@@ -21,6 +21,7 @@
   const progOfUnit = (uid) => (window.PROGRAMS || []).find((p) => p.courses.includes(uid));
   const progUnits = (p) => p.courses.map(course).filter(Boolean);
   const progComplete = (p) => { const us = progUnits(p); return us.length > 0 && us.every(complete); };
+  const HM = (h) => { const m = Math.round((+h || 0) * 60), H = Math.floor(m / 60), r = m % 60; return [H ? N(H) + " ساعة" : "", r || !H ? N(r) + " دقيقة" : ""].filter(Boolean).join(" و"); };
   const progHours = (p) => (+p.hours > 0 ? +p.hours : progUnits(p).reduce((a, u) => a + (+u.hours || 0), 0));
   /* البدء من جديد: مسح تقدم المتدرب في كل وحدات الدورة (محليًا وعلى الخادم) مع بقاء الدروس متاحة للمراجعة */
   async function restartProgram(pid) {
@@ -93,7 +94,7 @@
     const vnav = `<nav class="vnav no-print" aria-label="التنقل بين الدروس">${prevRef ? `<a class="btn alt" href="${href(prevRef)}">→ السابق</a>` : "<span></span>"}<a class="btn" href="${nextRef ? href(nextRef) : endHref}">${nextRef ? "التالي ←" : "إنهاء ←"}</a></nav>`;
     const unitStat = (u) => { const lf = leaves(u), dn = doneSet(u.id); return { done: lf.filter((x) => dn.has(x.idx)).length, total: lf.length }; };
     const all = units.reduce((a, u) => { const t = unitStat(u); return { done: a.done + t.done, total: a.total + t.total }; }, { done: 0, total: 0 }), allPct = all.total ? Math.round((all.done / all.total) * 100) : 0;
-    const side = `<div class="lsb-wrap no-print"><a class="btn alt lsb-back" id="lsb-back" href="${prog ? "#/dashboard/c/" + prog.id : "#/dashboard"}">→ رجوع</a><button type="button" class="btn lsb-toggle" id="lsb-toggle" aria-expanded="false" aria-controls="lsb-list"><span>☰ قائمة الدروس</span><small>${N(all.done)}/${N(all.total)}</small></button><aside class="side panel lsb" id="lsb-list"><header class="lsb-h"><a class="lsb-prog-t" href="#/course/${id}">${esc(prog ? (prog.name && prog.name.ar) || prog.code : c.title)}</a><div class="lsb-pr"><div class="bar-p"><i style="width:${allPct}%"></i></div><small>${N(all.done)}/${N(all.total)} · ${N(allPct)}٪</small></div><ul class="lsb-facts"><li><b>${N(units.length)}</b><small>وحدات</small></li><li><b>${N(all.done)}</b><small>درس مكتمل</small></li><li><b>${N(all.total - all.done)}</b><small>متبقٍ</small></li>${prog && progHours(prog) ? `<li><b>${N(progHours(prog))}</b><small>ساعة</small></li>` : ""}</ul>${prog && all.done ? `<button type="button" class="lsb-restart" id="lsb-restart">↻ ابدأ من جديد</button>` : ""}<button type="button" class="lsb-all" id="lsb-all">طيّ/فتح كل الوحدات</button></header>
+    const side = `<div class="lsb-wrap no-print"><a class="btn alt lsb-back" id="lsb-back" href="${prog ? "#/dashboard/c/" + prog.id : "#/dashboard"}">→ رجوع</a><button type="button" class="btn lsb-toggle" id="lsb-toggle" aria-expanded="false" aria-controls="lsb-list"><span>☰ قائمة الدروس</span><small>${N(all.done)}/${N(all.total)}</small></button><aside class="side panel lsb" id="lsb-list"><header class="lsb-h"><a class="lsb-prog-t" href="#/course/${id}">${esc(prog ? (prog.name && prog.name.ar) || prog.code : c.title)}</a><div class="lsb-pr"><div class="bar-p"><i style="width:${allPct}%"></i></div><small>${N(all.done)}/${N(all.total)} · ${N(allPct)}٪</small></div><ul class="lsb-facts"><li><b>${N(units.length)}</b><small>وحدات</small></li><li><b>${N(all.done)}</b><small>درس مكتمل</small></li><li><b>${N(all.total - all.done)}</b><small>متبقٍ</small></li>${prog && progHours(prog) ? `<li><b>${HM(progHours(prog))}</b><small>مدة الدورة</small></li>` : ""}</ul>${prog && all.done ? `<button type="button" class="lsb-restart" id="lsb-restart">↻ ابدأ من جديد</button>` : ""}<button type="button" class="lsb-all" id="lsb-all">طيّ/فتح كل الوحدات</button></header>
         ${units.map((u, n) => { const t = unitStat(u); return `<details class="lsb-u ${u.id === id ? "lcur" : ""}" ${u.id === id ? "open" : ""}><summary><span class="lsb-n ${t.total && t.done === t.total ? "ok" : ""}">${t.total && t.done === t.total ? "✓" : ""}</span><span class="lsb-t">${esc(u.title)}</span><small>${N(t.done)}/${N(t.total)}${DUR.total(u.lessons, "د") ? " · " + DUR.total(u.lessons, "د") : ""}</small><i class="lsb-chev" aria-hidden="true"></i></summary><ul class="syl">${lessonList(u, doneSet(u.id), u.id === id ? idx : -1)}</ul></details>`; }).join("")}</aside></div>`;
     view.innerHTML = `<div class="wrap lesson-wrap">
       ${side}
@@ -533,7 +534,7 @@
   }
 
   window.LMS = {
-    S, course, doneSet, pct, N, complete, nextLesson, logout, addCrumbs, decorate() { const p = (location.hash || "#/").replace(/^#[/]?/, "").split("?")[0].split("/"); addBack(p); addCrumbs(p); }, progComplete, progUnits, progHours, restartProgram, COURSES: window.COURSES, route,
+    S, course, doneSet, pct, N, HM, complete, nextLesson, logout, addCrumbs, decorate() { const p = (location.hash || "#/").replace(/^#[/]?/, "").split("?")[0].split("/"); addBack(p); addCrumbs(p); }, progComplete, progUnits, progHours, restartProgram, COURSES: window.COURSES, route,
     setName(v) { S.name = v; save(); HOME.renderShell(); location.hash = "#/dashboard"; }
   };
   async function adopt(user) {

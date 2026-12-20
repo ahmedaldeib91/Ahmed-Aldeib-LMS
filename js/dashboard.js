@@ -4,6 +4,7 @@
   "use strict";
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const N = (n) => Number(n || 0).toLocaleString("en-US");
+  const HM = (h) => { const m = Math.round((+h || 0) * 60), H = Math.floor(m / 60), r = m % 60; return [H ? N(H) + " ساعة" : "", r || !H ? N(r) + " دقيقة" : ""].filter(Boolean).join(" و"); };
   const ic = (n, s) => (window.ic ? window.ic(n, s) : "");
   const C = () => window.CLOUD, L = () => window.LMS;
   const fmt = (d) => { if (!d) return "—"; const x = new Date(d); return isNaN(x) ? "—" : x.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long", year: "numeric" }); };
@@ -43,7 +44,7 @@
 
   /* محتوى الدورة على بطاقتها: الدروس والمدة من الكتالوج الظاهر للمتدرب (مجموع مدد الدروس دون الملفات وعناوين الأقسام)،
      وباقي الأعداد من course_card_stats. ما لا نعرفه لا نعرضه. */
-  const durText = (sec, en) => { const m = Math.round(sec / 60), h = Math.floor(m / 60), r = m % 60, H = en ? "h" : " س", M = en ? "m" : " د"; return h ? N(h) + H + (r ? " " + N(r) + M : "") : N(m) + M; };
+  const durText = (sec, en) => { const m = Math.round(sec / 60), h = Math.floor(m / 60), r = m % 60; return en ? (h ? N(h) + " h" + (r ? " " + N(r) + " min" : "") : N(m) + " min") : [h ? N(h) + " ساعة" : "", r || !h ? N(r) + " دقيقة" : ""].filter(Boolean).join(" و"); };
   function courseStats(p, o) {
     if (!p) return "";
     const ls = unitsOf(p).flatMap(leaves), x = p.cardStats || {};
@@ -62,7 +63,7 @@
     if (!list.length) return "";
     const wa = (window.SITE_CFG && window.SITE_CFG.social && window.SITE_CFG.social.whatsapp) || "";
     return `<h3 class="db-h">دورات أخرى تقدّمها المنصة</h3><p class="db-muted">استعرض برامجنا التدريبية، وتواصل معنا للاشتراك في أي منها.</p><div class="db-grid">${list.map((p) => `<article class="db-card db-promo"><div class="db-card-top" ${p.cover ? `style="background-image:linear-gradient(180deg,rgba(5,11,26,.1),rgba(5,11,26,.7)),url('${esc(p.cover)}')"` : ""}>${p.badge ? `<img class="db-badge" src="${esc(p.badge)}" alt="" loading="lazy">` : `<span class="db-glyph">${ic("book", 34)}</span>`}<span class="db-code">${esc(p.code)}</span>${p.soon ? `<span class="db-soon">قريبًا</span>` : ""}</div>
-      <div class="db-card-b"><h3>${esc(p.name.ar)}</h3><p class="db-desc">${esc(p.desc && p.desc.ar ? p.desc.ar : "")}</p>${courseStats(p, { zeros: false }) || `<ul class="db-mini">${p.hours ? `<li>${ic("calendar", 15)} ${N(p.hours)} ساعة</li>` : ""}${p.courses.length ? `<li>${ic("layers", 15)} ${N(p.courses.length)} وحدات</li>` : ""}</ul>`}
+      <div class="db-card-b"><h3>${esc(p.name.ar)}</h3><p class="db-desc">${esc(p.desc && p.desc.ar ? p.desc.ar : "")}</p>${courseStats(p, { zeros: false }) || `<ul class="db-mini">${p.hours ? `<li>${ic("calendar", 15)} ${HM(p.hours)}</li>` : ""}${p.courses.length ? `<li>${ic("layers", 15)} ${N(p.courses.length)} وحدات</li>` : ""}</ul>`}
         <div class="db-act"><a class="btn alt" href="#/program/${esc(p.id)}">التفاصيل</a>${wa ? `<a class="btn amber" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${p.soon ? "أبدِ اهتمامك" : "اشترك الآن"}</a>` : ""}</div></div></article>`).join("")}</div>`;
   }
   function coursesTab(D) {
@@ -181,7 +182,7 @@
       const fi = c.units.findIndex((u) => leaves(u).some((l) => !L().doneSet(u.id).has(l.idx))), unitsHtml = c.units.map((u, i) => {
         const d = L().doneSet(u.id), lf = leaves(u), dn = lf.filter((l) => d.has(l.idx)).length, pc = lf.length ? Math.round((dn / lf.length) * 100) : 0, nl = lf.find((l) => !d.has(l.idx)), open = i === fi;
         return `<details class="dc-uc" ${open ? "open" : ""}><summary><div class="dc-ut"><b>${esc(u.title)}</b><small>${N(dn)} / ${N(lf.length)} درسًا · ${N(pc)}٪</small><div class="bar-p"><i style="width:${pc}%"></i></div></div><a class="btn ${pc === 100 ? "alt" : ""}" href="${nl ? "#/lesson/" + esc(u.id) + "/" + nl.idx : "#/course/" + esc(u.id)}">${pc === 100 ? "مراجعة" : dn ? "تابع" : "ابدأ"}</a></summary>
-          <ol class="dc-ls">${lf.map((l) => `<li class="${d.has(l.idx) ? "ok" : ""}"><span class="dc-ck">${d.has(l.idx) ? "✓" : ""}</span><a href="#/lesson/${esc(u.id)}/${l.idx}">${esc(l.title)}</a>${l.mins ? `<small>${N(l.mins)} د</small>` : ""}</li>`).join("")}</ol></details>`;
+          <ol class="dc-ls">${lf.map((l) => `<li class="${d.has(l.idx) ? "ok" : ""}"><span class="dc-ck">${d.has(l.idx) ? "✓" : ""}</span><a href="#/lesson/${esc(u.id)}/${l.idx}">${esc(l.title)}</a>${l.mins ? `<small>${window.DUR ? DUR.text(l, "دقيقة") : N(l.mins) + " د"}</small>` : ""}</li>`).join("")}</ol></details>`;
       }).join("");
       body = `<div class="db-stats">${tiles}</div><div class="dc-card dc-flat"><div class="db-act">${c.nx && !c.done ? `<a class="btn" href="${esc(c.nx.href)}">${c.nx.label}</a><small class="db-muted">${esc(c.nx.title)}</small>` : c.done ? `<a class="btn alt" href="#/course/${esc(c.units[0] ? c.units[0].id : c.pid)}">مراجعة الدروس</a><button type="button" class="btn alt" data-restart="${esc(c.pid)}">↻ ابدأ من جديد</button>` : ""}</div></div><div class="dc-uwrap">${unitsHtml || '<p class="db-muted">لا وحدات بعد.</p>'}</div>`;
     } else if (sub.sec === "plan") {
@@ -262,7 +263,7 @@
     const st = (n, l, i) => `<div class="db-stat"><span>${ic(i, 20)}</span><b>${n}</b><small>${l}</small></div>`;
     const todo = progs.filter((p) => !comp.includes(p) && unitsOf(p).some((u) => L().doneSet(u.id).size));
     return `<div class="db-stats">${st(N(lessonsDone), "درس مكتمل", "play")}${st(N(Math.round((mins / 60) * 10) / 10), "ساعة تعلّم", "calendar")}${st(N(comp.length), "شهادة", "award")}${st(eavg == null ? "—" : N(eavg) + "٪", "متوسط اختبارات المحاكاة", "chart")}${st(N(att), "محاولة اختبار", "clipboard")}</div>
-      <h3 class="db-h">شهاداتي</h3>${comp.length ? `<div class="db-grid">${comp.map((p) => `<article class="db-cert"><span class="db-cert-i">${ic("award", 30)}</span><h4>${esc(p.name.ar)}</h4><p class="db-muted">${N(L().progHours(p))} ساعات تعلّم</p>${cmap[p.id] ? `<small class="db-muted" dir="ltr">${esc(cmap[p.id].serial)}</small>` : ""}<a class="btn amber" href="#/certificate/${esc(p.id)}">عرض الشهادة</a>${cmap[p.id] && cmap[p.id].pdf_path && cmap[p.id].status === "valid" ? `<button type="button" class="btn btn-line" data-certpdf="${esc(cmap[p.id].pdf_path)}">تنزيل PDF</button>` : ""}</article>`).join("")}</div>` : `<div class="db-empty sm"><p>تُمنح شهادة واحدة لكل دورة عند إتمام كل دروسها، وستظهر هنا.</p></div>`}
+      <h3 class="db-h">شهاداتي</h3>${comp.length ? `<div class="db-grid">${comp.map((p) => `<article class="db-cert"><span class="db-cert-i">${ic("award", 30)}</span><h4>${esc(p.name.ar)}</h4><p class="db-muted">${HM(L().progHours(p))} مدة التعلّم</p>${cmap[p.id] ? `<small class="db-muted" dir="ltr">${esc(cmap[p.id].serial)}</small>` : ""}<a class="btn amber" href="#/certificate/${esc(p.id)}">عرض الشهادة</a>${cmap[p.id] && cmap[p.id].pdf_path && cmap[p.id].status === "valid" ? `<button type="button" class="btn btn-line" data-certpdf="${esc(cmap[p.id].pdf_path)}">تنزيل PDF</button>` : ""}</article>`).join("")}</div>` : `<div class="db-empty sm"><p>تُمنح شهادة واحدة لكل دورة عند إتمام كل دروسها، وستظهر هنا.</p></div>`}
       ${todo.length ? `<h3 class="db-h">قيد الإنجاز</h3><ul class="db-todo">${todo.map((p) => { const pr = progOf(unitsOf(p)), nx = nextOf(unitsOf(p)); return `<li><a href="${esc(nx ? nx.href : "#/program/" + p.id)}"><span>${esc(p.name.ar)}</span><div class="bar-p"><i style="width:${pr.pct}%"></i></div><small>${N(pr.pct)}٪</small></a></li>`; }).join("")}</ul>` : ""}`;
   }
 
