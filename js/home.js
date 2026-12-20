@@ -260,6 +260,47 @@
     return `<article class="acard rv">${a.image ? `<img src="${esc(a.image)}" alt="${esc(L(a.title))}" loading="lazy" width="400" height="220">` : `<div class="acard-ph">${ic("file", 32)}</div>`}
       <div class="acard-b">${cat ? `<span class="code">${L(cat.t)}</span>` : ""}<h3>${esc(L(a.title))}</h3><p>${esc(L(a.summary))}</p><div class="meta"><time datetime="${esc(a.date || "")}">${date}</time><a class="more" href="#/blog/${esc(a.slug)}">${b("اقرأ المقال", "Read article")} ${arrow()}</a></div></div></article>`;
   }
+  /* المصطلحات المهنية: عرض جذّاب بالبحث والتصنيف ومصطلح اليوم وبطاقات تتوسّع */
+  const GCOL = { basics: "#1F7BFF", approach: "#7C5CFF", gov: "#0EA5A4", quality: "#16A34A", scope: "#E0701C", schedule: "#D5A64A", cost: "#C2410C", people: "#DB2777", risk: "#DC2626", agile: "#0891B2" };
+  const glossaryHtml = () => {
+    const G = window.GLOSSARY || [], GR = window.GLOSS_GROUPS || [], ar = lang === "ar";
+    const grp = (k) => GR.find((x) => x.k === k) || { ar: "", en: "" };
+    const day = Math.floor(Date.now() / 86400000), tod = G[day % G.length];
+    const card = (t, i) => {
+      const main = ar ? t.ar : t.en, sub = ar ? t.en : t.ar, def = ar ? t.da : t.de;
+      return `<article class="gl-card rv" style="--gc:${GCOL[t.g] || "#1F7BFF"};--d:${(i % 6) * 0.05}s" data-g="${t.g}" data-q="${esc((t.ar + " " + t.en + " " + t.da + " " + t.de).toLowerCase())}">
+        <span class="gl-chip">${esc(L(grp(t.g)))}</span>
+        <h3>${esc(main)}</h3><p class="gl-sub" dir="${ar ? "ltr" : "rtl"}">${esc(sub)}</p>
+        <p class="gl-def">${esc(def)}</p>
+        <button type="button" class="gl-more" aria-expanded="false">${b("اقرأ المزيد", "Read more")}</button>
+      </article>`;
+    };
+    return `<section class="gl-hero"><div class="wrap">
+        <div class="gl-today rv" style="--gc:${GCOL[tod.g] || "#1F7BFF"}"><span class="gl-tl">${ic("award", 16)} ${b("مصطلح اليوم", "Term of the day")}</span>
+          <h2>${esc(ar ? tod.ar : tod.en)}</h2><p class="gl-sub" dir="${ar ? "ltr" : "rtl"}">${esc(ar ? tod.en : tod.ar)}</p><p class="gl-tdef">${esc(ar ? tod.da : tod.de)}</p></div>
+        <div class="gl-tools rv"><label class="gl-search">${ic("search", 20)}<input id="gl-q" type="search" autocomplete="off" placeholder="${b("ابحث في المصطلحات بالعربية أو الإنجليزية…", "Search terms in Arabic or English…")}" aria-label="${b("بحث", "Search")}"></label>
+          <div class="gl-pills" role="group" aria-label="${b("التصنيف", "Category")}"><button type="button" class="gl-pill on" data-f="all">${b("الكل", "All")} <i>${G.length}</i></button>${GR.map((x) => `<button type="button" class="gl-pill" data-f="${x.k}" style="--gc:${GCOL[x.k]}">${esc(L(x))} <i>${G.filter((t) => t.g === x.k).length}</i></button>`).join("")}</div>
+          <p class="gl-count" id="gl-count" aria-live="polite"></p></div>
+        <div class="gl-grid" id="gl-grid">${G.map(card).join("")}</div>
+        <div class="empty" id="gl-none" hidden>${ic("search", 34)}<h3>${b("لا توجد نتائج", "No results")}</h3><p>${b("جرّب كلمة أخرى أو اختر «الكل».", "Try another word or pick “All”.")}</p></div>
+        <div class="gl-cta rv"><div><h3>${b("فهمت المصطلحات؟ حان وقت التطبيق.", "Got the terms? Now put them into practice.")}</h3><p>${b("تعلّم هذه المفاهيم ضمن دورات تحضيرية عملية للشهادات الدولية (PMP وCAPM وغيرهما) مع اختبارات محاكية وشهادة إتمام.", "Learn these concepts in practical preparation courses for international certifications (PMP, CAPM and more), with mock exams and a completion certificate.")}</p></div><a class="btn amber" href="#/programs">${b("استكشف الدورات", "Explore the courses")}</a></div>
+      </div></section>`;
+  };
+  function bindGlossary(root) {
+    const grid = $("#gl-grid", root); if (!grid) return;
+    const cards = [...grid.querySelectorAll(".gl-card")], q = $("#gl-q", root), cnt = $("#gl-count", root), none = $("#gl-none", root); let f = "all";
+    const norm = (s) => String(s || "").toLowerCase().replace(/[\u064B-\u0652\u0640]/g, "").replace(/[إأآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
+    cards.forEach((c) => (c._q = norm(c.dataset.q)));
+    const run = () => {
+      const t = norm(q.value.trim()); let n = 0;
+      cards.forEach((c) => { const show = (f === "all" || c.dataset.g === f) && (!t || c._q.includes(t)); c.hidden = !show; if (show) { n++; c.classList.add("in"); } });
+      cnt.textContent = (lang === "ar" ? "عدد المصطلحات المعروضة: " : "Terms shown: ") + n.toLocaleString("en-US"); none.hidden = n > 0;
+    };
+    q.addEventListener("input", run);
+    root.querySelectorAll(".gl-pill").forEach((p) => p.addEventListener("click", () => { f = p.dataset.f; root.querySelectorAll(".gl-pill").forEach((x) => x.classList.toggle("on", x === p)); run(); }));
+    grid.addEventListener("click", (e) => { const bt = e.target.closest(".gl-more"); if (!bt) return; const c = bt.closest(".gl-card"), o = !c.classList.contains("open"); c.classList.toggle("open", o); bt.setAttribute("aria-expanded", o); bt.textContent = o ? (lang === "ar" ? "إخفاء" : "Show less") : (lang === "ar" ? "اقرأ المزيد" : "Read more"); });
+    run();
+  }
   const emptyState = (icon, t, d, href, label) => `<div class="empty rv">${ic(icon, 34)}<h3>${t}</h3><p>${d}</p>${href ? `<a class="btn btn-line sm" href="${href}">${label}</a>` : ""}</div>`;
   const pageHead = (title, lead) => `<section class="phead"><div class="wrap"><h1>${title}</h1>${lead ? `<p class="lead">${lead}</p>` : ""}</div></section>`;
   const trademark = () => `<p class="note">${b("PMP وCAPM وPMI-RMP وPMI-ACP وPMI-CP وPMI-PMOCP علامات تجارية مملوكة لأصحابها، وتُذكر هنا للتعريف بالبرامج فقط.", "PMP, CAPM, PMI-RMP, PMI-ACP, PMI-CP and PMI-PMOCP are trademarks of their respective owners and are mentioned here to describe the programs only.")}</p>`;
@@ -445,6 +486,7 @@
 
   function bindPage(root) {
     bindContact(root);
+    bindGlossary(root);
     root.querySelectorAll(".faq-q").forEach((q) => q.onclick = () => { const o = q.getAttribute("aria-expanded") !== "true"; q.setAttribute("aria-expanded", o); q.closest(".faq-i").classList.toggle("open", o); $("#" + q.getAttribute("aria-controls")).hidden = !o; });
     const img = $("#tphoto img", root);
     if (img) { const fail = () => { img.hidden = true; $(".tph-ph", root).hidden = false; }; img.addEventListener("error", fail); if (img.complete && img.naturalWidth === 0) fail(); }
@@ -525,7 +567,8 @@
         title = cat ? L(cat.t) : b("مركز المعرفة", "Knowledge Center");
         const list = window.ARTICLES.filter((a) => !cat || a.category === cat.slug);
         html = pageHead(title, b("مصادر ومقالات في إدارة المشاريع وما يتصل بها.", "Resources and articles on project management and related fields.")) + `<section class="sec"><div class="wrap"><div class="grid4 cats">${window.KCATS.map((c) => `<a class="kcat ${cat && cat.slug === c.slug ? "on" : ""}" href="${c.href || "#/knowledge/" + c.slug}"><span class="bico">${ic(c.icon, 24)}</span><span>${L(c.t)}</span></a>`).join("")}</div>
-          <div class="gap">${list.length ? `<div class="grid3">${list.map(articleCard).join("")}</div>` : emptyState("file", b("لا توجد مقالات في هذا القسم بعد", "No articles in this category yet"), b("سيظهر المحتوى هنا فور نشره.", "Content will appear here once published."))}</div></div></section>`;
+          </div></section>${cat && cat.slug === "glossary" && window.GLOSSARY ? glossaryHtml() : `<section class="sec" style="padding-top:0"><div class="wrap">
+          <div class="gap">${list.length ? `<div class="grid3">${list.map(articleCard).join("")}</div>` : emptyState("file", b("لا توجد مقالات في هذا القسم بعد", "No articles in this category yet"), b("سيظهر المحتوى هنا فور نشره.", "Content will appear here once published."))}</div></div></section>`}`;
         break;
       }
       case "blog":
