@@ -24,11 +24,11 @@
     const [qb, qc] = await Promise.all([db.from("qb_questions").select("course_id,status"), db.from("quiz_content").select("course_id")]);
     K.bankCounts = {}; (qb.data || []).forEach((r) => { if (r.status !== "archived") K.bankCounts[r.course_id] = (K.bankCounts[r.course_id] || 0) + 1; });
     K.unitQ = {}; (qc.data || []).forEach((r) => (K.unitQ[r.course_id] = (K.unitQ[r.course_id] || 0) + 1));
-    /* عدّاد «أسئلة»: مجموع أسئلة اختبارات الوحدات (المجالات) والاختبارات الشاملة؛ يُستثنى «اختبر أخطاءك» */
-    K.examQ = {};
+    /* عدّاد «أسئلة»: عدد الأسئلة المميّزة في اختبارات الوحدات (المجالات) والاختبارات الشاملة (السؤال المكرر في أكثر من اختبار يُحسب مرة)؛ يُستثنى «اختبر أخطاءك» */
+    K.examQ = {}; const seenQ = {};
     try {
       const ex = (await db.from("exams").select("id,course_id,kind").neq("kind", "mistakes")).data || [], owner = {}; ex.forEach((e) => (owner[e.id] = e.course_id));
-      for (let from = 0; ; from += 1000) { const r = await db.from("exam_questions").select("exam_id").order("exam_id").order("pos").range(from, from + 999); const rows = r.data || []; rows.forEach((x) => { const cid = owner[x.exam_id]; if (cid) K.examQ[cid] = (K.examQ[cid] || 0) + 1; }); if (rows.length < 1000) break; }
+      for (let from = 0; ; from += 1000) { const r = await db.from("exam_questions").select("exam_id,question_id").order("exam_id").order("pos").range(from, from + 999); const rows = r.data || []; rows.forEach((x) => { const cid = owner[x.exam_id]; if (!cid) return; const st = seenQ[cid] || (seenQ[cid] = new Set()); if (!st.has(x.question_id)) { st.add(x.question_id); K.examQ[cid] = (K.examQ[cid] || 0) + 1; } }); if (rows.length < 1000) break; }
     } catch (z) { K.examQ = {}; }
   }
   const course = (id) => K.courses.find((c) => c.id === id);
@@ -51,7 +51,7 @@
   const CCOLOR = { core: "#1d4ed8", risk: "#b91c1c", agile: "#7c3aed", construction: "#b45309", pmo: "#0f766e" };
   const statsOf = (cid) => {
     const c = course(cid), us = unitsOf(cid), ls = lessonsOf(cid), mins = ls.reduce((a, l) => a + (+l.mins || 0), 0);
-    const hours = c && +c.hours > 0 ? +c.hours : Math.round((mins / 60) * 10) / 10;
+    const hours = Math.max(c && +c.hours > 0 ? Math.round(+c.hours) : Math.round(mins / 60), mins > 0 || (c && +c.hours > 0) ? 1 : 0);
     return { units: us.length, lessons: ls.length, files: ls.filter((l) => l.lesson_type === "file").length, questions: (K.examQ || {})[cid] || 0, hours, learners: learnersOf(cid) };
   };
   const learnersOf = (cid) => new Set(subsOf(cid).map((s) => s.user_id)).size;
