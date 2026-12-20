@@ -22,7 +22,7 @@
      head = [عنوان الصفحة عربي، إنجليزي، وصفها عربي، إنجليزي]، items = [[معرّف التبويب، عربي، إنجليزي]] والأول افتراضي */
   const TABS = {
     health: { head: ["فحص المنصة", "Platform Check", "فحص الخدمات والتكاملات (قاعدة البيانات والمصادقة والتخزين والبريد والواجهات) وفحص سلامة بيانات المنصة وواجهتها، في مكان واحد.", "Check the services and integrations (database, auth, storage, email, APIs) and the integrity of the platform's data and UI, in one place."], items: [["services", "الخدمات والتكاملات", "Services & integrations"], ["data", "فحص البيانات", "Data check"]] },
-    engage: { head: ["إدارة التواصل والتفاعل", "Communication & Engagement", "كل ما يخص تواصلك مع المتدربين وتفاعلهم معك: الإشعارات والإعلانات، تقييمات الدورات، التوصيات والتغذية الراجعة، ورسائل صفحة «تواصل معنا».", "Everything about your communication with learners and their engagement: notifications and announcements, course reviews, recommendations and feedback, and Contact page messages."], items: [["announce", "الإشعارات والإعلانات", "Notifications & announcements"], ["reviews", "تقييمات الدورات", "Course reviews"], ["feedback", "التغذية الراجعة", "Feedback"], ["contactmsgs", "رسائل التواصل", "Contact messages"]] },
+    engage: { head: ["إدارة التواصل والتفاعل", "Communication & Engagement", "كل ما يخص تواصلك مع المتدربين وتفاعلهم معك: الإشعارات والإعلانات، تقييمات الدورات، التوصيات والتغذية الراجعة، ورسائل صفحة «تواصل معنا».", "Everything about your communication with learners and their engagement: notifications and announcements, course reviews, recommendations and feedback, and Contact page messages."], items: [["announce", "الإشعارات والإعلانات", "Notifications & announcements"], ["reviews", "تقييمات الدورات", "Course reviews"], ["feedback", "التغذية الراجعة", "Feedback"], ["contactmsgs", "رسائل التواصل", "Contact messages"], ["alerts", "إدارة الإشعارات", "Notification management"]] },
     devreports: { head: ["تقارير التطوير", "Development Reports", "سجل إصدارات الموقع (ما تغيّر وأين وصل العمل)، والتقارير والنسخ المسجّلة في قاعدة البيانات.", "The site's release log (what changed and where the work stands) and the reports and versions recorded in the database."], items: [["releases", "سجل الإصدارات", "Release log"], ["reports", "التقارير والنسخ", "Reports & versions"]] }
   };
   /* أقسام كانت في القائمة الرئيسية ونُقلت إلى هنا (seb / diag / devlog): [الصفحة الجديدة، التبويب]. تُحوَّل تلقائيًا (انظر redirect) */
@@ -129,6 +129,7 @@
     "engage/reviews": { m: () => window.AREVIEWS },
     "engage/feedback": { m: () => window.AFEEDBACK },
     "engage/contactmsgs": { m: () => window.ACONTACT },
+    "engage/alerts": { m: () => window.AALERTS },
     "devreports/releases": { html: () => (X.devlogView ? X.devlogView(true) : "") },
     "devreports/reports": { m: () => window.ADEVR }
   };
@@ -203,7 +204,7 @@
   }
 
   window.ASYS = {
-    init(ctx) { X = ctx; ["AAUDIT", "AHEALTH", "ADEVR", "ASECMON", "APDFWM", "ASUPA", "ANNOUNCE", "AREVIEWS", "AFEEDBACK", "ACONTACT", "ASUBREQ", "ADEVCHECK"].forEach((n) => { if (window[n]) window[n].init(ctx, H); }); },
+    init(ctx) { X = ctx; ["AAUDIT", "AHEALTH", "ADEVR", "ASECMON", "APDFWM", "ASUPA", "ANNOUNCE", "AREVIEWS", "AFEEDBACK", "ACONTACT", "AALERTS", "ASUBREQ", "ADEVCHECK"].forEach((n) => { if (window[n]) window[n].init(ctx, H); }); },
     navHtml, mainNav, isMain, view, wire, label, isSys, syncHash, fromHash, redirect, H
   };
 })();

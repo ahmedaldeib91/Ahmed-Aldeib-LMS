@@ -43,8 +43,13 @@
       if (!u.error && typeof u.count === "number") unread = u.count; else unread = items.filter((x) => !x.read_at).length;
       if (isAdm()) {
         /* استفسارات «تواصل معنا» الجديدة (status = new): تُحذف من العدّاد عند فتحها (تصير read) */
+        /* إدارة الإشعارات: إن أوقف المدير نوع «contact» لا تُعرض الاستفسارات في الجرس (الافتراضي مفعّل) */
+        const pf = await c.client.from("admin_alert_prefs").select("enabled").eq("key", "contact").maybeSingle();
+        if (!pf.error && pf.data && pf.data.enabled === false) { msgs = []; msgN = 0; }
+        else {
         const m = await c.client.from("contact_messages").select("id,code,name,topic,created_at", { count: "exact" }).eq("status", "new").order("created_at", { ascending: false }).limit(20);
         if (!m.error) { msgs = m.data || []; msgN = typeof m.count === "number" ? m.count : msgs.length; }
+        }
       } else { msgs = []; msgN = 0; }
     } catch (e) {}
     busy = false; paintBadge(); if (open) render();
