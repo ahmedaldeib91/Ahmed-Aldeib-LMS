@@ -430,7 +430,9 @@
       + `<section class="sec dk ab-trainer"><div class="wrap">
         ${secHead(b("عن المدرّب", "About the Trainer"), nm, b("مهندس مدني | متخصص في الرقابة على المشاريع وإدارة المشاريع والمخاطر | مدرّب مهني", "Civil Engineer | Project Control, Project & Risk Management Specialist | Professional Trainer"))}
         <div class="trainer"><figure class="tphoto rv" id="tphoto"><img src="${esc(T.photo)}" alt="${esc(nm)}" width="640" height="800" loading="lazy" decoding="async"><div class="tph-ph" hidden>${ic("camera", 36)}<span>${b("صورة المدرب", "Trainer photo")}</span></div></figure>
-          <div class="tbody ab-bio rv" style="--d:.1s">${bio.map((p) => `<p>${p}</p>`).join("")}
+          <div class="tbody ab-bio rv" style="--d:.1s"><p class="ab-lead">${bio[0]}</p>
+            <div class="ab-bgrid">${[["compass", b("التركيز المهني", "Professional Focus"), bio[1]], ["award", b("الشهادات والتدريب", "Credentials & Training"), bio[2]], ["target", b("مجالات الاهتمام", "Areas of Interest"), bio[3]]].map(([icn, h, t]) => `<article class="ab-bc"><span class="ab-bci">${ic(icn, 22)}</span><div><h4>${h}</h4><p>${t}</p></div></article>`).join("")}</div>
+            <blockquote class="ab-bq">${bio[4]}</blockquote>
             <span class="ab-atp">${ic("award", 18)} ${b("مدرّب ضمن منظومة PMI Authorized Training Partner (ATP)", "Trainer within the PMI Authorized Training Partner (ATP) network")}</span></div></div>
         <h3 class="ab-h3 rv">${b("مجالات التخصص", "Areas of Specialization")}</h3>
         <ul class="ab-spec">${spec.map((x, i) => `<li class="rv" style="--d:${(i % 3) * 0.07}s"><span class="ab-gi">${ic(x[0], 20)}</span><span><b>${b(x[1], x[2])}</b>${lang === "ar" ? `<small dir="ltr">${x[2]}</small>` : ""}</span></li>`).join("")}</ul>

@@ -3173,3 +3173,15 @@ html[data-theme="dark"] .xr-wk li{background:hsl(222 38% 14.5%);border-color:hsl
 .adm-mfa-bar span{display:inline-flex;gap:8px;align-items:center}
 
 .nf-sec{padding:8px 14px 4px;font-size:.78rem;font-weight:800;color:#d5a64a;letter-spacing:.2px}.nf-msg .nf-tx b{color:#fff}
+
+/* عن المدرّب: عرض السيرة بتسلسل بصري (مقدمة، بطاقات، اقتباس ختامي) */
+.ab-bio .ab-lead{font-size:1.2rem;line-height:2;color:#fff;font-weight:600;margin:0 0 20px;padding-inline-start:18px;border-inline-start:4px solid #F0CC7A;border-image:linear-gradient(180deg,#F0CC7A,#2f8bff) 1}
+.ab-bgrid{display:grid;gap:12px;margin:0 0 20px}
+.ab-bc{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);transition:border-color .25s,transform .25s var(--ease)}
+.ab-bc:hover{border-color:rgba(240,204,122,.45);transform:translateY(-2px)}
+.ab-bci{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,rgba(47,139,255,.35),rgba(47,139,255,.12));color:#9ed0ff}
+.ab-bc h4{margin:0 0 4px;color:#F0CC7A;font-size:.98rem;font-weight:800}
+.ab-bio .ab-bc p{margin:0;font-size:.98rem;line-height:1.95;color:#d3def2}
+.ab-bq{position:relative;margin:0 0 18px;padding:22px 26px;border-radius:20px;background:linear-gradient(135deg,rgba(47,139,255,.22),rgba(213,166,74,.12));border:1px solid rgba(255,255,255,.14);color:#fff;font-size:1.06rem;line-height:2;font-weight:600}
+.ab-bq::before{content:"\201C";position:absolute;inset-inline-end:18px;top:-8px;font-family:Georgia,serif;font-size:4.4rem;line-height:1;color:#F0CC7A;opacity:.6}
+@media(max-width:640px){.ab-bio .ab-lead{font-size:1.08rem}.ab-bc{padding:14px}.ab-bq{padding:20px 18px}}
