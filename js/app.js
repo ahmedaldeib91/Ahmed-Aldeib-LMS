@@ -567,5 +567,5 @@
   HOME.renderShell();
   window.addEventListener("hashchange", route);
   route();
-  CLOUD.ready.then(async () => { if (!CLOUD.enabled) return; await CLOUD.loadCatalog(); if (CLOUD.user) await adopt(CLOUD.user); else await CLOUD.loadAccess(); await CLOUD.loadArticles(); route(); });
+  CLOUD.ready.then(async () => { if (!CLOUD.enabled) return; await CLOUD.loadCatalog(); if (CLOUD.user) await adopt(CLOUD.user); else await CLOUD.loadAccess(); await CLOUD.loadArticles(); try { await CLOUD.loadGlossary(); } catch (e) {} route(); });
 })();

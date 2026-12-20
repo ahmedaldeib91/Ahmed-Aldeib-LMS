@@ -513,11 +513,12 @@
   }
   function articlesView() {
     const cats = window.KCATS.filter((k) => !k.noArticles), f = S.kf || "all", cnt = { all: S.arts.length }; S.arts.forEach((x) => (cnt[x.category] = (cnt[x.category] || 0) + 1));
+    if (window.AGLOSS) { cnt.glossary = AGLOSS.count(); if (!AGLOSS.loaded()) AGLOSS.load(); }
     const arts = S.arts.filter((x) => f === "all" || x.category === f).sort((p, q) => String(q.published_at || "9").localeCompare(String(p.published_at || "9")));
     const chip = (k, l) => `<button type="button" class="btn ${f === k ? "btn-gold" : "btn-line"} sm" data-akf="${esc(k)}">${l} (${N(cnt[k] || 0)})</button>`;
     return `<header class="adm-head"><div><h1>${b("مركز المعرفة", "Knowledge Center")}</h1><p>${b("أدر محتوى مركز المعرفة الذي يراه كل زوار الموقع: المدونة والنماذج والقوالب والمصطلحات المهنية. أضف المحتوى وعدّله وانشره أو احذفه من هنا.", "Manage the Knowledge Center content every site visitor sees: blog, templates and glossary. Add, edit, publish or delete it here.")}</p></div><button type="button" class="btn btn-gold" data-act="add-art">${ic("plus", 18)} ${b("إضافة محتوى", "Add content")}</button></header>
       <div class="adm-hbtns kc-tb">${chip("all", b("الكل", "All"))}${cats.map((k) => chip(k.slug, esc(k.t[isAr() ? "ar" : "en"]))).join("")}</div>
-      <div class="adm-list">${arts.length ? `<div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("العنوان", "Title")}</th><th class="hide-m">${b("القسم", "Section")}</th><th class="hide-m">${b("تاريخ النشر", "Published")}</th><th>${b("الحالة", "Status")}</th><th class="col-a">${b("إجراءات", "Actions")}</th></tr></thead><tbody>${arts.map((x) => `<tr><td><b lang="ar">${esc(x.title_ar)}</b>${x.title_en ? `<small dir="ltr" class="adm-sub-prog">${esc(x.title_en)}</small>` : ""}</td><td class="hide-m"><span class="abadge">${esc(kLabel(x.category))}</span></td><td class="hide-m">${x.published_at ? fmtD(x.published_at) : "—"}</td><td><span class="abadge ${x.is_published ? "st-active" : "st-suspended"}"><i></i>${x.is_published ? b("منشور", "Published") : b("مسودة", "Draft")}</span></td>
+      <div class="adm-list">${f === "glossary" && window.AGLOSS ? AGLOSS.view() : arts.length ? `<div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("العنوان", "Title")}</th><th class="hide-m">${b("القسم", "Section")}</th><th class="hide-m">${b("تاريخ النشر", "Published")}</th><th>${b("الحالة", "Status")}</th><th class="col-a">${b("إجراءات", "Actions")}</th></tr></thead><tbody>${arts.map((x) => `<tr><td><b lang="ar">${esc(x.title_ar)}</b>${x.title_en ? `<small dir="ltr" class="adm-sub-prog">${esc(x.title_en)}</small>` : ""}</td><td class="hide-m"><span class="abadge">${esc(kLabel(x.category))}</span></td><td class="hide-m">${x.published_at ? fmtD(x.published_at) : "—"}</td><td><span class="abadge ${x.is_published ? "st-active" : "st-suspended"}"><i></i>${x.is_published ? b("منشور", "Published") : b("مسودة", "Draft")}</span></td>
         <td class="col-a"><div class="adm-qa"><button type="button" class="btn btn-line sm" data-art="edit" data-slug="${esc(x.slug)}" title="${b("تعديل", "Edit")}" aria-label="${b("تعديل", "Edit")}">${ic("edit", 15)}</button><button type="button" class="btn btn-line sm ${x.is_published ? "warn" : "ok"}" data-art="toggle" data-slug="${esc(x.slug)}" data-pub="${x.is_published ? 1 : 0}" title="${x.is_published ? b("إلغاء النشر", "Unpublish") : b("نشر", "Publish")}" aria-label="${x.is_published ? b("إلغاء النشر", "Unpublish") : b("نشر", "Publish")}">${ic(x.is_published ? "ban" : "check", 15)}</button><button type="button" class="btn btn-line sm danger" data-art="del" data-slug="${esc(x.slug)}" title="${b("حذف", "Delete")}" aria-label="${b("حذف", "Delete")}">${ic("trash", 15)}</button></div></td></tr>`).join("")}</tbody></table></div>` : `<div class="adm-empty">${ic("file", 32)}<h3>${b("لا يوجد محتوى في هذا القسم بعد", "No content in this section yet")}</h3><p>${b("أضف أول محتوى ليظهر في مركز المعرفة بعد نشره.", "Add the first item; it appears in the Knowledge Center once published.")}</p></div>`}</div>
 `;
   }
@@ -823,7 +824,7 @@
       if (act === "import") return importDlg();
       if (act === "export") return exportUsers();
       if (act === "print") return printUsers();
-      if (act === "add-art") return articleDlg(null);
+      if (act === "add-art") return S.kf === "glossary" && window.AGLOSS ? AGLOSS.edit(null) : articleDlg(null);
       if (act === "close") { S.sel = null; return draw(); }
       if (act === "reset") return draw();
       if (u && act === "pw-set") return passwordDlg(u);
@@ -917,7 +918,7 @@
       rpcv: async (fn, args) => { const { data, error } = await db.rpc(fn, args); if (error) throw error; return data; },
       reload: async () => { C.clearContent(); await C.loadCatalog(); await refresh(); }, reloadQuiet: async () => { await KADM.load(); } }, view);
     const ax = { subDlg, S, b, esc, ic, N, fmtD, $, $$, isAr, dialog, confirmDlg, toast, rpc, db, C, draw, downloadCsv, devlogView };
-    if (window.AOV) AOV.init(ax); if (window.ACERT) ACERT.init(ax); if (window.ADIAG) ADIAG.init(ax); if (window.ASEB) ASEB.init(ax);
+    if (window.AGLOSS) AGLOSS.init(ax); if (window.AOV) AOV.init(ax); if (window.ACERT) ACERT.init(ax); if (window.ADIAG) ADIAG.init(ax); if (window.ASEB) ASEB.init(ax);
     /* إدارة النظام: #/admin/system/<page>[/<tab>] يفتح الصفحة (والتبويب) مباشرة؛ #/admin العادي يخرج من أقسامها */
     if (window.ASYS) { ASYS.init(ax); const hs = ASYS.fromHash(); if (hs) S.section = hs; else if (ASYS.isSys(S.section)) S.section = "overview"; }
     /* إدارة المساعد الذكي: #/admin/ai/<tab> (بعد ASYS لأنها تستخدم أدواته المشتركة) */

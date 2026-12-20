@@ -194,6 +194,13 @@
     if (error || !data) return;
     window.ARTICLES = data.map((a) => ({ slug: a.slug, category: a.category, title: { ar: a.title_ar, en: a.title_en || a.title_ar }, summary: { ar: a.summary_ar || "", en: a.summary_en || a.summary_ar || "" }, date: a.published_at, image: a.image_url }));
   };
+  /* المصطلحات المهنية: من الجدول إن وُجدت فيه مصطلحات منشورة، وإلا تبقى القائمة الثابتة (js/glossary-data.js) */
+  C.loadGlossary = async () => {
+    if (!window.GLOSSARY_STATIC) window.GLOSSARY_STATIC = window.GLOSSARY || [];
+    const { data, error } = await C.client.from("glossary_terms").select("term_en,term_ar,group_key,def_ar,def_en").eq("is_published", true).order("created_at", { ascending: true }).limit(3000);
+    if (error || !data) return;
+    window.GLOSSARY = data.length ? data.map((r) => ({ en: r.term_en, ar: r.term_ar, g: r.group_key, da: r.def_ar, de: r.def_en })) : window.GLOSSARY_STATIC;
+  };
   /* مقال واحد بنصه الكامل (للزوار: المنشور فقط بسياسة RLS) */
   C.loadArticle = async (slug) => { if (!C.client) return null; const { data } = await C.client.from("articles").select("*").eq("slug", slug).eq("is_published", true).maybeSingle(); return data || null; };
   C.profile = null;
