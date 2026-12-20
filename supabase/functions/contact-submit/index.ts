@@ -17,12 +17,11 @@ const corsFor = (req: Request): Record<string, string> => {
 };
 const mkJson = (CORS: Record<string, string>) => (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" } });
 // Visitor IP is stored only as HMAC-SHA256(service-role key, ip): the key is a server-side secret, so the hash cannot be reversed by
-// brute-forcing the IPv4 space. The IP comes from the header the platform sets (cf-connecting-ip, overwritten by the Cloudflare edge);
-// the fallback is the LAST x-forwarded-for hop (appended by the proxy), never the first one, which a client can forge. With no IP the
-// per-IP limit is skipped and only the per-address and overall limits apply.
+// brute-forcing the IPv4 space. The IP comes ONLY from cf-connecting-ip (set and overwritten by the Cloudflare edge). x-forwarded-for is
+// not used: its hops can be a proxy address (everyone in one bucket) or client-forged. With no IP the per-IP limit is skipped and only
+// the per-address and overall limits apply.
 const ipHash = async (req: Request, secret: string): Promise<string | null> => {
-  const xff = (req.headers.get("x-forwarded-for") || "").split(",").map((x) => x.trim()).filter(Boolean);
-  const ip = (req.headers.get("cf-connecting-ip") || xff[xff.length - 1] || "").trim();
+  const ip = (req.headers.get("cf-connecting-ip") || "").trim();
   if (!ip || ip.length > 64) return null;
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const d = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(ip));

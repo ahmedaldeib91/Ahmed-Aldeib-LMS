@@ -70,15 +70,18 @@
     el.addEventListener("change", (e) => {
       const t = e.target, c = t.closest && t.closest("[data-cid]");
       if (t.id === "cm-f") { R.f = t.value; paint(); }
-      else if (c && t.hasAttribute("data-cm-st")) save(c.dataset.cid, { status: t.value });
+      else if (c && t.hasAttribute("data-cm-st")) save(c.dataset.cid, { status: t.value }).then(() => { if (window.NOTIF) window.NOTIF.reload(); });
       else if (c && t.hasAttribute("data-cm-note")) save(c.dataset.cid, { note: t.value.trim() || null });
     });
     el.addEventListener("click", (e) => {
+      const c0 = e.target.closest("[data-cid]");
+      /* فتح الاستفسار (النقر عليه) يعلّمه مقروءًا فينقص عدّاد الجرس */
+      if (c0 && !e.target.closest("select,input,textarea")) { const r0 = (R.rows || []).find((x) => x.id === c0.dataset.cid); if (r0 && r0.status === "new") { save(r0.id, { status: "read" }).then(() => { if (window.NOTIF) window.NOTIF.reload(); }); } }
       const a = e.target.closest("[data-cm]"); if (!a) return;
       const c = a.closest("[data-cid]"), id = c && c.dataset.cid;
       if (a.dataset.cm === "reload") load();
       else if (a.dataset.cm === "toggle") { R.open = R.open === id ? null : id; paint(); }
-      else if (a.dataset.cm === "mail") { const row = (R.rows || []).find((x) => x.id === id); if (row && row.status === "new") save(id, { status: "read" }); }
+      else if (a.dataset.cm === "mail") { const row = (R.rows || []).find((x) => x.id === id); if (row && row.status === "new") save(id, { status: "read" }).then(() => { if (window.NOTIF) window.NOTIF.reload(); }); }
     });
   }
   window.ACONTACT = { init(ctx, h) { X = ctx; H = h; }, view, wire };
