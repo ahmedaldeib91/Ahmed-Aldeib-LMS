@@ -57,7 +57,7 @@
     ctl(); state(); q('[data-pe="close"]').focus();
     try {
       const [L, JS, meas] = await Promise.all([W().libPdf(), W().libJs(), W().measurer()]); E.measure = meas;
-      E.bytes = await (await window.CLOUD.deliverBytes(file, true)).arrayBuffer(); E.doc = await JS.getDocument({ data: E.bytes.slice(0) }).promise; E.n = E.doc.numPages;
+      E.bytes = await (await window.CLOUD.deliverBytes(file, true)).arrayBuffer(); E.doc = await JS.getDocument({ data: E.bytes.slice(0), isEvalSupported: false }).promise; E.n = E.doc.numPages;
       E.page = Math.min(Math.max(E.cfg.preview_page, 1), E.n); q("#pw-n").textContent = E.n; q("#pw-pg").max = E.n; q("#pw-load").hidden = true; await showPage(); thumbs();
     } catch (x) { q("#pw-load").textContent = b("تعذّر فتح الملف للمعاينة. تأكد أنه PDF سليم وغير محمي بكلمة مرور.", "Could not open the file for preview. Make sure it is a valid, non-password-protected PDF."); }
   }
@@ -88,7 +88,7 @@
     if (!E || !E.doc) return; const my = ++E.token, p = await E.doc.getPage(E.page), vp1 = p.getViewport({ scale: 1 }); E.vw = vp1.width; E.vh = vp1.height;
     const stage = q("#pw-stage"), mw = Math.min(stage.parentElement.clientWidth - 4 || 560, 640), sc = Math.min(mw / vp1.width, 700 / vp1.height); E.scale = sc;
     const vp = p.getViewport({ scale: sc }), cv = q("#pw-cv"), dpr = Math.min(window.devicePixelRatio || 1, 2); cv.width = Math.round(vp.width * dpr); cv.height = Math.round(vp.height * dpr); cv.style.width = vp.width + "px"; cv.style.height = vp.height + "px"; stage.style.width = vp.width + "px"; stage.style.height = vp.height + "px";
-    const src = E.actual && E.stamped ? await (await W().libJs()).getDocument({ data: E.stamped.slice(0) }).promise.then((d) => d.getPage(E.page)) : p;
+    const src = E.actual && E.stamped ? await (await W().libJs()).getDocument({ data: E.stamped.slice(0), isEvalSupported: false }).promise.then((d) => d.getPage(E.page)) : p;
     await src.render({ canvasContext: cv.getContext("2d"), viewport: src.getViewport({ scale: sc * dpr }) }).promise; if (my !== E.token) return;
     q("#pw-pg").value = E.page; q("#pw-dim").textContent = Math.round(E.vw) + "×" + Math.round(E.vh) + " pt · " + (E.vw > E.vh ? b("أفقية", "landscape") : b("عمودية", "portrait")) + (E.page === 1 && E.cfg.exclude_cover ? " · " + b("الغلاف: لا يُختم", "cover: not stamped") : W().parsePages(E.cfg.exclude_pages).has(E.page) ? " · " + b("مستثناة: لا تُختم", "excluded: not stamped") : "");
     renderOverlay();

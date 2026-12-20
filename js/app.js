@@ -153,7 +153,7 @@
     host.innerHTML = '<p class="db-muted" aria-busy="true">جارٍ تحضير الملف للقراءة…</p>'; host.hidden = false;
     try {
       const [lib, blob] = await Promise.all([window.PDFWM.libJs(), CLOUD.deliverBytes(f.lesson ? f : { id: f.id })]);
-      const doc = await lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
+      const doc = await lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), isEvalSupported: false }).promise;
       if (!host.isConnected) return;
       host.innerHTML = `<div class="pdf-tb no-print" dir="rtl" style="display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:8px"><button type="button" class="btn alt sm" data-z="-1" aria-label="تصغير">−</button><span class="db-muted" data-zl aria-live="polite">100%</span><button type="button" class="btn alt sm" data-z="1" aria-label="تكبير">+</button><button type="button" class="btn alt sm" data-z="0">ملاءمة العرض</button><button type="button" class="btn alt sm" data-fs>⛶ ملء الشاشة</button><span class="db-muted">${N(doc.numPages)} صفحة</span></div><div class="pdf-rd" dir="ltr" aria-label="${esc(f.file_name)}" style="overflow:auto;max-height:min(85vh,1000px)"></div>`;
       const box = host.querySelector(".pdf-rd"), zl = host.querySelector("[data-zl]"), first = await doc.getPage(1), v1 = first.getViewport({ scale: 1 });
