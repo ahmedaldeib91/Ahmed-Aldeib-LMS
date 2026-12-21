@@ -170,7 +170,6 @@ ${button(url, "الدخول إلى لوحتي")}
       html: layout("تذكير بانتهاء الاشتراك", `ينتهي اشتراكك في ${course} بتاريخ ${when}`, `${greet(name)}
 <p style="margin:0 0 12px">نذكّرك بأن اشتراكك في <b>${esc(course)}</b> سينتهي بتاريخ:</p>
 <p style="margin:0 0 16px;text-align:center"><span style="display:inline-block;padding:10px 22px;border-radius:10px;background:#fff7e6;border:1px solid ${C.gold};font-weight:bold;color:${C.navy}">${esc(when)}</span></p>
-<p style="margin:0 0 12px">للاستمرار في الوصول إلى المحتوى والاختبارات دون انقطاع، تواصل معنا لتجديد الاشتراك.</p>
 ${button(url, "عرض اشتراكاتي")}`),
       text: `مرحبًا ${name}،\nاشتراكك في ${course} ينتهي بتاريخ ${when}.\nلوحتك: ${url}`,
     };
