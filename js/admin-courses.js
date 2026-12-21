@@ -570,8 +570,8 @@
     if (!K.B || K.B.cid !== c.id) { K.B = null; openBuilder(c.id).then(() => paintB()); }
     if (K.wtab !== "files") return `<div id="k-b">${builderHtml()}</div>`;
     /* قسم ضبط علامة PDF لملفات هذه الدورة (خارج k-b فلا يُعاد رسمه مع المنهج) */
-    setTimeout(() => { const h = $("#k-pw"); if (h && window.APDFWM) window.APDFWM.mount(h, unitIds(c.id)); }, 0);
-    return `<div id="k-b">${builderHtml()}</div><div id="k-pw"></div>`;
+    setTimeout(() => { const h = $("#k-pw"); if (h && window.APDFWM) window.APDFWM.mount(h, unitIds(c.id)); const g = $("#k-dl"); if (g && window.APDFWM) window.APDFWM.mountDelivery(g, unitIds(c.id)); }, 0);
+    return `<div id="k-b">${builderHtml()}</div><div id="k-pw"></div><div id="k-dl"></div>`;
   }
   const pos = (a) => a.split(":").map(Number);
   function moveLesson(from, to) { /* to: [mi, li] insert index */

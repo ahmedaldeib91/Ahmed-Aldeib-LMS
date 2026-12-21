@@ -35,11 +35,11 @@
     host.onclick = (e) => { const t = e.target.closest("[data-pw]"); if (!t) return; if (t.dataset.pw === "reload") loadList(); else if (t.dataset.pw === "edit") openEditor(F.files.find((f) => f.id === t.dataset.id)); };
     loadList();
   }
-  /* مراقبة التسليم تبقى ضمن صفحة الحماية والمراقبة */
-  function mountDelivery(host) {
+  /* مراقبة تسليم ملفات دورة واحدة (تحت ضبط العلامة) */
+  function mountDelivery(host, units) {
     if (!host) return;
-    host.innerHTML = `<section class="sy-card pw" id="pw-dl"><div class="sy-ch"><h3>${b("مراقبة تسليم الملفات (كل مصادر التخزين)", "File delivery monitor (all storage sources)")}</h3></div><div id="pw-dlb" class="sy-muted">${b("جارٍ التحميل…", "Loading…")}</div></section>`;
-    X.db.rpc("admin_file_delivery_summary", { p_days: 7 }).then((r) => { const el = host.querySelector("#pw-dlb"); if (!el) return; const d = r && (r.data !== undefined ? r.data : r); if (!d || !d.by_source) { el.textContent = b("تعذّر تحميل الملخص.", "Could not load the summary."); return; }
+    host.innerHTML = `<section class="sy-card pw" id="pw-dl"><div class="sy-ch"><h3>${b("تسليم ملفات هذه الدورة (آخر 7 أيام)", "This course's file delivery (last 7 days)")}</h3></div><div id="pw-dlb" class="sy-muted">${b("جارٍ التحميل…", "Loading…")}</div></section>`;
+    X.db.rpc("admin_file_delivery_summary_units", { p_units: units || [], p_days: 7 }).then((r) => { const el = host.querySelector("#pw-dlb"); if (!el) return; const d = r && (r.data !== undefined ? r.data : r); if (!d || !d.by_source) { el.textContent = b("تعذّر تحميل الملخص.", "Could not load the summary."); return; }
       el.innerHTML = (d.by_source.length ? `<div class="ov-tw"><table class="ov-tbl"><thead><tr><th>${b("المصدر", "Source")}</th><th>${b("الطلبات", "Requests")}</th><th>${b("ناجح", "OK")}</th><th>${b("فاشل", "Failed")}</th><th>${b("بعلامة مائية", "Watermarked")}</th><th>${b("متوسط الزمن (مل‌ث)", "Avg ms")}</th></tr></thead><tbody>${d.by_source.map((s) => `<tr><td>${esc(s.source === "gdrive" ? "Google Drive" : s.source === "supabase" ? "Supabase" : s.source)}</td><td>${X.N(s.total)}</td><td>${X.N(s.ok)}</td><td>${X.N(s.failed)}</td><td>${X.N(s.watermarked)}</td><td>${s.avg_ms == null ? "—" : X.N(s.avg_ms)}</td></tr>`).join("")}</tbody></table></div>` : `<p>${b("لا طلبات تنزيل خلال آخر 7 أيام.", "No downloads in the last 7 days.")}</p>`) + (d.errors.length ? `<p class="hint">${b("أسباب الفشل: ", "Failure reasons: ")}${d.errors.map((x) => esc(x.error_code || "?") + " (" + esc(x.source) + ") × " + X.N(x.n)).join(" · ")}</p>` : ""); }).catch(() => { const el = host.querySelector("#pw-dlb"); if (el) el.textContent = b("تعذّر تحميل الملخص.", "Could not load the summary."); });
   }
 
