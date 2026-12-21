@@ -4,7 +4,7 @@
   "use strict";
   let X = null;
   const b = (...a) => X.b(...a), esc = (s) => X.esc(s), ic = (...a) => X.ic(...a), W = () => window.PDFWM, SAMPLE = "trainee@example.com";
-  const F = { files: [], cfgs: {}, units: {}, err: "", loading: false };
+  const F = { files: [], cfgs: {}, units: {}, only: null, err: "", loading: false };
   let host = null, E = null;
   const fmtD = (t) => { try { return new Date(t).toLocaleString(X.isAr() ? "ar-u-nu-latn" : "en-GB", { dateStyle: "medium", timeStyle: "short" }); } catch (e) { return ""; } };
   const unitName = (u) => { const t = F.units[u]; return t || u; };
@@ -15,7 +15,7 @@
     try {
       const [f, c, u] = await Promise.all([X.db.from("lesson_files").select("id,unit,lesson_idx,file_name,mime_type,storage_path,size_bytes,source").eq("mime_type", "application/pdf").order("unit").order("lesson_idx").order("sort_order"), X.db.from("pdf_watermark_configs").select("*"), X.db.from("course_units").select("course_id,title")]);
       if (f.error) throw f.error; if (c.error) throw c.error;
-      F.files = f.data || []; F.cfgs = {}; (c.data || []).forEach((r) => (F.cfgs[r.file_id] = r)); F.units = {}; ((u && u.data) || []).forEach((r) => (F.units[r.course_id] = r.title));
+      F.files = (f.data || []).filter((r) => !F.only || F.only.includes(r.unit)); F.cfgs = {}; (c.data || []).forEach((r) => (F.cfgs[r.file_id] = r)); F.units = {}; ((u && u.data) || []).forEach((r) => (F.units[r.course_id] = r.title));
     } catch (e) { F.err = b("تعذّر تحميل ملفات PDF.", "Could not load the PDF files."); }
     F.loading = false; paintList();
   }
@@ -24,18 +24,23 @@
     const l = host && host.isConnected ? host.querySelector("#pw-list") : null; if (!l) return;
     if (F.loading) { l.innerHTML = `<p class="sy-muted" aria-busy="true">${b("جارٍ التحميل…", "Loading…")}</p>`; return; }
     if (F.err) { l.innerHTML = `<div class="adm-empty sm" role="alert"><p>${esc(F.err)}</p><button type="button" class="btn btn-line sm" data-pw="reload">${b("إعادة المحاولة", "Retry")}</button></div>`; return; }
-    if (!F.files.length) { l.innerHTML = `<div class="adm-empty sm">${ic("clipboard", 28)}<p>${b("لا توجد ملفات PDF مرفقة بالدروس بعد. أرفق ملفًا من إدارة الدورات ← الدرس ← ملفات الدرس.", "No PDF files are attached to lessons yet. Attach one from Course Management → lesson → Lesson files.")}</p></div>`; return; }
+    if (!F.files.length) { l.innerHTML = `<div class="adm-empty sm">${ic("clipboard", 28)}<p>${b("لا توجد ملفات PDF في دروس هذه الدورة بعد. أرفق ملفًا من الدرس ← الملفات.", "No PDF files in this course yet. Attach one from a lesson → Files.")}</p></div>`; return; }
     l.innerHTML = `<div class="ov-tw"><table class="ov-tbl"><thead><tr><th>${b("الملف", "File")}</th><th>${b("الموقع", "Location")}</th><th>${b("الحالة", "Status")}</th><th>${b("آخر تحديث", "Last updated")}</th><th></th></tr></thead><tbody>${F.files.map((f) => { const r = F.cfgs[f.id]; return `<tr><td class="pn"><b dir="auto">${esc(f.file_name)}</b></td><td>${esc(unitName(f.unit))}<small>${b("الدرس ", "Lesson ")}${(f.lesson_idx || 0) + 1}</small></td><td>${badge(r)}</td><td>${r ? esc(fmtD(r.updated_at)) : "—"}</td><td><button type="button" class="btn btn-line sm" data-pw="edit" data-id="${esc(f.id)}">${b("ضبط العلامة", "Configure")}</button></td></tr>`; }).join("")}</tbody></table></div>`;
   }
-  function mount(h) {
-    host = h; if (!host) return;
+  /* ضبط العلامة لملفات دورة واحدة (تبويب «الملفات» في إدارة الدورة)؛ units = معرّفات وحداتها */
+  function mount(h, units) {
+    host = h; if (!host) return; F.only = units || null; F.files = [];
     host.innerHTML = `<section class="sy-card pw"><div class="sy-ch"><h3>${b("موضع العلامة المائية على ملفات PDF", "Watermark placement on PDF files")}</h3><button type="button" class="btn btn-line sm" data-pw="reload">${ic("loop", 16)} ${b("تحديث", "Refresh")}</button></div>
       <p class="sy-muted">${b("تُختم ملفات PDF عند التنزيل ببريد المتدرب. لكل ملف موضعه المستقل. الملف بلا إعداد معتمد يستخدم الافتراضي: أسفل اليسار فوق صندوق الاسم والتوقيع مباشرة، خط 7.5pt رمادي فاتح بشفافية 70%، من الصفحة الثانية (الغلاف مستثنى). لا يُفعَّل أي موضع مخصّص قبل اعتمادك له.", "PDF files are stamped with the trainee's email on download. Each file has its own position. A file without an approved setting uses the default: bottom-left just above the name/signature box, 7.5pt light grey at 70% opacity, from page 2 (cover excluded). No custom position is active until you approve it.")}</p><div id="pw-list"></div></section>`;
-    host.insertAdjacentHTML("beforeend", `<section class="sy-card pw" id="pw-dl"><div class="sy-ch"><h3>${b("مراقبة تسليم الملفات (كل مصادر التخزين)", "File delivery monitor (all storage sources)")}</h3></div><div id="pw-dlb" class="sy-muted">${b("جارٍ التحميل…", "Loading…")}</div></section>`);
-    X.db.rpc("admin_file_delivery_summary", { p_days: 7 }).then((r) => { const el = host.querySelector("#pw-dlb"); if (!el) return; const d = r && (r.data !== undefined ? r.data : r); if (!d || !d.by_source) { el.textContent = b("تعذّر تحميل الملخص.", "Could not load the summary."); return; }
-      el.innerHTML = (d.by_source.length ? `<div class="ov-tw"><table class="ov-tbl"><thead><tr><th>${b("المصدر", "Source")}</th><th>${b("الطلبات", "Requests")}</th><th>${b("ناجح", "OK")}</th><th>${b("فاشل", "Failed")}</th><th>${b("بعلامة مائية", "Watermarked")}</th><th>${b("متوسط الزمن (مل‌ث)", "Avg ms")}</th></tr></thead><tbody>${d.by_source.map((s) => `<tr><td>${esc(s.source === "gdrive" ? "Google Drive" : s.source === "supabase" ? "Supabase" : s.source)}</td><td>${X.N(s.total)}</td><td>${X.N(s.ok)}</td><td>${X.N(s.failed)}</td><td>${X.N(s.watermarked)}</td><td>${s.avg_ms == null ? "—" : N(s.avg_ms)}</td></tr>`).join("")}</tbody></table></div>` : `<p>${b("لا طلبات تنزيل خلال آخر 7 أيام.", "No downloads in the last 7 days.")}</p>`) + (d.errors.length ? `<p class="hint">${b("أسباب الفشل: ", "Failure reasons: ")}${d.errors.map((x) => esc(x.error_code || "?") + " (" + esc(x.source) + ") × " + N(x.n)).join(" · ")}</p>` : ""); }).catch(() => { const el = host.querySelector("#pw-dlb"); if (el) el.textContent = b("تعذّر تحميل الملخص.", "Could not load the summary."); });
     host.onclick = (e) => { const t = e.target.closest("[data-pw]"); if (!t) return; if (t.dataset.pw === "reload") loadList(); else if (t.dataset.pw === "edit") openEditor(F.files.find((f) => f.id === t.dataset.id)); };
     loadList();
+  }
+  /* مراقبة التسليم تبقى ضمن صفحة الحماية والمراقبة */
+  function mountDelivery(host) {
+    if (!host) return;
+    host.innerHTML = `<section class="sy-card pw" id="pw-dl"><div class="sy-ch"><h3>${b("مراقبة تسليم الملفات (كل مصادر التخزين)", "File delivery monitor (all storage sources)")}</h3></div><div id="pw-dlb" class="sy-muted">${b("جارٍ التحميل…", "Loading…")}</div></section>`;
+    X.db.rpc("admin_file_delivery_summary", { p_days: 7 }).then((r) => { const el = host.querySelector("#pw-dlb"); if (!el) return; const d = r && (r.data !== undefined ? r.data : r); if (!d || !d.by_source) { el.textContent = b("تعذّر تحميل الملخص.", "Could not load the summary."); return; }
+      el.innerHTML = (d.by_source.length ? `<div class="ov-tw"><table class="ov-tbl"><thead><tr><th>${b("المصدر", "Source")}</th><th>${b("الطلبات", "Requests")}</th><th>${b("ناجح", "OK")}</th><th>${b("فاشل", "Failed")}</th><th>${b("بعلامة مائية", "Watermarked")}</th><th>${b("متوسط الزمن (مل‌ث)", "Avg ms")}</th></tr></thead><tbody>${d.by_source.map((s) => `<tr><td>${esc(s.source === "gdrive" ? "Google Drive" : s.source === "supabase" ? "Supabase" : s.source)}</td><td>${X.N(s.total)}</td><td>${X.N(s.ok)}</td><td>${X.N(s.failed)}</td><td>${X.N(s.watermarked)}</td><td>${s.avg_ms == null ? "—" : X.N(s.avg_ms)}</td></tr>`).join("")}</tbody></table></div>` : `<p>${b("لا طلبات تنزيل خلال آخر 7 أيام.", "No downloads in the last 7 days.")}</p>`) + (d.errors.length ? `<p class="hint">${b("أسباب الفشل: ", "Failure reasons: ")}${d.errors.map((x) => esc(x.error_code || "?") + " (" + esc(x.source) + ") × " + X.N(x.n)).join(" · ")}</p>` : ""); }).catch(() => { const el = host.querySelector("#pw-dlb"); if (el) el.textContent = b("تعذّر تحميل الملخص.", "Could not load the summary."); });
   }
 
   /* ---------- المحرّر ---------- */
@@ -187,5 +192,5 @@
     if (a === "close") close(); else if (a === "prev") goto(E.page - 1); else if (a === "next") goto(E.page + 1); else if (a === "goto") goto(+t.dataset.p);
     else if (a === "validate") validate(); else if (a === "draft") save(false); else if (a === "approve") save(true); else if (a === "reset") reset();
   }
-  window.APDFWM = { init(ctx) { X = ctx; }, mount, _test: { get E() { return E; } } };
+  window.APDFWM = { init(ctx) { X = ctx; }, mount, mountDelivery, _test: { get E() { return E; } } };
 })();
