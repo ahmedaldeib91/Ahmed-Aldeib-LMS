@@ -55,7 +55,7 @@
       <div class="pw-body"><div class="pw-left"><div class="pw-stage" id="pw-stage"><canvas id="pw-cv"></canvas><div class="pw-zone" id="pw-zone"><span>${b("صندوق الاسم والتوقيع (تقديري)", "Name & signature box (estimate)")}</span></div><div class="pw-wm" id="pw-wm" tabindex="0" role="application" aria-label="${b("العلامة المائية: اسحبها أو استخدم الأسهم", "Watermark: drag it or use the arrow keys")}"></div><p class="pw-load" id="pw-load">${b("جارٍ تحميل الملف…", "Loading the file…")}</p></div>
         <div class="pw-nav"><button type="button" class="btn btn-line sm" data-pe="prev">‹</button><label>${b("الصفحة", "Page")} <input type="number" id="pw-pg" min="1" value="1"> / <span id="pw-n">—</span></label><button type="button" class="btn btn-line sm" data-pe="next">›</button><span class="sy-muted" id="pw-dim"></span><label class="pw-tg"><input type="checkbox" id="pw-actual"> ${b("معاينة الختم الفعلي", "Preview the real stamp")}</label></div><div class="pw-thumbs" id="pw-thumbs"></div></div>
         <div class="pw-right" id="pw-ctl"></div></div>
-      <footer class="pw-f"><div id="pw-val" class="pw-val" role="status" aria-live="polite"></div><div class="pw-fb"><button type="button" class="btn btn-line" data-pe="validate">${b("تحقق من التداخل", "Check overlap")}</button><button type="button" class="btn btn-line" data-pe="reset">${b("استعادة الافتراضي", "Reset to default")}</button><button type="button" class="btn btn-line" data-pe="draft">${b("حفظ كمسودة", "Save draft")}</button><button type="button" class="btn" data-pe="approve" disabled>${b("اعتماد وتفعيل", "Approve & activate")}</button></div></footer></div>`;
+      <footer class="pw-f"><div id="pw-val" class="pw-val" role="status" aria-live="polite"></div><div class="pw-fb"><button type="button" class="btn btn-gold" data-pe="best">${b("الموضع المثالي", "Best position")}</button><button type="button" class="btn btn-line" data-pe="validate">${b("تحقق من التداخل", "Check overlap")}</button><button type="button" class="btn btn-line" data-pe="reset">${b("استعادة الافتراضي", "Reset to default")}</button><button type="button" class="btn btn-line" data-pe="draft">${b("حفظ كمسودة", "Save draft")}</button><button type="button" class="btn" data-pe="approve" disabled>${b("اعتماد وتفعيل", "Approve & activate")}</button></div></footer></div>`;
     document.body.appendChild(el); document.documentElement.classList.add("pw-lock"); E.el = el;
     el.addEventListener("click", onClick); el.addEventListener("input", onInput); el.addEventListener("change", onInput); el.addEventListener("keydown", onKey);
     const wm = q("#pw-wm"); wm.addEventListener("pointerdown", dragStart);
@@ -162,6 +162,54 @@
     if (clampPages.length) warns.push(b("حُصر الموضع داخل الهامش في: ", "Position was clamped inside the margin on: ") + list(clampPages));
     E.v = { ok: !issues.length, issues, warns, checked: pick.length, total: idx.length, gap: min === 1e9 ? null : Math.round(min * 10) / 10, rev: false }; E.busy = false; showVal();
   }
+  /* ---------- الموضع المثالي: أقل تداخل مع محتوى الصفحات، فوق صندوق الاسم والتوقيع، والأقرب إلى أسفل اليسار ---------- */
+  async function suggest() {
+    if (!E || !E.doc || !E.measure || E.busy) return; E.busy = true; const out = q("#pw-val"), c = E.cfg, my = ++E.token;
+    q('[data-pe="approve"]').disabled = true; E.v = null;
+    const xp = W().parsePages(c.exclude_pages), idx = []; for (let i = c.exclude_cover && E.n > 1 ? 2 : 1; i <= E.n; i++) if (!xp.has(i)) idx.push(i);
+    const step = Math.max(1, Math.ceil(idx.length / 24)), pick = idx.filter((_, k) => k % step === 0), pages = [], S = 0.8;
+    for (let k = 0; k < pick.length; k++) {
+      out.textContent = b("جارٍ البحث عن أفضل موضع… ", "Looking for the best position… ") + (k + 1) + "/" + pick.length;
+      try {
+        const p = await E.doc.getPage(pick[k]), v1 = p.getViewport({ scale: 1 }), vp = p.getViewport({ scale: S }), cv = document.createElement("canvas"); cv.width = Math.ceil(vp.width); cv.height = Math.ceil(vp.height);
+        const g = cv.getContext("2d", { willReadFrequently: true }); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); await p.render({ canvasContext: g, viewport: vp }).promise;
+        const d = g.getImageData(0, 0, cv.width, cv.height).data, w = cv.width, h = cv.height, sum = new Uint32Array((w + 1) * (h + 1));
+        /* جدول تراكمي للبكسلات غير الفاتحة: عدّ أي مستطيل بأربع قراءات */
+        for (let y = 0; y < h; y++) { let row = 0; for (let x = 0; x < w; x++) { const o = (y * w + x) * 4; if (d[o] * 0.3 + d[o + 1] * 0.59 + d[o + 2] * 0.11 < 215) row++; sum[(y + 1) * (w + 1) + x + 1] = sum[y * (w + 1) + x + 1] + row; } }
+        pages.push({ vw: v1.width, vh: v1.height, w, h, sum });
+      } catch (x) { /* صفحة تعذّر رسمها تُتجاهل */ }
+      if (my !== E.token) { E.busy = false; return; }
+    }
+    E.busy = false;
+    if (!pages.length) { out.textContent = b("تعذّر فحص الصفحات.", "Could not check the pages."); return; }
+    const tw = E.measure(SAMPLE, c.font_size), ref = pages[0];
+    let best = null;
+    for (const align of ["left", "center", "right"]) {
+      const x_pct = align === "center" ? 50 : align === "right" ? 100 - c.margin_pt / ref.vw * 100 : c.margin_pt / ref.vw * 100;
+      const base = Object.assign({}, c, { mode: "custom", align, x_pct, y_pct: 50 }), p0 = W().layout(base, ref.vw, ref.vh, tw), drop = 0.5 * ref.vh - W().bbox(base, p0.x, p0.y, tw).y0;
+      for (let y0 = c.box_height_pt + c.gap_pt; y0 < ref.vh - c.font_size - 4; y0 += Math.max(3, ref.vh * 0.01)) {
+        const cand = Object.assign(base, { y_pct: Math.round((y0 + drop) / ref.vh * 10000) / 100, x_pct: Math.round(x_pct * 100) / 100 });
+        let hits = 0, ink = 0, bad = false;
+        for (const pg of pages) {
+          const pos = W().layout(cand, pg.vw, pg.vh, tw), bb = W().bbox(cand, pos.x, pos.y, tw);
+          if (bb.y0 < c.box_height_pt - 0.01) { bad = true; break; }
+          const x0 = Math.max(0, Math.floor(bb.x0 * S)), x1 = Math.min(pg.w, Math.ceil(bb.x1 * S)), t = Math.max(0, Math.floor((pg.vh - bb.y1) * S)), u = Math.min(pg.h, Math.ceil((pg.vh - bb.y0) * S)), W1 = pg.w + 1;
+          if (x1 <= x0 || u <= t) continue;
+          const n = pg.sum[u * W1 + x1] - pg.sum[t * W1 + x1] - pg.sum[u * W1 + x0] + pg.sum[t * W1 + x0];
+          if (n > 4) hits++; ink += n / ((x1 - x0) * (u - t));
+        }
+        if (bad) continue;
+        const score = hits / pages.length * 1000 + ink / pages.length * 200 + (y0 - c.box_height_pt) / ref.vh * 20 + (align === "left" ? 0 : align === "right" ? 1 : 2);
+        if (!best || score < best.score) best = { score, hits, align, x_pct: cand.x_pct, y_pct: cand.y_pct };
+      }
+    }
+    if (!best) { out.textContent = b("لا يوجد موضع فوق صندوق الاسم والتوقيع؛ قلّل ارتفاع الصندوق أو حجم الخط.", "No room above the name/signature box; reduce the box height or font size."); return; }
+    Object.assign(c, { mode: "custom", align: best.align, x_pct: best.x_pct, y_pct: best.y_pct });
+    E.stamped = null; if (E.actual) { E.actual = false; q("#pw-actual").checked = false; showPage(); } ctl(); invalidate(); renderOverlay();
+    X.toast(best.hits ? b("اخترت أقل المواضع تداخلًا؛ راجع التنبيهات.", "Picked the position with the least overlap; check the notices.") : b("وُجد موضع خالٍ من المحتوى.", "Found a clear position."));
+    await validate();
+  }
+
   function showVal() {
     const v = E.v, out = q("#pw-val"), ap = q('[data-pe="approve"]'); if (!v) { out.innerHTML = ""; ap.disabled = true; return; }
     const head = `<b>${v.ok && !v.warns.length ? "✓ " + b("لا تداخل: العلامة فوق صندوق الاسم والتوقيع مباشرة ولا تمسّ المحتوى.", "No overlap: the watermark sits right above the name/signature box and touches no content.") : v.ok ? b("لا تقاطع مع الصندوق، مع تنبيهات:", "No collision with the box, with notices:") : b("لا يمكن الاعتماد:", "Cannot approve:")}</b> <small>(${v.checked}/${v.total} ${b("صفحة مفحوصة", "pages checked")}${v.gap != null ? " · " + b("المسافة فوق الصندوق ", "gap above box ") + v.gap + "pt" : ""})</small>`;
@@ -190,7 +238,7 @@
   function onClick(e) {
     const t = e.target.closest("[data-pe]"); if (!t) return; const a = t.dataset.pe;
     if (a === "close") close(); else if (a === "prev") goto(E.page - 1); else if (a === "next") goto(E.page + 1); else if (a === "goto") goto(+t.dataset.p);
-    else if (a === "validate") validate(); else if (a === "draft") save(false); else if (a === "approve") save(true); else if (a === "reset") reset();
+    else if (a === "best") suggest(); else if (a === "validate") validate(); else if (a === "draft") save(false); else if (a === "approve") save(true); else if (a === "reset") reset();
   }
   window.APDFWM = { init(ctx) { X = ctx; }, mount, mountDelivery, _test: { get E() { return E; } } };
 })();
