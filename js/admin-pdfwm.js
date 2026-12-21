@@ -78,6 +78,8 @@
       <label class="pw-fld"><span>${b("الشفافية (الظهور)", "Opacity")}: <b id="pc-opv">${Math.round(c.opacity * 100)}%</b></span><input type="range" id="pc-op" min="10" max="100" step="1" value="${Math.round(c.opacity * 100)}"></label>
       <div class="pw-2"><label class="pw-fld"><span>${b("محاذاة النص", "Text alignment")}</span><select id="pc-al"><option value="left" ${c.align === "left" ? "selected" : ""}>${b("يسار", "Left")}</option><option value="center" ${c.align === "center" ? "selected" : ""}>${b("وسط", "Center")}</option><option value="right" ${c.align === "right" ? "selected" : ""}>${b("يمين", "Right")}</option></select></label>${n("pc-mar", b("هامش الصفحة (pt)", "Page margin (pt)"), c.margin_pt, 0, 200, 1)}</div>
       <div class="pw-2">${n("pc-rot", b("الدوران (درجة)", "Rotation (°)"), c.rotation, -180, 180, 1)}${n("pc-pp", b("صفحة المعاينة", "Preview page"), c.preview_page, 1, 9999, 1)}</div>
+      <label class="pw-fld"><span>${b("تدوير العلامة (اسحب الشريط)", "Rotate the watermark (drag the slider)")}</span><input type="range" id="pc-rotr" min="-180" max="180" step="1" value="${Math.round(c.rotation)}"></label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${[[0, b("أفقي", "Flat")], [45, "45°"], [-45, "−45°"], [90, b("عمودي", "Vertical")]].map(([v, t]) => `<button type="button" class="btn btn-line sm" data-pe="rot" data-v="${v}">${t}</button>`).join("")}</div>
       <label class="pw-tg"><input type="checkbox" id="pc-cov" ${c.exclude_cover ? "checked" : ""}> ${b("استثناء صفحة الغلاف (الأولى)", "Exclude the cover page (first)")}</label>
       <label class="pw-fld"><span>${b("صفحات أخرى مستثناة من الختم", "Other pages excluded from the stamp")}</span><input type="text" id="pc-xp" dir="ltr" maxlength="200" inputmode="numeric" placeholder="5, 8-10" value="${esc(c.exclude_pages || "")}"></label>
       <p class="sy-muted pw-hint">${b("أرقام صفحات تفصلها فواصل، والمدى بشرطة: مثل 5, 8-10 (تبدأ الصفحات من 1). لا تُختم هذه الصفحات عند تنزيل المتدرب.", "Comma-separated page numbers; ranges with a dash, e.g. 5, 8-10 (pages start at 1). These pages are not stamped on trainee downloads.")}</p>
@@ -115,7 +117,7 @@
     const c = E.cfg, v = e.target.type === "checkbox" ? e.target.checked : e.target.value, num = (min, max) => Math.max(min, Math.min(max, Number(v) || 0));
     switch (id) { case "pc-mode": c.mode = v; ctl(); break; case "pc-x": c.x_pct = num(0, 100); break; case "pc-y": c.y_pct = num(0, 100); break; case "pc-box": c.box_height_pt = num(0, 400); break; case "pc-gap": c.gap_pt = num(0, 200); break;
       case "pc-fs": c.font_size = num(4, 40); break; case "pc-col": c.color = v; break; case "pc-op": c.opacity = num(10, 100) / 100; q("#pc-opv").textContent = Math.round(c.opacity * 100) + "%"; break; case "pc-al": c.align = v; break; case "pc-mar": c.margin_pt = num(0, 200); break;
-      case "pc-rot": c.rotation = num(-180, 180); break; case "pc-pp": c.preview_page = Math.max(1, Math.round(Number(v) || 1)); if (e.type === "change" && E.doc) goto(Math.min(c.preview_page, E.n)); break; case "pc-cov": c.exclude_cover = !!v; break; case "pc-xp": c.exclude_pages = String(v).replace(/[^0-9,\-]/g, "").slice(0, 200); if (e.type === "change") { e.target.value = c.exclude_pages; showPage(); } break; default: return; }
+      case "pc-rot": c.rotation = num(-180, 180); q("#pc-rotr").value = c.rotation; break; case "pc-rotr": c.rotation = num(-180, 180); q("#pc-rot").value = c.rotation; break; case "pc-pp": c.preview_page = Math.max(1, Math.round(Number(v) || 1)); if (e.type === "change" && E.doc) goto(Math.min(c.preview_page, E.n)); break; case "pc-cov": c.exclude_cover = !!v; break; case "pc-xp": c.exclude_pages = String(v).replace(/[^0-9,\-]/g, "").slice(0, 200); if (e.type === "change") { e.target.value = c.exclude_pages; showPage(); } break; default: return; }
     E.stamped = null; if (E.actual) { E.actual = false; q("#pw-actual").checked = false; showPage(); } invalidate(); renderOverlay();
   }
   /* السحب: يحوّل موضع المؤشر إلى نسب من الصفحة (نقطة ارتكاز حسب المحاذاة) ويحوّل النمط إلى «مخصّص» */
@@ -237,6 +239,7 @@
   }
   function onClick(e) {
     const t = e.target.closest("[data-pe]"); if (!t) return; const a = t.dataset.pe;
+    if (a === "rot") { q("#pc-rot").value = t.dataset.v; onInput({ target: q("#pc-rot"), type: "change" }); return; }
     if (a === "close") close(); else if (a === "prev") goto(E.page - 1); else if (a === "next") goto(E.page + 1); else if (a === "goto") goto(+t.dataset.p);
     else if (a === "best") suggest(); else if (a === "validate") validate(); else if (a === "draft") save(false); else if (a === "approve") save(true); else if (a === "reset") reset();
   }
