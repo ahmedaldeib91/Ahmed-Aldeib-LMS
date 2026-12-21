@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-22","commit":"acts-hide","title":"إخفاء أنشطة وحدة من صفحة الأنشطة","changes":["إدارة الدورة ← «الأنشطة»: زر لإخفاء أنشطة أي وحدة أو إظهارها؛ الوحدة المخفية لا تظهر للمتدرب في صفحة الأنشطة","يُحفظ في إعدادات الدورة (courses.meta.acts_hidden) دون تغيير في قاعدة البيانات؛ لا يُحذف أي محتوى","اختُبر ببيانات وهمية فقط"],"files":["js/admin-courses.js","js/activities.js","js/devlog.js","index.html"]},
     {"date":"2026-12-22","commit":"expiry-email","title":"بريد تذكير الانتهاء: بدون جملة التجديد","changes":["حُذفت جملة «تواصل معنا لتجديد الاشتراك» من بريد التذكير","دالة send-email نُشرت (الإصدار 16)"],"files":["supabase/functions/send-email/index.ts","js/devlog.js","index.html"]},
     {"date":"2026-12-22","commit":"expiry-notice","title":"إشعار انتهاء الاشتراك: تنبيه فقط","changes":["حُذفت جملة التجديد من إشعار قرب الانتهاء (30 و7 ويوم) ومن الإشعارات المرسلة سابقًا","قاعدة البيانات: supabase/live/42_expiry_notice_no_renewal.sql — طُبّقت","بريد التذكير لم يتغير"],"files":["supabase/live/42_expiry_notice_no_renewal.sql","js/devlog.js","index.html"]},
     {"date":"2026-12-22","commit":"pdfwm-rotate","title":"تدوير العلامة المائية بسهولة","changes":["شريط تدوير وأزرار أفقي و45 و−45 وعمودي في نافذة ضبط العلامة"],"files":["js/admin-pdfwm.js","js/devlog.js","index.html"]},

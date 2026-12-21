@@ -13,7 +13,7 @@
   async function mount(host, pid) {
     host.innerHTML = '<p class="db-muted" aria-busy="true">جارٍ التحميل…</p>';
     let units;
-    try { const { data, error } = await window.CLOUD.client.rpc("course_activities", { p_program: pid }); if (error) throw error; units = data || []; }
+    try { const { data, error } = await window.CLOUD.client.rpc("course_activities", { p_program: pid }); if (error) throw error; const pg = (window.PROGRAMS || []).find((p) => p.id === pid), hid = (pg && pg.meta && pg.meta.acts_hidden) || []; units = (data || []).filter((u) => !hid.includes(u.unit_id)); }
     catch (e) { host.innerHTML = '<div class="db-empty sm"><p>تعذّر تحميل الأنشطة الآن. تأكد من اشتراكك الكامل في الدورة وحاول مجددًا.</p></div>'; return; }
     const res = (u, k) => (u.resources || []).find((r) => r.kind === k);
     const home = () => {
