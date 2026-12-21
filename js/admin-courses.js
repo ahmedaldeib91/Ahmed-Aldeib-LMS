@@ -25,10 +25,11 @@
     K.bankCounts = {}; (qb.data || []).forEach((r) => { if (r.status !== "archived") K.bankCounts[r.course_id] = (K.bankCounts[r.course_id] || 0) + 1; });
     K.unitQ = {}; (qc.data || []).forEach((r) => (K.unitQ[r.course_id] = (K.unitQ[r.course_id] || 0) + 1));
     /* عدّاد «أسئلة»: مجموع أسئلة اختبارات الوحدات (المجالات) والاختبارات الشاملة (السؤال الموجود في اختبارين يُحسب في كلٍّ منهما)؛ يُستثنى «اختبر أخطاءك» */
-    K.examQ = {};
+    const count = {}; /* محليّ ثم يُسند دفعة واحدة: تحميلان متزامنان كانا يجمعان في العدّاد نفسه */
     try {
       const ex = (await db.from("exams").select("id,course_id,kind").neq("kind", "mistakes")).data || [], owner = {}; ex.forEach((e) => (owner[e.id] = e.course_id));
-      for (let from = 0; ; from += 1000) { const r = await db.from("exam_questions").select("exam_id,question_id").order("exam_id").order("pos").range(from, from + 999); const rows = r.data || []; rows.forEach((x) => { const cid = owner[x.exam_id]; if (!cid) return; K.examQ[cid] = (K.examQ[cid] || 0) + 1; }); if (rows.length < 1000) break; }
+      for (let from = 0; ; from += 1000) { const r = await db.from("exam_questions").select("exam_id,question_id").order("exam_id").order("pos").order("question_id").range(from, from + 999); const rows = r.data || []; rows.forEach((x) => { const cid = owner[x.exam_id]; if (!cid) return; count[cid] = (count[cid] || 0) + 1; }); if (rows.length < 1000) break; }
+      K.examQ = count;
     } catch (z) { K.examQ = {}; }
   }
   const course = (id) => K.courses.find((c) => c.id === id);
