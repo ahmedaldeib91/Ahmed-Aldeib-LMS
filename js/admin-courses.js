@@ -590,9 +590,15 @@
       if (!error) await X.db.from("lesson_files_orphans").delete().in("storage_path", paths);
     } catch (x) { /* يُعاد المحاولة لاحقًا */ }
   }
+  /* أهداف الربط: كل درس محفوظ في أي وحدة (دروس «ملف» أولًا داخل كل وحدة) */
+  const fileTargets = (l) => B().modules.map((m) => {
+    const ls = m.lessons.filter((x) => x.ref && x.title).sort((a, c) => (c.type === "file") - (a.type === "file"));
+    return ls.length ? `<optgroup label="${esc(m.title)}">${ls.map((x) => `<option value="${esc(x.ref.u)}|${x.ref.i}" ${x === l ? "selected" : ""}>${x.type === "file" ? "📄 " : ""}${esc(x.title)}${x === l ? b(" (هذا الدرس)", " (this lesson)") : ""}</option>`).join("")}</optgroup>` : "";
+  }).join("");
   function filesPane(l) {
     if (!l.ref) return `<div class="lf-drop is-off" aria-disabled="true">${ic("file", 28)}<b>${b("إرفاق ملفات", "Attach files")}</b><p class="hint">${b("اكتب عنوان الملف في تبويب «المحتوى» ثم اضغط «حفظ الدرس»؛ سيُعاد فتح هذه النافذة تلقائيًا هنا لإرفاق الملف.", "Enter the file title in the “Content” tab and press “Save lesson”; this window reopens here automatically so you can attach the file.")}</p></div>`;
-    return `<div class="lf-drop" tabindex="0" role="button" aria-describedby="lf-help">${ic("file", 28)}<b>${b("إرفاق ملفات", "Attach files")}</b><span>${b("اسحب الملفات وأفلتها هنا أو اضغط للاختيار", "Drag & drop files here or click to choose")}</span><input type="file" id="lf-in" multiple hidden accept="${Object.keys(C().FILE_TYPES).map((e) => "." + e).join(",")}"></div>
+    return `<div class="lf-ext"><label for="lf-to">${b("ربط الملف بالوحدة / الدرس", "Attach to unit / lesson")}</label><select id="lf-to">${fileTargets(l)}</select><p class="hint">${b("يُرفع الملف أو يُربط بالمكان المختار هنا. يمكن إرفاق أكثر من ملف بالوحدة الواحدة.", "Uploads and links go to the place chosen here. A unit can have more than one file.")}</p></div>
+      <div class="lf-drop" tabindex="0" role="button" aria-describedby="lf-help">${ic("file", 28)}<b>${b("إرفاق ملفات", "Attach files")}</b><span>${b("اسحب الملفات وأفلتها هنا أو اضغط للاختيار", "Drag & drop files here or click to choose")}</span><input type="file" id="lf-in" multiple hidden accept="${Object.keys(C().FILE_TYPES).map((e) => "." + e).join(",")}"></div>
       <p class="hint" id="lf-help">${b("المسموح: PDF، Word، PowerPoint، Excel، CSV، TXT، ZIP، PNG، JPG، WEBP — حتى 100 ميجابايت للملف. تُحفظ الملفات فورًا ويراها المشتركون فقط.", "Allowed: PDF, Word, PowerPoint, Excel, CSV, TXT, ZIP, PNG, JPG, WEBP — up to 100 MB each. Files save immediately and only subscribers can see them.")}</p>
       <div class="lf-ext"><label for="lf-gd">${b("أو اربط ملفًا من Google Drive", "Or link a file from Google Drive")}</label><div class="yt-fld"><input id="lf-gd" type="url" dir="ltr" autocomplete="off" placeholder="https://drive.google.com/file/d/…/view"><button type="button" class="btn btn-line sm" id="lf-gdb">${b("ربط", "Link")}</button></div><p class="hint" id="lf-gdm" role="status">${b("يُعالَج بنفس محرك العلامة المائية. شارك الملف مع حساب خدمة المنصة (للقراءة فقط) أولًا.", "Processed by the same watermark engine. Share the file (read-only) with the platform service account first.")}</p></div>
       <ul class="lf-up" id="lf-up" aria-live="polite"></ul><ul class="lf-items lf-admin" id="lf-list"><li class="hint">${b("جارٍ التحميل…", "Loading…")}</li></ul>`;
@@ -600,10 +606,24 @@
   function wireFiles(d, l) {
     const drop = $(".lf-drop:not(.is-off)", d); if (!drop) return;
     const inp = $("#lf-in", d), list = $("#lf-list", d), up = $("#lf-up", d); let rows = [];
+    const sel = $("#lf-to", d);
+    const target = () => { const [u, i] = sel.value.split("|"); return { u, i: +i }; };
+    const isHere = (r) => r.u === l.ref.u && r.i === l.ref.i;
+    const lessonAt = (r) => B().modules.flatMap((m) => m.lessons).find((x) => x.ref && x.ref.u === r.u && x.ref.i === r.i);
+    const placeName = (r) => { const m = B().modules.find((x) => x.lessons.some((y) => y === lessonAt(r))), t = lessonAt(r); return m && t ? m.title + " ← " + t.title : ""; };
+    const bumpOther = (r) => { const t = lessonAt(r); if (t) t.nfiles = (t.nfiles || 0) + 1; paintB(); };
+    /* مفاتيح الدروس قد تتغير أثناء حفظ المنهج: لا نربط بمكان آخر قبل اكتمال الحفظ */
+    const stale = (r) => { if (isHere(r) || !(B().dirty || B().saving)) return false; X.toast(b("انتظر حتى يكتمل حفظ المنهج ثم أعد المحاولة.", "Wait for the curriculum to finish saving, then try again."), true); return true; };
+    const nextOrder = async (r) => {
+      if (isHere(r)) return rows.length ? Math.max(...rows.map((x) => x.sort_order)) + 1 : 0;
+      const { data, error } = await X.db.from("lesson_files").select("sort_order").eq("unit", r.u).eq("lesson_idx", r.i).order("sort_order", { ascending: false }).limit(1);
+      if (error) throw error;
+      return data && data.length ? data[0].sort_order + 1 : 0;
+    };
     const syncCount = () => { l.nfiles = rows.length; const t = $('[data-lt="files"]', d); if (t) t.textContent = b("الملفات", "Files") + (rows.length ? ` (${N(rows.length)})` : ""); paintB(); };
     const paint = () => {
       list.innerHTML = rows.length ? rows.map((f, i) => `<li class="lf-item" data-rid="${esc(f.id)}" data-rgroup="lf:${esc(l.ref.u)}:${l.ref.i}">${window.REORD ? window.REORD.grip() : ""}<span class="lf-ic lf-${C().fileKind(f.file_name, f.mime_type)}" aria-hidden="true">${esc(C().fileTag(f.file_name, f.mime_type))}</span><span class="lf-meta"><b dir="auto">${esc(f.file_name)}</b><small>${esc(C().fileTag(f.file_name, f.mime_type))} · <span dir="ltr">${esc(C().fmtSize(f.size_bytes, X.isAr()))}</span></small></span>
-        <span class="lf-acts"><button type="button" class="btn btn-line sm" data-lf="up" data-i="${i}" ${i ? "" : "disabled"} aria-label="${b("أعلى", "Move up")}">↑</button><button type="button" class="btn btn-line sm" data-lf="down" data-i="${i}" ${i < rows.length - 1 ? "" : "disabled"} aria-label="${b("أسفل", "Move down")}">↓</button><button type="button" class="btn btn-line sm" data-lf="ren" data-i="${i}" aria-label="${b("إعادة تسمية", "Rename")}">${ic("edit", 14)}</button><button type="button" class="btn btn-line sm" data-lf="dl" data-i="${i}" aria-label="${b("تنزيل", "Download")}">⬇</button><button type="button" class="btn btn-line sm lf-del" data-lf="del" data-i="${i}" aria-label="${b("حذف", "Delete")}">${ic("trash", 14)}</button></span></li>`).join("")
+        <span class="lf-acts"><button type="button" class="btn btn-line sm" data-lf="up" data-i="${i}" ${i ? "" : "disabled"} aria-label="${b("أعلى", "Move up")}">↑</button><button type="button" class="btn btn-line sm" data-lf="down" data-i="${i}" ${i < rows.length - 1 ? "" : "disabled"} aria-label="${b("أسفل", "Move down")}">↓</button><button type="button" class="btn btn-line sm" data-lf="ren" data-i="${i}" aria-label="${b("إعادة تسمية", "Rename")}">${ic("edit", 14)}</button><button type="button" class="btn btn-line sm" data-lf="dl" data-i="${i}" aria-label="${b("تنزيل", "Download")}">⬇</button><button type="button" class="btn btn-line sm" data-lf="mv" data-i="${i}" title="${b("نقل إلى الوحدة المختارة أعلاه", "Move to the unit chosen above")}">${b("نقل", "Move")}</button><button type="button" class="btn btn-line sm lf-del" data-lf="del" data-i="${i}" aria-label="${b("حذف", "Delete")}">${ic("trash", 14)}</button></span></li>`).join("")
         : `<li class="hint">${b("لا توجد ملفات مرفقة بهذا الدرس.", "No files attached to this lesson.")}</li>`;
     };
     const load = async () => {
@@ -622,8 +642,9 @@
       x.onerror = () => rej(new Error(b("انقطع الاتصال أثناء الرفع.", "Connection lost during upload."))); x.send(file);
     });
     const uploadAll = async (files) => {
+      const ref = target(); if (stale(ref)) return;
       for (const file of [...files]) {
-        const ref = l.ref, ext = C().fileExt(file.name), mime = C().FILE_TYPES[ext], name = showName(file.name);
+        const ext = C().fileExt(file.name), mime = C().FILE_TYPES[ext], name = showName(file.name);
         const li = document.createElement("li"); li.className = "lf-uprow"; li.innerHTML = `<span dir="auto">${esc(name)}</span><progress max="100" value="0"></progress><small></small>`; up.appendChild(li);
         const msg = (t, bad) => { li.querySelector("small").textContent = t; li.classList.toggle("bad", !!bad); };
         if (!mime) { msg(b("نوع غير مسموح", "File type not allowed"), true); continue; }
@@ -632,10 +653,11 @@
         const path = ref.u + "/" + ref.i + "/" + uuid() + "-" + keyName(name), pg = li.querySelector("progress");
         try {
           await putObject(path, file, mime, (p) => { pg.value = p; msg(N(p) + "%"); });
-          const so = rows.length ? Math.max(...rows.map((r) => r.sort_order)) + 1 : 0;
+          const so = await nextOrder(ref);
           const { data, error } = await X.db.from("lesson_files").insert({ unit: ref.u, lesson_idx: ref.i, storage_path: path, file_name: name, mime_type: mime, size_bytes: file.size, sort_order: so }).select("id,file_name,mime_type,size_bytes,storage_path,sort_order").single();
           if (error) { await X.db.storage.from(FB()).remove([path]); throw error; }
-          rows.push(data); paint(); syncCount(); msg(b("تم الرفع ✓", "Uploaded ✓")); setTimeout(() => li.remove(), 2500);
+          if (isHere(ref)) { rows.push(data); paint(); syncCount(); msg(b("تم الرفع ✓", "Uploaded ✓")); setTimeout(() => li.remove(), 2500); }
+          else { bumpOther(ref); msg(b("تم الرفع إلى: ", "Uploaded to: ") + placeName(ref) + " ✓"); setTimeout(() => li.remove(), 6000); }
         } catch (x) { msg(errText(x), true); }
       }
     };
@@ -662,6 +684,7 @@
       gb.onclick = async () => {
         const id = gid(gi.value.trim()); gm.className = "hint";
         if (!id) { gm.textContent = b("رابط Drive غير صالح. الصق رابط الملف (drive.google.com/file/d/…).", "Invalid Drive link. Paste the file link (drive.google.com/file/d/…)."); gm.className = "hint adm-err"; return; }
+        const ref = target(); if (stale(ref)) return;
         gb.disabled = true; gm.textContent = b("جارٍ التحقق من الملف…", "Checking the file…");
         try {
           const { data: s0 } = await X.db.auth.getSession(), tok = s0 && s0.session && s0.session.access_token, cfg = window.SUPABASE_CFG || {};
@@ -671,9 +694,10 @@
           const mime = j.mime === "application/pdf" || /\.pdf$/i.test(j.name) ? "application/pdf" : C().FILE_TYPES[C().fileExt(j.name)];
           if (!mime) throw new Error(b("نوع الملف غير مسموح.", "File type not allowed."));
           if (!j.size || j.size > C().FILE_MAX) throw new Error(b("حجم الملف غير مسموح (حتى 100 ميجابايت).", "File size not allowed (up to 100 MB)."));
-          const { error } = await X.db.rpc("admin_lesson_file_link_external", { p_unit: l.ref.u, p_idx: l.ref.i, p_source: "gdrive", p_ref: id, p_name: showName(j.name), p_mime: mime, p_size: j.size });
+          const { error } = await X.db.rpc("admin_lesson_file_link_external", { p_unit: ref.u, p_idx: ref.i, p_source: "gdrive", p_ref: id, p_name: showName(j.name), p_mime: mime, p_size: j.size });
           if (error) throw error;
-          gi.value = ""; gm.textContent = b("تم ربط الملف ✓", "File linked ✓"); await load();
+          gi.value = ""; gm.textContent = b("تم ربط الملف ✓", "File linked ✓");
+          if (isHere(ref)) await load(); else { bumpOther(ref); gm.textContent = b("تم ربط الملف بـ: ", "File linked to: ") + placeName(ref) + " ✓"; }
         } catch (x) { gm.textContent = errText(x); gm.className = "hint adm-err"; }
         gb.disabled = false;
       };
@@ -689,6 +713,18 @@
         let n = showName(v); const e0 = C().fileExt(f.file_name); if (e0 && C().fileExt(n) !== e0) n = (n + "." + e0).slice(0, 200);
         const { error } = await X.db.from("lesson_files").update({ file_name: n }).eq("id", f.id); if (error) return X.toast(errText(error), true);
         f.file_name = n; paint(); return;
+      }
+      if (k === "mv") {
+        const ref = target();
+        if (isHere(ref)) return X.toast(b("اختر أولًا وحدة أو درسًا آخر من القائمة أعلاه.", "First choose another unit or lesson from the list above."), true);
+        if (stale(ref)) return;
+        if (!(await X.confirmDlg(b("نقل الملف؟", "Move file?"), esc(f.file_name) + " → " + esc(placeName(ref)), b("نقل", "Move")))) return;
+        try {
+          const so = await nextOrder(ref);
+          const { error } = await X.db.from("lesson_files").update({ unit: ref.u, lesson_idx: ref.i, sort_order: so }).eq("id", f.id); if (error) throw error;
+          rows.splice(rows.indexOf(f), 1); paint(); syncCount(); bumpOther(ref); X.toast(b("تم نقل الملف.", "File moved."));
+        } catch (x) { X.toast(errText(x), true); }
+        return;
       }
       if (k === "del") {
         if (!(await X.confirmDlg(b("حذف الملف؟", "Delete file?"), esc(f.file_name) + b(" — يُحذف نهائيًا من المنصة ولن يظهر للمتدربين. لا يمكن التراجع.", " — it is permanently removed and learners will no longer see it. This cannot be undone."), b("حذف", "Delete"), true))) return;
