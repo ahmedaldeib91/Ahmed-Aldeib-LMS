@@ -368,9 +368,11 @@ html[data-theme="dark"] .theme-menu button{color:hsl(216 36% 66%)}
 html[data-theme="dark"] .theme-menu button:hover{background:hsl(218 36% 17%)}
 html[data-theme="dark"] .theme-menu button.on{background:hsl(219 50% 17%);color:hsl(215 80% 66%)}
 html[data-theme="dark"] .x-pendnote{background:hsl(41 50% 17%);border:1px solid hsl(222 28% 24%);color:hsl(37 85% 66%)}
-html[data-theme="dark"] .bc-i{background:hsl(222 38% 18%);color:hsl(222 0% 78%)}
-html[data-theme="dark"] .bc-s{background:hsl(222 38% 18%)}
-html[data-theme="dark"] .bc-i:focus-visible{outline:3px solid hsl(222 28% 24%)}
+html[data-theme="dark"] .bc{background:hsl(222 38% 14%);border-color:hsl(222 30% 26%)}
+html[data-theme="dark"] .bc-i{color:hsl(222 0% 85%)}
+html[data-theme="dark"] a.bc-i:hover,html[data-theme="dark"] button.bc-i:hover{background:hsl(222 38% 22%);color:#fff}
+html[data-theme="dark"] .bc-i.cur{background:var(--blue,#1f7bff);color:#fff}
+html[data-theme="dark"] .bc-i:focus-visible{outline:3px solid #8fb7ff}
 html[data-theme="dark"] .dc-card{background:hsl(222 38% 14.5%);border:1px solid hsl(222 28% 24%)}
 html[data-theme="dark"] .dc-certok{color:hsl(142 72% 66%)}
 html[data-theme="dark"] .dc-uc{background:hsl(222 38% 14.5%);border:1px solid hsl(222 28% 24%)}

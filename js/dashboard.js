@@ -8,7 +8,7 @@
   const ic = (n, s) => (window.ic ? window.ic(n, s) : "");
   const C = () => window.CLOUD, L = () => window.LMS;
   const fmt = (d) => { if (!d) return "—"; const x = new Date(d); return isNaN(x) ? "—" : x.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long", year: "numeric" }); };
-  const TABS = [["courses", "دوراتي", "book"], ["profile", "الملف والاشتراكات", "user"]];
+  const TABS = [["guide", "دليل المنصة", "compass"], ["courses", "دوراتي", "book"], ["profile", "الملف والاشتراكات", "user"]];
   const SUBST = { active: ["فعّال", "ss-active"], pending: ["قيد الانتظار", "ss-pending"], expired: ["منتهٍ", "ss-expired"], cancelled: ["ملغى", "ss-cancelled"] };
   let tab = "courses";
 
@@ -314,7 +314,7 @@
         const host = view.querySelector(".ai-host"); if (host && window.AICHAT && D.ai && D.ai[host.dataset.aiPid]) window.AICHAT.mount(host, { pid: host.dataset.aiPid, status: D.ai[host.dataset.aiPid] });
         if (window.LMS && window.LMS.decorate) window.LMS.decorate(); return;
       }
-      const body = { courses: coursesTab, exams: examsTab, certs: certsTab, profile: (d) => profileTab(d, o) }[tab](D);
+      const body = { guide: () => (window.GUIDE ? window.GUIDE.html() : ""), courses: coursesTab, exams: examsTab, certs: certsTab, profile: (d) => profileTab(d, o) }[tab](D);
       const subsActive = D.subs.filter((s) => subState(s) === "active").length, comp = window.PROGRAMS.filter((p) => unitsOf(p).length && L().progComplete(p)).length;
       view.innerHTML = `<div class="db"><section class="db-hero"><div class="wrap db-hero-in"><span class="db-av" aria-hidden="true">${esc((name.trim()[0] || "؟").toUpperCase())}</span><div><small>لوحة المتدرب</small><h1>مرحبًا، ${esc(name)}</h1><p>تابع دوراتك واختباراتك وشهاداتك من مكان واحد.</p></div>${window.NOTIF ? window.NOTIF.bell() : ""}<button type="button" class="btn btn-ghost sm db-out" id="db-logout">تسجيل الخروج</button>
         <ul class="db-hero-s"><li><b>${N(subsActive)}</b><small>دورات فعّالة</small></li><li><b>${N(comp)}</b><small>شهادات</small></li><li><b>${N(D.exams.reduce((a, e) => a + (+e.attempts_used || 0), 0))}</b><small>محاولات اختبار</small></li></ul></div></section>
