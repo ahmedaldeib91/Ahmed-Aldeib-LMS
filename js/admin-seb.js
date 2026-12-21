@@ -41,6 +41,52 @@
     const { data, error } = await X.db.from("seb_settings").upsert(row).select().single(); if (error) { g("sb-e").textContent = error.message; return true; }
     M.row = data; X.toast(b("حُفظت إعدادات Safe Exam Browser.", "Saved.")); X.draw(); return true;
   }
+  /* ---------- SEB لدورة واحدة (إدارة الدورة ← الاختبارات ← متصفح آمن SEB) ---------- */
+  async function mountCourse(host, cid) {
+    if (!host) return;
+    host.innerHTML = '<div class="adm-load"><span class="spin"></span></div>';
+    const db = X.db, ok = (r) => { if (r.error) throw r.error; return r.data || []; };
+    let cfg, ex, log, people;
+    try {
+      const [c, e, d, s, g] = await Promise.all([db.from("seb_course").select("*").eq("course_id", cid), db.from("seb_exemptions").select("*").eq("course_id", cid).order("created_at", { ascending: false }), db.from("seb_denials").select("*").eq("course_id", cid).order("created_at", { ascending: false }).limit(30), db.from("subscriptions").select("user_id").eq("program_id", cid), db.from("seb_settings").select("enabled,config_keys,exam_keys").eq("id", 1)]);
+      cfg = ok(c)[0] || { start_mode: null, review_on: false }; ex = ok(e); log = ok(d);
+      const glob = ok(g)[0] || {}, ids = [...new Set(ok(s).map((r) => r.user_id).concat(ex.map((r) => r.user_id), log.map((r) => r.user_id)))];
+      people = ids.length ? ok(await db.from("profiles").select("id,full_name,email").in("id", ids)) : [];
+      cfg.glob = !!glob.enabled; cfg.keys = (glob.config_keys || []).length + (glob.exam_keys || []).length;
+    } catch (e) { host.innerHTML = '<p class="adm-err" role="alert">' + esc(b("تعذّر تحميل إعدادات SEB: ", "Could not load SEB settings: ") + ((e && e.message) || e)) + "</p>"; return; }
+    if (!host.isConnected) return;
+    const who = (id) => { const p = people.find((x) => x.id === id); return p ? (p.full_name || "") + (p.email ? " — " + p.email : "") : id; };
+    const sc = (s) => (s === "review" ? b("المراجعة", "Review") : b("بدء الاختبار", "Exam start"));
+    const day = (t) => (t ? new Date(t).toLocaleDateString(X.isAr() ? "ar-u-nu-latn" : "en-GB") : "");
+    const opt = (v, t) => '<option value="' + v + '" ' + ((cfg.start_mode || "") === v ? "selected" : "") + ">" + t + "</option>";
+    host.innerHTML = `<div class="ct-grid two"><section class="ct-card"><h3>${b("إعدادات الدورة", "Course settings")}</h3>
+        <label for="sbc-start">${b("المتصفح الآمن عند بدء الاختبار", "Secure browser to start an exam")}</label>
+        <select id="sbc-start">${opt("", b("حسب الإعداد العام", "Follow the global setting") + " (" + (cfg.glob ? b("مفعّل", "on") : b("معطّل", "off")) + ")")}${opt("on", b("مفعّل لهذه الدورة", "On for this course"))}${opt("off", b("معطّل لهذه الدورة", "Off for this course"))}</select>
+        <label class="ct-chk"><input id="sbc-rev" type="checkbox" ${cfg.review_on ? "checked" : ""}> <span>${b("مراجعة الأسئلة والإجابات عبر المتصفح الآمن فقط", "Review questions and answers only in the secure browser")}</span></label>
+        <div class="adm-fa"><button type="button" class="btn btn-gold sm" data-sbc="save">${b("حفظ", "Save")}</button></div>
+        <p class="hint">${b("إعداد الاختبار نفسه (مطلوب / غير مطلوب) يسبق إعداد الدورة. SEB لا يعمل على Android وLinux: استثنِ أصحابها.", "A per-exam setting overrides the course setting. SEB does not run on Android or Linux: exempt those trainees.")}</p>
+        <p class="hint">${cfg.keys ? b("التحقق بمفتاح SEB مفعّل.", "SEB key verification is on.") : b("لم يُدخل Config Key بعد، فالتحقق يعتمد على تعريف المتصفح فقط ويمكن تزويره.", "No Config Key yet, so only the browser identification is checked and it can be faked.")} <a href="#/admin/seb">${b("ملف الإعداد والمفاتيح", "Config file and keys")}</a></p></section>
+      <section class="ct-card"><h3>${b("استثناء متدرب", "Exempt a trainee")}</h3>
+        <label for="sbc-user">${b("المتدرب (مشتركو الدورة)", "Trainee (course subscribers)")}</label><select id="sbc-user"><option value="">${b("اختر…", "Choose…")}</option>${people.slice().sort((x, y) => String(x.full_name).localeCompare(String(y.full_name))).map((p) => '<option value="' + esc(p.id) + '">' + esc(who(p.id)) + "</option>").join("")}</select>
+        <label class="ct-chk"><input id="sbc-s1" type="checkbox" checked> <span>${b("من بدء الاختبار", "From exam start")}</span></label>
+        <label class="ct-chk"><input id="sbc-s2" type="checkbox"> <span>${b("من المراجعة", "From review")}</span></label>
+        <label for="sbc-until">${b("ينتهي الاستثناء في (اختياري)", "Exemption ends on (optional)")}</label><input id="sbc-until" type="date">
+        <div class="adm-fa"><button type="button" class="btn btn-gold sm" data-sbc="add">${b("إضافة استثناء", "Add exemption")}</button></div></section></div>
+      <section class="ct-card" style="margin-top:14px"><h3>${b("المستثنون", "Exempted")}</h3>${ex.length ? `<div class="ov-tw"><table class="ov-tbl"><thead><tr><th>${b("المتدرب", "Trainee")}</th><th>${b("من", "From")}</th><th>${b("حتى", "Until")}</th><th></th></tr></thead><tbody>${ex.map((r) => `<tr><td dir="auto">${esc(who(r.user_id))}</td><td>${sc(r.scope)}</td><td>${r.until ? esc(day(r.until)) + (new Date(r.until) < new Date() ? " (" + b("انتهى", "expired") + ")" : "") : b("دائم", "Always")}</td><td><button type="button" class="btn btn-line sm" data-sbc="del" data-id="${esc(r.id)}">${b("إلغاء", "Remove")}</button></td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">${b("لا استثناءات.", "No exemptions.")}</p>`}</section>
+      <section class="ct-card" style="margin-top:14px"><h3>${b("من مُنع لعدم استخدامه SEB (آخر 30)", "Blocked for not using SEB (last 30)")}</h3>${log.length ? `<div class="ov-tw"><table class="ov-tbl"><thead><tr><th>${b("المتدرب", "Trainee")}</th><th>${b("عند", "At")}</th><th>${b("الاختبار", "Exam")}</th><th>${b("التاريخ", "Date")}</th><th>${b("الجهاز", "Device")}</th></tr></thead><tbody>${log.map((r) => `<tr><td dir="auto">${esc(who(r.user_id))}</td><td>${sc(r.scope)}</td><td dir="auto">${esc(r.exam_title || "")}</td><td>${esc(day(r.created_at))}</td><td>${/Android/i.test(r.ua) ? "Android" : /iPhone|iPad/i.test(r.ua) ? "iOS" : /Windows/i.test(r.ua) ? "Windows" : /Mac/i.test(r.ua) ? "macOS" : /Linux/i.test(r.ua) ? "Linux" : "—"}</td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">${b("لا محاولات مسجّلة.", "Nothing recorded.")}</p>`}</section>`;
+    host.onclick = async (e) => {
+      const t = e.target.closest("[data-sbc]"); if (!t || t.disabled) return; const g = (id) => host.querySelector("#" + id), k = t.dataset.sbc; let r;
+      t.disabled = true;
+      if (k === "save") r = await db.from("seb_course").upsert({ course_id: cid, start_mode: g("sbc-start").value || null, review_on: g("sbc-rev").checked, updated_at: new Date().toISOString() });
+      else if (k === "add") {
+        const u = g("sbc-user").value, scopes = [g("sbc-s1").checked && "start", g("sbc-s2").checked && "review"].filter(Boolean), d = g("sbc-until").value;
+        if (!u || !scopes.length) { t.disabled = false; X.toast(b("اختر المتدرب ونوع الاستثناء.", "Choose a trainee and a type."), true); return; }
+        r = await db.from("seb_exemptions").upsert(scopes.map((scope) => ({ course_id: cid, user_id: u, scope, until: d ? new Date(d + "T23:59:59").toISOString() : null })), { onConflict: "course_id,user_id,scope" });
+      } else r = await db.from("seb_exemptions").delete().eq("id", t.dataset.id);
+      if (r.error) { t.disabled = false; X.toast(r.error.message, true); return; }
+      X.toast(b("تم الحفظ.", "Saved.")); mountCourse(host, cid);
+    };
+  }
   function wire(root) { const el = root.querySelector(".adm-main") || root; el.onsubmit = submit; }
-  window.ASEB = { init(ctx) { X = ctx; }, view, wire, reset: () => { M.loaded = false; } };
+  window.ASEB = { init(ctx) { X = ctx; }, view, wire, mountCourse, reset: () => { M.loaded = false; } };
 })();

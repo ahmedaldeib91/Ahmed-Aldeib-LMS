@@ -235,8 +235,9 @@
       <p class="hint">${b("الاختبار النهائي لكل وحدة، وكل ما يخص الأسئلة والاختبارات هنا فقط (وليس في تبويب المحتوى التدريبي). درجة النجاح والترتيب العشوائي من زر «إعدادات». الاستيراد يدعم Aiken وCSV. بنك أسئلة مستقل وعدد المحاولات والمؤقّت غير مفعّلة بعد.", "One final quiz per module; everything about questions and quizzes lives here only (not in the Training content tab). Pass mark and shuffle are under “Settings”. Import supports Aiken and CSV. A shared question bank, attempt limits and timers are not available yet.")}</p>`;
   }
   function quizzesTab(c) {
-    const sub = K.qsub || "home", chip = (k, ar, en) => `<button type="button" class="btn ${sub === k ? "btn-gold" : "btn-line"} sm" data-k="qsub" data-a="${k}">${b(ar, en)}</button>`;
-    return `<div class="adm-hbtns kc-tb">${chip("home", "نظرة عامة", "Overview")}${chip("bank", "بنك الأسئلة", "Question bank")}${chip("domain", "اختبارات الوحدات", "Unit exams")}${chip("full", "الاختبارات الشاملة", "Full-length exams")}${chip("mist", "اختبر أخطاءك", "Test your mistakes")}</div>` + `<div id="x-root">${window.KEX.render(c.id, sub === "units" ? "home" : sub)}</div>`;
+    const sub = K.qsub || "home"; if (sub === "seb") setTimeout(() => { const h = $("#seb-course"); if (h && window.ASEB) window.ASEB.mountCourse(h, c.id); }, 0);
+    const chip = (k, ar, en) => `<button type="button" class="btn ${sub === k ? "btn-gold" : "btn-line"} sm" data-k="qsub" data-a="${k}">${b(ar, en)}</button>`;
+    return `<div class="adm-hbtns kc-tb">${chip("home", "نظرة عامة", "Overview")}${chip("bank", "بنك الأسئلة", "Question bank")}${chip("domain", "اختبارات الوحدات", "Unit exams")}${chip("full", "الاختبارات الشاملة", "Full-length exams")}${chip("mist", "اختبر أخطاءك", "Test your mistakes")}${chip("seb", "متصفح آمن SEB", "Secure browser (SEB)")}</div>` + (sub === "seb" ? `<div id="seb-course"></div>` : `<div id="x-root">${window.KEX.render(c.id, sub === "units" ? "home" : sub)}</div>`);
   }
   async function loadQcount() {
     const { data } = await X.db.from("quiz_content").select("course_id"); K.qcount = {}; (data || []).forEach((r) => (K.qcount[r.course_id] = (K.qcount[r.course_id] || 0) + 1));

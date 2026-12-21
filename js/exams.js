@@ -14,6 +14,16 @@
   const leaveExam = (ex) => { if (ex && ex._try) { ex._close(); return; } if (window.NAV.EMB) { try { parent.postMessage({ t: "tc-close" }, location.origin); return; } catch (e) { /* ignore */ } } window.NAV.back(courseExams(ex)); };
   window.addEventListener("hashchange", () => { if (active && !/^#\/exam\//.test(location.hash)) stop(); });
   const toast = (m) => { let t = $("#ex-toast"); if (!t) { t = document.createElement("div"); t.id = "ex-toast"; t.className = "adm-toast"; t.setAttribute("role", "status"); document.body.appendChild(t); } t.textContent = m; t.className = "adm-toast show"; clearTimeout(toast.t); toast.t = setTimeout(() => (t.className = "adm-toast"), 3500); };
+  /* مراجعة الإجابات قد تشترط SEB (حسب إعداد الدورة)؛ تُرسل بيانات المتصفح ويُسجَّل المنع للمدير */
+  const isSebErr = (e) => /seb (required|invalid)/.test(String((e && e.message) || e));
+  const sebDenied = (ex, scope) => { if (ex && ex.program) C().client.rpc("seb_log_denied", { p_course: ex.program.id, p_scope: scope, p_title: ex.title, p_ua: navigator.userAgent }).then(() => {}, () => {}); };
+  async function fetchReview(attempt, ex) {
+    const r = await C().client.rpc("exam_review", { p_attempt: attempt, p_seb: window.SEB ? await window.SEB.payload() : null });
+    if (r.error && isSebErr(r.error) && window.SEB) { r.seb = true; sebDenied(ex, "review"); }
+    return r;
+  }
+  const REVIEW_WHY = "مراجعة الأسئلة والإجابات في هذه الدورة متاحة داخل Safe Exam Browser فقط.";
+  const showReviewGate = (host) => { if (!host) return; let g = host.querySelector(".seb-rv"); if (!g) { g = document.createElement("div"); g.className = "seb-rv"; host.appendChild(g); } g.innerHTML = window.SEB.gateHtml({}, REVIEW_WHY); g.scrollIntoView({ block: "nearest" }); };
   const errMsg = (e) => { const m = String((e && e.message) || e); return ({ "complete unit lessons first": "أكمل الدروس ومصادر الوحدة المطلوبة (الخريطة الذهنية والبطاقات) أولاً ليُفتح هذا الاختبار.", "no access": "لا تملك اشتراكًا فعّالًا في هذه الدورة.", "no attempts left": "استنفدت عدد المحاولات المسموحة.", "not open yet": "الاختبار لم يُفتح بعد.", closed: "أُغلق الاختبار.", "exam not available": "الاختبار غير متاح.", "exam has no questions": "الاختبار بلا أسئلة بعد.", "account suspended": "حسابك موقوف.", "seb required": "هذا الاختبار يُفتح عبر Safe Exam Browser فقط.", "seb invalid": "تعذّر التحقق من Safe Exam Browser المعتمد؛ استخدم ملف الإعداد الرسمي من المنصة.", "complete domain exams first": "الاختبارات الشاملة تُفتح بعد اجتياز كل اختبارات المجالات بدرجة النجاح." })[m] || m; };
 
   /* ---------- أدوات الاختبار: نافذة عائمة قابلة للسحب، الآلة الحاسبة، اللوحة البيضاء ---------- */
@@ -220,12 +230,12 @@
     /* Safe Exam Browser: إن كان الاختبار يتطلبه وليس المتصفح SEB تظهر بطاقة التحويل ويُعطَّل زر البدء */
     const sebBox = $("#ex-info");
     const sebGate = (info, why) => { sebBox.innerHTML = window.SEB.gateHtml(info, why); $("#ex-go").disabled = true; };
-    if (window.SEB) window.SEB.requirement(id).then((r) => { if (!r || !r.required) return; if (window.SEB.inSEB()) sebBox.innerHTML = '<p class="seb-ok">✅ أنت داخل Safe Exam Browser — الاختبار محمي.</p>'; else sebGate(r); });
+    if (window.SEB) window.SEB.requirement(id).then((r) => { if (!r || !r.required) return; if (window.SEB.inSEB()) sebBox.innerHTML = '<p class="seb-ok">✅ أنت داخل Safe Exam Browser — الاختبار محمي.</p>'; else { sebGate(r); sebDenied(ex, "start"); } });
     $("#ex-go").onclick = async () => {
       $("#ex-go").disabled = true;
-      try { const { data, error } = await C().client.rpc("exam_start", { p_exam: id, p_seb: window.SEB ? await window.SEB.payload() : null }); if (error) throw error; if (window.NAV.stale(nv)) return; run(view, data, ex); } catch (e) { const m = String((e && e.message) || e); if (/seb (required|invalid)/.test(m)) { sebGate({}, errMsg(e)); } else { toast(errMsg(e)); $("#ex-go").disabled = false; } }
+      try { const { data, error } = await C().client.rpc("exam_start", { p_exam: id, p_seb: window.SEB ? await window.SEB.payload() : null }); if (error) throw error; if (window.NAV.stale(nv)) return; run(view, data, ex); } catch (e) { const m = String((e && e.message) || e); if (/seb (required|invalid)/.test(m)) { sebGate({}, errMsg(e)); sebDenied(ex, "start"); } else { toast(errMsg(e)); $("#ex-go").disabled = false; } }
     };
-    const lb = $("#ex-last"); if (lb) lb.onclick = async () => { const { data } = await C().client.rpc("exam_review", { p_attempt: ex.last_attempt }); if (window.NAV.stale(nv)) return; if (data) reviewView(view, data, ex); else toast("المراجعة غير متاحة لهذا الاختبار."); };
+    const lb = $("#ex-last"); if (lb) lb.onclick = async () => { const { data, seb } = await fetchReview(ex.last_attempt, ex); if (window.NAV.stale(nv)) return; if (seb) return showReviewGate($("#ex-info")); if (data) reviewView(view, data, ex); else toast("المراجعة غير متاحة لهذا الاختبار."); };
     const pr = ex.protection; void pr;
     /* تحذير الحماية قبل البدء: نقرأ إعداد الحماية من نتيجة البدء، لكن نعرض تنبيهًا عامًا هنا إن وُجد */
     $("#ex-info").innerHTML = (ex.locked ? `<p class="db-lockbox">🔒 هذا الاختبار الشامل يُفتح بعد اجتياز كل اختبارات المجالات في الدورة بدرجة النجاح (أنجزت ${N(ex.domain_passed || 0)} من ${N(ex.domain_total || 0)}). <a href="#/dashboard">ارجع إلى اختباراتي</a></p>` : "") + `<p class="hint">قد يكون محتوى هذا الاختبار محميًا: تُسجَّل مغادرة الصفحة، وقد تظهر علامة مائية باسمك. لا تشارك الأسئلة.</p>`;
@@ -318,7 +328,7 @@
   /* نقاط ضعف المتدرب: من إجاباته الخاطئة وغير المجابة يُستخرج لكل سؤال «الخلاصة» من شرحه كنصيحة (Tips & Tricks) تُعرض في التقرير */
   async function weakPaint(R, ex) {
     try {
-      let items = R._items; if (!items) { const { data, error } = await C().client.rpc("exam_review", { p_attempt: R.attempt_id }); if (error) return; items = data; }
+      let items = R._items; if (!items) { const { data, error } = await fetchReview(R.attempt_id, ex); if (error) return; items = data; }
       const box = $("#xr-weak"); if (!box || !Array.isArray(items)) return;
       const miss = items.filter((it) => { const un = it.user_answer == null || (Array.isArray(it.user_answer) && !it.user_answer.length); return it.got != null && (un || it.got < (+it.points || 1) - 1e-6); });
       if (!miss.length) { box.hidden = false; box.innerHTML = `<h3>نقاط ضعفك ونصائح</h3><p class="hint">لم تُخطئ في أي سؤال. أحسنت، واصل التدرّب للحفاظ على مستواك.</p>`; return; }
@@ -332,7 +342,7 @@
     view.innerHTML = `<div class="wrap" style="max-width:860px;padding-block:32px">${R.show_score ? reportHtml(R, ex) : `<h1 class="ex-title">${esc(ex.title)}</h1><div class="panel result"><p>تم تسليم الاختبار.</p><div class="row" style="justify-content:center">${R.can_review ? `<button class="btn" id="ex-rev">مراجعة الإجابات</button>` : ""}<button type="button" class="btn" id="ex-done">العودة إلى الدورة</button><a class="btn alt" href="${courseExams(ex)}">اختبارات الدورة</a></div></div>`}</div>`;
     $("#ex-done").onclick = () => leaveExam(ex);
     if (R.show_score && R.can_review) weakPaint(R, ex);
-    const rb = $("#ex-rev"); if (rb) rb.onclick = async () => { if (R._try) return reviewView(view, R._items, ex); const { data, error } = await C().client.rpc("exam_review", { p_attempt: R.attempt_id }); if (!rb.isConnected) return; if (error) return toast(errMsg(error)); reviewView(view, data, ex); };
+    const rb = $("#ex-rev"); if (rb) rb.onclick = async () => { if (R._try) return reviewView(view, R._items, ex); const { data, error, seb } = await fetchReview(R.attempt_id, ex); if (!rb.isConnected) return; if (seb) return showReviewGate(view.firstElementChild); if (error) return toast(errMsg(error)); reviewView(view, data, ex); };
   }
   /* مراجعة الإجابات: سؤال واحد في كل صفحة مع لوحة ملوّنة (صحيح/خاطئ/بلا إجابة) وتنقّل حتى نهاية المراجعة */
   function reviewView(view, items, ex) {
@@ -394,8 +404,9 @@
     stop(); const view = $("#view"); view.dir = "rtl"; view.lang = "ar";
     if (!C() || !C().enabled || !C().user) { view.innerHTML = `<div class="welcome panel"><h2>سجّل الدخول لمراجعة الاختبار</h2><a class="btn" href="#/login">تسجيل الدخول</a></div>`; return; }
     view.innerHTML = `<div class="welcome panel"><p aria-busy="true">جارٍ التحميل…</p></div>`;
-    const nv = window.NAV.seq, ex = (await findExam(examId)) || { title: "الاختبار" }; const { data, error } = await C().client.rpc("exam_review", { p_attempt: attemptId });
+    const nv = window.NAV.seq, ex = (await findExam(examId)) || { title: "الاختبار" }; const { data, error, seb } = await fetchReview(attemptId, ex);
     if (window.NAV.stale(nv)) return;
+    if (seb) { view.innerHTML = `<div class="wrap" style="max-width:820px;padding-block:32px">${window.SEB.gateHtml({}, REVIEW_WHY)}<p><a class="btn alt" href="#/dashboard">لوحتي</a></p></div>`; return; }
     if (error || !data) { view.innerHTML = `<div class="welcome panel"><h2>المراجعة غير متاحة</h2><p>لا تتيح إعدادات هذا الاختبار مراجعة الإجابات.</p><a class="btn" href="#/dashboard">لوحتي</a></div>`; return; }
     document.title = ex.title + " | " + (window.SITE ? window.SITE.name : ""); if (window.COURSE_COLOR && ex.program) window.COURSE_COLOR.apply(view, ex.program.id);
     reviewView(view, data, ex); if (window.LMS && LMS.addCrumbs) setTimeout(() => LMS.addCrumbs(["exam", examId], ex.title + " — مراجعة"), 0);
