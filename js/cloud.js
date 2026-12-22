@@ -65,11 +65,11 @@
   window.DUR = (() => {
     const N = (n) => Number(n || 0).toLocaleString("en-US"), p = (n) => String(n).padStart(2, "0");
     const secsOf = (l) => (l && +l.secs > 0 && Math.max(1, Math.round(l.secs / 60)) === +l.mins ? +l.secs : 0);
-    /* ما يدخل في الإجماليات: درس بلا مدة مقيسة وله 10 دقائق (القيمة التي يضعها محرّر المنهج تلقائيًا) لم يُرفع فيديوه بعد فلا يُحتسب */
-    const lenOf = (l) => secsOf(l) || (!(+l.secs > 0) && +l.mins === 10 ? 0 : (+l.mins || 0) * 60);
+    /* ما يدخل في الإجماليات؛ الدرس بلا فيديو مدته صفر */
+    const lenOf = (l) => secsOf(l) || (+l.mins || 0) * 60;
     /* «1 دقيقة و50 ثانية» (أو 1 min 50 s) */
     const words = (s, unit) => { const m = Math.floor(s / 60), x = s % 60, en = unit === "min"; return [m ? N(m) + (en ? " min" : " دقيقة") : "", x ? N(x) + (en ? " s" : " ثانية") : ""].filter(Boolean).join(en ? " " : " و"); };
-    const text = (l, unit) => secsOf(l) ? words(secsOf(l), unit) : N(l.mins) + " " + unit;
+    const text = (l, unit) => secsOf(l) ? words(secsOf(l), unit) : +l.mins > 0 ? N(l.mins) + " " + unit : ""; /* مدة صفر لا تُعرض */
     const find = (cid, idx) => { const c = (window.COURSES || []).find((x) => x.id === cid); return c && c.lessons.find((l) => l.idx === idx); };
     /* «2 ساعة و57 دقيقة» (أو 2 h 57 min): إجمالي الوحدة بالساعات والدقائق */
     const hm = (s, unit) => { const m = Math.round(s / 60), h = Math.floor(m / 60), r = m % 60, en = unit === "min"; return [h ? N(h) + (en ? " h" : " ساعة") : "", r || !h ? N(r) + (en ? " min" : " دقيقة") : ""].filter(Boolean).join(en ? " " : " و"); };

@@ -53,7 +53,7 @@
     let items = [["play", "درس", ls.length], ["clipboard", "سؤال", x.questions], ["layers", "بطاقة تعلّم", x.flashcards], ["file", "ملف", x.files], ["compass", "خريطة ذهنية", x.mindmaps], ["calendar", "مدة الدورة", sec, durText]];
     const EN = { "درس": "Lessons", "سؤال": "Questions", "بطاقة تعلّم": "Flashcards", "ملف": "Files", "خريطة ذهنية": "Mind maps", "مدة الدورة": "Duration" };
     if (o.examsOnly) items = items.filter((i) => i[1] === "سؤال");
-    items = items.filter((i) => i[2] != null && (o.zeros || i[2] > 0));
+    items = items.filter((i) => i[2] != null && ((o.zeros && i[0] !== "calendar") || i[2] > 0)); /* المدة صفر لا تُعرض */
     if (!items.length) return "";
     return '<ul class="dc-cst" aria-label="' + (o.en ? "Course content" : "محتوى الدورة") + '">' + items.map((i) => "<li>" + ic(i[0], 18) + "<b>" + (i[3] ? i[3](i[2], o.en) : N(i[2])) + "</b><small>" + (o.en ? EN[i[1]] : i[1]) + "</small></li>").join("") + "</ul>";
   }
