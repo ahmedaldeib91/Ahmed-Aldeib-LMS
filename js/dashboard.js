@@ -48,7 +48,8 @@
   function courseStats(p, o) {
     if (!p) return "";
     const ls = unitsOf(p).flatMap(leaves), x = p.cardStats || {};
-    const sec = ls.filter((l) => l.type !== "file").reduce((a, l) => a + ((window.DUR && window.DUR.secsOf(l)) || (+l.mins || 0) * 60), 0);
+    /* المدة تشمل أيضًا فيديو عنوان القسم (group) إن كانت له مدة مقيسة */
+    const sec = unitsOf(p).flatMap((u) => u.lessons).filter((l) => l.type !== "file" && (!l.group || (window.DUR && window.DUR.secsOf(l)))).reduce((a, l) => a + (window.DUR ? window.DUR.lenOf(l) : (+l.mins || 0) * 60), 0);
     let items = [["play", "درس", ls.length], ["clipboard", "سؤال", x.questions], ["layers", "بطاقة تعلّم", x.flashcards], ["file", "ملف", x.files], ["compass", "خريطة ذهنية", x.mindmaps], ["calendar", "مدة الدورة", sec, durText]];
     const EN = { "درس": "Lessons", "سؤال": "Questions", "بطاقة تعلّم": "Flashcards", "ملف": "Files", "خريطة ذهنية": "Mind maps", "مدة الدورة": "Duration" };
     if (o.examsOnly) items = items.filter((i) => i[1] === "سؤال");

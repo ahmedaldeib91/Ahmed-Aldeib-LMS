@@ -27,3 +27,5 @@
 .gd-end .gd-quote{font-size:1.3rem;font-weight:800;color:#fff}
 .gd-end .gd-sign{color:var(--gold-2);font-weight:700}
 .gd-end .btn{margin-top:10px}
+/* على الجوال: الدليل بعرض كامل فوق «دوراتي» و«الملف» */
+@media(max-width:700px){.db-tabs button[data-t="guide"]{grid-column:1/-1}}
