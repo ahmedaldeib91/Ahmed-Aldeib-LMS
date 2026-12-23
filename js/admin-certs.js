@@ -107,22 +107,27 @@
     const cid = v("cx-c"), uid = v("cx-u"), file = document.getElementById("cx-f").files[0], mail = document.getElementById("cx-m").checked;
     if (!uid) { err.textContent = b("اختر المتدرب.", "Choose the learner."); return; }
     if (!file) { err.textContent = b("اختر ملف الشهادة.", "Choose the certificate file."); return; }
+    const name = v("cx-n"), serial = v("cx-s"), date = v("cx-d");
+    if (!name || !serial || !date) { err.textContent = b("اكتب الاسم ورقم الشهادة وتاريخ الإصدار كما وردت من الشركة.", "Enter the name, number and issue date as printed."); return; }
     const u = user(uid), label = btn.textContent; btn.disabled = true;
     try {
       btn.textContent = b("جارٍ تجهيز الملف…", "Preparing…"); const bytes = await fileToPdf(file);
       const q = await X.db.from("certificates").select("*").eq("user_id", uid).eq("course_id", cid).maybeSingle(); if (q.error) throw q.error;
       let c = q.data;
       if (c && c.status !== "valid") throw new Error(b("لهذا المتدرب شهادة ملغاة في هذه الدورة؛ استعدها أولًا من «الشهادات الصادرة».", "This learner has a revoked certificate for the course; restore it first."));
-      const who = (u.email || uname(u)) + " — " + pname(cid);
-      if (!(await X.confirmDlg(c ? b("استبدال ملف الشهادة؟", "Replace the certificate file?") : b("رفع شهادة الشركة؟", "Upload the company certificate?"), esc(who) + (c ? b(" لديه شهادة بالفعل؛ سيحل هذا الملف محل ملفها ويبقى رقمها.", " already has a certificate; this file replaces its PDF.") : b(" — يظهر الملف في حسابه", " — the file appears in their account")) + (mail ? b(" ويُرسل إلى بريده.", " and is emailed to them.") : "."), c ? b("استبدال", "Replace") : b("رفع", "Upload")))) { btn.disabled = false; btn.textContent = label; return; }
+      /* رقم الشهادة فريد: لا يُسجَّل رقم الشركة لمتدربين */
+      const d = await X.db.from("certificates").select("id,user_id,course_id").ilike("serial", serial.replace(/[\\%_]/g, "\\$&")); if (d.error) throw d.error;
+      if ((d.data || []).some((x) => !c || x.id !== c.id)) throw new Error(b("رقم الشهادة هذا مسجّل لشهادة أخرى.", "This certificate number is already used."));
+      const who = (u.email || uname(u)) + " — " + pname(cid) + " — " + serial;
+      if (!(await X.confirmDlg(c ? b("استبدال ملف الشهادة؟", "Replace the certificate file?") : b("رفع شهادة الشركة؟", "Upload the company certificate?"), esc(who) + (c ? b(" لديه شهادة بالفعل؛ سيحل هذا الملف وبياناته محلها.", " already has a certificate; this file and details replace it.") : b(" — يظهر الملف في حسابه", " — the file appears in their account")) + (mail ? b(" ويُرسل إلى بريده.", " and is emailed to them.") : "."), c ? b("استبدال", "Replace") : b("رفع", "Upload")))) { btn.disabled = false; btn.textContent = label; return; }
       if (!c) {
-        const row = mk(uid, cid, v("cx-n"), "", v("cx-d")); row.delivery = "pdf";
+        const row = mk(uid, cid, name, "", date); row.delivery = "pdf"; row.serial = serial;
         const ins = await X.db.from("certificates").insert(row).select().single(); if (ins.error) throw ins.error; c = ins.data;
       }
       btn.textContent = b("جارٍ الرفع…", "Uploading…");
-      const path = c.user_id + "/external-" + String(c.serial).replace(/[^A-Za-z0-9._-]/g, "_") + ".pdf";
+      const path = c.user_id + "/external-" + serial.replace(/[^A-Za-z0-9._-]/g, "_") + ".pdf";
       const up = await X.db.storage.from("cert-pdfs").upload(path, new Blob([bytes], { type: "application/pdf" }), { upsert: true, contentType: "application/pdf" }); if (up.error) throw up.error;
-      const u2 = await X.db.from("certificates").update({ pdf_path: path, delivery: "pdf", pdf_sent_at: null, ...(v("cx-n") ? { holder_name: v("cx-n") } : {}) }).eq("id", c.id); if (u2.error) throw u2.error;
+      const u2 = await X.db.from("certificates").update({ pdf_path: path, delivery: "pdf", pdf_sent_at: null, serial, holder_name: name, issued_at: new Date(date + "T12:00:00").toISOString() }).eq("id", c.id); if (u2.error) throw u2.error;
       let msg = b("رُفعت الشهادة وتظهر الآن في حساب المتدرب.", "Uploaded; it now appears in the learner's account."), bad = false;
       if (mail) { btn.textContent = b("جارٍ الإرسال…", "Sending…"); try { const j = await emailPdf({ ...c, pdf_path: path }); msg = b("رُفعت الشهادة وأُرسلت إلى ", "Uploaded and sent to ") + (j && j.to ? j.to : ""); } catch (er) { msg = b("رُفعت الشهادة لكن تعذّر إرسال البريد: ", "Uploaded, but the email failed: ") + ((er && er.message) || er); bad = true; } }
       X.toast(msg, bad); await load();
@@ -147,8 +152,9 @@
       <label for="cx-c">${b("الدورة", "Course")}</label><select id="cx-c">${copts}</select>
       <label for="cx-u">${b("المتدرب", "Learner")}</label><select id="cx-u"><option value="">—</option>${(X.S.users || []).filter((u) => u.role !== "admin").map((u) => `<option value="${esc(u.id)}">${esc(uname(u) + (u.email ? " — " + u.email : ""))}</option>`).join("")}</select>
       <label for="cx-f">${b("ملف الشهادة (PDF أو صورة)", "Certificate file")}</label><input id="cx-f" type="file" accept="application/pdf,image/jpeg,image/png,image/webp">
-      <label for="cx-n">${b("الاسم على الشهادة (اتركه فارغًا لاسم الحساب)", "Name on certificate (empty = account name)")}</label><input id="cx-n" type="text" maxlength="120" dir="ltr">
-      <label for="cx-d">${b("تاريخ الإصدار", "Issue date")}</label><input id="cx-d" type="date" value="${today}">
+      <label for="cx-n">${b("اسم المتدرب كما في شهادة الشركة", "Name as printed by the company")}</label><input id="cx-n" type="text" maxlength="120" dir="auto" required>
+      <label for="cx-s">${b("رقم الشهادة كما في شهادة الشركة", "Company certificate number")}</label><input id="cx-s" type="text" maxlength="60" dir="ltr" required>
+      <label for="cx-d">${b("تاريخ الإصدار كما في شهادة الشركة", "Issue date as printed")}</label><input id="cx-d" type="date" required>
       <label class="ct-chk"><input id="cx-m" type="checkbox" checked> <span>${b("أرسلها أيضًا إلى بريد المتدرب مع إشعار", "Also email it to the learner with a notification")}</span></label>
       <p id="cx-e" class="adm-err" role="alert"></p><button type="button" class="btn btn-gold sm" data-ct="extup">${b("رفع الشهادة", "Upload")}</button></section></div>`;
   }
