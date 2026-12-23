@@ -3223,3 +3223,11 @@ html[data-theme="dark"] .dc-stack3 .dc-ct>span.dc-art{background:#fff}
 .ct-how.on>b{background:var(--navy);color:#fff}
 html[data-theme="dark"] .ct-how{background:hsl(222 38% 14.5%);color:hsl(222 0% 88%);border-color:hsl(222 28% 24%)}
 html[data-theme="dark"] .ct-how.on{background:hsl(40 50% 14%);border-color:var(--gold)}
+/* بطاقة الدخول للاختبار: قسم لكل جهاز */
+.seb-dev{border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:12px 0}
+.seb-dev h3{margin:0;font-size:1.05rem;color:#0b1f4a;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seb-dev h3 span{font-size:.75rem;background:#363d94;color:#fff;border-radius:99px;padding:2px 10px}
+.seb-dev.mine{border:2px solid #363d94;background:#f7f8ff}
+html[data-theme="dark"] .seb-dev{border-color:hsl(222 28% 24%)}
+html[data-theme="dark"] .seb-dev h3{color:hsl(222 0% 90%)}
+html[data-theme="dark"] .seb-dev.mine{background:hsl(222 38% 18%);border-color:hsl(236 47% 66%)}
