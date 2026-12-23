@@ -14,7 +14,7 @@
   const cno = (c) => c.serial || (c.cert_no != null ? String(c.cert_no).padStart(3, "0") : "—");
 
   const dlv = (c) => (c.pdf_sent_at || c.delivery === "pdf" ? "pdf" : c.source === "auto" ? "auto" : "manual");
-  const dlvLabel = (c) => { const k = dlv(c); return k === "pdf" ? (c.pdf_sent_at ? b("PDF جاهز مُرسل", "Ready PDF sent") + " · " + fmt(c.pdf_sent_at) : b("PDF — لم يُرسل بعد", "PDF — not sent yet")) : k === "auto" ? b("من المنصة تلقائيًا", "Platform, automatic") : b("من المنصة (بقرار المدير)", "Platform (admin decision)"); };
+  const dlvLabel = (c) => { if (/\/external-/.test(c.pdf_path || "")) return b("ملف الشركة", "Company file") + (c.pdf_sent_at ? " · " + b("أُرسل", "sent") + " " + fmt(c.pdf_sent_at) : ""); const k = dlv(c); return k === "pdf" ? (c.pdf_sent_at ? b("PDF جاهز مُرسل", "Ready PDF sent") + " · " + fmt(c.pdf_sent_at) : b("PDF — لم يُرسل بعد", "PDF — not sent yet")) : k === "auto" ? b("من المنصة تلقائيًا", "Platform, automatic") : b("من المنصة (بقرار المدير)", "Platform (admin decision)"); };
   async function loadElig() {
     if (M.eligLoading) return; M.eligLoading = true; M.eligErr = "";
     try {
@@ -71,6 +71,64 @@
       ${rows.length ? `<div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("المتدرب", "Learner")}</th><th>${b("الدورة", "Course")}</th><th>${b("الاسم على الشهادة (بالإنجليزية)", "Name on certificate (English)")}</th><th class="col-a"></th></tr></thead><tbody>${rows.map((r) => `<tr data-eu="${esc(r.user_id)}" data-ec="${esc(r.course_id)}"><td>${esc(r.full_name || r.email || r.user_id)}<small dir="ltr" style="display:block">${esc(r.email || "")}</small></td><td><span class="ct-tag" style="border-inline-start:6px solid ${esc(window.CERTV.colorOf(r.course_id, M.settings[r.course_id]))}">${esc(pname(r.course_id))}</span></td><td><input type="text" class="ce-name" maxlength="120" dir="ltr" value="${esc(r.full_name || "")}" aria-label="${b("الاسم على الشهادة", "Name on certificate")}"></td><td class="col-a"><button type="button" class="btn btn-gold sm" data-ct="eligissue" data-a="${esc(r.user_id)}">${b("إصدار من المنصة", "Issue on platform")}</button> <button type="button" class="btn btn-line sm" data-ct="eligpdf" data-a="${esc(r.user_id)}">${b("إرسال PDF جاهز", "Send ready PDF")}</button></td></tr>`).join("")}</tbody></table></div>` : `<div class="adm-empty"><h3>${b("لا مستحقين حاليًا", "No eligible learners")}</h3><p>${b("سيظهر هنا كل متدرب يكمل دورته ولم تصدر له شهادة.", "Learners who finish a course will appear here.")}</p></div>`}`;
   }
 
+  /* ---------- شهادة من الشركة (ملف PDF أو صورة) ----------
+     تُحفظ في حاوية cert-pdfs باسم <user_id>/external-<serial>.pdf؛ البادئة external- تميّزها فلا يُولَّد فوقها تصميم المنصة. الصورة تُحوَّل إلى PDF في المتصفح. */
+  const isExt = (c) => /\/external-[^/]*\.pdf$/i.test((c && c.pdf_path) || "");
+  const MAXB = 3 * 1024 * 1024;
+  const loadPdfLib = () => (window.PDFLib ? Promise.resolve(window.PDFLib) : new Promise((ok, no) => { const s = document.createElement("script"); s.src = "js/vendor/pdf-lib.min.js?v=1"; s.onload = () => ok(window.PDFLib); s.onerror = () => no(new Error("pdf-lib")); document.head.appendChild(s); }));
+  async function fileToPdf(file) {
+    const head = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+    if (String.fromCharCode(...head) === "%PDF-") {
+      if (file.size > MAXB) throw new Error(b("ملف PDF أكبر من 3 ميغابايت؛ صغّره ثم أعد الرفع.", "The PDF is larger than 3 MB."));
+      if (file.size < 1000) throw new Error(b("ملف PDF تالف أو فارغ.", "The PDF looks empty."));
+      return new Uint8Array(await file.arrayBuffer());
+    }
+    if (!/^image\//.test(file.type)) throw new Error(b("اختر ملف PDF أو صورة (JPG أو PNG).", "Choose a PDF or an image."));
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(b("تعذّر قراءة الصورة؛ احفظها JPG أو PNG.", "Could not read the image."))); i.src = url; });
+      const k = Math.min(1, 2480 / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement("canvas");
+      cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+      const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height);
+      const P = await loadPdfLib(), sc = 842 / Math.max(cv.width, cv.height);
+      for (const q of [0.92, 0.82, 0.7, 0.55]) {
+        const blob = await new Promise((ok) => cv.toBlob(ok, "image/jpeg", q)), doc = await P.PDFDocument.create(), jpg = await doc.embedJpg(await blob.arrayBuffer());
+        doc.addPage([cv.width * sc, cv.height * sc]).drawImage(jpg, { x: 0, y: 0, width: cv.width * sc, height: cv.height * sc });
+        const out = await doc.save(); if (out.length <= MAXB) return out;
+      }
+      throw new Error(b("الصورة كبيرة جدًا.", "The image is too large."));
+    } finally { URL.revokeObjectURL(url); }
+  }
+  const emailPdf = (c) => window.ASYS.H.edge("certificate-send", { certificate_id: c.id, course_title: pname(c.course_id) });
+  async function storedUrl(c, download) { const r = await X.db.storage.from("cert-pdfs").createSignedUrl(c.pdf_path, 120, download ? { download: "Certificate-" + c.serial + ".pdf" } : undefined); if (r.error || !r.data) throw r.error || new Error("x"); return r.data.signedUrl; }
+  async function openStored(c, download) { const a = document.createElement("a"); a.href = await storedUrl(c, download); if (!download) a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); }
+  async function uploadExternal(btn) {
+    const v = (id) => { const e = document.getElementById(id); return e ? e.value.trim() : ""; }, err = document.getElementById("cx-e"); err.textContent = "";
+    const cid = v("cx-c"), uid = v("cx-u"), file = document.getElementById("cx-f").files[0], mail = document.getElementById("cx-m").checked;
+    if (!uid) { err.textContent = b("اختر المتدرب.", "Choose the learner."); return; }
+    if (!file) { err.textContent = b("اختر ملف الشهادة.", "Choose the certificate file."); return; }
+    const u = user(uid), label = btn.textContent; btn.disabled = true;
+    try {
+      btn.textContent = b("جارٍ تجهيز الملف…", "Preparing…"); const bytes = await fileToPdf(file);
+      const q = await X.db.from("certificates").select("*").eq("user_id", uid).eq("course_id", cid).maybeSingle(); if (q.error) throw q.error;
+      let c = q.data;
+      if (c && c.status !== "valid") throw new Error(b("لهذا المتدرب شهادة ملغاة في هذه الدورة؛ استعدها أولًا من «الشهادات الصادرة».", "This learner has a revoked certificate for the course; restore it first."));
+      const who = (u.email || uname(u)) + " — " + pname(cid);
+      if (!(await X.confirmDlg(c ? b("استبدال ملف الشهادة؟", "Replace the certificate file?") : b("رفع شهادة الشركة؟", "Upload the company certificate?"), esc(who) + (c ? b(" لديه شهادة بالفعل؛ سيحل هذا الملف محل ملفها ويبقى رقمها.", " already has a certificate; this file replaces its PDF.") : b(" — يظهر الملف في حسابه", " — the file appears in their account")) + (mail ? b(" ويُرسل إلى بريده.", " and is emailed to them.") : "."), c ? b("استبدال", "Replace") : b("رفع", "Upload")))) { btn.disabled = false; btn.textContent = label; return; }
+      if (!c) {
+        const row = mk(uid, cid, v("cx-n"), "", v("cx-d")); row.delivery = "pdf";
+        const ins = await X.db.from("certificates").insert(row).select().single(); if (ins.error) throw ins.error; c = ins.data;
+      }
+      btn.textContent = b("جارٍ الرفع…", "Uploading…");
+      const path = c.user_id + "/external-" + String(c.serial).replace(/[^A-Za-z0-9._-]/g, "_") + ".pdf";
+      const up = await X.db.storage.from("cert-pdfs").upload(path, new Blob([bytes], { type: "application/pdf" }), { upsert: true, contentType: "application/pdf" }); if (up.error) throw up.error;
+      const u2 = await X.db.from("certificates").update({ pdf_path: path, delivery: "pdf", pdf_sent_at: null, ...(v("cx-n") ? { holder_name: v("cx-n") } : {}) }).eq("id", c.id); if (u2.error) throw u2.error;
+      let msg = b("رُفعت الشهادة وتظهر الآن في حساب المتدرب.", "Uploaded; it now appears in the learner's account."), bad = false;
+      if (mail) { btn.textContent = b("جارٍ الإرسال…", "Sending…"); try { const j = await emailPdf({ ...c, pdf_path: path }); msg = b("رُفعت الشهادة وأُرسلت إلى ", "Uploaded and sent to ") + (j && j.to ? j.to : ""); } catch (er) { msg = b("رُفعت الشهادة لكن تعذّر إرسال البريد: ", "Uploaded, but the email failed: ") + ((er && er.message) || er); bad = true; } }
+      X.toast(msg, bad); await load();
+    } catch (er) { const t = document.getElementById("cx-e"); if (t) t.textContent = (er && er.message) || String(er); btn.disabled = false; btn.textContent = label; }
+  }
+
   /* ---------- إصدار ---------- */
   function issueTab() {
     const c = M.candCourse || (progs()[0] && progs()[0].id) || "", cand = M.cand, today = new Date().toISOString().slice(0, 10);
@@ -84,7 +142,15 @@
       <p id="ci-e" class="adm-err" role="alert"></p><button type="button" class="btn btn-gold sm" data-ct="issue1">${b("إصدار الشهادة", "Issue")}</button></section>
       <section class="ct-card"><h3>${b("إصدار جماعي للمستحقين", "Bulk issue to eligible learners")}</h3><p class="hint">${b("المشتركون بنشاط (بكج كامل) الذين لم تصدر لهم شهادة. يظهر من أكمل الدورة ومن لم يكملها؛ حدّد من تريد.", "Active full-package subscribers without a certificate. Select who to issue to.")}</p>
       <label for="cb-c">${b("الدورة", "Course")}</label><select id="cb-c">${copts}</select><p><button type="button" class="btn btn-line sm" data-ct="cand">${b("عرض المرشّحين", "Show candidates")}</button></p>
-      ${cand ? (cand.length ? `<div class="adm-tblw"><table class="adm-tbl"><thead><tr><th><input type="checkbox" data-ct="selall" aria-label="${b("تحديد الكل", "Select all")}"></th><th>${b("المتدرب", "Learner")}</th><th>${b("أكمل الدروس", "Lessons done")}</th><th>${b("اختبارات المجالات", "Domain exams")}</th></tr></thead><tbody>${cand.map((r) => `<tr><td><input type="checkbox" data-ct="sel" data-a="${esc(r.user_id)}" ${M.sel.has(r.user_id) ? "checked" : ""}></td><td>${esc(r.full_name || r.email || r.user_id)}<small dir="ltr" style="display:block">${esc(r.email || "")}</small></td><td>${r.completed ? "✅" : "—"}</td><td>${r.domain_ok ? "✅" : "—"}</td></tr>`).join("")}</tbody></table></div><div class="adm-hbtns"><button type="button" class="btn btn-line sm" data-ct="selcomp">${b("تحديد من أكمل الدورة", "Select completed")}</button><button type="button" class="btn btn-gold sm" data-ct="issueN" ${M.sel.size ? "" : "disabled"}>${b("إصدار للمحدد", "Issue to selected")} (${N(M.sel.size)})</button></div>` : `<p class="hint">${b("لا مرشّحين.", "No candidates.")}</p>`) : ""}</section></div>`;
+      ${cand ? (cand.length ? `<div class="adm-tblw"><table class="adm-tbl"><thead><tr><th><input type="checkbox" data-ct="selall" aria-label="${b("تحديد الكل", "Select all")}"></th><th>${b("المتدرب", "Learner")}</th><th>${b("أكمل الدروس", "Lessons done")}</th><th>${b("اختبارات المجالات", "Domain exams")}</th></tr></thead><tbody>${cand.map((r) => `<tr><td><input type="checkbox" data-ct="sel" data-a="${esc(r.user_id)}" ${M.sel.has(r.user_id) ? "checked" : ""}></td><td>${esc(r.full_name || r.email || r.user_id)}<small dir="ltr" style="display:block">${esc(r.email || "")}</small></td><td>${r.completed ? "✅" : "—"}</td><td>${r.domain_ok ? "✅" : "—"}</td></tr>`).join("")}</tbody></table></div><div class="adm-hbtns"><button type="button" class="btn btn-line sm" data-ct="selcomp">${b("تحديد من أكمل الدورة", "Select completed")}</button><button type="button" class="btn btn-gold sm" data-ct="issueN" ${M.sel.size ? "" : "disabled"}>${b("إصدار للمحدد", "Issue to selected")} (${N(M.sel.size)})</button></div>` : `<p class="hint">${b("لا مرشّحين.", "No candidates.")}</p>`) : ""}</section>
+      <section class="ct-card" style="grid-column:1/-1"><h3>${b("رفع شهادة من الشركة (PDF أو صورة)", "Upload a company certificate (PDF or image)")}</h3><p class="hint">${b("للشهادة التي تصلك جاهزة من الشركة: تُرفع لحساب المتدرب ويُنزّلها من لوحته، ولا يظهر له تصميم المنصة. إن كانت له شهادة في الدورة استُبدل ملفها. الحد 3 ميغابايت.", "For a certificate you received from the company: it goes to the learner's account. Limit 3 MB.")}</p>
+      <label for="cx-c">${b("الدورة", "Course")}</label><select id="cx-c">${copts}</select>
+      <label for="cx-u">${b("المتدرب", "Learner")}</label><select id="cx-u"><option value="">—</option>${(X.S.users || []).filter((u) => u.role !== "admin").map((u) => `<option value="${esc(u.id)}">${esc(uname(u) + (u.email ? " — " + u.email : ""))}</option>`).join("")}</select>
+      <label for="cx-f">${b("ملف الشهادة (PDF أو صورة)", "Certificate file")}</label><input id="cx-f" type="file" accept="application/pdf,image/jpeg,image/png,image/webp">
+      <label for="cx-n">${b("الاسم على الشهادة (اتركه فارغًا لاسم الحساب)", "Name on certificate (empty = account name)")}</label><input id="cx-n" type="text" maxlength="120" dir="ltr">
+      <label for="cx-d">${b("تاريخ الإصدار", "Issue date")}</label><input id="cx-d" type="date" value="${today}">
+      <label class="ct-chk"><input id="cx-m" type="checkbox" checked> <span>${b("أرسلها أيضًا إلى بريد المتدرب مع إشعار", "Also email it to the learner with a notification")}</span></label>
+      <p id="cx-e" class="adm-err" role="alert"></p><button type="button" class="btn btn-gold sm" data-ct="extup">${b("رفع الشهادة", "Upload")}</button></section></div>`;
   }
 
   /* ---------- الإعدادات والتصميم ---------- */
@@ -139,6 +205,8 @@
     catch (er) { X.toast((er && er.message) || String(er), true); btn.disabled = false; btn.textContent = label; }
   }
   async function deliverPdf(c, step) {
+    /* ملف الشركة يُرسل كما هو؛ لا يُولَّد فوقه تصميم المنصة */
+    if (isExt(c)) { step(b("جارٍ الإرسال…", "Sending…")); return emailPdf(c); }
     step(b("جارٍ إنشاء الملف…", "Generating…")); const bytes = await makePdf(c);
     const path = c.user_id + "/" + String(c.serial).replace(/[^A-Za-z0-9._-]/g, "_") + ".pdf";
     step(b("جارٍ الرفع…", "Uploading…")); const up = await X.db.storage.from("cert-pdfs").upload(path, new Blob([bytes], { type: "application/pdf" }), { upsert: true, contentType: "application/pdf" }); if (up.error) throw up.error;
@@ -189,8 +257,10 @@
       else if (k === "course") { M.f.course = a; M.page = 1; X.draw(); }
       else if (k === "clearf") { M.f = { course: "all", status: "all", q: "", src: "all", from: "", to: "", sort: "new", group: false }; M.page = 1; X.draw(); }
       else if (k === "copy" && c) { try { await navigator.clipboard.writeText(vlink(c)); X.toast(b("نُسخ رابط التحقق.", "Verify link copied.")); } catch (er) { window.prompt(b("رابط التحقق", "Verify link"), vlink(c)); } }
-      else if (k === "view" && c) preview(c);
+      else if (k === "extup") await uploadExternal(t);
+      else if (k === "view" && c) { if (isExt(c)) await openStored(c, false); else preview(c); }
       else if (k === "edit" && c) editDlg(c);
+      else if (k === "pdfdl" && c && isExt(c)) await openStored(c, true);
       else if (k === "pdfdl" && c) { t.disabled = true; try { savePdf(new Blob([await makePdf(c)], { type: "application/pdf" }), "Certificate-" + c.serial + ".pdf"); } finally { t.disabled = false; } }
       else if (k === "pdfsend" && c) await sendPdf(c, t);
       else if (k === "name" && c) { const v = window.prompt(b("الاسم على الشهادة", "Name on certificate"), c.holder_name); if (v === null || !v.trim()) return; const { error } = await X.db.from("certificates").update({ holder_name: v.trim().slice(0, 120) }).eq("id", a); if (error) throw error; await load(); X.toast(b("حُدّث الاسم.", "Name updated.")); }

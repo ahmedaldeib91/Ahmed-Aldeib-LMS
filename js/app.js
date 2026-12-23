@@ -330,6 +330,13 @@
         rec = r.data || null; st = c.data || null;
       } catch (x) {}
       if (window.NAV.stale(nv)) return;
+      /* شهادة رفعها المدير من الشركة: يُنزَّل ملفها كما هو بدل تصميم المنصة */
+      if (rec && rec.status !== "revoked" && /\/external-[^/]*\.pdf$/i.test(rec.pdf_path || "")) {
+        msg("شهادتك جاهزة 🎓", "هذه هي الشهادة الصادرة لك. اضغط لتنزيلها.");
+        const bt = document.createElement("button"); bt.type = "button"; bt.className = "btn amber"; bt.textContent = "تنزيل الشهادة (PDF)";
+        bt.onclick = async () => { bt.disabled = true; try { const r = await CLOUD.client.storage.from("cert-pdfs").createSignedUrl(rec.pdf_path, 120, { download: "Certificate.pdf" }); if (r.error || !r.data) throw new Error("x"); const a = document.createElement("a"); a.href = r.data.signedUrl; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); bt.disabled = false; } catch (e) { bt.textContent = "تعذّر التنزيل، حاول لاحقًا"; } };
+        (view.querySelector(".panel") || view.firstElementChild || view).appendChild(bt); return;
+      }
       if (st && st.enabled === false) return msg("الشهادة غير متاحة", "لا تُصدر شهادات لهذه الدورة حاليًا.");
       if (rec) { if (rec.status === "revoked") return msg("هذه الشهادة ملغاة", "تواصل مع الإدارة لمعرفة التفاصيل."); return show(rec, st); }
       let exo = false;
