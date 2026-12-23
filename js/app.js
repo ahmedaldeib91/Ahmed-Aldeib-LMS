@@ -573,6 +573,7 @@
     await CLOUD.loadProfile(); await CLOUD.loadAccess();
     save(); HOME.renderShell();
   }
+  window.LMS.kicked = () => { S.name = ""; save(); location.hash = "#/login"; location.reload(); };
   window.LMS.afterAuth = async (user) => { await adopt(user); location.hash = needsProfile() ? "#/complete" : "#/dashboard"; };
   HOME.renderShell();
   window.addEventListener("hashchange", route);

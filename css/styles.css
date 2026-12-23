@@ -3231,3 +3231,5 @@ html[data-theme="dark"] .ct-how.on{background:hsl(40 50% 14%);border-color:var(-
 html[data-theme="dark"] .seb-dev{border-color:hsl(222 28% 24%)}
 html[data-theme="dark"] .seb-dev h3{color:hsl(222 0% 90%)}
 html[data-theme="dark"] .seb-dev.mine{background:hsl(222 38% 18%);border-color:hsl(236 47% 66%)}
+/* تنبيه الخروج لأن الحساب فُتح في جهاز آخر */
+.kick-note{position:fixed;inset-inline:12px;bottom:16px;z-index:9999;max-width:560px;margin-inline:auto;background:#0b1f4a;color:#fff;border-radius:14px;padding:14px 18px;font-weight:700;line-height:1.8;cursor:pointer;box-shadow:0 14px 40px rgba(0,0,0,.35)}

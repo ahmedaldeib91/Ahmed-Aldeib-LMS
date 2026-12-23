@@ -15,7 +15,7 @@
       s.onload = () => {
         C.client = window.supabase.createClient(cfg.url, cfg.anonKey);
         C.client.auth.getSession().then(({ data }) => { C.user = (data.session && data.session.user) || null; C._tok = (data.session && data.session.access_token) || null; res(); });
-        C.client.auth.onAuthStateChange((_e, sess) => { C.user = (sess && sess.user) || null; C._tok = (sess && sess.access_token) || null; if (_e === "SIGNED_IN" && sess) { let p = ""; try { p = sessionStorage.getItem("oauth_pending") || ""; sessionStorage.removeItem("oauth_pending"); } catch (e) {} if (p) setTimeout(() => { C.logEvent("login", { method: "google" }, sess.access_token); if (window.LMS && LMS.afterAuth) LMS.afterAuth(sess.user); }, 0); } if (_e === "PASSWORD_RECOVERY") { C.recovery = true; setTimeout(() => { location.hash = "#/reset"; }, 0); } });
+        C.client.auth.onAuthStateChange((_e, sess) => { C.user = (sess && sess.user) || null; C._tok = (sess && sess.access_token) || null; if (_e === "SIGNED_IN" && sess) { let p = ""; try { p = sessionStorage.getItem("oauth_pending") || ""; sessionStorage.removeItem("oauth_pending"); } catch (e) {} if (p) setTimeout(async () => { C.logEvent("login", { method: "google" }, sess.access_token); await C.endOtherSessions(); if (window.LMS && LMS.afterAuth) LMS.afterAuth(sess.user); }, 0); } if (_e === "PASSWORD_RECOVERY") { C.recovery = true; setTimeout(() => { location.hash = "#/reset"; }, 0); } });
       };
       document.head.appendChild(s);
     });
@@ -35,7 +35,7 @@
   C.signUp = (email, password, name, phone, country, city, captchaToken) => C.client.auth.signUp({ email, password, options: { data: { full_name: name, phone: phone || "", country: country || "", city: city || "" }, ...cap(captchaToken) } });
   /* الدخول بحساب Google (OAuth): يتطلب تفعيل مزوّد Google في Supabase Auth. العودة بعد الدخول تُعالَج في onAuthStateChange. */
   C.signInGoogle = () => { try { sessionStorage.setItem("oauth_pending", "1"); } catch (e) {} return C.client.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: "select_account" } } }); };
-  C.signIn = (email, password, captchaToken) => C.client.auth.signInWithPassword({ email, password, options: cap(captchaToken) }).then((r) => { try { const t = r && !r.error && r.data && r.data.session && r.data.session.access_token; if (t) C.logEvent("login", { method: "password" }, t); } catch (e) {} return r; });
+  C.signIn = (email, password, captchaToken) => C.client.auth.signInWithPassword({ email, password, options: cap(captchaToken) }).then((r) => { try { const t = r && !r.error && r.data && r.data.session && r.data.session.access_token; if (t) C.logEvent("login", { method: "password" }, t); } catch (e) {} return r && !r.error && r.data && r.data.session ? C.endOtherSessions().then(() => r) : r; });
   /* منظّف HTML بقائمة سماح (tags/attributes/URL schemes)؛ ما عداها يُحذف أو يُفكّ غلافه */
   const OK_TAGS = new Set("p br b strong i em u s del h1 h2 h3 h4 h5 h6 ul ol li blockquote a img table thead tbody tfoot tr th td div span code pre hr small sub sup figure figcaption".split(" "));
   const DROP_TAGS = new Set("script style iframe object embed link meta form base svg math template noscript frame frameset applet".split(" "));
@@ -89,6 +89,43 @@
   /* استعادة كلمة المرور: رابط يصل بالبريد ثم نموذج كلمة مرور جديدة (#/reset) */
   C.resetPassword = (email, captchaToken) => C.client.auth.resetPasswordForEmail(email, { redirectTo: location.origin + "/", ...cap(captchaToken) }).then((r) => { try { if (r && !r.error && C._tok) C.logEvent("password_reset_request", { target: C.user && C.user.email && String(C.user.email).toLowerCase() === String(email || "").trim().toLowerCase() ? "self" : "other_user" }); } catch (e) {} return r; });
   C.setNewPassword = (pw) => C.client.auth.updateUser({ password: pw }).then((r) => { try { if (r && !r.error) C.logEvent("password_change", { via: C.recovery ? "recovery_link" : "account" }); } catch (e) {} return r; });
+  /* جلسة واحدة لكل حساب متدرب: الدخول الجديد يلغي الجلسات الأخرى. المدير مستثنى، ولا تُلغى أثناء اختبار جارٍ. */
+  C.endOtherSessions = async () => {
+    try {
+      const p = await C.loadProfile();
+      if (!p || p.role === "admin") return; /* دور غير معروف: لا نلغي شيئًا */
+      const x = await C.client.rpc("has_running_exam");
+      if (x && x.data === true) return;
+      await C.client.auth.signOut({ scope: "others" });
+    } catch (e) { /* لا يُعطّل الدخول */ }
+  };
+  /* الجهاز القديم: يسأل الخادم هل جلسته ما زالت قائمة (أخطاء الشبكة لا تُخرج أحدًا) */
+  let checking = false;
+  C.checkSession = async () => {
+    if (!C.client || !C.user || checking) return;
+    checking = true;
+    try {
+      const { error } = await C.client.auth.getUser();
+      if (error && /session_not_found|session.*(does not exist|missing)/i.test(String(error.code || "") + " " + String(error.message || ""))) {
+        C.clearContent();
+        try { await C.client.auth.signOut({ scope: "local" }); } catch (e) {}
+        try { localStorage.removeItem(C.client.auth.storageKey); sessionStorage.setItem("kicked", "1"); } catch (e) {}
+        C.user = null;
+        if (window.LMS && LMS.kicked) LMS.kicked();
+      }
+    } catch (e) { /* ignore */ } finally { checking = false; }
+  };
+  setInterval(() => { if (!document.hidden) C.checkSession(); }, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) C.checkSession(); });
+  C.ready.then(() => {
+    C.checkSession();
+    let k = ""; try { k = sessionStorage.getItem("kicked") || ""; sessionStorage.removeItem("kicked"); } catch (e) {}
+    if (!k) return;
+    const n = document.createElement("div"); n.setAttribute("role", "alert"); n.className = "kick-note";
+    n.textContent = "تم تسجيل الدخول إلى حسابك من جهاز آخر، فخرج هذا الجهاز. الحساب يعمل على جهاز واحد في الوقت نفسه. ✕";
+    n.onclick = () => n.remove();
+    document.body.appendChild(n);
+  });
   C.signOut = () => { C.clearContent(); C.logEvent("logout"); /* الرمز يُلتقط قبل الخروج */ return C.client.auth.signOut(); };
   /* نص الدروس والأسئلة يُجلب من Supabase ولا يصل إلا لمن تسمح له سياسة RLS (مشترك أو مدير) */
   C.hasContent = (cid) => { const c = (window.COURSES || []).find((x) => x.id === cid); return !!(c && c._loaded); };
