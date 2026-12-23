@@ -12,7 +12,7 @@
   const isAndroid = () => /Android/i.test(ua()), isLinux = () => /Linux/i.test(ua()) && !isAndroid();
   const supported = () => !isLinux();
   const isIOS = () => /iPad|iPhone|iPod/.test(ua()) || (/Macintosh/.test(ua()) && navigator.maxTouchPoints > 1); /* iPadOS يعرّف نفسه كـ Mac */
-  const IOS_APP = "https://apps.apple.com/us/app/safeexambrowser/id1155002964", APK = "apps/SafeExam.apk?v=3";
+  const IOS_APP = "https://apps.apple.com/us/app/safeexambrowser/id1155002964", APK = "apps/SafeExam.apk?v=4";
   const sebLink = (url) => "sebs://" + String(url || DEFAULT_CONFIG()).replace(/^https?:\/\//i, "");
 
   /* بيانات SEB المرسلة للخادم عند بدء الاختبار */
