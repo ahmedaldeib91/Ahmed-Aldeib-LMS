@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-23","commit":"favicon-hero","title":"أيقونة الموقع من صورة الهيرو","changes":["أيقونة التبويب وأيقونة التطبيق المثبّت صارتا من صورة الواجهة (البدلة والخلفية الزرقاء)"],"files":["favicon.ico","assets/","manifest.webmanifest","index.html","js/devlog.js"]},
     {"date":"2026-12-23","commit":"lesson-flash","title":"إصلاح ظهور «الصفحة غير موجودة» قبل فتح الدرس","changes":["صفحة الدرس تعرض «جارٍ تحميل المحتوى» حتى يكتمل تحميل الدورات"],"files":["js/app.js","js/devlog.js","index.html"]},
     {"date":"2026-12-23","commit":"cert-two-ways","title":"طريقتا إصدار الشهادة","changes":["صفحة الإصدار تبدأ باختيار: من المنصة، أو شهادة من الشركة؛ وتظهر أدوات الطريقة المختارة فقط"],"files":["js/admin-certs.js","css/styles.css","js/devlog.js","index.html"]},
     {"date":"2026-12-23","commit":"cert-issue-preview","title":"معاينة الشهادة في صفحة الإصدار","changes":["معاينة حية لنموذج «إصدار لمتدرب» تتبع الدورة والمتدرب والاسم والتاريخ"],"files":["js/admin-certs.js","js/devlog.js","index.html"]},
