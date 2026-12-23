@@ -359,10 +359,13 @@
       </div></div></section>
       <div class="marquee" aria-hidden="true"><div class="mq-track">${[0, 1].map(() => window.PROGRAMS.map((p) => `<span>${p.badge ? `<img class="mq-b" src="${esc(p.badge)}" width="34" height="34" alt="" loading="lazy">` : ""}${p.code}<i></i>${L(p.name)}</span>`).join("")).join("")}</div></div>`;
   };
+  /* شارة «قريبًا» فقط (بطلب المالك): لا تغيّر الإتاحة ولا الوصول للمحتوى */
+  const SOON_BADGE = ["capm", "pmp"];
+  const soonBadge = (p) => !!p.soon || SOON_BADGE.includes(p.id);
   function programCard(p, i = 0) {
     const m = pmeta(p), soon = !!p.soon;
     return `<article class="pcard spot rv" data-pid="${p.id}" data-track="${m.track}" style="--d:${(i % 3) * 0.08}s"><a class="pcard-art ${p.badge ? "has-badge" : ""}" href="#/program/${p.id}" tabindex="-1" aria-hidden="true">${(p.cover ? `<img class="pcover" src="${esc(p.cover)}" alt="" loading="lazy">` : progArt(p.art))}${badgeImg(p, 150)}</a>
-      <div class="pcard-b"><div class="tags"><span class="code">${p.code}</span><span class="lvl">${LEVEL(m.level)}</span>${soon ? `<span class="soon-tag">${b("قريبًا", "Coming soon")}</span>` : `<span class="avail-tag">${b("متاح الآن", "Available now")}</span>`}</div><h3>${L(p.name)}</h3>${lang === "ar" && p.name.en ? `<div class="pcard-en"><bdi dir="ltr" lang="en">${esc(p.name.en)}</bdi></div>` : ""}<p class="clamp">${L(p.desc)}</p>
+      <div class="pcard-b"><div class="tags"><span class="code">${p.code}</span><span class="lvl">${LEVEL(m.level)}</span>${soonBadge(p) ? `<span class="soon-tag">${b("قريبًا", "Coming soon")}</span>` : `<span class="avail-tag">${b("متاح الآن", "Available now")}</span>`}</div><h3>${L(p.name)}</h3>${lang === "ar" && p.name.en ? `<div class="pcard-en"><bdi dir="ltr" lang="en">${esc(p.name.en)}</bdi></div>` : ""}<p class="clamp">${L(p.desc)}</p>
       <ul class="pmeta">${soon ? `<li>${ic("calendar", 16)}${b("قريبًا", "Coming soon")}</li>` : `<li>${ic("play", 16)}${b(progLessons(p) + " درسًا", progLessons(p) + " lessons")}</li>${progQuestions(p) ? `<li>${ic("check", 16)}${b(progQuestions(p) + " سؤال تقييم", progQuestions(p) + " assessment questions")}</li>` : ""}`}</ul>
       ${progAct(p, "sm block")}<a class="btn btn-line sm block" href="#/program/${p.id}" aria-label="${b("عرض البرنامج", "View program")} ${p.code}">${soon ? b("التفاصيل", "Details") : b("عرض البرنامج", "View Program")} ${arrow()}</a></div></article>`;
   }
@@ -566,7 +569,7 @@
         const first = cs[0], soon = !!p.soon;
         const guide = window.CERT_GUIDE ? window.CERT_GUIDE(p.id, lang) : null;
         html = `<section class="phead dark pdhero"><div class="wrap"><nav class="crumbs" aria-label="breadcrumb"><a href="#/">${b("الرئيسية", "Home")}</a><span>/</span><a href="#/programs">${b("البرامج", "Programs")}</a><span>/</span><span>${p.code}</span></nav>
-          <div class="pd"><div><div class="tags"><span class="code">${p.code}</span><span class="lvl">${LEVEL(m.level)}</span></div><h1>${L(p.name)}</h1>${lang === "ar" && p.name && p.name.en && p.name.en !== p.name.ar ? `<div class="pd-en" dir="ltr" lang="en">${esc(p.name.en)}</div>` : ""}<p class="lead">${L(p.desc)}</p>${atpChip()}
+          <div class="pd"><div><div class="tags"><span class="code">${p.code}</span><span class="lvl">${LEVEL(m.level)}</span>${soonBadge(p) ? `<span class="soon-tag">${b("قريبًا", "Coming soon")}</span>` : ""}</div><h1>${L(p.name)}</h1>${lang === "ar" && p.name && p.name.en && p.name.en !== p.name.ar ? `<div class="pd-en" dir="ltr" lang="en">${esc(p.name.en)}</div>` : ""}<p class="lead">${L(p.desc)}</p>${atpChip()}
           <ul class="checks">${feats.map((f) => `<li>${ic("check", 18)}${f}</li>`).join("")}</ul>
           <div class="btn-row">${progAct(p, "lg")}<a class="btn btn-ghost lg" href="#/register">${b("إنشاء حساب", "Create Account")}</a></div></div>
           <div class="pd-art ${p.badge ? "has-badge" : ""}" role="img" aria-label="${p.code} ${b("شارة الشهادة", "certification badge")}">${(p.cover ? `<img class="pcover" src="${esc(p.cover)}" alt="" loading="lazy">` : progArt(p.art))}${badgeImg(p, 260)}</div></div></div></section>

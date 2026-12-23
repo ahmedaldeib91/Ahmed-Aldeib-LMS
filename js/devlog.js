@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-24","commit":"soon-badge","title":"شارة «قريبًا» على CAPM وPMP","changes":["شارة «قريبًا» على بطاقتي الدورتين ورأس صفحتيهما، دون تغيير الإتاحة أو وصول المشتركين"],"files":["js/home.js","js/devlog.js","index.html"]},
     {"date":"2026-12-24","commit":"logo-hero","title":"شعار المنصة بصورة الهيرو","changes":["صورة الشعار صارت من صورة الهيرو نفسها (البدلة الداكنة)"],"files":["assets/logo-256.jpg","assets/logo-64.jpg","js/home.js","js/site-settings.js","js/devlog.js","index.html"]},
     {"date":"2026-12-24","commit":"session-reset","title":"جلسة واحدة: تشمل تعيين كلمة مرور جديدة","changes":["تعيين كلمة مرور جديدة (رابط الاستعادة) يُخرج الأجهزة الأخرى أيضًا، للجميع وبلا استثناء"],"files":["js/cloud.js","js/devlog.js","index.html"]},
     {"date":"2026-12-24","commit":"single-session","title":"جلسة واحدة لكل حساب متدرب","changes":["الدخول من جهاز جديد يُخرج الأجهزة الأخرى، مع تنبيه على الجهاز القديم","المدير مستثنى، ولا تُلغى الجلسات أثناء اختبار جارٍ","قاعدة البيانات: supabase/live/45_running_exam.sql"],"files":["js/cloud.js","js/app.js","css/styles.css","supabase/live/45_running_exam.sql","js/devlog.js","index.html"]},
