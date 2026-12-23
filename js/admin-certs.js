@@ -138,7 +138,19 @@
   function issueTab() {
     const c = M.candCourse || (progs()[0] && progs()[0].id) || "", cand = M.cand, today = new Date().toISOString().slice(0, 10);
     const copts = progs().map((p) => `<option value="${esc(p.id)}" ${c === p.id ? "selected" : ""}>${esc(pname(p.id))}</option>`).join("");
-    return `<div class="ct-grid two"><section class="ct-card"><h3>${b("إصدار لمتدرب", "Issue to one learner")}</h3><p class="hint">${b("الشهادة بالإنجليزية؛ اكتب الاسم بالحروف اللاتينية كما يجب أن يظهر عليها.", "The certificate is in English; type the name in Latin letters as it should appear.")}</p>
+    const how = M.how || "platform";
+    const pick = (k, n, t, d) => `<button type="button" role="radio" aria-checked="${how === k}" class="ct-how ${how === k ? "on" : ""}" data-ct="how" data-a="${k}"><b>${n}</b><span><strong>${t}</strong><small>${d}</small></span></button>`;
+    const bar = `<div class="ct-hows" role="radiogroup">${pick("platform", "1", b("إصدار من المنصة", "Issue from the platform"), b("المنصة تنشئ الشهادة بتصميمك ورقمها", "The platform creates it with your design and number"))}${pick("company", "2", b("شهادة من الشركة", "Issued by the company"), b("الشركة تصدرها وترسلها إليك، وأنت ترسلها للمتدرب", "The company sends it to you; you send it to the learner"))}</div>`;
+    if (how === "company") return bar + `<div class="ct-grid two">      <section class="ct-card" style="grid-column:1/-1"><h3>${b("رفع شهادة من الشركة (PDF أو صورة)", "Upload a company certificate (PDF or image)")}</h3><p class="hint">${b("للشهادة التي تصلك جاهزة من الشركة: تُرفع لحساب المتدرب ويُنزّلها من لوحته، ولا يظهر له تصميم المنصة. إن كانت له شهادة في الدورة استُبدل ملفها. الحد 3 ميغابايت.", "For a certificate you received from the company: it goes to the learner's account. Limit 3 MB.")}</p>
+      <label for="cx-c">${b("الدورة", "Course")}</label><select id="cx-c">${copts}</select>
+      <label for="cx-u">${b("المتدرب", "Learner")}</label><select id="cx-u"><option value="">—</option>${(X.S.users || []).filter((u) => u.role !== "admin").map((u) => `<option value="${esc(u.id)}">${esc(uname(u) + (u.email ? " — " + u.email : ""))}</option>`).join("")}</select>
+      <label for="cx-f">${b("ملف الشهادة (PDF أو صورة)", "Certificate file")}</label><input id="cx-f" type="file" accept="application/pdf,image/jpeg,image/png,image/webp">
+      <label for="cx-n">${b("اسم المتدرب كما في شهادة الشركة", "Name as printed by the company")}</label><input id="cx-n" type="text" maxlength="120" dir="auto" required>
+      <label for="cx-s">${b("رقم الشهادة كما في شهادة الشركة", "Company certificate number")}</label><input id="cx-s" type="text" maxlength="60" dir="ltr" required>
+      <label for="cx-d">${b("تاريخ الإصدار كما في شهادة الشركة", "Issue date as printed")}</label><input id="cx-d" type="date" required>
+      <label class="ct-chk"><input id="cx-m" type="checkbox" checked> <span>${b("أرسلها أيضًا إلى بريد المتدرب مع إشعار", "Also email it to the learner with a notification")}</span></label>
+      <p id="cx-e" class="adm-err" role="alert"></p><button type="button" class="btn btn-gold sm" data-ct="extup">${b("رفع الشهادة", "Upload")}</button></section></div>`;
+    return bar + `<div class="ct-grid two"><section class="ct-card"><h3>${b("إصدار لمتدرب", "Issue to one learner")}</h3><p class="hint">${b("الشهادة بالإنجليزية؛ اكتب الاسم بالحروف اللاتينية كما يجب أن يظهر عليها.", "The certificate is in English; type the name in Latin letters as it should appear.")}</p>
       <label for="ci-c">${b("الدورة", "Course")}</label><select id="ci-c">${copts}</select>
       <label for="ci-u">${b("المتدرب", "Learner")}</label><select id="ci-u"><option value="">—</option>${(X.S.users || []).filter((u) => u.role !== "admin").map((u) => `<option value="${esc(u.id)}">${esc(uname(u) + (u.email ? " — " + u.email : ""))}</option>`).join("")}</select>
       <label for="ci-n">${b("الاسم على الشهادة (اتركه فارغًا لاسم الحساب)", "Name on certificate (empty = account name)")}</label><input id="ci-n" type="text" maxlength="120" dir="ltr" placeholder="ABDULLAH MOHAMED ALI">
@@ -148,15 +160,8 @@
       <section class="ct-card"><h3>${b("إصدار جماعي للمستحقين", "Bulk issue to eligible learners")}</h3><p class="hint">${b("المشتركون بنشاط (بكج كامل) الذين لم تصدر لهم شهادة. يظهر من أكمل الدورة ومن لم يكملها؛ حدّد من تريد.", "Active full-package subscribers without a certificate. Select who to issue to.")}</p>
       <label for="cb-c">${b("الدورة", "Course")}</label><select id="cb-c">${copts}</select><p><button type="button" class="btn btn-line sm" data-ct="cand">${b("عرض المرشّحين", "Show candidates")}</button></p>
       ${cand ? (cand.length ? `<div class="adm-tblw"><table class="adm-tbl"><thead><tr><th><input type="checkbox" data-ct="selall" aria-label="${b("تحديد الكل", "Select all")}"></th><th>${b("المتدرب", "Learner")}</th><th>${b("أكمل الدروس", "Lessons done")}</th><th>${b("اختبارات المجالات", "Domain exams")}</th></tr></thead><tbody>${cand.map((r) => `<tr><td><input type="checkbox" data-ct="sel" data-a="${esc(r.user_id)}" ${M.sel.has(r.user_id) ? "checked" : ""}></td><td>${esc(r.full_name || r.email || r.user_id)}<small dir="ltr" style="display:block">${esc(r.email || "")}</small></td><td>${r.completed ? "✅" : "—"}</td><td>${r.domain_ok ? "✅" : "—"}</td></tr>`).join("")}</tbody></table></div><div class="adm-hbtns"><button type="button" class="btn btn-line sm" data-ct="selcomp">${b("تحديد من أكمل الدورة", "Select completed")}</button><button type="button" class="btn btn-gold sm" data-ct="issueN" ${M.sel.size ? "" : "disabled"}>${b("إصدار للمحدد", "Issue to selected")} (${N(M.sel.size)})</button></div>` : `<p class="hint">${b("لا مرشّحين.", "No candidates.")}</p>`) : ""}</section>
-      <section class="ct-card" style="grid-column:1/-1"><h3>${b("رفع شهادة من الشركة (PDF أو صورة)", "Upload a company certificate (PDF or image)")}</h3><p class="hint">${b("للشهادة التي تصلك جاهزة من الشركة: تُرفع لحساب المتدرب ويُنزّلها من لوحته، ولا يظهر له تصميم المنصة. إن كانت له شهادة في الدورة استُبدل ملفها. الحد 3 ميغابايت.", "For a certificate you received from the company: it goes to the learner's account. Limit 3 MB.")}</p>
-      <label for="cx-c">${b("الدورة", "Course")}</label><select id="cx-c">${copts}</select>
-      <label for="cx-u">${b("المتدرب", "Learner")}</label><select id="cx-u"><option value="">—</option>${(X.S.users || []).filter((u) => u.role !== "admin").map((u) => `<option value="${esc(u.id)}">${esc(uname(u) + (u.email ? " — " + u.email : ""))}</option>`).join("")}</select>
-      <label for="cx-f">${b("ملف الشهادة (PDF أو صورة)", "Certificate file")}</label><input id="cx-f" type="file" accept="application/pdf,image/jpeg,image/png,image/webp">
-      <label for="cx-n">${b("اسم المتدرب كما في شهادة الشركة", "Name as printed by the company")}</label><input id="cx-n" type="text" maxlength="120" dir="auto" required>
-      <label for="cx-s">${b("رقم الشهادة كما في شهادة الشركة", "Company certificate number")}</label><input id="cx-s" type="text" maxlength="60" dir="ltr" required>
-      <label for="cx-d">${b("تاريخ الإصدار كما في شهادة الشركة", "Issue date as printed")}</label><input id="cx-d" type="date" required>
-      <label class="ct-chk"><input id="cx-m" type="checkbox" checked> <span>${b("أرسلها أيضًا إلى بريد المتدرب مع إشعار", "Also email it to the learner with a notification")}</span></label>
-      <p id="cx-e" class="adm-err" role="alert"></p><button type="button" class="btn btn-gold sm" data-ct="extup">${b("رفع الشهادة", "Upload")}</button></section></div>`;
+      <section class="ct-card ct-prev" style="grid-column:1/-1"><h3>${b("معاينة الشهادة", "Certificate preview")}</h3><p class="hint">${b("نموذج «إصدار لمتدرب» كما سيظهر؛ يتحدّث مع اختيار الدورة والمتدرب والاسم والتاريخ.", "How the single-issue certificate will look; it follows the course, learner, name and date.")}</p><div class="cert-wrap" id="ci-prev" style="max-width:760px;margin-inline:auto"></div></section>
+</div>`;
   }
 
   /* ---------- الإعدادات والتصميم ---------- */
@@ -255,7 +260,8 @@
   async function click(e, t) {
     const k = t.dataset.ct, a = t.dataset.a, c = M.certs.find((x) => x.id === a), $ = (s) => document.querySelector(s);
     try {
-      if (k === "tab") { M.tab = a; X.draw(); }
+      if (k === "how") { M.how = a; X.draw(); }
+      else if (k === "tab") { M.tab = a; X.draw(); }
       else if (k === "page") { M.page = +a; X.draw(); }
       else if (k === "eligrefresh") { M.elig = null; X.draw(); }
       else if (k === "eligissue") await eligAct(t, "platform");
@@ -300,11 +306,20 @@
     for (const k of ["border_color", "frame_color", "name_color"]) if (row[k] && !/^#[0-9a-f]{3,8}$/i.test(row[k])) { f.querySelector("#cs-e").textContent = b("لون غير صالح (مثل #363d94).", "Invalid color (e.g. #363d94)."); return true; }
     const { data, error } = await X.db.from("certificate_settings").upsert(row).select().single(); if (error) { f.querySelector("#cs-e").textContent = error.message; return true; } M.settings[row.course_id] = data; X.toast(b("حُفظت إعدادات الشهادة.", "Certificate settings saved.")); X.draw(); return true;
   }
+  /* معاينة حية لشهادة «إصدار لمتدرب»: التصميم المحفوظ للدورة، والرقم هو التالي المتوقع (يحدده الخادم عند الإصدار) */
+  function paintIssuePreview() {
+    const box = document.getElementById("ci-prev"); if (!box || !window.CERTV) return;
+    const v = (id) => { const e = document.getElementById(id); return e ? e.value.trim() : ""; }, cid = v("ci-c"), p = prog(cid), uid = v("ci-u"), d = v("ci-d");
+    const no = M.certs.filter((c) => c.course_id === cid).reduce((m, c) => Math.max(m, +c.cert_no || 0), 0) + 1, code = String(p.code || cid).replace(/[®™\s]/g, "").toUpperCase();
+    window.CERTV.loadFonts(window.CERTV.FONTS.map((f) => f[0]));
+    box.innerHTML = window.CERTV.html({ holder_name: v("ci-n") || (uid ? uname(user(uid)) : "Trainee Name"), serial: "AD-" + code + "-" + String(no).padStart(3, "0"), cert_no: no, issued_at: (d ? new Date(d + "T12:00:00") : new Date()).toISOString(), hours: hoursOf(cid), status: "valid" }, M.settings[cid], p);
+  }
   function wire(root) {
     const el = root.querySelector(".adm-main") || root;
+    paintIssuePreview();
     el.onclick = (e) => { const sw = e.target.closest("[data-sw]"); if (sw) { const t = document.getElementById("cs-border_color"); if (t) { t.value = sw.dataset.sw; const p = el.querySelector('[data-cc="cs-border_color"]'); if (p) p.value = sw.dataset.sw; } return; } const t = e.target.closest("[data-ct]"); if (t && t.tagName !== "INPUT" && t.tagName !== "SELECT") click(e, t); };
-    el.onchange = (e) => { if (e.target.dataset && (e.target.dataset.ct === "sel" || e.target.dataset.ct === "selall")) return click(e, e.target); change(e); };
-    el.oninput = (e) => { if (e.target.id === "ct-q") { M.f.q = e.target.value; M.page = 1; const p = e.target.selectionStart; X.draw(); const i = root.querySelector("#ct-q"); if (i) { i.focus(); i.setSelectionRange(p, p); } } };
+    el.onchange = (e) => { if (/^ci-[cund]$/.test(e.target.id)) paintIssuePreview(); if (e.target.dataset && (e.target.dataset.ct === "sel" || e.target.dataset.ct === "selall")) return click(e, e.target); change(e); };
+    el.oninput = (e) => { if (e.target.id === "ci-n") paintIssuePreview(); if (e.target.id === "ct-q") { M.f.q = e.target.value; M.page = 1; const p = e.target.selectionStart; X.draw(); const i = root.querySelector("#ct-q"); if (i) { i.focus(); i.setSelectionRange(p, p); } } };
     el.onsubmit = submit;
   }
   window.ACERT = { init(ctx) { X = ctx; }, view, wire, count: () => M.certs.length, reset: () => { M.loaded = false; } };
