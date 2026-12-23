@@ -88,7 +88,8 @@
   C.clearContent = () => (window.COURSES || []).forEach((c) => { c.lessons.forEach((l) => { delete l.html; delete l.video_url; delete l.link_url; }); c.quiz = c.quiz.map(() => ({})); c._loaded = false; });
   /* استعادة كلمة المرور: رابط يصل بالبريد ثم نموذج كلمة مرور جديدة (#/reset) */
   C.resetPassword = (email, captchaToken) => C.client.auth.resetPasswordForEmail(email, { redirectTo: location.origin + "/", ...cap(captchaToken) }).then((r) => { try { if (r && !r.error && C._tok) C.logEvent("password_reset_request", { target: C.user && C.user.email && String(C.user.email).toLowerCase() === String(email || "").trim().toLowerCase() ? "self" : "other_user" }); } catch (e) {} return r; });
-  C.setNewPassword = (pw) => C.client.auth.updateUser({ password: pw }).then((r) => { try { if (r && !r.error) C.logEvent("password_change", { via: C.recovery ? "recovery_link" : "account" }); } catch (e) {} return r && !r.error ? C.endOtherSessions().then(() => r) : r; });
+  C.setNewPassword = (pw) => C.client.auth.updateUser({ password: pw }).then((r) => { try { if (r && !r.error) C.logEvent("password_change", { via: C.recovery ? "recovery_link" : "account" }); } catch (e) {} /* تغيير كلمة المرور يُنهي الجلسات الأخرى دائمًا: بلا استثناء للمدير أو لاختبار جارٍ */
+    return r && !r.error ? C.client.auth.signOut({ scope: "others" }).catch(() => {}).then(() => r) : r; });
   /* جلسة واحدة لكل حساب متدرب: الدخول الجديد يلغي الجلسات الأخرى. المدير مستثنى، ولا تُلغى أثناء اختبار جارٍ. */
   C.endOtherSessions = async () => {
     try {
