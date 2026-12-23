@@ -436,6 +436,8 @@
   /* حاوية طباعة الإدارة: تُفعّل قاعدة الإخفاء أثناء الطباعة فقط وتُزال بعدها */
   window.addEventListener("beforeprint", () => { if (document.getElementById("adm-print")) document.documentElement.classList.add("adm-printing"); });
   window.addEventListener("afterprint", () => document.documentElement.classList.remove("adm-printing"));
+  /* قبل اكتمال تحميل الدورات لا نعرف الدرس بعد: نعرض «جارٍ التحميل» بدل «الصفحة غير موجودة» أو صفحة القفل */
+  let booted = false;
   function route() {
     window.NAV.begin(); document.body.classList.remove("tc-lock"); /* قفل تمرير عارض المحتوى لا ينتقل لصفحة أخرى */
     const stale = document.getElementById("adm-print"); if (stale) stale.remove();
@@ -454,6 +456,7 @@
     HOME.setActive(["course", "lesson", "quiz", "courses", "dashboard", "certificate", "tools", "admin", "verify"].includes(p[0]) ? "none" : p[0]);
     /* إعدادات المنصة (js/site-settings.js): وضع الصيانة لغير المدير وإغلاق التسجيل؛ #/login و#/reset متاحان دائمًا */
     if (window.SITESET && window.SITESET.gate(view, p)) { view.dir = HOME.dir(); view.lang = HOME.lang(); finish(p); return; }
+    if (!booted && CLOUD.enabled && p[1] && ["course", "lesson", "quiz", "certificate"].includes(p[0])) { view.innerHTML = '<div class="welcome panel"><p aria-busy="true">جارٍ تحميل المحتوى…</p></div>'; finish(p); return; }
     if (["lesson", "quiz"].includes(p[0]) && !S.name && (!CLOUD.enabled || CLOUD.hasAccess(p[1]))) { welcome("#/" + h); finish(p); return; }
     if (["course", "lesson", "quiz"].includes(p[0]) && p[1] && CLOUD.enabled && !CLOUD.hasAccess(p[1])) { lockedPage(p[1]); finish(p); return; }
     if (["course", "lesson", "quiz"].includes(p[0]) && p[1] && course(p[1]) && !CLOUD.hasContent(p[1])) {
@@ -574,5 +577,6 @@
   HOME.renderShell();
   window.addEventListener("hashchange", route);
   route();
-  CLOUD.ready.then(async () => { if (!CLOUD.enabled) return; await CLOUD.loadCatalog(); if (CLOUD.user) await adopt(CLOUD.user); else await CLOUD.loadAccess(); await CLOUD.loadArticles(); try { await CLOUD.loadGlossary(); } catch (e) {} route(); });
+  setTimeout(() => { if (!booted) { booted = true; route(); } }, 15000); /* شبكة متعثرة: لا يبقى «جارٍ التحميل» للأبد */
+  CLOUD.ready.then(async () => { if (!CLOUD.enabled) return; try { await CLOUD.loadCatalog(); if (CLOUD.user) await adopt(CLOUD.user); else await CLOUD.loadAccess(); await CLOUD.loadArticles(); try { await CLOUD.loadGlossary(); } catch (e) {} } finally { booted = true; route(); } });
 })();

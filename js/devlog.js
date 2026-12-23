@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-23","commit":"lesson-flash","title":"إصلاح ظهور «الصفحة غير موجودة» قبل فتح الدرس","changes":["صفحة الدرس تعرض «جارٍ تحميل المحتوى» حتى يكتمل تحميل الدورات"],"files":["js/app.js","js/devlog.js","index.html"]},
     {"date":"2026-12-23","commit":"cert-two-ways","title":"طريقتا إصدار الشهادة","changes":["صفحة الإصدار تبدأ باختيار: من المنصة، أو شهادة من الشركة؛ وتظهر أدوات الطريقة المختارة فقط"],"files":["js/admin-certs.js","css/styles.css","js/devlog.js","index.html"]},
     {"date":"2026-12-23","commit":"cert-issue-preview","title":"معاينة الشهادة في صفحة الإصدار","changes":["معاينة حية لنموذج «إصدار لمتدرب» تتبع الدورة والمتدرب والاسم والتاريخ"],"files":["js/admin-certs.js","js/devlog.js","index.html"]},
     {"date":"2026-12-23","commit":"course-cards-art","title":"أيقونات وتفاصيل بطاقات الدورة، و«شهادتي»","changes":["لكل بطاقة أيقونة مرسومة بإطار ذهبي مثل المساعد الذكي، وسطر رئيسي ونقاط وزر واضح","بطاقة «الشهادة وإحصاءاتي» صار اسمها «شهادتي»","تحديث لقطة دليل المنصة"],"files":["js/dashboard.js","css/styles.css","js/app.js","js/guide.js","assets/guide/course-page-3.jpg","js/devlog.js","index.html"]},
