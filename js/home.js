@@ -150,7 +150,10 @@
   const waLink = () => (CFG.social && CFG.social.whatsapp) || "";
   const progAccess = (p) => !p.soon && p.courses.length > 0 && (!window.CLOUD || !window.CLOUD.enabled || (!!window.CLOUD.user && !!window.CLOUD.access && p.courses.every((id) => window.CLOUD.hasAccess(id))));
   const waBtn = (label, cls, pid) => `<a class="btn btn-gold ${cls}" href="${esc(waLink())}"${pid ? ` data-subreq="${esc(pid)}"` : ""} target="_blank" rel="noopener noreferrer">${ic("wa", 18)} ${label}</a>`;
-  const progAct = (p, cls) => (p.soon ? waBtn(b("أبدِ اهتمامك", "Register interest"), cls, p.id) : !progAccess(p) && p.regOpen === false ? `<span class="btn btn-line ${cls} is-soon" aria-disabled="true">${b("التسجيل مغلق", "Registration closed")}</span>` : progAccess(p) ? `<a class="btn btn-gold ${cls}" href="#/course/${p.courses[0]}">${b("ابدأ الدورة", "Start the course")} ${arrow()}</a>` : waBtn(b("اشترك الآن", "Subscribe now"), cls, p.id));
+  /* شارة «قريبًا» فقط (بطلب المالك): لا تغيّر الإتاحة ولا الوصول للمحتوى */
+  const SOON_BADGE = ["capm", "pmp"];
+  const soonBadge = (p) => !!p.soon || SOON_BADGE.includes(p.id);
+  const progAct = (p, cls) => (p.soon ? waBtn(b("أبدِ اهتمامك", "Register interest"), cls, p.id) : !progAccess(p) && p.regOpen === false ? `<span class="btn btn-line ${cls} is-soon" aria-disabled="true">${b("التسجيل مغلق", "Registration closed")}</span>` : progAccess(p) ? `<a class="btn btn-gold ${cls}" href="#/course/${p.courses[0]}">${b("ابدأ الدورة", "Start the course")} ${arrow()}</a>` : waBtn(soonBadge(p) ? b("سجّل اهتمامك", "Register your interest") : b("اشترك الآن", "Subscribe now"), cls, p.id));
   const unitBody = (c) => {
     const ok = !!(window.CLOUD && window.CLOUD.user && window.CLOUD.access && window.CLOUD.hasAccess(c.id)), N = (n) => window.LMS.N(n);
     if (!ok) return `<div class="cur-b" lang="ar" dir="rtl">${(() => { const gs = c.lessons.filter((l) => l.group), top = c.lessons.filter((l) => l.lvl === 0), heads = gs.length >= 2 ? gs : top.slice(0, 5); return `<ul class="outline-pub">${heads.map((l) => `<li>${esc(l.title)}</li>`).join("")}${gs.length < 2 && top.length > 5 ? `<li class="more">…</li>` : ""}</ul>`; })()}<p class="lock-note">${ic("lock", 16)} ${b("نعرض هنا العناوين الرئيسية فقط. المنهج التفصيلي والدروس والاختبارات للمشتركين.", "Main headings only. The detailed curriculum, lessons and quizzes are for subscribers.")}</p></div>`;
@@ -359,9 +362,6 @@
       </div></div></section>
       <div class="marquee" aria-hidden="true"><div class="mq-track">${[0, 1].map(() => window.PROGRAMS.map((p) => `<span>${p.badge ? `<img class="mq-b" src="${esc(p.badge)}" width="34" height="34" alt="" loading="lazy">` : ""}${p.code}<i></i>${L(p.name)}</span>`).join("")).join("")}</div></div>`;
   };
-  /* شارة «قريبًا» فقط (بطلب المالك): لا تغيّر الإتاحة ولا الوصول للمحتوى */
-  const SOON_BADGE = ["capm", "pmp"];
-  const soonBadge = (p) => !!p.soon || SOON_BADGE.includes(p.id);
   function programCard(p, i = 0) {
     const m = pmeta(p), soon = !!p.soon;
     return `<article class="pcard spot rv" data-pid="${p.id}" data-track="${m.track}" style="--d:${(i % 3) * 0.08}s"><a class="pcard-art ${p.badge ? "has-badge" : ""}" href="#/program/${p.id}" tabindex="-1" aria-hidden="true">${(p.cover ? `<img class="pcover" src="${esc(p.cover)}" alt="" loading="lazy">` : progArt(p.art))}${badgeImg(p, 150)}</a>
