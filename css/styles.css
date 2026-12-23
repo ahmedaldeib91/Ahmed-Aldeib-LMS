@@ -1745,7 +1745,17 @@ html[dir="rtl"] .bc-s{transform:scaleX(-1)}
 @media(max-width:600px){.dc-card{padding:16px 16px}}
 
 /* ===== بطاقات ملخّصة قابلة للنقر + الصفحات الفرعية للدورة ===== */
-.dc-stack3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.dc-stack3{grid-template-columns:1fr;gap:16px}
+/* بطاقات أقسام الدورة أفقية تحت بعضها: العنوان | التفاصيل | زر الفتح؛ وعلى الجوال تعود عمودية */
+@media(min-width:760px){
+  .dc-stack3>a.dc-card.dc-sum{display:grid;grid-template-columns:250px minmax(0,1fr) 210px;column-gap:24px;align-content:center;border-top-width:1px;border-inline-start:7px solid var(--cc)}
+  .dc-stack3>a.dc-card.dc-sum>*{grid-column:2;min-width:0}
+  .dc-stack3>a.dc-card.dc-sum>.dc-ct{grid-column:1;grid-row:1/span 6;align-self:center;margin:0}
+  .dc-stack3>a.dc-card.dc-sum>.dc-go{grid-column:3;grid-row:1/span 6;align-self:center;justify-self:end;margin:0;padding-top:0}
+  .dc-stack3>a.dc-card.aic-card>.dc-go{padding-top:9px}
+  .dc-stack3>a.dc-card.dc-sum>ul,.dc-stack3>a.dc-card.dc-sum>p{margin-block:2px}
+  .dc-stack3>a.dc-card.aic-card>.aic-deco{position:absolute}
+}
 a.dc-sum{display:flex;flex-direction:column;text-decoration:none;color:inherit;transition:transform .18s,box-shadow .18s}
 a.dc-sum:hover{transform:translateY(-4px);box-shadow:0 18px 40px color-mix(in srgb,var(--cc) 28%,transparent)}
 .dc-sum .db-prog{margin:4px 0 8px}
