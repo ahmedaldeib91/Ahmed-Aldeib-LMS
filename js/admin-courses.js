@@ -486,7 +486,7 @@
     K.qcount = K.qcount || {}; ids.forEach((id) => (K.qcount[id] = 0)); (qc.data || []).forEach((r) => (K.qcount[r.course_id] = (K.qcount[r.course_id] || 0) + 1));
     K.B = { cid, removed: [], ver: (course(cid) || {}).cur_ver || 0, undo: [], redo: [], dirty: false, saving: false, state: "saved", savedAt: null, log: [], timer: null, again: false,
       modules: unitsOf(cid).map((u) => ({ key: uidk(), id: u.course_id, title: u.title, description: u.summary || "", hidden: !!u.hidden, available_from: u.available_from ? ymd(u.available_from) : "", pass_score: u.pass_score || "", shuffle: !!u.shuffle, open: true,
-        lessons: K.outline.filter((o) => o.course_id === u.course_id).sort((a, d) => a.sort - d.sort).map((o) => { const r = (lc.data || []).find((x) => x.course_id === o.course_id && x.lesson_idx === o.lesson_idx) || {}; return { key: uidk(), ref: { u: o.course_id, i: o.lesson_idx }, title: o.title, mins: o.mins, secs: o.secs || 0, type: o.lesson_type, lvl: o.lvl || 0, pages: o.pages || "", status: o.status, hidden: o.hidden, required: o.required, description: o.description || "", objectives: o.objectives || "", available_from: o.available_from ? ymd(o.available_from) : "", html: r.html || "", video_url: r.video_url || "", link_url: r.link_url || "", notes: r.notes || "", nfiles: nf[o.course_id + "|" + o.lesson_idx] || 0, htmlDirty: false }; }) })) };
+        lessons: K.outline.filter((o) => o.course_id === u.course_id).sort((a, d) => a.sort - d.sort).map((o) => { const r = (lc.data || []).find((x) => x.course_id === o.course_id && x.lesson_idx === o.lesson_idx) || {}; return { key: uidk(), ref: { u: o.course_id, i: o.lesson_idx }, title: o.title, mins: o.mins, secs: o.secs || 0, sk: o.secs ? `${o.course_id}|${o.lesson_idx}|${o.secs}|${r.video_url || ""}` : "", type: o.lesson_type, lvl: o.lvl || 0, pages: o.pages || "", status: o.status, hidden: o.hidden, required: o.required, description: o.description || "", objectives: o.objectives || "", available_from: o.available_from ? ymd(o.available_from) : "", html: r.html || "", video_url: r.video_url || "", link_url: r.link_url || "", notes: r.notes || "", nfiles: nf[o.course_id + "|" + o.lesson_idx] || 0, htmlDirty: false }; }) })) };
   }
   const B = () => K.B;
   /* لا ترقيم تلقائي: العنوان يُعرض ويُحفظ كما كتبه المدير حرفيًا */
@@ -507,6 +507,14 @@
     return B().modules.map((m, mi) => ({ id: m.id || null, title: m.title, description: m.description, hidden: m.hidden, available_from: m.available_from ? toISO(m.available_from) : "",
       lessons: m.lessons.map((l, li) => ({ ref: l.ref || null, title: l.title, lvl: l.lvl || 0, pages: l.type === "file" && l.pages ? +l.pages : null, mins: String(l.video_url || "").trim() ? +l.mins || 0 : 0, type: l.type, status: l.status, hidden: l.hidden, required: l.required, description: l.description, objectives: l.objectives, available_from: l.available_from ? toISO(l.available_from) : "", video_url: l.video_url, link_url: l.link_url, notes: l.notes, ...(l.htmlDirty || !l.ref ? { html: l.html } : {}) })) }));
   }
+  /* ثواني المدة تُحفظ بعد المنهج (مرجع الدرس معروف وتصفير تغيير الرابط قد تم)؛ sk = آخر ما وصل إلى الخادم */
+  async function saveSecs(bb) {
+    const due = bb.modules.flatMap((m) => m.lessons).filter((l) => l.ref && l.video_url && DUR.secsOf(l))
+      .map((l) => ({ l, k: `${l.ref.u}|${l.ref.i}|${l.secs}|${l.video_url}` })).filter((x) => x.l.sk !== x.k);
+    if (!due.length) return;
+    await X.rpcv("admin_set_lesson_secs", { p_items: due.map((x) => ({ u: x.l.ref.u, i: x.l.ref.i, secs: x.l.secs })) });
+    due.forEach((x) => (x.l.sk = x.k));
+  }
   async function saveNow() {
     const bb = B(); if (!bb || !bb.dirty) return;
     if (bb.saving) { bb.again = true; return; }
@@ -523,6 +531,7 @@
       if (same) bb.dirty = false; else bb.again = true;
       bb.savedAt = new Date(); setState(bb.dirty ? "dirty" : "saved");
       purgeOrphans();
+      try { await saveSecs(bb); } catch (x) { X.toast(b("حُفظ المنهج، وتعذّر حفظ ثواني المدة: ", "Curriculum saved, but the seconds were not: ") + errText(x), true); }
       await X.reloadQuiet();
     } catch (x) {
       setState("error");
@@ -778,13 +787,14 @@
     $$("[data-lt]", d).forEach((t) => (t.onclick = () => { $$("[data-lt]", d).forEach((x) => x.classList.toggle("on", x === t)); $$("[data-lp]", d).forEach((p) => (p.hidden = p.dataset.lp !== t.dataset.lt)); }));
     $("#l-ty", d).onchange = () => { const f = $("#l-ty", d).value === "file"; $("#l-minsw", d).hidden = f; $("#l-pagesw", d).hidden = !f; };
     const html = () => C().cleanHtml(srcMode ? src.value : rte.innerHTML);
+    let got = null; /* آخر مدة قُرئت في هذه النافذة */
     $("#l-md", d).onclick = async () => {
       const bt = $("#l-md", d), out = $("#l-mm", d), u = $("#l-v", d).value.trim(); out.className = "hint";
       if (!u) { out.textContent = b("أضف رابط الفيديو في تبويب «فيديو ورابط» أولًا.", "Add the video link in the “Video & link” tab first."); return; }
       bt.disabled = true; out.textContent = b("جارٍ قراءة المدة…", "Reading the duration…");
       const s = await YTU.duration(u); bt.disabled = false;
       if (!s) { out.className = "hint adm-err"; out.textContent = b("تعذّرت قراءة المدة. تحقق من الرابط أو اكتبها يدويًا.", "Could not read the duration. Check the link or type it in."); return; }
-      $("#l-m", d).value = toMins(s);
+      $("#l-m", d).value = toMins(s); got = { url: YTU.parse(u).embedUrl, secs: s };
       out.textContent = b("مدة الفيديو ", "Video length ") + DUR.words(s, b("د", "min")) + b(" — اضغط «حفظ الدرس».", " — press “Save lesson”.");
     };
     $(".rte-bar", d).onclick = (e) => {
@@ -804,6 +814,8 @@
       if (!v.title) { err.textContent = b("عنوان الدرس مطلوب.", "A lesson title is required."); return; }
       if (v.video_url) { const yp = YTU.parse(v.video_url); if (!yp.ok) { err.textContent = yp.error; $("#l-v", d).focus(); return; } v.video_url = yp.embedUrl; }
       if ((v.link_url && !/^https?:\/\//i.test(v.link_url))) { err.textContent = b("الروابط يجب أن تبدأ بـ http أو https.", "Links must start with http or https."); return; }
+      /* الثواني تتبع الفيديو: تُؤخذ مما قُرئ لهذا الرابط، وتسقط إن تغيّر الرابط */
+      if (got && got.url === v.video_url && toMins(got.secs) === v.mins) v.secs = got.secs; else if (v.video_url !== l.video_url) v.secs = 0;
       delete l._new; mut(isNew ? b("إضافة درس: ", "Add lesson: ") + v.title : b("تعديل درس: ", "Edit lesson: ") + v.title, () => { const was = l.html; Object.assign(l, v); l.htmlDirty = l.htmlDirty || v.html !== was; }); d.close();
       /* ملف جديد: بعد أول حفظ يحصل الدرس على معرّفه، فنعيد فتحه على تبويب «الملفات» ليرفع المدير الملف فورًا */
       if (isNew && v.type === "file") { let n = 0; const t = setInterval(() => { const ls = B() && B().modules[mi] && B().modules[mi].lessons, i = ls ? ls.indexOf(l) : -1; if (i < 0 || ++n > 40) { clearInterval(t); return; } if (l.ref) { clearInterval(t); lessonDlg(mi, i, "files"); } }, 250); }
@@ -821,14 +833,14 @@
       if (btn.isConnected) btn.textContent = b("جارٍ القراءة ", "Reading ") + N(i + 1) + " / " + N(list.length);
       const l = list[i], s = await YTU.duration(l.video_url);
       if (B() !== bb) return; /* انتقل المدير إلى دورة أخرى */
-      if (!s) failed.push(l.title); else if (toMins(s) !== +l.mins) changes.push({ key: l.key, url: l.video_url, title: l.title, from: +l.mins || 0, to: toMins(s) });
+      if (!s) failed.push(l.title); else if (toMins(s) !== +l.mins || s !== DUR.secsOf(l)) changes.push({ key: l.key, url: l.video_url, title: l.title, from: DUR.text(l, b("د", "min")) || "0", to: toMins(s), secs: s });
     }
     paintB();
     const bad = failed.length ? `<p class="hint">${b("تعذّرت قراءة: ", "Could not read: ")}${failed.map(esc).join("، ")}</p>` : "";
     if (!changes.length) { X.toast(failed.length ? b("لا تغيير؛ تعذّرت قراءة ", "No changes; could not read ") + N(failed.length) + b(" من الفيديوهات.", " videos.") : b("كل المدد مطابقة للفيديوهات.", "All durations already match the videos."), !!failed.length); return; }
-    const ok = await X.confirmDlg(b("تحديث مدد الدروس؟", "Update lesson durations?"), `<ul>${changes.map((c) => `<li>${esc(c.title)}: ${N(c.from)} ← <b>${N(c.to)}</b> ${b("د", "min")}</li>`).join("")}</ul>${bad}`, b("تحديث", "Update"));
+    const ok = await X.confirmDlg(b("تحديث مدد الدروس؟", "Update lesson durations?"), `<ul>${changes.map((c) => `<li>${esc(c.title)}: ${esc(c.from)} ← <b>${DUR.words(c.secs, b("د", "min"))}</b></li>`).join("")}</ul>${bad}`, b("تحديث", "Update"));
     if (!ok || B() !== bb) return;
-    mut(b("تحديث مدد الدروس", "Update lesson durations"), () => { const all = B().modules.flatMap((m) => m.lessons); changes.forEach((c) => { const l = all.find((x) => x.key === c.key && x.video_url === c.url); if (l) l.mins = c.to; }); });
+    mut(b("تحديث مدد الدروس", "Update lesson durations"), () => { const all = B().modules.flatMap((m) => m.lessons); changes.forEach((c) => { const l = all.find((x) => x.key === c.key && x.video_url === c.url); if (l) { l.mins = c.to; l.secs = c.secs; } }); });
     X.toast(b("حُدّثت مدة ", "Updated ") + N(changes.length) + b(" دروس.", " lessons."));
   }
   const ytShow = (u) => { const r = u && window.YTU ? YTU.parse(u) : null; return r && r.ok ? r.watchUrl : u || ""; };
