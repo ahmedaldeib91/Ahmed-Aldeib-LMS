@@ -39,6 +39,7 @@ window.DEVLOG = {
   ],
   releases: [
     {"date":"2026-12-24","commit":"hero-stat","title":"حذف رقم «دورات متاحة الآن» من الصفحة الرئيسية","changes":["أُزيل من أرقام الهيرو حتى لا يناقض شارة «قريبًا»"],"files":["js/home.js","js/devlog.js","index.html"]},
+    {"date":"2026-12-24","commit":"course-hours","title":"تحديث زمن الدورة الكامل في بطاقتها","changes":["بعد «تحديث مدد الدروس» يعرض الفرق بين الساعات المسجلة ومجموع دروس الفيديو، ولا يغيّرها إلا بموافقة"],"files":["js/admin-courses.js","js/devlog.js","index.html"]},
     {"date":"2026-12-24","commit":"duration-secs","title":"حفظ مدة الدرس بالدقائق والثواني","changes":["زرّا تحديث المدة يحفظان الثواني أيضًا","قاعدة البيانات: دالة admin_set_lesson_secs للمدير فقط (supabase/live/46_lesson_secs_rpc.sql)"],"files":["js/admin-courses.js","supabase/live/46_lesson_secs_rpc.sql","js/devlog.js","index.html"]},
     {"date":"2026-12-24","commit":"duration-button","title":"زر تحديث مدد الدروس من الفيديو","changes":["في نافذة الدرس: «جلب المدة من الفيديو»","في أعلى المنهج: «تحديث مدد الدروس» يعرض الفروق قبل تطبيقها، ويمكن التراجع"],"files":["js/yt-embed.js","js/admin-courses.js","js/devlog.js","index.html"]},
     {"date":"2026-12-24","commit":"interest-button","title":"زر «سجّل اهتمامك» لدورتي CAPM وPMP","changes":["حلّ محل «اشترك الآن» لغير المشتركين؛ المشترك يبقى يرى «ابدأ الدورة»"],"files":["js/home.js","js/devlog.js","index.html"]},

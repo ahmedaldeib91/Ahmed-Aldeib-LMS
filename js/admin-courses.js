@@ -823,6 +823,22 @@
   }
   const C = () => X.C;
   const toMins = (s) => Math.min(600, Math.max(1, Math.round(s / 60)));
+  /* زمن الدورة الكامل: مجموع مدد ما يظهر للمتدرب (بلا ملفات، وعنوان القسم إن كانت له مدة مقيسة)، كما تحسبه بطاقة المتدرب */
+  const courseSecs = () => B().modules.filter((m) => !m.hidden).reduce((t, m) => t + m.lessons.reduce((a, l, li) => a + (l.type === "file" || l.status !== "published" || l.hidden || !String(l.video_url || "").trim() || (hasKids(m, li) && !DUR.secsOf(l)) ? 0 : DUR.lenOf(l)), 0), 0);
+  /* «الساعات التدريبية» المحفوظة في بطاقة الدورة قد تكون معتمدة عمدًا: لا تتغير إلا بموافقة */
+  async function offerHours(bb) {
+    const c = course(bb.cid), sec = courseSecs(), next = Math.round(sec / 36) / 100, cur = +(c && c.hours) || 0;
+    if (!c || !sec || Math.abs(next - cur) < 0.01) return false;
+    const unit = b("د", "min"), was = cur ? DUR.hm(cur * 3600, unit) : b("غير محددة", "not set");
+    const ok = await X.confirmDlg(b("تحديث زمن الدورة في بطاقتها؟", "Update the course duration on its card?"), `${b("الساعات التدريبية المسجلة: ", "Recorded training hours: ")}<b>${was}</b><br>${b("مجموع مدد دروس الفيديو: ", "Total of the video lessons: ")}<b>${DUR.hm(sec, unit)}</b>`, b("تحديث", "Update"));
+    if (!ok || B() !== bb) return true;
+    try {
+      await X.rpcv("admin_update_course", { p_id: c.id, p: { hours: next } });
+      c.hours = next; const pg = (window.PROGRAMS || []).find((p) => p.id === c.id); if (pg) pg.hours = next;
+      paintB(); X.toast(b("حُدّث زمن الدورة إلى ", "Course duration updated to ") + DUR.hm(sec, unit));
+    } catch (x) { X.toast(errText(x), true); }
+    return true;
+  }
   /* يقرأ مدة كل درس فيه فيديو يوتيوب ويعرض الفروق قبل تطبيقها؛ التطبيق قابل للتراجع */
   async function syncDurations(btn) {
     const bb = B(), list = bb.modules.flatMap((m) => m.lessons).filter((l) => l.type !== "file" && l.video_url && YTU.parse(l.video_url).ok);
@@ -837,11 +853,12 @@
     }
     paintB();
     const bad = failed.length ? `<p class="hint">${b("تعذّرت قراءة: ", "Could not read: ")}${failed.map(esc).join("، ")}</p>` : "";
-    if (!changes.length) { X.toast(failed.length ? b("لا تغيير؛ تعذّرت قراءة ", "No changes; could not read ") + N(failed.length) + b(" من الفيديوهات.", " videos.") : b("كل المدد مطابقة للفيديوهات.", "All durations already match the videos."), !!failed.length); return; }
+    if (!changes.length) { if (!failed.length && (await offerHours(bb))) return; X.toast(failed.length ? b("لا تغيير؛ تعذّرت قراءة ", "No changes; could not read ") + N(failed.length) + b(" من الفيديوهات.", " videos.") : b("كل المدد مطابقة للفيديوهات.", "All durations already match the videos."), !!failed.length); return; }
     const ok = await X.confirmDlg(b("تحديث مدد الدروس؟", "Update lesson durations?"), `<ul>${changes.map((c) => `<li>${esc(c.title)}: ${esc(c.from)} ← <b>${DUR.words(c.secs, b("د", "min"))}</b></li>`).join("")}</ul>${bad}`, b("تحديث", "Update"));
     if (!ok || B() !== bb) return;
     mut(b("تحديث مدد الدروس", "Update lesson durations"), () => { const all = B().modules.flatMap((m) => m.lessons); changes.forEach((c) => { const l = all.find((x) => x.key === c.key && x.video_url === c.url); if (l) { l.mins = c.to; l.secs = c.secs; } }); });
     X.toast(b("حُدّثت مدة ", "Updated ") + N(changes.length) + b(" دروس.", " lessons."));
+    await offerHours(bb);
   }
   const ytShow = (u) => { const r = u && window.YTU ? YTU.parse(u) : null; return r && r.ok ? r.watchUrl : u || ""; };
   function lessonPreview(v) {
