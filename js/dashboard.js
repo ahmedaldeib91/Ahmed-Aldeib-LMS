@@ -162,7 +162,7 @@
     if (!c) return `<div class="wrap" style="padding-block:32px"><div class="db-empty"><h3>هذه الدورة غير متاحة في اشتراكاتك</h3><a class="btn" href="#/dashboard">لوحتي</a></div></div>`;
     const pk = c.pk;
     const cards = [];
-    cards.push(sumCard(c, "guide", "كيف تستخدم الدورة", det("<b>ابدأ من هنا</b> قبل أول خطوة", [pk.ex ? "الخطة والاختبارات" : "الخطة والدروس والملفات", "الأسئلة والنتائج", D.ai && D.ai[c.pid] ? "المساعد الذكي والشهادة" : "الشهادة وشروط الاستخدام"]), "اقرأ الدليل"));
+    cards.push(sumCard(c, "guide", "كيف تستخدم الدورة", det("<b>ابدأ من هنا</b>: أين تبدأ وكيف تدرس", ["طريقك خطوة بخطوة", pk.ex ? "كيف تتدرّب على كل وحدة" : "كيف تدرس كل وحدة", "جلسة اليوم"]), "ابدأ من هنا"));
     cards.push(sumCard(c, "plan", "خطة الدراسة", det("<b>خارطتك</b> من أول درس حتى الشهادة", ["الوحدات واختباراتها بالترتيب", "ثم الاختبارات الشاملة", "تقترح عليك خطوتك التالية"]), "افتح خطتك"));
     cards.push(sumCard(c, "content", "المحتوى التدريبي", pk.ex ? det("<b>اختبارات دورتك</b> في مكان واحد", ["اختبارات الوحدات", "الاختبارات الشاملة", "اختبر أخطاءك"]) : det(`<b>${N(c.pr.pct)}٪</b> · أكملت ${N(c.lessonsDone)} من ${N(c.lessonsAll)} درسًا`, [`${N(c.units.length)} وحدات`, "دروس وملفات", "بطاقات وخرائط ذهنية", "اختبارات الوحدات"], `<div class="bar-p"><i style="width:${c.pr.pct}%"></i></div>${c.nx && !c.done ? `<p class="dc-next">التالي: ${esc(c.nx.title)}</p>` : c.done ? '<p class="dc-next">✓ أكملت الدورة</p>' : ""}`), pk.ex ? "افتح الاختبارات" : c.done ? "مراجعة المحتوى" : c.lessonsDone ? "متابعة التعلّم" : "ابدأ التعلّم"));
     cards.push(sumCard(c, "results", "نتائج اختباراتي", det(`<b>${N(c.attempts)}</b> محاولة${c.eavg == null ? "" : " · متوسط <b>" + N(c.eavg) + "٪</b>"}`, ["سجلّ كل اختباراتك", "بحث وتصفية", "مراجعة كل محاولة"]), "عرض نتائجي"));
@@ -181,6 +181,13 @@
   function wsHeader(c, secTitle) {
     return `<header class="dc-wh">${c.p && c.p.badge ? `<img class="dc-badge" src="${esc(c.p.badge)}" alt="">` : ""}<div><small>${esc(c.p ? c.p.code : "")}${secTitle ? " · " + esc(c.name) : ""}</small><h2>${esc(secTitle || c.name)}</h2><p class="dc-pkgsub"><b>${c.pk.label.replace(/^[^ ]+ /, "")}:</b> ${c.pk.sub} ${c.s.expires_at ? (c.dl > 0 ? "· متبقٍ " + N(c.dl) + " يوم" : "· ينتهي اليوم") : "· اشتراك مفتوح"}</p></div><span class="dc-pkgb">${c.pk.label}</span></header>`;
   }
+  /* حالة المتدرب في الدورة لصفحة «كيف تستخدم الدورة» */
+  const guideState = (D, c) => ({
+    pid: c.pid, base: "#/dashboard/c/" + esc(c.pid), ex: c.pk.ex, ai: !!(D.ai && D.ai[c.pid]), attempts: c.attempts, ready: !!c.ready, cert: c.hasCert,
+    nx: c.nx && !c.done ? { href: c.nx.href, title: c.nx.title } : null, les: { done: c.lessonsDone, total: c.lessonsAll },
+    units: c.units.filter((u) => leaves(u).length).map((u) => { const d = L().doneSet(u.id), lf = leaves(u), nl = lf.find((l) => !d.has(l.idx)); return { title: u.title, done: lf.filter((l) => d.has(l.idx)).length, total: lf.length, href: "#/lesson/" + u.id + "/" + (nl || lf[0]).idx }; }),
+    ue: { done: c.dp, total: c.dt }, full: { done: c.full.filter((e) => e.best_pct != null && +e.best_pct >= (+e.pass_pct || 70)).length, total: c.full.length, locked: c.lockedFull }
+  });
   /* الصفحات الفرعية المفصولة: محتوى الدورة / اختباراتها / الشهادة */
   function subPage(D, sub) {
     const c = ctx(D, sub.pid), back = `<a class="btn alt sm dc-back" href="#/dashboard/c/${esc(sub.pid)}">→ العودة إلى الدورة</a>`;
@@ -189,7 +196,7 @@
     let title = "", body = "";
     if (sub.sec === "guide") {
       title = "كيف تستخدم الدورة";
-      body = window.GUIDE ? window.GUIDE.html({ base: "#/dashboard/c/" + esc(c.pid), ex: c.pk.ex, ai: !!(D.ai && D.ai[c.pid]) }) : "";
+      body = window.GUIDE ? window.GUIDE.html(guideState(D, c)) : "";
     } else if (sub.sec === "content") {
       title = "المحتوى التدريبي";
       body = `<div class="tc-host" data-tc-pid="${esc(c.pid)}"></div>`;
@@ -328,6 +335,7 @@
           fab.onclick = () => set(pop.hidden); pop.querySelector(".ai-pop-x").onclick = () => set(false);
           pop.addEventListener("keydown", (ev) => { if (ev.key === "Escape") set(false); });
         }
+        if (window.GUIDE) window.GUIDE.bind(view);
         const sph = view.querySelector(".sp-host"); if (sph && window.STUDYPLAN) window.STUDYPLAN.mount(sph, sph.dataset.spPid);
         const mrh = view.querySelector(".mr-host"); if (mrh && window.MYRES) window.MYRES.mount(mrh, mrh.dataset.mrPid);
         const ach = view.querySelector(".ac-host"); if (ach && window.ACT) window.ACT.mount(ach, ach.dataset.acPid);
