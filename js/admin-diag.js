@@ -9,7 +9,7 @@
   /* سجل الإصلاحات الممكنة: كل نتيجة قابلة للإصلاح تحمل act {label, desc, n, run, scope} ويُعرض لها زر «إصلاح» */
   const ACTS = [];
   const ICON = { ok: "✅", warn: "⚠️", fail: "❌", info: "ℹ️" };
-  const ago = (t) => new Date(t).toLocaleTimeString("ar");
+  const ago = (t) => new Date(t).toLocaleTimeString("ar-u-nu-latn");
 
   /* ---------- تحميل الجداول (مع ترقيم) ---------- */
   async function all(table, cols) { let out = [], from = 0; for (;;) { const { data, error } = await X.db.from(table).select(cols).range(from, from + 999); if (error) throw error; out = out.concat(data || []); if (!data || data.length < 1000) break; from += 1000; } return out; }
@@ -194,8 +194,8 @@
   }
 
   /* ---------- تقرير نصي / PDF ---------- */
-  const text = () => { if (!last) return ""; return "تقرير فحص المنصة — " + new Date(last.at).toLocaleString("ar") + "\n\n" + last.items.map((i) => ICON[i.s] + " [" + i.g + "] " + i.t + (i.detail ? " — " + i.detail : "") + (i.where ? "\n   أين: " + i.where : "") + (i.cause ? "\n   السبب: " + i.cause : "") + (i.fix ? "\n   المعالجة: " + i.fix : "")).join("\n"); };
-  function pdf() { if (!last) return; const box = document.createElement("div"); box.id = "adm-print"; box.className = "dl-pdf dg-pdf"; box.innerHTML = `<div class="dlp-cover"><h1>تقرير فحص المنصة</h1><p>${esc(new Date(last.at).toLocaleString("ar"))} · ahmedaldeib.ly</p></div>${summary(last.items)}${groupsHtml(last.items)}`; document.body.appendChild(box); const t = document.title; document.title = "فحص-المنصة-" + new Date(last.at).toISOString().slice(0, 10); const done = () => { box.remove(); document.title = t; window.removeEventListener("afterprint", done); }; window.addEventListener("afterprint", done); window.print(); }
+  const text = () => { if (!last) return ""; return "تقرير فحص المنصة — " + new Date(last.at).toLocaleString("ar-u-nu-latn") + "\n\n" + last.items.map((i) => ICON[i.s] + " [" + i.g + "] " + i.t + (i.detail ? " — " + i.detail : "") + (i.where ? "\n   أين: " + i.where : "") + (i.cause ? "\n   السبب: " + i.cause : "") + (i.fix ? "\n   المعالجة: " + i.fix : "")).join("\n"); };
+  function pdf() { if (!last) return; const box = document.createElement("div"); box.id = "adm-print"; box.className = "dl-pdf dg-pdf"; box.innerHTML = `<div class="dlp-cover"><h1>تقرير فحص المنصة</h1><p>${esc(new Date(last.at).toLocaleString("ar-u-nu-latn"))} · ahmedaldeib.ly</p></div>${summary(last.items)}${groupsHtml(last.items)}`; document.body.appendChild(box); const t = document.title; document.title = "فحص-المنصة-" + new Date(last.at).toISOString().slice(0, 10); const done = () => { box.remove(); document.title = t; window.removeEventListener("afterprint", done); }; window.addEventListener("afterprint", done); window.print(); }
 
   /* ---------- ربط الأحداث ---------- */
   let rootEl = null;
