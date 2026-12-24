@@ -8,7 +8,7 @@
   const ic = (n, s) => (window.ic ? window.ic(n, s) : "");
   const C = () => window.CLOUD, L = () => window.LMS;
   const fmt = (d) => { if (!d) return "—"; const x = new Date(d); return isNaN(x) ? "—" : x.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long", year: "numeric" }); };
-  const TABS = [["guide", "دليل المنصة", "compass"], ["courses", "دوراتي", "book"], ["profile", "الملف والاشتراكات", "user"]];
+  const TABS = [["guide", "دليل المنصة", "compass"], ["courses", "دوراتي", "book"], ["profile", "الملف والاشتراكات", "user"], ["links", "روابط تهمك 🔗", "globe"]];
   const SUBST = { active: ["فعّال", "ss-active"], pending: ["قيد الانتظار", "ss-pending"], expired: ["منتهٍ", "ss-expired"], cancelled: ["ملغى", "ss-cancelled"] };
   let tab = "courses";
 
@@ -303,7 +303,10 @@
     if (sub) { if (D.selCourse !== sub.pid) D.exTab = null; D.selCourse = sub.pid; }
     const nv = window.NAV.seq;
     const name = S.name || (c && c.profile && c.profile.full_name) || "";
+    /* «روابط تهمك» للمشترك في أي دورة (وللمدير للمعاينة) */
+    const linksOk = () => D.subs.some((s) => subState(s) === "active") || !!(c && c.isAdmin && c.isAdmin());
     const draw = () => {
+      if (D.loaded && tab === "links" && !linksOk()) tab = "courses";
       if (sub) {
         view.innerHTML = '<div class="db db-sub">' + (D.loaded ? (sub.sec ? subPage(D, sub) : coursePage(D, sub.pid)) : '<div class="wrap"><p class="db-muted" aria-busy="true" style="padding:40px 0">جارٍ التحميل…</p></div>') + "</div>"; bind();
         const tch = view.querySelector(".tc-host"); if (tch && window.TCONT) window.TCONT.mount(tch, tch.dataset.tcPid);
@@ -326,11 +329,11 @@
         const host = view.querySelector(".ai-host"); if (host && window.AICHAT && D.ai && D.ai[host.dataset.aiPid]) window.AICHAT.mount(host, { pid: host.dataset.aiPid, status: D.ai[host.dataset.aiPid] });
         if (window.LMS && window.LMS.decorate) window.LMS.decorate(); return;
       }
-      const body = { guide: () => (window.GUIDE ? window.GUIDE.html() : ""), courses: coursesTab, exams: examsTab, certs: certsTab, profile: (d) => profileTab(d, o) }[tab](D);
+      const body = { links: () => (window.ULINKS ? window.ULINKS.html() : ""), guide: () => (window.GUIDE ? window.GUIDE.html() : ""), courses: coursesTab, exams: examsTab, certs: certsTab, profile: (d) => profileTab(d, o) }[tab](D);
       const subsActive = D.subs.filter((s) => subState(s) === "active").length, comp = window.PROGRAMS.filter((p) => unitsOf(p).length && L().progComplete(p)).length;
       view.innerHTML = `<div class="db"><section class="db-hero"><div class="wrap db-hero-in"><span class="db-av" aria-hidden="true">${esc((name.trim()[0] || "؟").toUpperCase())}</span><div><small>لوحة المتدرب</small><h1>مرحبًا، ${esc(name)}</h1><p>تابع دوراتك واختباراتك وشهاداتك من مكان واحد.</p></div>${window.NOTIF ? window.NOTIF.bell() : ""}<button type="button" class="btn btn-ghost sm db-out" id="db-logout">تسجيل الخروج</button>
         <ul class="db-hero-s"><li><b>${N(subsActive)}</b><small>دورات فعّالة</small></li><li><b>${N(comp)}</b><small>شهادات</small></li><li><b>${N(D.exams.reduce((a, e) => a + (+e.attempts_used || 0), 0))}</b><small>محاولات اختبار</small></li></ul></div></section>
-        <div class="wrap">${window.INSTALL ? window.INSTALL.banner() : ""}<div class="db-tabs" role="tablist">${TABS.map((t) => `<button type="button" role="tab" class="${tab === t[0] ? "on" : ""}" aria-selected="${tab === t[0]}" data-t="${t[0]}">${ic(t[2], 16)} ${t[1]}</button>`).join("")}</div>
+        <div class="wrap">${window.INSTALL ? window.INSTALL.banner() : ""}<div class="db-tabs" role="tablist">${TABS.filter((t) => t[0] !== "links" || linksOk()).map((t) => `<button type="button" role="tab" class="${tab === t[0] ? "on" : ""}" aria-selected="${tab === t[0]}" data-t="${t[0]}">${ic(t[2], 16)} ${t[1]}</button>`).join("")}</div>
         ${D.err ? `<p class="db-warn" role="alert">${esc(D.err)}</p>` : ""}<div class="db-body" id="db-body">${D.loaded ? body : `<p class="db-muted" aria-busy="true">جارٍ التحميل…</p>`}</div></div></div>`;
       bind();
     };

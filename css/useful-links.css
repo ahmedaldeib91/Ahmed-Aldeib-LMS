@@ -1,0 +1,25 @@
+/* روابط تهمك (js/useful-links.js) */
+.ul{max-width:920px;margin:0 auto;display:grid;gap:18px}
+.ul-intro h2{margin:0 0 6px}
+.ul-intro h2 span{font-size:.7em;color:var(--ink2);font-weight:600}
+.ul-intro p{margin:0;color:var(--ink2);line-height:1.9}
+.ul-intro .ul-note{display:flex;gap:10px;align-items:center;margin-top:12px;padding:10px 16px;border:1px solid var(--gold);border-radius:14px;background:#fffaf0;color:var(--ink);font-weight:600}
+.ul-note .ic{flex:none;color:var(--gold)}
+.ul-sec{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px clamp(14px,3vw,26px)}
+.ul-sec h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:1.15rem;color:var(--navy)}
+.ul-sec ul{list-style:none;margin:0;padding:0}
+.ul-row{display:flex;align-items:center;gap:14px;padding:12px 0}
+.ul-row+.ul-row{border-top:1px solid var(--line)}
+.ul-ic{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:12px;background:#eef4ff;color:var(--blue,#1457d6)}
+.ul-t{display:grid;flex:1;min-width:0;text-align:start}
+.ul-t b,.ul-t small{overflow-wrap:anywhere}
+.ul-t b[dir=ltr],.ul-t small[dir=ltr]{text-align:right}
+.ul-t small{color:var(--ink2)}
+.ul-row .btn{flex:none;white-space:nowrap}
+@media(max-width:560px){.ul-row{flex-wrap:wrap}.ul-row .btn{width:100%;text-align:center;justify-content:center}}
+@media(max-width:700px){.db-tabs button[data-t="links"]{grid-column:1/-1}}
+html[data-theme="dark"] .ul-sec{background:hsl(222 38% 14.5%);border-color:hsl(222 28% 24%)}
+html[data-theme="dark"] .ul-sec h3{color:hsl(222 30% 92%)}
+html[data-theme="dark"] .ul-row+.ul-row{border-color:hsl(222 28% 24%)}
+html[data-theme="dark"] .ul-ic{background:hsl(218 36% 20%);color:hsl(215 90% 76%)}
+html[data-theme="dark"] .ul-intro .ul-note{background:hsl(40 50% 14%)}
