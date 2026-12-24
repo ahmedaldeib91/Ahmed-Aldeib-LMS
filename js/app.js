@@ -110,8 +110,10 @@
     if (window.YTU) YTU.mount(view);
     /* بدء عدّاد الدرس على الخادم (أول فتح فقط)؛ لا يؤثر على العرض إن فشل */
     if (!l.group && !d.has(idx) && window.CLOUD && CLOUD.user) CLOUD.openLesson(id, idx).catch(() => {});
+    let auto = false; /* انتقال بسبب انتهاء الفيديو: الدرس التالي يبدأ من نفسه */
+    const stay = () => { auto = false; if (window.YTU) YTU.exitFull(); };
     $("#mark").onclick = async () => {
-      const mk = $("#mark"), go = () => { window.NAV.go(tailHref || (nextRef ? href(nextRef) : endHref)); };
+      const mk = $("#mark"), go = () => { if (auto && window.YTU) YTU.autoNext(); window.NAV.go(tailHref || (nextRef ? href(nextRef) : endHref)); };
       if (l.group || doneSet(id).has(idx)) return go();
       if (window.CLOUD && CLOUD.enabled && CLOUD.user) {
         mk.disabled = true;
@@ -119,10 +121,10 @@
           let r = await CLOUD.completeLesson(id, idx);
           /* إن لم يكن فتح الدرس قد سُجّل، يسجّله الخادم في المحاولة الأولى ويقبل الثانية */
           if (!r.done) r = await CLOUD.completeLesson(id, idx);
-          if (!r.done) { mk.disabled = false; return lessonToast(completeErr()); }
+          if (!r.done) { mk.disabled = false; stay(); return lessonToast(completeErr()); }
         } catch (e) {
           /* رفض من الخادم: لا نعرض الدرس مكتملًا. انقطاع الشبكة: نحفظه محليًا ويُعاد إرساله عند الدخول التالي */
-          if (!CLOUD.isNetErr(e)) { mk.disabled = false; return lessonToast(completeErr(e)); }
+          if (!CLOUD.isNetErr(e)) { mk.disabled = false; stay(); return lessonToast(completeErr(e)); }
         }
       }
       const s = doneSet(id); s.add(idx); S.done[id] = [...s]; save();
@@ -132,6 +134,14 @@
       view.querySelectorAll('.lsb a[href="#/lesson/' + id + "/" + idx + '"] .dot').forEach((x) => { x.classList.add("done"); x.textContent = "✓"; });
       setTimeout(() => { if (mk.isConnected) go(); }, 900);
     };
+    /* انتهى الفيديو: نفس زر «أكمل الدرس والتالي» */
+    const vb = view.querySelector(".lesson-wrap .yt-box");
+    /* زر «الدرس التالي» بجانب الإيقاف: نفس رابط «التالي» أسفل الفيديو (تخطٍّ بلا تسجيل إكمال) */
+    if (vb && nextRef) {
+      vb.setAttribute("data-next", "1");
+      vb.addEventListener("yt:next", () => { const a = view.querySelector(".vnav a.btn:not(.alt)"); if (!a) return; YTU.autoNext(); window.NAV.go(a.getAttribute("href")); });
+    }
+    if (vb) vb.addEventListener("yt:ended", () => { const mk = $("#mark"); if (!vb.isConnected || !mk || mk.disabled) return; auto = true; mk.click(); });
     const lt = $("#lsb-toggle"); if (lt) lt.onclick = () => { const w = lt.closest(".lsb-wrap"), o = w.classList.toggle("open"); lt.setAttribute("aria-expanded", String(o)); if (o) { const cur = w.querySelector("a[aria-current=page]"); if (cur) setTimeout(() => cur.scrollIntoView({ block: "center" }), 50); } };
     const lrs = $("#lsb-restart"); if (lrs) lrs.onclick = async () => { if (!confirm(RESTART_MSG)) return; await restartProgram(prog.id); location.hash = "#/lesson/" + units[0].id + "/" + (leaves(units[0])[0] || {}).idx; route(); };
     const lbk = $("#lsb-back"); if (lbk) lbk.onclick = (e) => { e.preventDefault(); goBack(); };

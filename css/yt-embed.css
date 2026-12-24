@@ -27,6 +27,7 @@
 .yt-bar{position:absolute;inset-inline:0;bottom:0;z-index:2;display:flex;align-items:center;gap:8px;padding:22px 10px 8px;background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff;font:600 .8rem Manrope,sans-serif;transition:opacity .25s}
 .yt-idle .yt-bar{opacity:0;pointer-events:none}
 .yt-b{flex:none;min-width:34px;height:34px;display:grid;place-items:center;padding:0 6px;border:0;border-radius:8px;background:transparent;color:#fff;font:inherit;cursor:pointer}
+.yt-box:not([data-next]) .yt-b[data-a="next"]{display:none} /* يظهر في صفحة الدرس فقط عند وجود درس تالٍ */
 .yt-b:hover,.yt-b:focus-visible{background:rgba(255,255,255,.18)}
 .yt-t,.yt-d{flex:none;font-variant-numeric:tabular-nums}
 .yt-qm{position:absolute;right:46px;bottom:52px;z-index:3;display:flex;flex-direction:column;min-width:96px;max-height:70%;overflow:auto;padding:4px;border-radius:10px;background:rgba(15,15,20,.94);box-shadow:0 6px 24px rgba(0,0,0,.5);font:600 .8rem Manrope,sans-serif}
@@ -42,7 +43,8 @@
 .yt-seek::-moz-range-progress{height:5px;border-radius:5px;background:#f0cc7a}
 .yt-seek::-moz-range-thumb{width:13px;height:13px;border:0;border-radius:50%;background:#fff}
 .yt-box:fullscreen{aspect-ratio:auto;width:100%;height:100%;max-width:none;max-height:none;margin:0;border-radius:0}
-.yt-box.yt-fs{position:fixed;inset:0;z-index:9999;aspect-ratio:auto;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0}
+html.yt-fson{overflow:hidden}
+.yt-box.yt-fs{position:fixed;inset:0;z-index:100000;aspect-ratio:auto;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0}
 @media (max-width:600px){.yt-bar{gap:4px;padding-inline:6px}.yt-b{min-width:30px}.yt-d{display:none}}
 /* زرّا التخطي 10 ثوانٍ */
 .yt-jump{position:absolute;top:50%;z-index:2;width:64px;height:64px;padding:10px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;cursor:pointer;transform:translateY(-50%);transition:opacity .25s,background .15s}
