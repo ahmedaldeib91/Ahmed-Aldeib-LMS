@@ -39,6 +39,7 @@ window.DEVLOG = {
   ],
   releases: [
     {"date":"2026-12-24","commit":"hero-stat","title":"حذف رقم «دورات متاحة الآن» من الصفحة الرئيسية","changes":["أُزيل من أرقام الهيرو حتى لا يناقض شارة «قريبًا»"],"files":["js/home.js","js/devlog.js","index.html"]},
+    {"date":"2026-12-24","commit":"user-vs-learner","title":"«مستخدم» حتى يشترك، ثم «متدرب»","changes":["في لوحة الإدارة: الحساب بلا اشتراك يظهر «مستخدم»، ومن له اشتراك نشط أو منتهٍ «متدرب»؛ وأضيفت تصفية «مستخدم»","تغيير تسمية فقط: الدور المخزَّن والصلاحيات كما هي"],"files":["js/admin.js","js/devlog.js","index.html"]},
     {"date":"2026-12-24","commit":"durs-lessons-tab","title":"زر تحديث المدد في تبويب الدروس فقط","changes":["لم يعد يظهر في تبويبي الملفات والأنشطة"],"files":["js/admin-courses.js","js/devlog.js","index.html"]},
     {"date":"2026-12-24","commit":"course-hours","title":"تحديث زمن الدورة الكامل في بطاقتها","changes":["بعد «تحديث مدد الدروس» يعرض الفرق بين الساعات المسجلة ومجموع دروس الفيديو، ولا يغيّرها إلا بموافقة"],"files":["js/admin-courses.js","js/devlog.js","index.html"]},
     {"date":"2026-12-24","commit":"duration-secs","title":"حفظ مدة الدرس بالدقائق والثواني","changes":["زرّا تحديث المدة يحفظان الثواني أيضًا","قاعدة البيانات: دالة admin_set_lesson_secs للمدير فقط (supabase/live/46_lesson_secs_rpc.sql)"],"files":["js/admin-courses.js","supabase/live/46_lesson_secs_rpc.sql","js/devlog.js","index.html"]},

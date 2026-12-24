@@ -61,7 +61,7 @@
   /* ---------- التصفية والترتيب ---------- */
   function visible() {
     const q = S.q.trim().toLowerCase();
-    const r = S.users.filter((u) => (S.role === "all" || u.role === S.role) && (S.status === "all" || stOf(u) === S.status) && (!q || ((u.full_name || "") + " " + (u.email || "") + " " + (u.phone || "")).toLowerCase().includes(q)));
+    const r = S.users.filter((u) => (S.role === "all" || kindOf(u) === S.role) && (S.status === "all" || stOf(u) === S.status) && (!q || ((u.full_name || "") + " " + (u.email || "") + " " + (u.phone || "")).toLowerCase().includes(q)));
     const cmp = {
       new: (a, c) => String(c.created_at).localeCompare(String(a.created_at)),
       old: (a, c) => String(a.created_at).localeCompare(String(c.created_at)),
@@ -72,7 +72,10 @@
   }
 
   /* ---------- عناصر صغيرة ---------- */
-  const roleBadge = (u) => `<span class="abadge ${u.role === "admin" ? "is-admin" : ""}">${u.role === "admin" ? b("مدير", "Admin") : b("متدرب", "Learner")}</span>`;
+  /* التسمية تُشتق من الاشتراك: الحساب «مستخدم» حتى يشترك في دورة فيصير «متدربًا» (المعلّق والملغى لا يُحسبان). الدور المخزَّن لا يتغير */
+  const kindOf = (u) => (u.role === "admin" ? "admin" : S.subs.some((s) => s.user_id === u.id && s.status !== "cancelled" && s.status !== "pending") ? "learner" : "user");
+  const kindLabel = (k) => (k === "admin" ? b("مدير", "Admin") : k === "learner" ? b("متدرب", "Learner") : b("مستخدم", "User"));
+  const roleBadge = (u) => `<span class="abadge ${u.role === "admin" ? "is-admin" : ""}">${kindLabel(kindOf(u))}</span>`;
   const statusBadge = (u) => `<span class="abadge st-${stOf(u)}"><i></i>${stOf(u) === "active" ? b("نشط", "Active") : b("موقوف", "Suspended")}</span>`;
   const avatar = (u, big) => `<span class="av ${big ? "lg" : ""}" data-av="${esc(u.id)}" aria-hidden="true">${esc(initials(u))}</span>`;
   const toast = (msg, bad) => { const t = $("#adm-toast"); if (!t) return; t.textContent = msg; t.className = "adm-toast show" + (bad ? " bad" : ""); clearTimeout(toast.t); toast.t = setTimeout(() => (t.className = "adm-toast"), 3200); };
@@ -121,7 +124,7 @@
       <div class="adm-stats">${st(S.users.length, b("إجمالي المستخدمين", "Total users"), "users")}${st(active, b("حسابات نشطة", "Active accounts"), "check")}${st(learning, b("يتعلمون الآن", "Learning"), "book")}${st(admins, b("مديرون", "Admins"), "shield")}${st(susp, b("موقوفون", "Suspended"), "ban")}</div>
       <div class="adm-split ${S.sel ? "has-sel" : ""}"><div class="adm-list">
         <div class="adm-tools"><label class="adm-search">${ic("search", 18)}<input id="q" type="search" autocomplete="off" value="${esc(S.q)}" placeholder="${b("ابحث بالاسم أو البريد أو الهاتف", "Search by name, email or phone")}" aria-label="${b("بحث", "Search")}"></label>
-          <select id="f-role" aria-label="${b("تصفية بالدور", "Filter by role")}">${opt("all", b("كل الأدوار", "All roles"), S.role)}${opt("learner", b("متدرب", "Learner"), S.role)}${opt("admin", b("مدير", "Admin"), S.role)}</select>
+          <select id="f-role" aria-label="${b("تصفية بالدور", "Filter by role")}">${opt("all", b("كل الأدوار", "All roles"), S.role)}${opt("user", b("مستخدم", "User"), S.role)}${opt("learner", b("متدرب", "Learner"), S.role)}${opt("admin", b("مدير", "Admin"), S.role)}</select>
           <select id="f-status" aria-label="${b("تصفية بالحالة", "Filter by status")}">${opt("all", b("كل الحالات", "All statuses"), S.status)}${opt("active", b("نشط", "Active"), S.status)}${opt("suspended", b("موقوف", "Suspended"), S.status)}</select>
           <select id="f-sort" aria-label="${b("الترتيب", "Sort")}">${opt("new", b("الأحدث", "Newest"), S.sort)}${opt("old", b("الأقدم", "Oldest"), S.sort)}${opt("name", b("الاسم", "Name"), S.sort)}${opt("active", b("الأكثر نشاطًا", "Most active"), S.sort)}</select></div>
         <div id="adm-table"></div></div>${S.sel ? detailsPanel() : ""}</div>${S.sel ? '<div class="adm-backdrop" data-act="close"></div>' : ""}`;
@@ -200,7 +203,7 @@
         <div class="adm-fa"><button type="button" class="btn btn-line sm" data-uact="sub-edit" data-sid="${esc(s.id)}">${ic("edit", 15)} ${b("تعديل", "Edit")}</button>${e === "cancelled" ? `<button type="button" class="btn btn-gold sm" data-uact="sub-reactivate" data-sid="${esc(s.id)}">${b("إعادة التفعيل", "Reactivate")}</button>` : `<button type="button" class="btn btn-gold sm" data-uact="sub-extend" data-sid="${esc(s.id)}">${e === "expired" ? b("تجديد", "Renew") : b("تمديد", "Extend")}</button><button type="button" class="btn btn-line sm" data-uact="sub-cancel" data-sid="${esc(s.id)}">${b("إلغاء", "Cancel")}</button>`}</div></article>`; }).join("") : `<div class="adm-empty sm">${ic("lock", 28)}<p>${b("لا اشتراكات لهذا المستخدم.", "No subscriptions for this user.")}</p></div>`}`;
     }
     const lock = self ? `<p class="hint">${b("هذا حسابك، فبعض الإجراءات معطّلة حمايةً لك من فقدان الوصول.", "This is your account, so some actions are disabled to protect your access.")}</p>` : "";
-    return `<div class="adm-ctl"><section><h3>${b("الدور", "Role")}</h3><p>${b("المدير يصل إلى لوحة الإدارة ويدير المستخدمين والمقالات.", "Admins can access this workspace and manage users and articles.")}</p><div class="adm-row"><select id="ct-role" ${self ? "disabled" : ""}><option value="learner" ${u.role === "learner" ? "selected" : ""}>${b("متدرب", "Learner")}</option><option value="admin" ${u.role === "admin" ? "selected" : ""}>${b("مدير", "Admin")}</option></select><button type="button" class="btn btn-line sm" data-act="role" ${self ? "disabled" : ""}>${b("تطبيق", "Apply")}</button></div></section>
+    return `<div class="adm-ctl"><section><h3>${b("الدور", "Role")}</h3><p>${b("المدير يصل إلى لوحة الإدارة ويدير المستخدمين والمقالات.", "Admins can access this workspace and manage users and articles.")}</p><div class="adm-row"><select id="ct-role" ${self ? "disabled" : ""}><option value="learner" ${u.role === "learner" ? "selected" : ""}>${b("مستخدم", "User")}</option><option value="admin" ${u.role === "admin" ? "selected" : ""}>${b("مدير", "Admin")}</option></select><button type="button" class="btn btn-line sm" data-act="role" ${self ? "disabled" : ""}>${b("تطبيق", "Apply")}</button></div></section>
       <section><h3>${b("حالة الحساب", "Account status")}</h3><p>${stOf(u) === "active" ? b("الحساب نشط. الإيقاف يمنع حفظ التقدم والنتائج.", "Account is active. Suspending blocks saving progress and results.") : b("الحساب موقوف حاليًا.", "Account is currently suspended.")}</p><button type="button" class="btn btn-line sm" data-act="status" ${self ? "disabled" : ""}>${stOf(u) === "active" ? b("إيقاف الحساب", "Suspend account") : b("تفعيل الحساب", "Activate account")}</button></section>
       <section><h3>${b("كلمة المرور", "Password")}</h3><p>${b("لا يمكن عرض كلمة مرور أي مستخدم: تُخزَّن مشفّرة بطريقة أحادية الاتجاه ولا يعرفها أحد، ولا نحتفظ بنسخة قابلة للقراءة. يمكنك إرسال رابط استعادة إلى بريده، أو تعيين كلمة مرور جديدة له وتسليمها إليه.", "A user's password can't be viewed: it is stored as a one-way hash and nobody, including you, can read it. You can email a reset link, or set a new password and hand it over.")}</p>
         <div class="adm-row"><button type="button" class="btn btn-line sm" data-act="pw-reset" ${!u.email ? "disabled" : ""}>${ic("mail", 16)} ${b("إرسال رابط استعادة", "Send reset link")}</button><button type="button" class="btn btn-gold sm" data-act="pw-set" ${u.role === "admin" && !self ? "disabled" : ""}>${ic("lock", 16)} ${b("تعيين كلمة مرور جديدة", "Set new password")}</button></div>${u.role === "admin" && !self ? `<p class="hint">${b("لا يمكن تغيير كلمة مرور مدير آخر من هنا.", "You can't change another admin's password here.")}</p>` : ""}</section>
@@ -247,7 +250,7 @@
       <label for="n-phone">${b("رقم الهاتف (اختياري)", "Phone (optional)")}</label><input id="n-phone" type="tel" dir="ltr" maxlength="25" autocomplete="off" placeholder="+218…">
       <div class="adm-2c"><div><label for="n-co">${b("الدولة (اختياري)", "Country (optional)")}</label><select id="n-co">${window.countryOptions("", isAr())}</select></div><div><label for="n-ci">${b("المدينة (اختياري)", "City (optional)")}</label><input id="n-ci" type="text" maxlength="60"></div></div>
       <label for="n-pass">${b("كلمة المرور (10 أحرف فأكثر)", "Password (10+ characters)")}</label><input id="n-pass" type="password" required minlength="10" dir="ltr" autocomplete="new-password">
-      <label for="n-role">${b("الدور", "Role")}</label><select id="n-role"><option value="learner">${b("متدرب", "Learner")}</option><option value="admin">${b("مدير", "Admin")}</option></select>
+      <label for="n-role">${b("الدور", "Role")}</label><select id="n-role"><option value="learner">${b("مستخدم", "User")}</option><option value="admin">${b("مدير", "Admin")}</option></select>
       <label for="n-reg">${b("تاريخ التسجيل (اختياري؛ الافتراضي اليوم)", "Registration date (optional; defaults to today)")}</label><input id="n-reg" type="date" max="${ymd(new Date())}">
       <p id="n-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("إنشاء المستخدم", "Create user")}</button></div></form>`);
     $("[data-close]", d).onclick = () => d.close();
@@ -344,7 +347,7 @@
       else if (f === "csv") { downloadCsv(base + "-" + today() + ".csv", rows); toast(b("تم تصدير ملف CSV.", "CSV file exported.")); }
       else pdfFn(); });
   }
-  const userRows = () => visible().map((u) => [u.full_name || "", u.email || "", u.phone || "", [u.country, u.city].filter(Boolean).join(" / "), u.role, stOf(u), u.created_at ? String(u.created_at).slice(0, 10) : "", lessonsCount(u.id), coursesCompleted(u.id)]);
+  const userRows = () => visible().map((u) => [u.full_name || "", u.email || "", u.phone || "", [u.country, u.city].filter(Boolean).join(" / "), kindOf(u), stOf(u), u.created_at ? String(u.created_at).slice(0, 10) : "", lessonsCount(u.id), coursesCompleted(u.id)]);
   function exportUsers() {
     const rows = userRows();
     if (!rows.length) return toast(b("لا يوجد مستخدمون للتصدير.", "No users to export."), true);
@@ -400,10 +403,10 @@
     const rows = userRows();
     if (!rows.length) return toast(b("لا يوجد مستخدمون للطباعة.", "No users to print."), true);
     const box = document.createElement("div"); box.id = "adm-print";
-    const roleL = (r) => (r === "admin" ? b("مدير", "Admin") : b("متدرب", "Learner")), stL = (s) => (s === "active" ? b("نشط", "Active") : b("موقوف", "Suspended"));
+    const stL = (s) => (s === "active" ? b("نشط", "Active") : b("موقوف", "Suspended"));
     box.innerHTML = `<h1>${b("قائمة المستخدمين", "Users list")}</h1><p>${fmtD(new Date())} · ${N(rows.length)} ${b("مستخدم", "users")}</p>
       <table><thead><tr><th>#</th><th>${b("الاسم", "Name")}</th><th>${b("البريد", "Email")}</th><th>${b("الهاتف", "Phone")}</th><th>${b("الدولة / المدينة", "Country / city")}</th><th>${b("الدور", "Role")}</th><th>${b("الحالة", "Status")}</th><th>${b("التسجيل", "Joined")}</th><th>${b("دروس", "Lessons")}</th></tr></thead>
-      <tbody>${rows.map((r, i) => `<tr><td>${N(i + 1)}</td><td>${esc(r[0] || "—")}</td><td dir="ltr">${esc(r[1])}</td><td dir="ltr">${esc(r[2])}</td><td>${esc(r[3])}</td><td>${roleL(r[4])}</td><td>${stL(r[5])}</td><td>${esc(r[6])}</td><td>${N(r[7])}</td></tr>`).join("")}</tbody></table>`;
+      <tbody>${rows.map((r, i) => `<tr><td>${N(i + 1)}</td><td>${esc(r[0] || "—")}</td><td dir="ltr">${esc(r[1])}</td><td dir="ltr">${esc(r[2])}</td><td>${esc(r[3])}</td><td>${kindLabel(r[4])}</td><td>${stL(r[5])}</td><td>${esc(r[6])}</td><td>${N(r[7])}</td></tr>`).join("")}</tbody></table>`;
     document.body.appendChild(box);
     const done = () => { box.remove(); window.removeEventListener("afterprint", done); };
     window.addEventListener("afterprint", done); window.print();
@@ -426,7 +429,7 @@
   const IMPORT_MAX = 200;
   function importDlg() {
     const d = dialog(`<form class="adm-dlgf" id="impf"><h3>${b("استيراد مستخدمين", "Import users")}</h3>
-      <p>${b("ارفع ملف Excel (.xlsx) أو CSV بالأعمدة: full_name, email, password. تُنشأ الحسابات بدور «متدرب»، وكلمة المرور 10 أحرف فأكثر. الحد الأقصى ", "Upload an Excel (.xlsx) or CSV file with columns: full_name, email, password. Accounts are created as learners; passwords need 8+ characters. Maximum ")}${N(IMPORT_MAX)}${b(" صفًا.", " rows.")}</p>
+      <p>${b("ارفع ملف Excel (.xlsx) أو CSV بالأعمدة: full_name, email, password. تُنشأ الحسابات بدور «مستخدم»، وكلمة المرور 10 أحرف فأكثر. الحد الأقصى ", "Upload an Excel (.xlsx) or CSV file with columns: full_name, email, password. Accounts are created as users; passwords need 8+ characters. Maximum ")}${N(IMPORT_MAX)}${b(" صفًا.", " rows.")}</p>
       <div class="adm-chips"><button type="button" class="btn btn-line sm" data-tplx>${ic("download", 16)} ${b("قالب Excel", "Excel template")}</button><button type="button" class="btn btn-line sm" data-tpl>${ic("download", 16)} ${b("قالب CSV", "CSV template")}</button></div>
       <label for="i-file">${b("ملف Excel أو CSV", "Excel or CSV file")}</label><input id="i-file" type="file" accept=".xlsx,.csv,text/csv">
       <div id="i-prev" class="adm-iprev" aria-live="polite"></div>
@@ -775,7 +778,7 @@
         await rpc("admin_delete_user", { target: u.id }); if (S.sel === u.id) S.sel = null; await refresh(); toast(b("تم حذف المستخدم.", "User deleted."));
       } else if (act === "role") {
         const role = $("#ct-role").value; if (role === u.role) return;
-        if (!(await confirmDlg(b("تغيير الدور؟", "Change role?"), esc(uname(u)) + b(" سيصبح ", " will become ") + (role === "admin" ? b("مديرًا", "an admin") : b("متدربًا", "a learner")) + ".", b("تأكيد", "Confirm"), role === "admin"))) return;
+        if (!(await confirmDlg(b("تغيير الدور؟", "Change role?"), esc(uname(u)) + b(" سيصبح ", " will become ") + (role === "admin" ? b("مديرًا", "an admin") : b("مستخدمًا عاديًا", "a regular user")) + ".", b("تأكيد", "Confirm"), role === "admin"))) return;
         await rpc("admin_set_role", { target: u.id, new_role: role }); await refresh(); toast(b("تم تحديث الدور.", "Role updated."));
       }
     } catch (x) { toast(errMsg(x), true); }
