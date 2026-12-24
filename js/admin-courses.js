@@ -573,7 +573,7 @@
   function builderHtml() {
     const bb = B(); if (!bb) return `<div class="adm-load"><span class="spin"></span> ${b("جارٍ التحميل…", "Loading…")}</div>`;
     return `<div class="b-tools"><button type="button" class="btn btn-gold sm" data-k="madd">${ic("plus", 16)} ${b("إضافة وحدة", "Add module")}</button><button type="button" class="btn btn-line sm" data-k="undo" ${bb.undo.length ? "" : "disabled"} title="Ctrl+Z">↶ ${b("تراجع", "Undo")}</button><button type="button" class="btn btn-line sm" data-k="redo" ${bb.redo.length ? "" : "disabled"} title="Ctrl+Shift+Z">↷ ${b("إعادة", "Redo")}</button>
-      <button type="button" class="btn btn-line sm" data-k="expand">${b("توسيع/طي الكل", "Expand/collapse all")}</button><button type="button" class="btn btn-line sm" data-k="log">${b("سجل التعديلات", "History")}</button><button type="button" class="btn btn-line sm" data-k="savenow">${b("حفظ الآن", "Save now")}</button><span id="k-save" class="b-state" aria-live="polite">${saveLabel()}</span></div>
+      <button type="button" class="btn btn-line sm" data-k="expand">${b("توسيع/طي الكل", "Expand/collapse all")}</button><button type="button" class="btn btn-line sm" data-k="log">${b("سجل التعديلات", "History")}</button><button type="button" class="btn btn-line sm" data-k="savenow">${b("حفظ الآن", "Save now")}</button><button type="button" class="btn btn-line sm" data-k="durs">${ic("loop", 16)} ${b("تحديث مدد الدروس", "Update lesson durations")}</button><span id="k-save" class="b-state" aria-live="polite">${saveLabel()}</span></div>
       <p class="hint">${b("يُحفظ تلقائيًا بعد كل تعديل. تغيير ترتيب الدروس أو نقلها بين الوحدات يحافظ على تقدّم المتدربين. حذف درس يحذف نصه، فتأكد قبل الحذف.", "Changes autosave. Reordering or moving lessons keeps learner progress. Deleting a lesson deletes its content, so confirm first.")}</p>
       ${actsNote()}<div class="b-mods" data-kdrop="root">${bb.modules.map((m, mi) => K.wtab === "acts" && actsHidden().includes(m.id) ? "" : `<details class="b-mod ${m.hidden ? "is-hidden" : ""}" ${m.open ? "open" : ""} data-kdrop="m:${mi}" data-mk="${m.key}"><summary><span class="b-grip" draggable="true" data-kdrag="m:${mi}" title="${b("اسحب لإعادة ترتيب الوحدة", "Drag to reorder module")}">⠿</span><b>${esc(m.title || b("(بدون عنوان)", "(untitled)"))}</b>${m.hidden ? `<span class="abadge ss-cancelled">${b("مخفية", "Hidden")}</span>` : ""}<small>${N(m.lessons.length)} ${b("دروس", "lessons")}${modTotal(m) ? " · " + modTotal(m) : ""}</small>
           <span class="b-macts"><button type="button" class="btn btn-line sm" data-k="medit" data-a="${mi}">${ic("edit", 14)} ${b("تعديل", "Edit")}</button><button type="button" class="btn btn-line sm" data-k="mup" data-a="${mi}" ${mi ? "" : "disabled"}>↑</button><button type="button" class="btn btn-line sm" data-k="mdown" data-a="${mi}" ${mi < bb.modules.length - 1 ? "" : "disabled"}>↓</button><button type="button" class="btn btn-line sm" data-k="mdup" data-a="${mi}">${ic("file", 14)}</button><button type="button" class="btn btn-line sm" data-k="mdel" data-a="${mi}">${ic("trash", 14)}</button></span></summary>
@@ -757,7 +757,7 @@
     const d = X.dialog(`<form class="adm-dlgf wide" id="lf"><h3>${b("تعديل الدرس", "Edit lesson")}</h3><div class="adm-tabs" role="tablist"><button type="button" class="on" data-lt="main">${b("المحتوى", "Content")}</button><button type="button" data-lt="settings">${b("الإعدادات", "Settings")}</button><button type="button" data-lt="media">${b("فيديو ورابط", "Video & link")}</button><button type="button" data-lt="files">${b("الملفات", "Files")}${l.nfiles ? ` (${N(l.nfiles)})` : ""}</button></div>
       <div class="kc-pane" data-lp="main"><label for="l-t">${b("عنوان الدرس *", "Lesson title *")}</label><input id="l-t" type="text" maxlength="200" value="${esc(l.title)}"><div class="rte-bar" role="toolbar">${[["bold", "B"], ["italic", "I"], ["underline", "U"], ["h2", "H2"], ["h3", "H3"], ["insertUnorderedList", "•"], ["insertOrderedList", "1."], ["blockquote", "❝"], ["createLink", "🔗"], ["image", "🖼"], ["table", "▦"], ["removeFormat", "Tx"], ["dir", "⇄"], ["source", "&lt;/&gt;"]].map((x) => `<button type="button" class="btn btn-line sm" data-rc="${x[0]}">${x[1]}</button>`).join("")}</div>
         <div id="l-rte" class="rte" contenteditable="true" dir="auto" role="textbox" aria-multiline="true">${C().cleanHtml(l.html)}</div><textarea id="l-src" class="rte-src" rows="10" dir="ltr" hidden></textarea></div>
-      <div class="kc-pane" data-lp="settings" hidden><div class="adm-2c"><div><label for="l-ty">${b("نوع الدرس", "Lesson type")}</label><select id="l-ty">${Object.keys(LTYPES).map((k) => `<option value="${k}" ${l.type === k ? "selected" : ""}>${lang(LTYPES[k])}</option>`).join("")}</select></div><div id="l-minsw" ${l.type === "file" ? "hidden" : ""}><label for="l-m">${b("المدة (دقائق) — للدروس التي لها فيديو", "Duration (min), video lessons only")}</label><input id="l-m" type="number" min="0" max="600" value="${l.mins}"></div><div id="l-pagesw" ${l.type === "file" ? "" : "hidden"}><label for="l-pg">${b("عدد الصفحات", "Number of pages")}</label><input id="l-pg" type="number" min="1" max="100000" value="${esc(l.pages || "")}"></div></div>
+      <div class="kc-pane" data-lp="settings" hidden><div class="adm-2c"><div><label for="l-ty">${b("نوع الدرس", "Lesson type")}</label><select id="l-ty">${Object.keys(LTYPES).map((k) => `<option value="${k}" ${l.type === k ? "selected" : ""}>${lang(LTYPES[k])}</option>`).join("")}</select></div><div id="l-minsw" ${l.type === "file" ? "hidden" : ""}><label for="l-m">${b("المدة (دقائق) — للدروس التي لها فيديو", "Duration (min), video lessons only")}</label><input id="l-m" type="number" min="0" max="600" value="${l.mins}"><button type="button" class="btn btn-line sm" id="l-md" style="margin-top:6px">${ic("loop", 15)} ${b("جلب المدة من الفيديو", "Get duration from video")}</button><p id="l-mm" class="hint" role="status"></p></div><div id="l-pagesw" ${l.type === "file" ? "" : "hidden"}><label for="l-pg">${b("عدد الصفحات", "Number of pages")}</label><input id="l-pg" type="number" min="1" max="100000" value="${esc(l.pages || "")}"></div></div>
         <label for="l-lv">${b("موضع الدرس في الهيكل", "Position in the outline")}</label><select id="l-lv"><option value="0" ${l.lvl === 1 ? "" : "selected"}>${b("قسم / درس رئيسي", "Section / main lesson")}</option><option value="1" ${l.lvl === 1 ? "selected" : ""}>${b("فصل فرعي تحت القسم السابق", "Chapter under the previous section")}</option></select>
         ${chk("l-pub", b("منشور", "Published"), l.status === "published")}${chk("l-hid", b("مخفي عن المتدربين", "Hidden from learners"), l.hidden)}${chk("l-req", b("درس إلزامي لإكمال الدورة", "Required to complete the course"), l.required)}
         <label for="l-av">${b("تاريخ الإتاحة (اختياري)", "Available from (optional)")}</label><input id="l-av" type="date" value="${esc(l.available_from)}"><p class="hint">${b("تاريخ الإتاحة محفوظ للمرجع ولا يُطبَّق على المتدربين بعد.", "The availability date is stored for reference; it is not enforced for learners yet.")}</p>
@@ -778,6 +778,15 @@
     $$("[data-lt]", d).forEach((t) => (t.onclick = () => { $$("[data-lt]", d).forEach((x) => x.classList.toggle("on", x === t)); $$("[data-lp]", d).forEach((p) => (p.hidden = p.dataset.lp !== t.dataset.lt)); }));
     $("#l-ty", d).onchange = () => { const f = $("#l-ty", d).value === "file"; $("#l-minsw", d).hidden = f; $("#l-pagesw", d).hidden = !f; };
     const html = () => C().cleanHtml(srcMode ? src.value : rte.innerHTML);
+    $("#l-md", d).onclick = async () => {
+      const bt = $("#l-md", d), out = $("#l-mm", d), u = $("#l-v", d).value.trim(); out.className = "hint";
+      if (!u) { out.textContent = b("أضف رابط الفيديو في تبويب «فيديو ورابط» أولًا.", "Add the video link in the “Video & link” tab first."); return; }
+      bt.disabled = true; out.textContent = b("جارٍ قراءة المدة…", "Reading the duration…");
+      const s = await YTU.duration(u); bt.disabled = false;
+      if (!s) { out.className = "hint adm-err"; out.textContent = b("تعذّرت قراءة المدة. تحقق من الرابط أو اكتبها يدويًا.", "Could not read the duration. Check the link or type it in."); return; }
+      $("#l-m", d).value = toMins(s);
+      out.textContent = b("مدة الفيديو ", "Video length ") + DUR.words(s, b("د", "min")) + b(" — اضغط «حفظ الدرس».", " — press “Save lesson”.");
+    };
     $(".rte-bar", d).onclick = (e) => {
       const t = e.target.closest("[data-rc]"); if (!t) return; const k = t.dataset.rc; if (k === "source") { srcMode = !srcMode; if (srcMode) { src.value = rte.innerHTML; src.hidden = false; rte.hidden = true; } else { rte.innerHTML = C().cleanHtml(src.value); src.hidden = true; rte.hidden = false; } return; }
       if (srcMode) return; rte.focus();
@@ -801,6 +810,27 @@
     };
   }
   const C = () => X.C;
+  const toMins = (s) => Math.min(600, Math.max(1, Math.round(s / 60)));
+  /* يقرأ مدة كل درس فيه فيديو يوتيوب ويعرض الفروق قبل تطبيقها؛ التطبيق قابل للتراجع */
+  async function syncDurations(btn) {
+    const bb = B(), list = bb.modules.flatMap((m) => m.lessons).filter((l) => l.type !== "file" && l.video_url && YTU.parse(l.video_url).ok);
+    if (!list.length) { X.toast(b("لا توجد دروس فيها فيديو يوتيوب.", "No lessons with a YouTube video."), true); return; }
+    btn.disabled = true;
+    const changes = [], failed = [];
+    for (let i = 0; i < list.length; i++) {
+      if (btn.isConnected) btn.textContent = b("جارٍ القراءة ", "Reading ") + N(i + 1) + " / " + N(list.length);
+      const l = list[i], s = await YTU.duration(l.video_url);
+      if (B() !== bb) return; /* انتقل المدير إلى دورة أخرى */
+      if (!s) failed.push(l.title); else if (toMins(s) !== +l.mins) changes.push({ key: l.key, url: l.video_url, title: l.title, from: +l.mins || 0, to: toMins(s) });
+    }
+    paintB();
+    const bad = failed.length ? `<p class="hint">${b("تعذّرت قراءة: ", "Could not read: ")}${failed.map(esc).join("، ")}</p>` : "";
+    if (!changes.length) { X.toast(failed.length ? b("لا تغيير؛ تعذّرت قراءة ", "No changes; could not read ") + N(failed.length) + b(" من الفيديوهات.", " videos.") : b("كل المدد مطابقة للفيديوهات.", "All durations already match the videos."), !!failed.length); return; }
+    const ok = await X.confirmDlg(b("تحديث مدد الدروس؟", "Update lesson durations?"), `<ul>${changes.map((c) => `<li>${esc(c.title)}: ${N(c.from)} ← <b>${N(c.to)}</b> ${b("د", "min")}</li>`).join("")}</ul>${bad}`, b("تحديث", "Update"));
+    if (!ok || B() !== bb) return;
+    mut(b("تحديث مدد الدروس", "Update lesson durations"), () => { const all = B().modules.flatMap((m) => m.lessons); changes.forEach((c) => { const l = all.find((x) => x.key === c.key && x.video_url === c.url); if (l) l.mins = c.to; }); });
+    X.toast(b("حُدّثت مدة ", "Updated ") + N(changes.length) + b(" دروس.", " lessons."));
+  }
   const ytShow = (u) => { const r = u && window.YTU ? YTU.parse(u) : null; return r && r.ok ? r.watchUrl : u || ""; };
   function lessonPreview(v) {
     const d = X.dialog(`<div class="adm-dlgf wide"><h3>${esc(v.title || "")}</h3><div class="article">${v.video_url ? C().videoEmbed(v.video_url) : ""}${C().cleanHtml(v.html || "")}${v.link_url ? `<p><a class="btn alt" href="${esc(v.link_url)}" target="_blank" rel="noopener noreferrer">${b("رابط مرتبط ↗", "Linked resource ↗")}</a></p>` : ""}</div><div class="adm-fa"><form method="dialog"><button class="btn btn-gold sm">${b("إغلاق", "Close")}</button></form></div></div>`); d.classList.add("wide"); if (window.YTU) YTU.mount(d);
@@ -868,6 +898,7 @@
     else if (k === "lhide") { const [mi, li] = pos(a); mut(b("إخفاء/إظهار درس", "Toggle lesson visibility"), () => { const l = B().modules[mi].lessons[li]; l.hidden = !l.hidden; }); }
     else if (k === "lup" || k === "ldown") { const [mi, li] = pos(a), ms = B().modules; let to; if (k === "lup") to = li > 0 ? [mi, li - 1] : mi > 0 ? [mi - 1, ms[mi - 1].lessons.length] : null; else to = li < ms[mi].lessons.length - 1 ? [mi, li + 2] : mi < ms.length - 1 ? [mi + 1, 0] : null; if (to) mut(b("نقل درس", "Move lesson"), () => moveLesson([mi, li], to)); }
     else if (k === "ldel") { const [mi, li] = pos(a), l = B().modules[mi].lessons[li]; X.confirmDlg(b("حذف الدرس؟", "Delete lesson?"), esc(l.title) + b(" — يُحذف نصه من المنصة. يمكنك التراجع (Ctrl+Z) قبل إغلاق الصفحة.", " — its text is removed. You can undo (Ctrl+Z) before leaving the page."), b("حذف", "Delete"), true).then((ok) => ok && mut(b("حذف درس: ", "Delete lesson: ") + l.title, () => { l.htmlDirty = true; B().modules[mi].lessons.splice(li, 1); })); }
+    else if (k === "durs") syncDurations(t);
     else if (k === "undo") undo(); else if (k === "redo") redo();
     else if (k === "expand") { const open = B().modules.some((m) => !m.open); B().modules.forEach((m) => (m.open = open)); paintB(); }
     else if (k === "log") { const bb = B(); X.dialog(`<div class="adm-dlgf"><h3>${b("سجل التعديلات (هذه الجلسة)", "Edit history (this session)")}</h3><ul class="adm-tl">${bb.log.map((x) => `<li><span class="dot">${ic("edit", 14)}</span><div><b>${esc(x.label)}</b></div><time>${x.t.toLocaleTimeString()}</time></li>`).join("") || `<li>${b("لا تعديلات بعد.", "No edits yet.")}</li>`}</ul><div class="adm-fa"><form method="dialog"><button class="btn btn-gold sm">${b("إغلاق", "Close")}</button></form></div></div>`); }

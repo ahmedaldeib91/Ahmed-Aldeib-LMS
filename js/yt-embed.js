@@ -188,5 +188,31 @@
     });
   }
 
-  window.YTU = { parse, html, mount, message: msg };
+  /* مدة الفيديو بالثواني من المشغّل نفسه (إطار مخفي بلا تشغيل)؛ صفر إن تعذّرت قراءتها */
+  function duration(url) {
+    const r = parse(url);
+    if (!r.ok) return Promise.resolve(0);
+    return new Promise((done) => {
+      const O = "https://www.youtube-nocookie.com", f = document.createElement("iframe");
+      f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-presentation");
+      f.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+      f.setAttribute("aria-hidden", "true"); f.tabIndex = -1;
+      f.style.cssText = "position:fixed;left:-9999px;top:0;width:320px;height:180px;border:0";
+      f.src = r.embedUrl + "?enablejsapi=1&origin=" + encodeURIComponent(location.origin);
+      let poll, end;
+      const finish = (s) => { clearInterval(poll); clearTimeout(end); window.removeEventListener("message", on); f.remove(); done(s); };
+      const on = (e) => {
+        if (e.source !== f.contentWindow) return;
+        let d; try { d = JSON.parse(e.data); } catch (x) { return; }
+        if (d && d.event === "onError") finish(0);
+        else if (d && d.info && d.info.duration > 0) finish(Math.round(d.info.duration));
+      };
+      window.addEventListener("message", on);
+      f.onload = () => { poll = setInterval(() => f.contentWindow && f.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), O), 300); };
+      end = setTimeout(() => finish(0), 12000);
+      document.body.appendChild(f);
+    });
+  }
+
+  window.YTU = { parse, html, mount, duration, message: msg };
 })();

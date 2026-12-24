@@ -39,6 +39,7 @@ window.DEVLOG = {
   ],
   releases: [
     {"date":"2026-12-24","commit":"hero-stat","title":"حذف رقم «دورات متاحة الآن» من الصفحة الرئيسية","changes":["أُزيل من أرقام الهيرو حتى لا يناقض شارة «قريبًا»"],"files":["js/home.js","js/devlog.js","index.html"]},
+    {"date":"2026-12-24","commit":"duration-button","title":"زر تحديث مدد الدروس من الفيديو","changes":["في نافذة الدرس: «جلب المدة من الفيديو»","في أعلى المنهج: «تحديث مدد الدروس» يعرض الفروق قبل تطبيقها، ويمكن التراجع"],"files":["js/yt-embed.js","js/admin-courses.js","js/devlog.js","index.html"]},
     {"date":"2026-12-24","commit":"interest-button","title":"زر «سجّل اهتمامك» لدورتي CAPM وPMP","changes":["حلّ محل «اشترك الآن» لغير المشتركين؛ المشترك يبقى يرى «ابدأ الدورة»"],"files":["js/home.js","js/devlog.js","index.html"]},
     {"date":"2026-12-24","commit":"soon-badge","title":"شارة «قريبًا» على CAPM وPMP","changes":["شارة «قريبًا» على بطاقتي الدورتين ورأس صفحتيهما، دون تغيير الإتاحة أو وصول المشتركين"],"files":["js/home.js","js/devlog.js","index.html"]},
     {"date":"2026-12-24","commit":"logo-hero","title":"شعار المنصة بصورة الهيرو","changes":["صورة الشعار صارت من صورة الهيرو نفسها (البدلة الداكنة)"],"files":["assets/logo-256.jpg","assets/logo-64.jpg","js/home.js","js/site-settings.js","js/devlog.js","index.html"]},
