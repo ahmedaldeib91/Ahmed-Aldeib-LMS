@@ -72,10 +72,10 @@
   }
 
   /* ---------- عناصر صغيرة ---------- */
-  /* التسمية تُشتق من الاشتراك: الحساب «مستخدم» حتى يشترك في دورة فيصير «متدربًا» (المعلّق والملغى لا يُحسبان). الدور المخزَّن لا يتغير */
-  const kindOf = (u) => (u.role === "admin" ? "admin" : S.subs.some((s) => s.user_id === u.id && s.status !== "cancelled" && s.status !== "pending") ? "learner" : "user");
-  const kindLabel = (k) => (k === "admin" ? b("مدير", "Admin") : k === "learner" ? b("متدرب", "Learner") : b("مستخدم", "User"));
-  const roleBadge = (u) => `<span class="abadge ${u.role === "admin" ? "is-admin" : ""}">${kindLabel(kindOf(u))}</span>`;
+  /* التسمية تُشتق من الاشتراك: «متدرب» باشتراك فعّال، «متدرب سابق» إن أُلغي اشتراكه أو انتهى، وإلا «مستخدم» (المعلّق لا يُحسب). الدور المخزَّن لا يتغير */
+  const kindOf = (u) => { if (u.role === "admin") return "admin"; const st = S.subs.filter((s) => s.user_id === u.id).map(eff); return st.includes("active") ? "learner" : st.includes("expired") || st.includes("cancelled") ? "past" : "user"; };
+  const kindLabel = (k) => (k === "admin" ? b("مدير", "Admin") : k === "learner" ? b("متدرب", "Learner") : k === "past" ? b("متدرب سابق", "Former learner") : b("مستخدم", "User"));
+  const roleBadge = (u) => { const k = kindOf(u); return `<span class="abadge ${k === "admin" ? "is-admin" : k === "past" ? "is-past" : ""}">${kindLabel(k)}</span>`; };
   const statusBadge = (u) => `<span class="abadge st-${stOf(u)}"><i></i>${stOf(u) === "active" ? b("نشط", "Active") : b("موقوف", "Suspended")}</span>`;
   const avatar = (u, big) => `<span class="av ${big ? "lg" : ""}" data-av="${esc(u.id)}" aria-hidden="true">${esc(initials(u))}</span>`;
   const toast = (msg, bad) => { const t = $("#adm-toast"); if (!t) return; t.textContent = msg; t.className = "adm-toast show" + (bad ? " bad" : ""); clearTimeout(toast.t); toast.t = setTimeout(() => (t.className = "adm-toast"), 3200); };
@@ -124,7 +124,7 @@
       <div class="adm-stats">${st(S.users.length, b("إجمالي المستخدمين", "Total users"), "users")}${st(active, b("حسابات نشطة", "Active accounts"), "check")}${st(learning, b("يتعلمون الآن", "Learning"), "book")}${st(admins, b("مديرون", "Admins"), "shield")}${st(susp, b("موقوفون", "Suspended"), "ban")}</div>
       <div class="adm-split ${S.sel ? "has-sel" : ""}"><div class="adm-list">
         <div class="adm-tools"><label class="adm-search">${ic("search", 18)}<input id="q" type="search" autocomplete="off" value="${esc(S.q)}" placeholder="${b("ابحث بالاسم أو البريد أو الهاتف", "Search by name, email or phone")}" aria-label="${b("بحث", "Search")}"></label>
-          <select id="f-role" aria-label="${b("تصفية بالدور", "Filter by role")}">${opt("all", b("كل الأدوار", "All roles"), S.role)}${opt("user", b("مستخدم", "User"), S.role)}${opt("learner", b("متدرب", "Learner"), S.role)}${opt("admin", b("مدير", "Admin"), S.role)}</select>
+          <select id="f-role" aria-label="${b("تصفية بالدور", "Filter by role")}">${opt("all", b("كل الأدوار", "All roles"), S.role)}${opt("user", b("مستخدم", "User"), S.role)}${opt("learner", b("متدرب", "Learner"), S.role)}${opt("past", b("متدرب سابق", "Former learner"), S.role)}${opt("admin", b("مدير", "Admin"), S.role)}</select>
           <select id="f-status" aria-label="${b("تصفية بالحالة", "Filter by status")}">${opt("all", b("كل الحالات", "All statuses"), S.status)}${opt("active", b("نشط", "Active"), S.status)}${opt("suspended", b("موقوف", "Suspended"), S.status)}</select>
           <select id="f-sort" aria-label="${b("الترتيب", "Sort")}">${opt("new", b("الأحدث", "Newest"), S.sort)}${opt("old", b("الأقدم", "Oldest"), S.sort)}${opt("name", b("الاسم", "Name"), S.sort)}${opt("active", b("الأكثر نشاطًا", "Most active"), S.sort)}</select></div>
         <div id="adm-table"></div></div>${S.sel ? detailsPanel() : ""}</div>${S.sel ? '<div class="adm-backdrop" data-act="close"></div>' : ""}`;

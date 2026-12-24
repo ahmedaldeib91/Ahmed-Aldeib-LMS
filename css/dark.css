@@ -522,3 +522,4 @@ html[data-theme="dark"] .aim-chip.on{color:#fff}html[data-theme="dark"] .aim-tip
 html[data-theme="dark"] .aim-inl{background:hsl(218 17% 17%)}
 html[data-theme="dark"] .aim-bulk .danger{color:#F97066;border-color:#7A2E2A}
 html[data-theme="dark"] .crv-card{background:hsl(222 38% 14.5%);border-color:hsl(222 28% 24% / .7)}html[data-theme="dark"] .crv-card blockquote{color:hsl(222 19% 85%)}html[data-theme="dark"] .crv-card figcaption small{color:hsl(222 19% 70%)}html[data-theme="dark"] .crv-st i{color:hsl(222 20% 35%)}html[data-theme="dark"] .crv-st i.on{color:#f0b429}
+html[data-theme="dark"] .abadge.is-past{background:hsl(32 45% 17%);color:hsl(35 85% 68%)}

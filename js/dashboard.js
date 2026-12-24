@@ -8,7 +8,7 @@
   const ic = (n, s) => (window.ic ? window.ic(n, s) : "");
   const C = () => window.CLOUD, L = () => window.LMS;
   const fmt = (d) => { if (!d) return "—"; const x = new Date(d); return isNaN(x) ? "—" : x.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long", year: "numeric" }); };
-  const TABS = [["guide", "دليل المنصة", "compass"], ["courses", "دوراتي", "book"], ["profile", "الملف والاشتراكات", "user"], ["links", "روابط تهمك 🔗", "globe"]];
+  const TABS = [["courses", "دوراتي", "book"], ["profile", "الملف والاشتراكات", "user"], ["links", "روابط تهمك 🔗", "globe"]];
   const SUBST = { active: ["فعّال", "ss-active"], pending: ["قيد الانتظار", "ss-pending"], expired: ["منتهٍ", "ss-expired"], cancelled: ["ملغى", "ss-cancelled"] };
   let tab = "courses";
 
@@ -137,6 +137,7 @@
   const lessonHref = (c) => { if (c.nx && !c.done) return c.nx.href; const u = c.units.find((x) => leaves(x).length); return u ? "#/lesson/" + u.id + "/" + leaves(u)[0].idx : "#/dashboard/c/" + c.pid; };
   /* أيقونات البطاقات (رسوم أصلية) بإطار أيقونة المساعد الذكي نفسه */
   const ART = {
+    guide: '<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="25" fill="#E8F1FF" stroke="#0B1B3A" stroke-width="2"/><circle cx="32" cy="32" r="18" fill="#fff" stroke="#9DBDF2" stroke-width="2"/><path d="M42 22l-6 14-14 6 6-14z" fill="#1F7BFF" stroke="#0B1B3A" stroke-width="2" stroke-linejoin="round"/><circle cx="32" cy="32" r="3.5" fill="#D5A64A"/></svg>',
     plan: '<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true" focusable="false"><path d="M8 16l15-6 18 6 15-6v38l-15 6-18-6-15 6z" fill="#E8F1FF" stroke="#0B1B3A" stroke-width="2" stroke-linejoin="round"/><path d="M23 10v38M41 16v38" stroke="#9DBDF2" stroke-width="2"/><path d="M15 45c4-9 12-3 17-11s9-6 13-9" fill="none" stroke="#1F7BFF" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 6"/><circle cx="15" cy="45" r="4" fill="#16A34A"/><path d="M46 11c5 0 9 4 9 9 0 6-9 15-9 15s-9-9-9-15c0-5 4-9 9-9z" fill="#D5A64A" stroke="#0B1B3A" stroke-width="2"/><circle cx="46" cy="20" r="3.5" fill="#fff"/></svg>',
     content: '<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true" focusable="false"><path d="M6 17c9-4 18-3 26 3v34c-8-6-17-7-26-3z" fill="#fff" stroke="#0B1B3A" stroke-width="2" stroke-linejoin="round"/><path d="M58 17c-9-4-18-3-26 3v34c8-6 17-7 26-3z" fill="#E8F1FF" stroke="#0B1B3A" stroke-width="2" stroke-linejoin="round"/><path d="M12 25c5-1 10 0 14 2M12 32c5-1 10 0 14 2M12 39c5-1 10 0 14 2" stroke="#9DBDF2" stroke-width="2.5" stroke-linecap="round" fill="none"/><circle cx="45" cy="33" r="10" fill="#1F7BFF"/><path d="M42 28l9 5-9 5z" fill="#fff"/><path d="M28 8h8v16l-4-4-4 4z" fill="#D5A64A"/></svg>',
     results: '<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true" focusable="false"><rect x="11" y="9" width="42" height="50" rx="6" fill="#fff" stroke="#0B1B3A" stroke-width="2"/><rect x="23" y="5" width="18" height="10" rx="4" fill="#D5A64A" stroke="#0B1B3A" stroke-width="2"/><path d="M18 47h28" stroke="#0B1B3A" stroke-width="2" stroke-linecap="round"/><rect x="20" y="35" width="6" height="12" rx="1.5" fill="#9DBDF2"/><rect x="29" y="28" width="6" height="19" rx="1.5" fill="#1F7BFF"/><rect x="38" y="21" width="6" height="26" rx="1.5" fill="#0B1B3A"/><circle cx="49" cy="49" r="10" fill="#16A34A" stroke="#fff" stroke-width="2"/><path d="M44 49l4 4 6-7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -161,6 +162,7 @@
     if (!c) return `<div class="wrap" style="padding-block:32px"><div class="db-empty"><h3>هذه الدورة غير متاحة في اشتراكاتك</h3><a class="btn" href="#/dashboard">لوحتي</a></div></div>`;
     const pk = c.pk;
     const cards = [];
+    cards.push(sumCard(c, "guide", "كيف تستخدم الدورة", det("<b>ابدأ من هنا</b> قبل أول خطوة", [pk.ex ? "الخطة والاختبارات" : "الخطة والدروس والملفات", "الأسئلة والنتائج", D.ai && D.ai[c.pid] ? "المساعد الذكي والشهادة" : "الشهادة وشروط الاستخدام"]), "اقرأ الدليل"));
     cards.push(sumCard(c, "plan", "خطة الدراسة", det("<b>خارطتك</b> من أول درس حتى الشهادة", ["الوحدات واختباراتها بالترتيب", "ثم الاختبارات الشاملة", "تقترح عليك خطوتك التالية"]), "افتح خطتك"));
     cards.push(sumCard(c, "content", "المحتوى التدريبي", pk.ex ? det("<b>اختبارات دورتك</b> في مكان واحد", ["اختبارات الوحدات", "الاختبارات الشاملة", "اختبر أخطاءك"]) : det(`<b>${N(c.pr.pct)}٪</b> · أكملت ${N(c.lessonsDone)} من ${N(c.lessonsAll)} درسًا`, [`${N(c.units.length)} وحدات`, "دروس وملفات", "بطاقات وخرائط ذهنية", "اختبارات الوحدات"], `<div class="bar-p"><i style="width:${c.pr.pct}%"></i></div>${c.nx && !c.done ? `<p class="dc-next">التالي: ${esc(c.nx.title)}</p>` : c.done ? '<p class="dc-next">✓ أكملت الدورة</p>' : ""}`), pk.ex ? "افتح الاختبارات" : c.done ? "مراجعة المحتوى" : c.lessonsDone ? "متابعة التعلّم" : "ابدأ التعلّم"));
     cards.push(sumCard(c, "results", "نتائج اختباراتي", det(`<b>${N(c.attempts)}</b> محاولة${c.eavg == null ? "" : " · متوسط <b>" + N(c.eavg) + "٪</b>"}`, ["سجلّ كل اختباراتك", "بحث وتصفية", "مراجعة كل محاولة"]), "عرض نتائجي"));
@@ -185,7 +187,10 @@
     if (!c) return `<div class="wrap" style="padding-block:32px"><div class="db-empty"><h3>هذه الدورة غير متاحة في اشتراكاتك</h3><a class="btn" href="#/dashboard">لوحتي</a></div></div>`;
 
     let title = "", body = "";
-    if (sub.sec === "content") {
+    if (sub.sec === "guide") {
+      title = "كيف تستخدم الدورة";
+      body = window.GUIDE ? window.GUIDE.html({ base: "#/dashboard/c/" + esc(c.pid), ex: c.pk.ex, ai: !!(D.ai && D.ai[c.pid]) }) : "";
+    } else if (sub.sec === "content") {
       title = "المحتوى التدريبي";
       body = `<div class="tc-host" data-tc-pid="${esc(c.pid)}"></div>`;
     } else if (false) {
@@ -329,7 +334,7 @@
         const host = view.querySelector(".ai-host"); if (host && window.AICHAT && D.ai && D.ai[host.dataset.aiPid]) window.AICHAT.mount(host, { pid: host.dataset.aiPid, status: D.ai[host.dataset.aiPid] });
         if (window.LMS && window.LMS.decorate) window.LMS.decorate(); return;
       }
-      const body = { links: () => (window.ULINKS ? window.ULINKS.html() : ""), guide: () => (window.GUIDE ? window.GUIDE.html() : ""), courses: coursesTab, exams: examsTab, certs: certsTab, profile: (d) => profileTab(d, o) }[tab](D);
+      const body = { links: () => (window.ULINKS ? window.ULINKS.html() : ""), courses: coursesTab, exams: examsTab, certs: certsTab, profile: (d) => profileTab(d, o) }[tab](D);
       const subsActive = D.subs.filter((s) => subState(s) === "active").length, comp = window.PROGRAMS.filter((p) => unitsOf(p).length && L().progComplete(p)).length;
       view.innerHTML = `<div class="db"><section class="db-hero"><div class="wrap db-hero-in"><span class="db-av" aria-hidden="true">${esc((name.trim()[0] || "؟").toUpperCase())}</span><div><small>لوحة المتدرب</small><h1>مرحبًا، ${esc(name)}</h1><p>تابع دوراتك واختباراتك وشهاداتك من مكان واحد.</p></div>${window.NOTIF ? window.NOTIF.bell() : ""}<button type="button" class="btn btn-ghost sm db-out" id="db-logout">تسجيل الخروج</button>
         <ul class="db-hero-s"><li><b>${N(subsActive)}</b><small>دورات فعّالة</small></li><li><b>${N(comp)}</b><small>شهادات</small></li><li><b>${N(D.exams.reduce((a, e) => a + (+e.attempts_used || 0), 0))}</b><small>محاولات اختبار</small></li></ul></div></section>
