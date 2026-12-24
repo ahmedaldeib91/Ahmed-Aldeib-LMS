@@ -63,6 +63,30 @@
   const RATES = [1, 1.25, 1.5, 1.75, 2, 0.75];
   const btn = (act, inner, label) => '<button type="button" class="yt-b" data-a="' + act + '" aria-label="' + label + '" title="' + label + '">' + inner + "</button>";
 
+  /* علامات التوضيح فوق الفيديو (جدول video_annotations): إطارات تظهر في وقت الشرح. القيم نسب من أبعاد الصورة 16:9.
+     المسودّات (غير المنشورة) لا يعيدها الخادم إلا للمدير. أي خطأ في الجلب لا يؤثر على المشغّل. */
+  function marks(box, bar, qm) {
+    const c = window.CLOUD, id = box.getAttribute("data-yt"); let list = [], on = true, last = "", time = 0;
+    try { on = localStorage.getItem("pmlms.marks") !== "0"; } catch (e) {}
+    const layer = document.createElement("div"); layer.className = "yt-marks"; layer.setAttribute("aria-hidden", "true");
+    box.insertBefore(layer, bar);
+    /* طبقة العلامات تطابق مساحة الصورة نفسها حتى في ملء الشاشة (الحواف السوداء) */
+    const fit = () => { const bw = box.clientWidth, bh = box.clientHeight, w = Math.min(bw, (bh * 16) / 9), h = (w * 9) / 16; layer.style.cssText = "left:" + (bw - w) / 2 + "px;top:" + (bh - h) / 2 + "px;width:" + w + "px;height:" + h + "px"; };
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(box); fit();
+    const show = (t) => {
+      time = t; const act = on ? list.filter((m) => t >= +m.t_start && t < +m.t_end) : [], key = act.map((m) => m.id).join(",");
+      if (key === last) return; last = key;
+      layer.innerHTML = act.map((m) => '<i class="yt-mark" style="left:' + m.x * 100 + "%;top:" + m.y * 100 + "%;width:" + m.w * 100 + "%;height:" + m.h * 100 + '%"></i>').join("") + (act.some((m) => !m.published) ? '<b class="yt-draft">' + (ar() ? "مسودة — لا يراها المتدربون" : "Draft — hidden from learners") + "</b>" : "");
+    };
+    if (c && c.client && c.user) c.client.from("video_annotations").select("id,t_start,t_end,x,y,w,h,published").eq("video_id", id).order("t_start").then((r) => {
+      if (!r || r.error || !r.data || !r.data.length || !box.isConnected) return; list = r.data;
+      const b = document.createElement("button"); b.type = "button"; b.className = "yt-b yt-mk" + (on ? " on" : ""); b.textContent = ar() ? "علامات" : "Marks"; b.title = ar() ? "إظهار / إخفاء علامات التوضيح" : "Show / hide highlights"; b.setAttribute("aria-pressed", on);
+      b.onclick = (e) => { e.stopPropagation(); on = !on; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); try { localStorage.setItem("pmlms.marks", on ? "1" : "0"); } catch (x) {} last = null; show(time); };
+      bar.insertBefore(b, bar.querySelector('[data-a="rate"]')); last = null; show(time);
+    }, () => {});
+    return show;
+  }
+
   function controls(box, send) {
     const t = (a, e) => (ar() ? a : e);
     const shield = document.createElement("div"); shield.className = "yt-shield";
@@ -75,7 +99,7 @@
       el.innerHTML = '<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (dir < 0 ? '<path d="M4 5v5h5"/><path d="M4.6 10a8 8 0 1 1-.4 4"/>' : '<path d="M20 5v5h-5"/><path d="M19.4 10a8 8 0 1 0 .4 4"/>') + '<text x="12" y="15.6" text-anchor="middle" font-size="7.5" font-weight="800" fill="currentColor" stroke="none">10</text></svg>'; return el; };
     const back = jump(-1), fwd = jump(1);
     box.append(shield, back, fwd, bar, qm);
-    const q = (s) => bar.querySelector(s), seek = q(".yt-seek");
+    const q = (s) => bar.querySelector(s), seek = q(".yt-seek"), mark = marks(box, bar, qm);
     const S = { state: -1, time: 0, dur: 0, rate: 1, muted: false, drag: false, levels: [], pick: "auto", cur: "" };
     const QN = { hd2160: "2160p", hd1440: "1440p", highres: "4320p", hd1080: "1080p", hd720: "720p", large: "480p", medium: "360p", small: "240p", tiny: "144p" };
     const qLabel = (l) => QN[l] || l;
@@ -100,7 +124,7 @@
     const wake = () => { box.classList.remove("yt-idle"); clearTimeout(hideT); hideT = setTimeout(() => { if (S.state === 1 && !bar.contains(document.activeElement)) box.classList.add("yt-idle"); }, 2800); };
     const toggle = () => { send(S.state === 1 ? "pauseVideo" : "playVideo"); wake(); };
     const go = (s) => { S.time = Math.max(0, Math.min(S.dur || 0, s)); send("seekTo", [S.time, true]); paint(); };
-    const paint = () => { q(".yt-t").textContent = clock(S.time); q(".yt-d").textContent = clock(S.dur); if (!S.drag) seek.value = S.dur ? Math.round((S.time / S.dur) * 1000) : 0; seek.style.setProperty("--p", seek.value / 10 + "%"); };
+    const paint = () => { q(".yt-t").textContent = clock(S.time); q(".yt-d").textContent = clock(S.dur); if (!S.drag) seek.value = S.dur ? Math.round((S.time / S.dur) * 1000) : 0; seek.style.setProperty("--p", seek.value / 10 + "%"); mark(S.time); };
     const full = () => {
       const d = document, on = d.fullscreenElement || d.webkitFullscreenElement;
       if (on) return (d.exitFullscreen || d.webkitExitFullscreen).call(d);

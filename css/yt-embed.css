@@ -51,3 +51,11 @@
 .yt-jump:active{transform:translateY(-50%) scale(.92)}
 .yt-idle .yt-jump{opacity:0;pointer-events:none}
 @media (max-width:600px){.yt-jump{width:48px;height:48px;padding:7px}.yt-jump.back{left:12%}.yt-jump.fwd{right:12%}}
+/* علامات التوضيح على الفيديو */
+.yt-marks{position:absolute;z-index:1;pointer-events:none}
+.yt-mark{position:absolute;box-sizing:border-box;border:3px solid #e11d48;border-radius:8px;background:rgba(250,204,21,.2);box-shadow:0 0 0 2px rgba(255,255,255,.85),0 4px 16px rgba(225,29,72,.35);animation:ytmark .35s ease-out}
+@keyframes ytmark{from{opacity:0;transform:scale(1.06)}to{opacity:1;transform:none}}
+.yt-draft{position:absolute;left:8px;top:8px;padding:2px 10px;border-radius:99px;background:#b45309;color:#fff;font-size:.72rem}
+.yt-mk{font-size:.75rem;opacity:.65}.yt-mk.on{opacity:1;color:#f0cc7a}
+@media (max-width:600px){.yt-mark{border-width:2px;border-radius:5px}}
+@media (prefers-reduced-motion:reduce){.yt-mark{animation:none}}
