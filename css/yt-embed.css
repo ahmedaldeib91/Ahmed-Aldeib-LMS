@@ -44,3 +44,10 @@
 .yt-box:fullscreen{aspect-ratio:auto;width:100%;height:100%;max-width:none;max-height:none;margin:0;border-radius:0}
 .yt-box.yt-fs{position:fixed;inset:0;z-index:9999;aspect-ratio:auto;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0}
 @media (max-width:600px){.yt-bar{gap:4px;padding-inline:6px}.yt-b{min-width:30px}.yt-d{display:none}}
+/* زرّا التخطي 10 ثوانٍ */
+.yt-jump{position:absolute;top:50%;z-index:2;width:64px;height:64px;padding:10px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;cursor:pointer;transform:translateY(-50%);transition:opacity .25s,background .15s}
+.yt-jump.back{left:18%}.yt-jump.fwd{right:18%}
+.yt-jump:hover,.yt-jump:focus-visible{background:rgba(0,0,0,.8)}
+.yt-jump:active{transform:translateY(-50%) scale(.92)}
+.yt-idle .yt-jump{opacity:0;pointer-events:none}
+@media (max-width:600px){.yt-jump{width:48px;height:48px;padding:7px}.yt-jump.back{left:12%}.yt-jump.fwd{right:12%}}

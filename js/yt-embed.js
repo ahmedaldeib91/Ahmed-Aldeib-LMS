@@ -70,7 +70,11 @@
     bar.innerHTML = btn("play", svg("play"), t("تشغيل / إيقاف", "Play / pause")) + '<span class="yt-t">0:00</span><input class="yt-seek" type="range" min="0" max="1000" value="0" aria-label="' + t("موضع الفيديو", "Seek") + '"><span class="yt-d">0:00</span>' +
       btn("rate", "1×", t("السرعة", "Speed")) + btn("qual", "HD", t("جودة الفيديو", "Video quality")) + btn("mute", svg("vol"), t("كتم الصوت", "Mute")) + btn("full", svg("full"), t("ملء الشاشة", "Fullscreen"));
     const qm = document.createElement("div"); qm.className = "yt-qm"; qm.hidden = true; qm.dir = "ltr";
-    box.append(shield, bar, qm);
+    /* تخطي 10 ثوانٍ: زرّان فوق الفيديو؛ الأيسر للخلف والأيمن للأمام كشريط التقدم */
+    const jump = (dir) => { const el = document.createElement("button"), label = dir < 0 ? t("الرجوع 10 ثوانٍ", "Back 10 seconds") : t("التقديم 10 ثوانٍ", "Forward 10 seconds"); el.type = "button"; el.className = "yt-jump " + (dir < 0 ? "back" : "fwd"); el.title = label; el.setAttribute("aria-label", label);
+      el.innerHTML = '<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (dir < 0 ? '<path d="M4 5v5h5"/><path d="M4.6 10a8 8 0 1 1-.4 4"/>' : '<path d="M20 5v5h-5"/><path d="M19.4 10a8 8 0 1 0 .4 4"/>') + '<text x="12" y="15.6" text-anchor="middle" font-size="7.5" font-weight="800" fill="currentColor" stroke="none">10</text></svg>'; return el; };
+    const back = jump(-1), fwd = jump(1);
+    box.append(shield, back, fwd, bar, qm);
     const q = (s) => bar.querySelector(s), seek = q(".yt-seek");
     const S = { state: -1, time: 0, dur: 0, rate: 1, muted: false, drag: false, levels: [], pick: "auto", cur: "" };
     const QN = { hd2160: "2160p", hd1440: "1440p", highres: "4320p", hd1080: "1080p", hd720: "720p", large: "480p", medium: "360p", small: "240p", tiny: "144p" };
@@ -103,6 +107,8 @@
       const req = box.requestFullscreen || box.webkitRequestFullscreen;
       if (req && !box.classList.contains("yt-fs")) req.call(box); else box.classList.toggle("yt-fs"); /* آيفون: تكبير داخل الصفحة */
     };
+    back.onclick = () => { if (S.dur) go(S.time - 10); wake(); };
+    fwd.onclick = () => { if (S.dur) go(S.time + 10); wake(); };
     shield.onclick = () => { if (!qm.hidden) { qm.hidden = true; return; } if (box.classList.contains("yt-idle")) wake(); else toggle(); };
     shield.ondblclick = full;
     box.oncontextmenu = (e) => e.preventDefault();
