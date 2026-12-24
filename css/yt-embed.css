@@ -57,7 +57,17 @@ html.yt-fson{overflow:hidden}
 .yt-marks{position:absolute;z-index:1;pointer-events:none}
 .yt-mark{position:absolute;box-sizing:border-box;border:3px solid #e11d48;border-radius:8px;background:rgba(250,204,21,.2);box-shadow:0 0 0 2px rgba(255,255,255,.85),0 4px 16px rgba(225,29,72,.35);animation:ytmark .35s ease-out}
 @keyframes ytmark{from{opacity:0;transform:scale(1.06)}to{opacity:1;transform:none}}
+.yt-mark.circle{border-radius:50%}
+.yt-pin{position:absolute;display:flex;align-items:center;gap:.15em;line-height:1.2}
+.yt-pin.down{flex-direction:column;transform:translate(-50%,-100%)}
+.yt-pin.up{flex-direction:column-reverse;transform:translate(-50%,0)}
+.yt-pin.right{flex-direction:row;transform:translate(-100%,-50%)}
+.yt-pin.left{flex-direction:row-reverse;transform:translate(0,-50%)}
+.yt-pin svg{width:1.7em;height:2.55em;fill:#e11d48;stroke:#fff;stroke-width:2.2;filter:drop-shadow(0 2px 5px rgba(0,0,0,.4));animation:ytbob .9s ease-in-out 3}
+.yt-pin.up svg{rotate:180deg}.yt-pin.right svg{rotate:-90deg;margin:-.4em 0}.yt-pin.left svg{rotate:90deg;margin:-.4em 0}
+.yt-tag{padding:.1em .55em;border:2px solid #fff;border-radius:.45em;background:#111827;color:#fff;font-weight:800;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.35);animation:ytmark .35s ease-out}
+@keyframes ytbob{50%{translate:0 -.3em}}
 .yt-draft{position:absolute;left:8px;top:8px;padding:2px 10px;border-radius:99px;background:#b45309;color:#fff;font-size:.72rem}
 .yt-mk{font-size:.75rem;opacity:.65}.yt-mk.on{opacity:1;color:#f0cc7a}
 @media (max-width:600px){.yt-mark{border-width:2px;border-radius:5px}}
-@media (prefers-reduced-motion:reduce){.yt-mark{animation:none}}
+@media (prefers-reduced-motion:reduce){.yt-mark,.yt-tag,.yt-pin svg{animation:none}}

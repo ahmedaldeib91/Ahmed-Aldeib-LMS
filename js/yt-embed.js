@@ -63,6 +63,17 @@
   const RATES = [1, 1.25, 1.5, 1.75, 2, 0.75];
   const btn = (act, inner, label) => '<button type="button" class="yt-b" data-a="' + act + '" aria-label="' + label + '" title="' + label + '">' + inner + "</button>";
 
+  /* أشكال العلامة: إطار (الافتراضي) أو دائرة أو سهم أو رقم/كلمة. dir اتجاه السهم: down | up | left | right */
+  const ARROW = '<svg viewBox="0 0 24 36"><path d="M8 2h8v19h6L12 34 2 21h6z"/></svg>';
+  function markHtml(m) {
+    const x = +m.x, y = +m.y, w = +m.w, h = +m.h, kind = m.kind || "box", tag = m.label ? '<b class="yt-tag" dir="auto">' + esc(m.label) + "</b>" : "";
+    const pin = (dir, inner) => { const p = dir === "up" ? [x + w / 2, y + h] : dir === "right" ? [x, y + h / 2] : dir === "left" ? [x + w, y + h / 2] : [x + w / 2, y]; return '<span class="yt-pin ' + dir + '" style="left:' + p[0] * 100 + "%;top:" + p[1] * 100 + '%">' + inner + "</span>"; };
+    const dir = ["up", "left", "right"].indexOf(m.dir) >= 0 ? m.dir : "down";
+    if (kind === "arrow") return pin(dir, tag + ARROW);
+    if (kind === "label") return tag ? pin(dir, tag) : "";
+    return '<i class="yt-mark' + (kind === "circle" ? " circle" : "") + '" style="left:' + x * 100 + "%;top:" + y * 100 + "%;width:" + w * 100 + "%;height:" + h * 100 + '%"></i>' + (tag ? pin(dir, tag) : "");
+  }
+
   /* علامات التوضيح فوق الفيديو (جدول video_annotations): إطارات تظهر في وقت الشرح. القيم نسب من أبعاد الصورة 16:9.
      المسودّات (غير المنشورة) لا يعيدها الخادم إلا للمدير. أي خطأ في الجلب لا يؤثر على المشغّل. */
   function marks(box, bar, qm) {
@@ -71,14 +82,14 @@
     const layer = document.createElement("div"); layer.className = "yt-marks"; layer.setAttribute("aria-hidden", "true");
     box.insertBefore(layer, bar);
     /* طبقة العلامات تطابق مساحة الصورة نفسها حتى في ملء الشاشة (الحواف السوداء) */
-    const fit = () => { const bw = box.clientWidth, bh = box.clientHeight, w = Math.min(bw, (bh * 16) / 9), h = (w * 9) / 16; layer.style.cssText = "left:" + (bw - w) / 2 + "px;top:" + (bh - h) / 2 + "px;width:" + w + "px;height:" + h + "px"; };
+    const fit = () => { const bw = box.clientWidth, bh = box.clientHeight, w = Math.min(bw, (bh * 16) / 9), h = (w * 9) / 16; layer.style.cssText = "left:" + (bw - w) / 2 + "px;top:" + (bh - h) / 2 + "px;width:" + w + "px;height:" + h + "px;font-size:" + Math.max(9, w / 42) + "px"; };
     if (window.ResizeObserver) new ResizeObserver(fit).observe(box); fit();
     const show = (t) => {
       time = t; const act = on ? list.filter((m) => t >= +m.t_start && t < +m.t_end) : [], key = act.map((m) => m.id).join(",");
       if (key === last) return; last = key;
-      layer.innerHTML = act.map((m) => '<i class="yt-mark" style="left:' + m.x * 100 + "%;top:" + m.y * 100 + "%;width:" + m.w * 100 + "%;height:" + m.h * 100 + '%"></i>').join("") + (act.some((m) => !m.published) ? '<b class="yt-draft">' + (ar() ? "مسودة — لا يراها المتدربون" : "Draft — hidden from learners") + "</b>" : "");
+      layer.innerHTML = act.map(markHtml).join("") + (act.some((m) => !m.published) ? '<b class="yt-draft">' + (ar() ? "مسودة — لا يراها المتدربون" : "Draft — hidden from learners") + "</b>" : "");
     };
-    if (c && c.client && c.user) c.client.from("video_annotations").select("id,t_start,t_end,x,y,w,h,published").eq("video_id", id).order("t_start").then((r) => {
+    if (c && c.client && c.user) c.client.from("video_annotations").select("*").eq("video_id", id).order("t_start").then((r) => {
       if (!r || r.error || !r.data || !r.data.length || !box.isConnected) return; list = r.data;
       const b = document.createElement("button"); b.type = "button"; b.className = "yt-b yt-mk" + (on ? " on" : ""); b.textContent = ar() ? "علامات" : "Marks"; b.title = ar() ? "إظهار / إخفاء علامات التوضيح" : "Show / hide highlights"; b.setAttribute("aria-pressed", on);
       b.onclick = (e) => { e.stopPropagation(); on = !on; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); try { localStorage.setItem("pmlms.marks", on ? "1" : "0"); } catch (x) {} last = null; show(time); };
