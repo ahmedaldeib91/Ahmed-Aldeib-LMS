@@ -66,12 +66,13 @@
   /* أشكال العلامة: إطار (الافتراضي) أو دائرة أو سهم أو رقم/كلمة. dir اتجاه السهم: down | up | left | right */
   const ARROW = '<svg viewBox="0 0 24 36"><path d="M8 2h8v19h6L12 34 2 21h6z"/></svg>';
   function markHtml(m) {
-    const x = +m.x, y = +m.y, w = +m.w, h = +m.h, kind = m.kind || "box", tag = m.label ? '<b class="yt-tag" dir="auto">' + esc(m.label) + "</b>" : "";
+    const x = +m.x, y = +m.y, w = +m.w, h = +m.h, kind = m.kind || "box", ok = m.label === "✓" ? " ok" : "", tag = m.label ? '<b class="yt-tag' + ok + '" dir="auto">' + esc(m.label) + "</b>" : "";
     const pin = (dir, inner) => { const p = dir === "up" ? [x + w / 2, y + h] : dir === "right" ? [x, y + h / 2] : dir === "left" ? [x + w, y + h / 2] : [x + w / 2, y]; return '<span class="yt-pin ' + dir + '" style="left:' + p[0] * 100 + "%;top:" + p[1] * 100 + '%">' + inner + "</span>"; };
-    const dir = ["up", "left", "right"].indexOf(m.dir) >= 0 ? m.dir : "down";
+    /* علامة الصح للإجابة الصحيحة توضع بجانب السطر حتى لا تغطي نص الإجابة التي فوقها */
+    const dir = ok ? "right" : ["up", "left", "right"].indexOf(m.dir) >= 0 ? m.dir : "down";
     if (kind === "arrow") return pin(dir, tag + ARROW);
     if (kind === "label") return tag ? pin(dir, tag) : "";
-    return '<i class="yt-mark' + (kind === "circle" ? " circle" : "") + '" style="left:' + x * 100 + "%;top:" + y * 100 + "%;width:" + w * 100 + "%;height:" + h * 100 + '%"></i>' + (tag ? pin(dir, tag) : "");
+    return '<i class="yt-mark' + (kind === "circle" ? " circle" : "") + ok + '" style="left:' + x * 100 + "%;top:" + y * 100 + "%;width:" + w * 100 + "%;height:" + h * 100 + '%"></i>' + (tag ? pin(dir, tag) : "");
   }
 
   /* علامات التوضيح فوق الفيديو (جدول video_annotations): إطارات تظهر في وقت الشرح. القيم نسب من أبعاد الصورة 16:9.
