@@ -55,11 +55,12 @@ html.yt-fson{overflow:hidden}
 @media (max-width:600px){.yt-jump{width:48px;height:48px;padding:7px}.yt-jump.back{left:12%}.yt-jump.fwd{right:12%}}
 /* علامات التوضيح على الفيديو */
 .yt-marks{position:absolute;z-index:1;pointer-events:none}
-.yt-mark{position:absolute;box-sizing:border-box;border:3px solid #e11d48;border-radius:8px;background:rgba(250,204,21,.2);box-shadow:0 0 0 2px rgba(255,255,255,.85),0 4px 16px rgba(225,29,72,.35);animation:ytmark .35s ease-out}
+/* الحد يُرسم خارج مربع النص (outline) وسمكه يتبع حجم الفيديو، حتى لا يغطي الحروف على الشاشات الصغيرة */
+.yt-mark{position:absolute;box-sizing:border-box;outline:max(1.5px,.13em) solid #e11d48;border-radius:.22em;background:rgba(250,204,21,.18);animation:ytmark .35s ease-out}
 @keyframes ytmark{from{opacity:0;transform:scale(1.06)}to{opacity:1;transform:none}}
 .yt-mark.circle{border-radius:50%}
 /* الإجابة الصحيحة في أسئلة المراجعة: إطار أخضر وعلامة ✓ */
-.yt-mark.ok{border-color:#16a34a;background:rgba(34,197,94,.22);box-shadow:0 0 0 2px rgba(255,255,255,.85),0 4px 16px rgba(22,163,74,.4)}
+.yt-mark.ok{outline-color:#16a34a;background:rgba(34,197,94,.2)}
 .yt-tag.ok{display:flex;align-items:center;justify-content:center;width:1.9em;height:1.9em;padding:0;margin-right:.35em;border-radius:50%;background:#16a34a;font-size:1.25em;line-height:1}
 .yt-pin{position:absolute;display:flex;align-items:center;gap:.15em;line-height:1.2}
 .yt-pin.down{flex-direction:column;transform:translate(-50%,-100%)}
@@ -72,5 +73,4 @@ html.yt-fson{overflow:hidden}
 @keyframes ytbob{50%{translate:0 -.3em}}
 .yt-draft{position:absolute;left:8px;top:8px;padding:2px 10px;border-radius:99px;background:#b45309;color:#fff;font-size:.72rem}
 .yt-mk{font-size:.75rem;opacity:.65}.yt-mk.on{opacity:1;color:#f0cc7a}
-@media (max-width:600px){.yt-mark{border-width:2px;border-radius:5px}}
 @media (prefers-reduced-motion:reduce){.yt-mark,.yt-tag,.yt-pin svg{animation:none}}
