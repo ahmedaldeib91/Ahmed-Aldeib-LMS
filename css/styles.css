@@ -740,7 +740,7 @@ input[type=text]:focus,input[type=number]:focus,input[type=email]:focus,input[ty
 .adm-search .ic{position:absolute;inset-inline-start:12px;top:50%;translate:0 -50%;color:var(--muted)}
 .adm-search input,.adm-tools select{font:inherit;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);padding:9px 12px;height:42px}
 .adm-search input{width:100%;padding-inline-start:38px}
-.adm-search input:focus,.adm-tools select:focus,.adm-form input:focus,.adm-dlgf input:focus,.adm-dlgf select:focus,.adm-ctl select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(31,123,255,.16)}
+.adm-search input:focus,.adm-tools select:focus,.adm-form input:focus,.adm-form select:focus,.adm-dlgf input:focus,.adm-dlgf select:focus,.adm-ctl select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(31,123,255,.16)}
 .adm-tblw{overflow-x:auto}
 .adm-tbl{width:100%;border-collapse:collapse;font-size:.92rem}
 .adm-tbl th{background:#F6F8FC;color:#5b6b82;font-weight:700;font-size:.78rem;letter-spacing:.3px;text-align:start;padding:10px 14px;white-space:nowrap}
@@ -818,7 +818,7 @@ input[type=text]:focus,input[type=number]:focus,input[type=email]:focus,input[ty
 .adm-dl dt{color:var(--muted)}.adm-dl dd{margin:0;font-weight:600;color:var(--ink)}
 .adm-form{display:grid;gap:6px}
 .adm-form label,.adm-dlgf label{font-weight:700;font-size:.88rem;margin:8px 0 2px;display:block}
-.adm-form input,.adm-dlgf input[type=text],.adm-dlgf input[type=email],.adm-dlgf input[type=password],.adm-dlgf select,.adm-ctl select{font:inherit;width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--ink)}
+.adm-form input,.adm-form select,.adm-dlgf input[type=text],.adm-dlgf input[type=email],.adm-dlgf input[type=password],.adm-dlgf select,.adm-ctl select{font:inherit;width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--ink)}
 .adm-form input[readonly]{background:#F6F8FC;color:#5b6b82}
 .hint{font-size:.82rem;color:var(--muted);margin:2px 0}
 .adm-err{color:#b91c1c;font-size:.88rem;min-height:1.2em;margin:6px 0 0}

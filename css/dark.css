@@ -113,7 +113,7 @@ html[data-theme="dark"] .adm-k{background:hsl(220 28% 17%)}
 html[data-theme="dark"] .adm-k b{color:#eef3ff}
 html[data-theme="dark"] .adm-dl div{border-top:1px solid hsl(222 28% 24%)}
 html[data-theme="dark"] .adm-dl dd{color:#eef3ff}
-html[data-theme="dark"] .adm-form input,html[data-theme="dark"] .adm-dlgf input[type=text],html[data-theme="dark"] .adm-dlgf input[type=email],html[data-theme="dark"] .adm-dlgf input[type=password],html[data-theme="dark"] .adm-dlgf select,html[data-theme="dark"] .adm-ctl select{background:hsl(222 38% 14.5%);color:#eef3ff}
+html[data-theme="dark"] .adm-form input,html[data-theme="dark"] .adm-form select,html[data-theme="dark"] .adm-dlgf input[type=text],html[data-theme="dark"] .adm-dlgf input[type=email],html[data-theme="dark"] .adm-dlgf input[type=password],html[data-theme="dark"] .adm-dlgf select,html[data-theme="dark"] .adm-ctl select{background:hsl(222 38% 14.5%);color:#eef3ff}
 html[data-theme="dark"] .adm-form input[readonly]{background:hsl(220 28% 17%)}
 html[data-theme="dark"] .adm-err{color:hsl(0 74% 66%)}
 html[data-theme="dark"] .adm-tl li{border-top:1px solid hsl(222 28% 24%)}
