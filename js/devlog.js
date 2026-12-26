@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-26","commit":"extension-period","title":"مدة التمديد في تفاصيل الاشتراك","changes":["تظهر للمدير تاريخ انتهاء الاشتراك الأول ومدة كل تمديد بعده"],"files":["js/admin.js","css/styles.css"]},
     {"date":"2026-12-26","commit":"edit-trainee-no","title":"تعديل رقم المتدرب عند الحاجة","changes":["المدير يعدّل رقم المتدرب من قائمة الاشتراك أو تفاصيله","الرقم لا يتكرر داخل الدورة، والتوزيع التلقائي يتخطّى الأرقام المشغولة"],"files":["supabase/migrations/20261226160000_admin_set_trainee_no.sql","js/admin.js"]},
     {"date":"2026-12-26","commit":"member-code-renumber","title":"أرقام المستخدمين بالتتابع من USR-0001","changes":["أعيد ترقيم المستخدمين بالتتابع بحسب تاريخ التسجيل، والمدير خارج التسلسل"],"files":["supabase/migrations/20261226150000_member_code_from_first_user.sql"]},
     {"date":"2026-12-26","commit":"admin-code","title":"المدير خارج تسلسل الأرقام","changes":["رمز المدير ADMIN بدل رقم المستخدم","دورات المدير تظهر CAPM-ADMIN وهكذا ولا تدخل في تسلسل المتدربين"],"files":["js/admin.js","js/dashboard.js","js/home-data.js"]},

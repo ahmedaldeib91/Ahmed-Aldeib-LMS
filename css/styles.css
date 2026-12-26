@@ -766,7 +766,7 @@ html[data-theme="dark"] .tn-badge{color:color-mix(in srgb,var(--cc,#94a3b8) 35%,
 .adm-subs th,.adm-subs td{white-space:nowrap;vertical-align:middle;padding-inline:10px}
 .adm-subs .adm-pcode{display:block;color:var(--ink)}
 .adm-subs .adm-pname{display:block;max-width:220px;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
-.adm-subs .adm-scope{display:block}
+.adm-subs .adm-scope{display:block}.adm-ext{display:block;font-weight:400;font-size:.78rem;opacity:.75;margin-top:2px}
 .adm-ucell{display:flex;align-items:center;gap:12px;border:0;background:none;padding:0;font:inherit;text-align:start;cursor:pointer;color:inherit;max-width:100%}
 .adm-ucell span:last-child{min-width:0}
 .adm-ucell b{display:block;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

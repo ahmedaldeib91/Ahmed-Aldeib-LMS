@@ -645,11 +645,19 @@
       <div class="adm-tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" class="${S.stab === k ? "on" : ""}" aria-selected="${S.stab === k}" data-stab="${k}">${l}</button>`).join("")}</div>
       <div class="adm-pbody">${subBody(s, u)}</div></aside>`;
   }
+  /* مدد التمديد بعد انتهاء الاشتراك الأول، من سجل الأحداث. التجديد بعد الانقطاع تُحسب مدته من يوم التجديد */
+  function extRows(s) {
+    const x = S.events.filter((e) => e.subscription_id === s.id && (e.action === "extended" || e.action === "renewed") && e.details && e.details.from && e.details.to).sort((a, c) => String(a.created_at).localeCompare(String(c.created_at)));
+    if (!x.length) return "";
+    let total = 0;
+    const items = x.map((e) => { const from = e.action === "renewed" && new Date(e.created_at) > new Date(e.details.from) ? e.created_at : e.details.from, n = Math.max(0, Math.round((new Date(e.details.to) - new Date(from)) / 864e5)); total += n; return `<small class="adm-ext">${N(n)} ${b("يوم", "days")} · ${b("من", "from")} ${fmtD(from)} ${b("إلى", "to")} ${fmtD(e.details.to)}</small>`; });
+    return `<div><dt>${b("انتهاء الاشتراك الأول", "First term ended")}</dt><dd>${fmtD(x[0].details.from)}</dd></div><div><dt>${b("مدة التمديد", "Extension")}</dt><dd><b>${N(total)} ${b("يوم", "days")}</b>${items.join("")}</dd></div>`;
+  }
   function subBody(s, u) {
     const e = eff(s), c = courses().find((x) => x.id === s.program_id);
     if (S.stab === "overview") {
       const by = s.created_by ? uname(userOf(s.created_by)) : "—";
-      return `<dl class="adm-dl"><div><dt>${b("رقم المتدرب", "Trainee no.")}</dt><dd>${window.tnBadge(s.program_id, courseNo(s.user_id, s.program_id))}${tnoRec(s) ? ` <button type="button" class="btn btn-line sm" data-sact="tno">${ic("edit", 14)} ${b("تعديل", "Edit")}</button>` : ""}</dd></div><div><dt>${b("الحالة", "Status")}</dt><dd>${subBadge(e)}</dd></div><div><dt>${b("الخطة", "Plan")}</dt><dd>${planLbl(s.plan)}</dd></div><div><dt>${b("تاريخ البدء", "Start")}</dt><dd>${fmtD(s.starts_at)}</dd></div><div><dt>${b("تاريخ الانتهاء", "Expiry")}</dt><dd>${s.expires_at ? fmtD(s.expires_at) : b("بلا انتهاء", "No expiry")}</dd></div><div><dt>${b("المتبقي", "Remaining")}</dt><dd>${remain(s)}</dd></div><div><dt>${b("أُنشئ بواسطة", "Created by")}</dt><dd>${esc(by)}</dd></div><div><dt>${b("تاريخ الإنشاء", "Created")}</dt><dd>${fmtD(s.created_at)}</dd></div></dl>
+      return `<dl class="adm-dl"><div><dt>${b("رقم المتدرب", "Trainee no.")}</dt><dd>${window.tnBadge(s.program_id, courseNo(s.user_id, s.program_id))}${tnoRec(s) ? ` <button type="button" class="btn btn-line sm" data-sact="tno">${ic("edit", 14)} ${b("تعديل", "Edit")}</button>` : ""}</dd></div><div><dt>${b("الحالة", "Status")}</dt><dd>${subBadge(e)}</dd></div><div><dt>${b("الخطة", "Plan")}</dt><dd>${planLbl(s.plan)}</dd></div><div><dt>${b("تاريخ البدء", "Start")}</dt><dd>${fmtD(s.starts_at)}</dd></div><div><dt>${b("تاريخ الانتهاء", "Expiry")}</dt><dd>${s.expires_at ? fmtD(s.expires_at) : b("بلا انتهاء", "No expiry")}</dd></div>${extRows(s)}<div><dt>${b("المتبقي", "Remaining")}</dt><dd>${remain(s)}</dd></div><div><dt>${b("أُنشئ بواسطة", "Created by")}</dt><dd>${esc(by)}</dd></div><div><dt>${b("تاريخ الإنشاء", "Created")}</dt><dd>${fmtD(s.created_at)}</dd></div></dl>
         ${s.notes ? `<div class="adm-note"><h3>${b("ملاحظات", "Notes")}</h3><p>${esc(s.notes)}</p></div>` : ""}
         <div class="adm-qa">${e !== "cancelled" ? `<button type="button" class="btn btn-line sm" data-sact="edit">${ic("edit", 16)} ${b("تعديل", "Edit")}</button>${s.expires_at ? `<button type="button" class="btn btn-gold sm" data-sact="extend">${e === "expired" ? b("تجديد", "Renew") : b("تمديد", "Extend")}</button>` : ""}<button type="button" class="btn btn-danger sm" data-sact="cancel">${b("إلغاء الاشتراك", "Cancel")}</button>` : `<button type="button" class="btn btn-gold sm" data-sact="reactivate">${b("إعادة التفعيل", "Reactivate")}</button>`}<button type="button" class="btn btn-danger sm" data-sact="delete">${ic("trash", 16)} ${b("حذف الاشتراك", "Delete subscription")}</button></div>`;
     }
