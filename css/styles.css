@@ -759,6 +759,10 @@ input[type=text]:focus,input[type=number]:focus,input[type=email]:focus,input[ty
 .adm-pick label.chk small{margin-inline-start:auto;color:var(--muted);overflow:hidden;text-overflow:ellipsis;min-width:0}
 .adm-pickbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
 .adm-pickbar span{margin-inline-end:auto;font-weight:700}
+.adm-subs th,.adm-subs td{white-space:nowrap;vertical-align:middle;padding-inline:10px}
+.adm-subs .adm-pcode{display:block;color:var(--ink)}
+.adm-subs .adm-pname{display:block;max-width:220px;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.adm-subs .adm-scope{display:block}
 .adm-ucell{display:flex;align-items:center;gap:12px;border:0;background:none;padding:0;font:inherit;text-align:start;cursor:pointer;color:inherit;max-width:100%}
 .adm-ucell span:last-child{min-width:0}
 .adm-ucell b{display:block;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
