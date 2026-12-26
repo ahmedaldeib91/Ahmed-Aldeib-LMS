@@ -751,6 +751,7 @@ input[type=text]:focus,input[type=number]:focus,input[type=email]:focus,input[ty
 [dir=rtl] .adm-tbl tbody tr.sel{box-shadow:inset -3px 0 0 var(--blue)}
 .adm-tbl .col-a{width:48px;text-align:end;position:relative}
 @media(max-width:759px){.hide-m{display:none}}
+.adm-tbl td.adm-code small{display:block;font-weight:500;color:var(--muted)}
 .adm-tbl td.adm-code{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink);width:1%}
 .adm-pick{max-height:230px;overflow:auto;border:1.5px solid var(--line);border-radius:10px;padding:4px 10px;margin-top:6px}
 .adm-pick label.chk{display:flex;align-items:center;gap:8px;margin:0;padding:8px 0;border-bottom:1px solid var(--line);font-weight:500;cursor:pointer}

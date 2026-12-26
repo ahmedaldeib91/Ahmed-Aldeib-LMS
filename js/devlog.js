@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-26","commit":"usr-trn","title":"صيغة USR-001 و TRN-001","changes":["رقم المستخدم USR-001 ورقم المتدرب TRN-001؛ المتدرب يعرض الرقمين والمستخدم رقمه فقط","رقم التسجيل مبني على رقم المتدرب (TRN-001-PMP)"],"files":["js/home-data.js","js/admin.js","js/dashboard.js","css/styles.css"]},
     {"date":"2026-12-26","commit":"reg-no-short","title":"اختصار رقم التسجيل لدورات PMI","changes":["يُكتب AA-0001-RMP بدل AA-0001-PMI-RMP، ومثلها ACP و CP و PMOCP"],"files":["js/admin.js","js/dashboard.js"]},
     {"date":"2026-12-26","commit":"trainee-code","title":"رقم مستقل للمستخدم وللمتدرب","changes":["من سجّل ولم يشترك: USER-0005. عند أول اشتراك مفعّل يأخذ رقم متدرب AA-0001 بترتيب الاشتراك ولا يتغير","رقم التسجيل في الدورة مبني على رقم المتدرب (AA-0001-PMP)"],"files":["supabase/migrations/20261226130000_trainee_code.sql","js/admin.js","js/dashboard.js","js/home-data.js","js/cloud.js","js/protect.js"]},
     {"date":"2026-12-26","commit":"subs-table","title":"ترتيب جدول الاشتراكات","changes":["البريد تحت اسم المشترك، ورمز البرنامج في سطر واسمه تحته، والتواريخ في سطر واحد"],"files":["js/admin.js","css/styles.css"]},

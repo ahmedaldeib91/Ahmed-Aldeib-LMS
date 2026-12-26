@@ -74,7 +74,7 @@
   /* ---------- عناصر صغيرة ---------- */
   /* التسمية تُشتق من الاشتراك: «متدرب» باشتراك فعّال، «متدرب سابق» إن أُلغي اشتراكه أو انتهى، وإلا «مستخدم» (المعلّق لا يُحسب). الدور المخزَّن لا يتغير */
   const kindOf = (u) => { if (u.role === "admin") return "admin"; const st = S.subs.filter((s) => s.user_id === u.id).map(eff); return st.includes("active") ? "learner" : st.includes("expired") || st.includes("cancelled") ? "past" : "user"; };
-  const codeOf = (u) => window.codeOf(u), userNo = (u) => window.userNo(u); /* js/home-data.js */
+  const codeOf = (u) => window.codeOf(u), userNo = (u) => window.userNo(u), trnNo = (u) => window.trnNo(u); /* js/home-data.js */
   const kindLabel = (k) => (k === "admin" ? b("مدير", "Admin") : k === "learner" ? b("متدرب", "Learner") : k === "past" ? b("متدرب سابق", "Former learner") : b("مستخدم", "User"));
   const roleBadge = (u) => { const k = kindOf(u); return `<span class="abadge ${k === "admin" ? "is-admin" : k === "past" ? "is-past" : ""}">${kindLabel(k)}</span>`; };
   const statusBadge = (u) => `<span class="abadge st-${stOf(u)}"><i></i>${stOf(u) === "active" ? b("نشط", "Active") : b("موقوف", "Suspended")}</span>`;
@@ -150,7 +150,7 @@
   }
   function rowHtml(u) {
     const self = u.id === C.user.id;
-    return `<tr data-id="${esc(u.id)}" class="${S.sel === u.id ? "sel" : ""}"><td class="adm-code" dir="ltr">${esc(codeOf(u) || "—")}</td><td><button type="button" class="adm-ucell" data-id="${esc(u.id)}">${avatar(u)}<span><b>${esc(uname(u))}${self ? ` <em class="you">${b("أنت", "You")}</em>` : ""}</b><small dir="ltr">${esc(u.email || "")}</small></span></button></td>
+    return `<tr data-id="${esc(u.id)}" class="${S.sel === u.id ? "sel" : ""}"><td class="adm-code" dir="ltr">${u.trainee_code ? `${esc(trnNo(u))}<small>${esc(userNo(u))}</small>` : esc(userNo(u) || "—")}</td><td><button type="button" class="adm-ucell" data-id="${esc(u.id)}">${avatar(u)}<span><b>${esc(uname(u))}${self ? ` <em class="you">${b("أنت", "You")}</em>` : ""}</b><small dir="ltr">${esc(u.email || "")}</small></span></button></td>
       <td class="hide-m"><span dir="ltr" class="adm-phone">${u.phone ? esc(u.phone) : `<span class="adm-muted">—</span>`}</span></td><td class="hide-m">${u.country || u.city ? esc([u.country, u.city].filter(Boolean).join(" / ")) : `<span class="adm-muted">—</span>`}</td><td>${roleBadge(u)}</td><td>${statusBadge(u)}</td>
       <td class="hide-m col-joined">${fmtD(u.created_at)}</td>
       <td class="col-a"><div class="adm-qa"><button type="button" class="btn btn-line sm" data-do="view" data-id="${esc(u.id)}" title="${b("عرض التفاصيل", "View details")}" aria-label="${b("عرض التفاصيل", "View details")}">${ic("user", 15)}</button>${self ? "" : `<button type="button" class="btn btn-line sm ${stOf(u) === "active" ? "warn" : "ok"}" data-do="status" data-id="${esc(u.id)}" title="${stOf(u) === "active" ? b("إيقاف الحساب", "Suspend") : b("تفعيل الحساب", "Activate")}" aria-label="${stOf(u) === "active" ? b("إيقاف الحساب", "Suspend") : b("تفعيل الحساب", "Activate")}">${ic(stOf(u) === "active" ? "ban" : "check", 15)}</button><button type="button" class="btn btn-line sm danger" data-do="delete" data-id="${esc(u.id)}" title="${b("حذف المستخدم", "Delete user")}" aria-label="${b("حذف المستخدم", "Delete user")}">${ic("trash", 15)}</button>`}</div><div class="kebab"><button type="button" class="kb" data-menu="${esc(u.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${b("إجراءات", "Actions")}">${ic("dots", 18)}</button>
@@ -175,7 +175,7 @@
     if (S.tab === "overview") {
       const k = (n, l, i) => `<div class="adm-k"><span>${ic(i, 18)}</span><b>${N(n)}</b><small>${l}</small></div>`;
       return `<div class="adm-ks">${k(lessonsCount(u.id), b("دروس مكتملة", "Lessons done"), "book")}${k(quizzesPassed(u.id), b("اختبارات ناجحة", "Quizzes passed"), "check")}${k(coursesCompleted(u.id), b("وحدات مكتملة", "Units completed"), "trophy")}</div>
-        <dl class="adm-dl"><div><dt>${b("رقم المستخدم", "User no.")}</dt><dd dir="ltr">${esc(userNo(u) || "—")}</dd></div><div><dt>${b("رقم المتدرب", "Trainee no.")}</dt><dd dir="ltr">${esc(u.trainee_code || "—")}</dd></div><div><dt>${b("البريد", "Email")}</dt><dd dir="ltr">${esc(u.email || "—")}</dd></div><div><dt>${b("الهاتف", "Phone")}</dt><dd dir="ltr">${esc(u.phone || "—")}</dd></div><div><dt>${b("الدولة / المدينة", "Country / city")}</dt><dd>${esc([u.country, u.city].filter(Boolean).join(" / ") || "—")}</dd></div><div><dt>${b("تاريخ التسجيل", "Joined")}</dt><dd>${fmtD(u.created_at)}</dd></div><div><dt>${b("آخر نشاط", "Last activity")}</dt><dd>${fmtD(S.d.last[u.id])}</dd></div><div><dt>${b("الدور", "Role")}</dt><dd>${roleBadge(u)}</dd></div><div><dt>${b("الحالة", "Status")}</dt><dd>${statusBadge(u)}</dd></div></dl>${u.role === "admin" ? "" : `<div class="adm-fa" style="justify-content:flex-start"><button type="button" class="btn btn-line sm" data-uact="exam-results">${ic("check", 16)} ${b("نتائج اختباراته حسب الدورة", "Exam results by course")}</button></div>`}`;
+        <dl class="adm-dl"><div><dt>${b("رقم المستخدم", "User no.")}</dt><dd dir="ltr">${esc(userNo(u) || "—")}</dd></div><div><dt>${b("رقم المتدرب", "Trainee no.")}</dt><dd dir="ltr">${esc(trnNo(u) || "—")}</dd></div><div><dt>${b("البريد", "Email")}</dt><dd dir="ltr">${esc(u.email || "—")}</dd></div><div><dt>${b("الهاتف", "Phone")}</dt><dd dir="ltr">${esc(u.phone || "—")}</dd></div><div><dt>${b("الدولة / المدينة", "Country / city")}</dt><dd>${esc([u.country, u.city].filter(Boolean).join(" / ") || "—")}</dd></div><div><dt>${b("تاريخ التسجيل", "Joined")}</dt><dd>${fmtD(u.created_at)}</dd></div><div><dt>${b("آخر نشاط", "Last activity")}</dt><dd>${fmtD(S.d.last[u.id])}</dd></div><div><dt>${b("الدور", "Role")}</dt><dd>${roleBadge(u)}</dd></div><div><dt>${b("الحالة", "Status")}</dt><dd>${statusBadge(u)}</dd></div></dl>${u.role === "admin" ? "" : `<div class="adm-fa" style="justify-content:flex-start"><button type="button" class="btn btn-line sm" data-uact="exam-results">${ic("check", 16)} ${b("نتائج اختباراته حسب الدورة", "Exam results by course")}</button></div>`}`;
     }
     if (S.tab === "account") {
       return `<form id="acct" class="adm-form"><label for="ac-n">${b("الاسم الكامل", "Full name")}</label><input id="ac-n" type="text" maxlength="80" dir="ltr" lang="en" value="${esc(u.full_name || "")}">
@@ -183,7 +183,7 @@
         <div class="adm-2c"><div><label for="ac-c">${b("الدولة", "Country")}</label><select id="ac-c">${window.countryOptions(u.country || "", isAr())}</select></div><div><label for="ac-ci">${b("المدينة", "City")}</label><input id="ac-ci" type="text" maxlength="60" value="${esc(u.city || "")}"></div></div>
         <label for="ac-e">${b("البريد الإلكتروني", "Email")}</label><input id="ac-e" type="text" dir="ltr" value="${esc(u.email || "")}" readonly><p class="hint">${b("البريد للقراءة فقط.", "Email is read-only.")}</p>
         <label for="ac-d">${b("تاريخ التسجيل", "Registration date")}</label><input id="ac-d" type="date" max="${ymd(new Date())}" value="${u.created_at ? ymd(u.created_at) : ""}"><p class="hint">${b("يمكنك تعديل تاريخ تسجيل المتدرب (للتسجيل اليدوي أو التصحيح).", "You can edit the registration date (for manual registration or corrections).")}</p>
-        <label for="ac-id">${b("معرّف الحساب", "Account ID")}</label><input id="ac-id" type="text" dir="ltr" value="${esc(codeOf(u) || "—")}" readonly>
+        <label for="ac-id">${b("معرّف الحساب", "Account ID")}</label><input id="ac-id" type="text" dir="ltr" value="${esc([userNo(u), trnNo(u)].filter(Boolean).join(" · ") || "—")}" readonly>
         <p id="ac-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-act="reset">${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("حفظ التغييرات", "Save changes")}</button></div></form>`;
     }
     if (S.tab === "activity") {
@@ -349,11 +349,11 @@
       else if (f === "csv") { downloadCsv(base + "-" + today() + ".csv", rows); toast(b("تم تصدير ملف CSV.", "CSV file exported.")); }
       else pdfFn(); });
   }
-  const userRows = () => visible().map((u) => [u.full_name || "", u.email || "", u.phone || "", [u.country, u.city].filter(Boolean).join(" / "), kindOf(u), stOf(u), u.created_at ? String(u.created_at).slice(0, 10) : "", lessonsCount(u.id), coursesCompleted(u.id), codeOf(u)]);
+  const userRows = () => visible().map((u) => [u.full_name || "", u.email || "", u.phone || "", [u.country, u.city].filter(Boolean).join(" / "), kindOf(u), stOf(u), u.created_at ? String(u.created_at).slice(0, 10) : "", lessonsCount(u.id), coursesCompleted(u.id), userNo(u), trnNo(u)]);
   function exportUsers() {
     const rows = userRows();
     if (!rows.length) return toast(b("لا يوجد مستخدمون للتصدير.", "No users to export."), true);
-    exportChoice(b("تصدير المستخدمين", "Export users"), "users", [[b("الاسم", "Name"), b("البريد", "Email"), b("الهاتف", "Phone"), b("الدولة / المدينة", "Country / city"), b("الدور", "Role"), b("حالة الحساب", "Account status"), b("تاريخ التسجيل", "Registered"), b("دروس مكتملة", "Lessons done"), b("وحدات مكتملة", "Units done"), b("المعرّف", "ID")], ...rows], printUsers);
+    exportChoice(b("تصدير المستخدمين", "Export users"), "users", [[b("الاسم", "Name"), b("البريد", "Email"), b("الهاتف", "Phone"), b("الدولة / المدينة", "Country / city"), b("الدور", "Role"), b("حالة الحساب", "Account status"), b("تاريخ التسجيل", "Registered"), b("دروس مكتملة", "Lessons done"), b("وحدات مكتملة", "Units done"), b("رقم المستخدم", "User no."), b("رقم المتدرب", "Trainee no.")], ...rows], printUsers);
   }
   /* ---- الاشتراكات: صفوف التصدير والاستيراد ---- */
   const subRows = () => subsVisible().map((s) => { const u = userOf(s.user_id); return [regNo(s), uname(u), u.email || "", cTitle(s.program_id) + (s.scope === "exams" ? " (" + (isAr() ? "الاختبارات فقط" : "Exams only") + ")" : ""), PLANS[s.plan] ? lang2(PLANS[s.plan]) : s.plan, lang2(STL[eff(s)]), s.starts_at ? String(s.starts_at).slice(0, 10) : "", s.expires_at ? String(s.expires_at).slice(0, 10) : "", s.expires_at ? (eff(s) === "cancelled" ? "" : Math.ceil((new Date(s.expires_at).getTime() - Date.now()) / 864e5)) : ""]; });
@@ -407,8 +407,8 @@
     const box = document.createElement("div"); box.id = "adm-print";
     const stL = (s) => (s === "active" ? b("نشط", "Active") : b("موقوف", "Suspended"));
     box.innerHTML = `<h1>${b("قائمة المستخدمين", "Users list")}</h1><p>${fmtD(new Date())} · ${N(rows.length)} ${b("مستخدم", "users")}</p>
-      <table><thead><tr><th>#</th><th>${b("الرمز", "Code")}</th><th>${b("الاسم", "Name")}</th><th>${b("البريد", "Email")}</th><th>${b("الهاتف", "Phone")}</th><th>${b("الدولة / المدينة", "Country / city")}</th><th>${b("الدور", "Role")}</th><th>${b("الحالة", "Status")}</th><th>${b("التسجيل", "Joined")}</th><th>${b("دروس", "Lessons")}</th></tr></thead>
-      <tbody>${rows.map((r, i) => `<tr><td>${N(i + 1)}</td><td dir="ltr">${esc(r[9])}</td><td>${esc(r[0] || "—")}</td><td dir="ltr">${esc(r[1])}</td><td dir="ltr">${esc(r[2])}</td><td>${esc(r[3])}</td><td>${kindLabel(r[4])}</td><td>${stL(r[5])}</td><td>${esc(r[6])}</td><td>${N(r[7])}</td></tr>`).join("")}</tbody></table>`;
+      <table><thead><tr><th>#</th><th>${b("رقم المستخدم", "User no.")}</th><th>${b("رقم المتدرب", "Trainee no.")}</th><th>${b("الاسم", "Name")}</th><th>${b("البريد", "Email")}</th><th>${b("الهاتف", "Phone")}</th><th>${b("الدولة / المدينة", "Country / city")}</th><th>${b("الدور", "Role")}</th><th>${b("الحالة", "Status")}</th><th>${b("التسجيل", "Joined")}</th><th>${b("دروس", "Lessons")}</th></tr></thead>
+      <tbody>${rows.map((r, i) => `<tr><td>${N(i + 1)}</td><td dir="ltr">${esc(r[9])}</td><td dir="ltr">${esc(r[10] || "—")}</td><td>${esc(r[0] || "—")}</td><td dir="ltr">${esc(r[1])}</td><td dir="ltr">${esc(r[2])}</td><td>${esc(r[3])}</td><td>${kindLabel(r[4])}</td><td>${stL(r[5])}</td><td>${esc(r[6])}</td><td>${N(r[7])}</td></tr>`).join("")}</tbody></table>`;
     document.body.appendChild(box);
     const done = () => { box.remove(); window.removeEventListener("afterprint", done); };
     window.addEventListener("afterprint", done); window.print();
@@ -536,8 +536,8 @@
   const userOf = (id) => S.users.find((u) => u.id === id) || { id, full_name: null, email: null, role: "learner" };
   const allProgs = () => (window.KADM && KADM.list().length ? KADM.list().filter((p) => p.status !== "archived") : window.PROGRAMS);
   const progOf = (id) => (window.KADM && KADM.list().find((x) => x.id === id)) || window.PROGRAMS.find((x) => x.id === id);
-  /* رقم التسجيل في دورة: رمز العضو + رمز الدورة (AA-0005-PMP) */
-  const regNo = (s) => { const u = userOf(s.user_id), p = progOf(s.program_id); return u.trainee_code ? u.trainee_code + "-" + String(p ? p.code : s.program_id).replace(/[®™\s]/g, "").toUpperCase().replace(/^PMI-/, "") : "—"; };
+  /* رقم التسجيل في دورة: رقم المتدرب + رمز الدورة (TRN-005-PMP) */
+  const regNo = (s) => { const u = userOf(s.user_id), p = progOf(s.program_id); return u.trainee_code ? trnNo(u) + "-" + String(p ? p.code : s.program_id).replace(/[®™\s]/g, "").toUpperCase().replace(/^PMI-/, "") : "—"; };
   const cTitle = (id) => { const p = progOf(id); return p ? p.code.replace(/[®™]/g, "") + " — " + (isAr() ? p.name.ar : p.name.en) : id; };
   const progCourseList = (id) => { const p = progOf(id); return p ? p.courses.map((c) => courses().find((x) => x.id === c)).filter(Boolean) : []; };
   const eff = (s) => {
