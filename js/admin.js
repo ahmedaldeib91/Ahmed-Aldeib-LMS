@@ -199,7 +199,7 @@
     if (S.tab === "subs") {
       const list = subList(u.id);
       return `<div class="adm-hbtns kc-tb"><button type="button" class="btn btn-gold sm" data-uact="sub-add">${ic("plus", 16)} ${b("إضافة اشتراك", "Add subscription")}</button></div>${list.length ? list.map((s) => { const e = eff(s); return `<article class="adm-subc"><header><b lang="ar">${esc(cTitle(s.program_id))}</b>${subBadge(e)}</header>
-        <dl class="adm-dl"><div><dt>${b("الخطة", "Plan")}</dt><dd>${planLbl(s.plan)}</dd></div><div><dt>${b("البدء", "Start")}</dt><dd>${fmtD(s.starts_at)}</dd></div><div><dt>${b("الانتهاء", "Expiry")}</dt><dd>${s.expires_at ? fmtD(s.expires_at) : b("مفتوح", "Open")}</dd></div><div><dt>${b("المتبقي", "Time left")}</dt><dd>${remain(s)}</dd></div></dl>
+        <dl class="adm-dl"><div><dt>${b("رقم التسجيل", "Registration no.")}</dt><dd dir="ltr">${esc(regNo(s))}</dd></div><div><dt>${b("الخطة", "Plan")}</dt><dd>${planLbl(s.plan)}</dd></div><div><dt>${b("البدء", "Start")}</dt><dd>${fmtD(s.starts_at)}</dd></div><div><dt>${b("الانتهاء", "Expiry")}</dt><dd>${s.expires_at ? fmtD(s.expires_at) : b("مفتوح", "Open")}</dd></div><div><dt>${b("المتبقي", "Time left")}</dt><dd>${remain(s)}</dd></div></dl>
         <div class="adm-fa"><button type="button" class="btn btn-line sm" data-uact="sub-edit" data-sid="${esc(s.id)}">${ic("edit", 15)} ${b("تعديل", "Edit")}</button>${e === "cancelled" ? `<button type="button" class="btn btn-gold sm" data-uact="sub-reactivate" data-sid="${esc(s.id)}">${b("إعادة التفعيل", "Reactivate")}</button>` : `<button type="button" class="btn btn-gold sm" data-uact="sub-extend" data-sid="${esc(s.id)}">${e === "expired" ? b("تجديد", "Renew") : b("تمديد", "Extend")}</button><button type="button" class="btn btn-line sm" data-uact="sub-cancel" data-sid="${esc(s.id)}">${b("إلغاء", "Cancel")}</button>`}</div></article>`; }).join("") : `<div class="adm-empty sm">${ic("lock", 28)}<p>${b("لا اشتراكات لهذا المستخدم.", "No subscriptions for this user.")}</p></div>`}`;
     }
     const lock = self ? `<p class="hint">${b("هذا حسابك، فبعض الإجراءات معطّلة حمايةً لك من فقدان الوصول.", "This is your account, so some actions are disabled to protect your access.")}</p>` : "";
@@ -321,8 +321,8 @@
     if (!list.length) return toast(b("لا يوجد مشتركون للطباعة.", "No subscribers to print."), true);
     const box = document.createElement("div"); box.id = "adm-print";
     box.innerHTML = `<h1>${b("قائمة المشتركين", "Subscribers list")}</h1><p>${fmtD(new Date())} · ${N(list.length)} ${b("اشتراك", "subscriptions")}</p>
-      <table><thead><tr><th>#</th><th>${b("المشترك", "Subscriber")}</th><th>${b("البريد", "Email")}</th><th>${b("البرنامج", "Program")}</th><th>${b("الخطة", "Plan")}</th><th>${b("الحالة", "Status")}</th><th>${b("البدء", "Start")}</th><th>${b("الانتهاء", "Expiry")}</th><th>${b("المتبقي", "Remaining")}</th></tr></thead>
-      <tbody>${list.map((s, i) => { const u = userOf(s.user_id); return `<tr><td>${N(i + 1)}</td><td>${esc(uname(u))}</td><td dir="ltr">${esc(u.email || "")}</td><td>${esc(cTitle(s.program_id))}</td><td>${planLbl(s.plan)}</td><td>${b(STL[eff(s)][0], STL[eff(s)][1])}</td><td>${fmtD(s.starts_at)}</td><td>${s.expires_at ? fmtD(s.expires_at) : "—"}</td><td>${remain(s)}</td></tr>`; }).join("")}</tbody></table>`;
+      <table><thead><tr><th>#</th><th>${b("رقم التسجيل", "Registration no.")}</th><th>${b("المشترك", "Subscriber")}</th><th>${b("البريد", "Email")}</th><th>${b("البرنامج", "Program")}</th><th>${b("الخطة", "Plan")}</th><th>${b("الحالة", "Status")}</th><th>${b("البدء", "Start")}</th><th>${b("الانتهاء", "Expiry")}</th><th>${b("المتبقي", "Remaining")}</th></tr></thead>
+      <tbody>${list.map((s, i) => { const u = userOf(s.user_id); return `<tr><td>${N(i + 1)}</td><td dir="ltr">${esc(regNo(s))}</td><td>${esc(uname(u))}</td><td dir="ltr">${esc(u.email || "")}</td><td>${esc(cTitle(s.program_id))}</td><td>${planLbl(s.plan)}</td><td>${b(STL[eff(s)][0], STL[eff(s)][1])}</td><td>${fmtD(s.starts_at)}</td><td>${s.expires_at ? fmtD(s.expires_at) : "—"}</td><td>${remain(s)}</td></tr>`; }).join("")}</tbody></table>`;
     document.body.appendChild(box);
     const done = () => { box.remove(); window.removeEventListener("afterprint", done); };
     window.addEventListener("afterprint", done); window.print();
@@ -355,11 +355,11 @@
     exportChoice(b("تصدير المستخدمين", "Export users"), "users", [[b("الاسم", "Name"), b("البريد", "Email"), b("الهاتف", "Phone"), b("الدولة / المدينة", "Country / city"), b("الدور", "Role"), b("حالة الحساب", "Account status"), b("تاريخ التسجيل", "Registered"), b("دروس مكتملة", "Lessons done"), b("وحدات مكتملة", "Units done"), b("رمز العضو", "Member code")], ...rows], printUsers);
   }
   /* ---- الاشتراكات: صفوف التصدير والاستيراد ---- */
-  const subRows = () => subsVisible().map((s) => { const u = userOf(s.user_id); return [uname(u), u.email || "", cTitle(s.program_id) + (s.scope === "exams" ? " (" + (isAr() ? "الاختبارات فقط" : "Exams only") + ")" : ""), PLANS[s.plan] ? lang2(PLANS[s.plan]) : s.plan, lang2(STL[eff(s)]), s.starts_at ? String(s.starts_at).slice(0, 10) : "", s.expires_at ? String(s.expires_at).slice(0, 10) : "", s.expires_at ? (eff(s) === "cancelled" ? "" : Math.ceil((new Date(s.expires_at).getTime() - Date.now()) / 864e5)) : ""]; });
+  const subRows = () => subsVisible().map((s) => { const u = userOf(s.user_id); return [regNo(s), uname(u), u.email || "", cTitle(s.program_id) + (s.scope === "exams" ? " (" + (isAr() ? "الاختبارات فقط" : "Exams only") + ")" : ""), PLANS[s.plan] ? lang2(PLANS[s.plan]) : s.plan, lang2(STL[eff(s)]), s.starts_at ? String(s.starts_at).slice(0, 10) : "", s.expires_at ? String(s.expires_at).slice(0, 10) : "", s.expires_at ? (eff(s) === "cancelled" ? "" : Math.ceil((new Date(s.expires_at).getTime() - Date.now()) / 864e5)) : ""]; });
   const lang2 = (o) => (isAr() ? o[0] : o[1]);
   function exportSubs() {
     const rows = subRows(); if (!rows.length) return toast(b("لا اشتراكات للتصدير.", "No subscriptions to export."), true);
-    exportChoice(b("تصدير الاشتراكات", "Export subscriptions"), "subscriptions", [[b("المشترك", "Subscriber"), b("البريد", "Email"), b("البرنامج", "Program"), b("الخطة", "Plan"), b("الحالة", "Status"), b("تاريخ البدء", "Start date"), b("تاريخ الانتهاء", "Expiry date"), b("الأيام المتبقية", "Days left")], ...rows], printSubs);
+    exportChoice(b("تصدير الاشتراكات", "Export subscriptions"), "subscriptions", [[b("رقم التسجيل", "Registration no."), b("المشترك", "Subscriber"), b("البريد", "Email"), b("البرنامج", "Program"), b("الخطة", "Plan"), b("الحالة", "Status"), b("تاريخ البدء", "Start date"), b("تاريخ الانتهاء", "Expiry date"), b("الأيام المتبقية", "Days left")], ...rows], printSubs);
   }
   const parseDateCell = (v) => { v = String(v == null ? "" : v).trim(); if (!v) return ""; if (/^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0, 10); if (/^\d{5}(\.\d+)?$/.test(v)) { const dt = new Date(Math.round((+v - 25569) * 864e5)); return isNaN(dt) ? null : dt.toISOString().slice(0, 10); } const m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(v); if (m) return m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0"); return null; };
   async function readSheet(f, max) { if (/\.xlsx$/i.test(f.name)) return window.XLSXLITE.read(await f.arrayBuffer(), max); return parseCsv(await f.text()); }
@@ -535,6 +535,8 @@
   const userOf = (id) => S.users.find((u) => u.id === id) || { id, full_name: null, email: null, role: "learner" };
   const allProgs = () => (window.KADM && KADM.list().length ? KADM.list().filter((p) => p.status !== "archived") : window.PROGRAMS);
   const progOf = (id) => (window.KADM && KADM.list().find((x) => x.id === id)) || window.PROGRAMS.find((x) => x.id === id);
+  /* رقم التسجيل في دورة: رمز العضو + رمز الدورة (AA-0005-PMP) */
+  const regNo = (s) => { const u = userOf(s.user_id), p = progOf(s.program_id); return u.member_code ? u.member_code + "-" + String(p ? p.code : s.program_id).replace(/[®™\s]/g, "").toUpperCase() : "—"; };
   const cTitle = (id) => { const p = progOf(id); return p ? p.code.replace(/[®™]/g, "") + " — " + (isAr() ? p.name.ar : p.name.en) : id; };
   const progCourseList = (id) => { const p = progOf(id); return p ? p.courses.map((c) => courses().find((x) => x.id === c)).filter(Boolean) : []; };
   const eff = (s) => {
@@ -574,7 +576,7 @@
       if (S.scr !== "all" && s.program_id !== S.scr) return false;
       if (S.sfrom && new Date(s.starts_at) < new Date(startISO(S.sfrom))) return false;
       if (S.sto && (!s.expires_at || new Date(s.expires_at) > new Date(endISO(S.sto)))) return false;
-      return !q || ((u.full_name || "") + " " + (u.email || "") + " " + cTitle(s.program_id)).toLowerCase().includes(q);
+      return !q || ((u.full_name || "") + " " + (u.email || "") + " " + cTitle(s.program_id) + " " + regNo(s)).toLowerCase().includes(q);
     });
     const cmp = {
       new: (a, c) => String(c.created_at).localeCompare(String(a.created_at)),
@@ -608,13 +610,13 @@
     const list = subsVisible(), pages = Math.max(1, Math.ceil(list.length / S.per)); if (S.spage > pages) S.spage = pages;
     const slice = list.slice((S.spage - 1) * S.per, S.spage * S.per);
     box.innerHTML = slice.length
-      ? `<div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("المشترك", "Subscriber")}</th><th class="hide-m">${b("البريد", "Email")}</th><th>${b("البرنامج", "Program")}</th><th class="hide-m">${b("الخطة", "Plan")}</th><th>${b("الحالة", "Status")}</th><th class="hide-m col-joined">${b("البدء", "Start")}</th><th>${b("الانتهاء", "Expiry")}</th><th class="hide-m">${b("المتبقي", "Remaining")}</th><th class="col-a"><span class="sr">${b("إجراءات", "Actions")}</span></th></tr></thead><tbody>${slice.map(subRow).join("")}</tbody></table></div>
+      ? `<div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("رقم التسجيل", "Registration no.")}</th><th>${b("المشترك", "Subscriber")}</th><th class="hide-m">${b("البريد", "Email")}</th><th>${b("البرنامج", "Program")}</th><th class="hide-m">${b("الخطة", "Plan")}</th><th>${b("الحالة", "Status")}</th><th class="hide-m col-joined">${b("البدء", "Start")}</th><th>${b("الانتهاء", "Expiry")}</th><th class="hide-m">${b("المتبقي", "Remaining")}</th><th class="col-a"><span class="sr">${b("إجراءات", "Actions")}</span></th></tr></thead><tbody>${slice.map(subRow).join("")}</tbody></table></div>
         <div class="adm-pg"><span>${b("عرض", "Showing")} ${N((S.spage - 1) * S.per + 1)}–${N(Math.min(S.spage * S.per, list.length))} ${b("من", "of")} ${N(list.length)}</span><div><button type="button" class="btn btn-line sm" data-spage="${S.spage - 1}" ${S.spage <= 1 ? "disabled" : ""}>${b("السابق", "Prev")}</button><button type="button" class="btn btn-line sm" data-spage="${S.spage + 1}" ${S.spage >= pages ? "disabled" : ""}>${b("التالي", "Next")}</button></div></div>`
       : `<div class="adm-empty">${ic("lock", 32)}<h3>${S.subs.length ? b("لا توجد اشتراكات مطابقة", "No matching subscriptions") : b("لا توجد اشتراكات بعد", "No subscriptions yet")}</h3><p>${S.subs.length ? b("جرّب تغيير البحث أو التصفية.", "Try changing the search or filters.") : b("أضف أول اشتراك يدويًا لتسجيل متدرب في دورة.", "Add the first subscription to enroll a learner in a course.")}</p></div>`;
   }
   function subRow(s) {
     const u = userOf(s.user_id), e = eff(s), id = esc(s.id), can = e !== "cancelled";
-    return `<tr class="${S.ssel === s.id ? "sel" : ""}"><td><button type="button" class="adm-ucell" data-ss="${id}">${avatar(u)}<span><b>${esc(uname(u))}</b></span></button></td><td class="hide-m"><small dir="ltr">${esc(u.email || "")}</small></td>
+    return `<tr class="${S.ssel === s.id ? "sel" : ""}"><td class="adm-code" dir="ltr">${esc(regNo(s))}</td><td><button type="button" class="adm-ucell" data-ss="${id}">${avatar(u)}<span><b>${esc(uname(u))}</b></span></button></td><td class="hide-m"><small dir="ltr">${esc(u.email || "")}</small></td>
       <td>${esc(cTitle(s.program_id))}${s.scope === "exams" ? `<small class="adm-scope">${b("الاختبارات فقط", "Exams only")}</small>` : ""}</td><td class="hide-m">${planLbl(s.plan)}</td><td>${subBadge(e)}</td><td class="hide-m col-joined">${fmtD(s.starts_at)}</td><td>${s.expires_at ? fmtD(s.expires_at) : "—"}</td><td class="hide-m">${remain(s)}</td>
       <td class="col-a"><div class="kebab"><button type="button" class="kb" data-menu="s-${id}" aria-haspopup="menu" aria-expanded="false" aria-label="${b("إجراءات", "Actions")}">${ic("dots", 18)}</button>
         <ul class="kmenu" role="menu" hidden>
@@ -638,7 +640,7 @@
     const e = eff(s), c = courses().find((x) => x.id === s.program_id);
     if (S.stab === "overview") {
       const by = s.created_by ? uname(userOf(s.created_by)) : "—";
-      return `<dl class="adm-dl"><div><dt>${b("الحالة", "Status")}</dt><dd>${subBadge(e)}</dd></div><div><dt>${b("الخطة", "Plan")}</dt><dd>${planLbl(s.plan)}</dd></div><div><dt>${b("تاريخ البدء", "Start")}</dt><dd>${fmtD(s.starts_at)}</dd></div><div><dt>${b("تاريخ الانتهاء", "Expiry")}</dt><dd>${s.expires_at ? fmtD(s.expires_at) : b("بلا انتهاء", "No expiry")}</dd></div><div><dt>${b("المتبقي", "Remaining")}</dt><dd>${remain(s)}</dd></div><div><dt>${b("أُنشئ بواسطة", "Created by")}</dt><dd>${esc(by)}</dd></div><div><dt>${b("تاريخ الإنشاء", "Created")}</dt><dd>${fmtD(s.created_at)}</dd></div></dl>
+      return `<dl class="adm-dl"><div><dt>${b("رقم التسجيل", "Registration no.")}</dt><dd dir="ltr">${esc(regNo(s))}</dd></div><div><dt>${b("الحالة", "Status")}</dt><dd>${subBadge(e)}</dd></div><div><dt>${b("الخطة", "Plan")}</dt><dd>${planLbl(s.plan)}</dd></div><div><dt>${b("تاريخ البدء", "Start")}</dt><dd>${fmtD(s.starts_at)}</dd></div><div><dt>${b("تاريخ الانتهاء", "Expiry")}</dt><dd>${s.expires_at ? fmtD(s.expires_at) : b("بلا انتهاء", "No expiry")}</dd></div><div><dt>${b("المتبقي", "Remaining")}</dt><dd>${remain(s)}</dd></div><div><dt>${b("أُنشئ بواسطة", "Created by")}</dt><dd>${esc(by)}</dd></div><div><dt>${b("تاريخ الإنشاء", "Created")}</dt><dd>${fmtD(s.created_at)}</dd></div></dl>
         ${s.notes ? `<div class="adm-note"><h3>${b("ملاحظات", "Notes")}</h3><p>${esc(s.notes)}</p></div>` : ""}
         <div class="adm-qa">${e !== "cancelled" ? `<button type="button" class="btn btn-line sm" data-sact="edit">${ic("edit", 16)} ${b("تعديل", "Edit")}</button>${s.expires_at ? `<button type="button" class="btn btn-gold sm" data-sact="extend">${e === "expired" ? b("تجديد", "Renew") : b("تمديد", "Extend")}</button>` : ""}<button type="button" class="btn btn-danger sm" data-sact="cancel">${b("إلغاء الاشتراك", "Cancel")}</button>` : `<button type="button" class="btn btn-gold sm" data-sact="reactivate">${b("إعادة التفعيل", "Reactivate")}</button>`}<button type="button" class="btn btn-danger sm" data-sact="delete">${ic("trash", 16)} ${b("حذف الاشتراك", "Delete subscription")}</button></div>`;
     }
@@ -686,7 +688,7 @@
       $("#s-exp", d).value = sub.expires_at ? ymd(sub.expires_at) : ""; $("#s-dur", d).value = sub.expires_at ? "c" : "0";
     } else {
       const fill = () => { const q = $("#s-uq", d).value.trim().toLowerCase(), sel = $("#s-user", d), cur = sel.value;
-        sel.innerHTML = S.users.filter((u) => !q || ((u.full_name || "") + " " + (u.email || "")).toLowerCase().includes(q)).sort((a, c) => uname(a).localeCompare(uname(c))).map((u) => `<option value="${esc(u.id)}">${esc(uname(u))} — ${esc(u.email || "")}</option>`).join("");
+        sel.innerHTML = S.users.filter((u) => !q || ((u.full_name || "") + " " + (u.email || "") + " " + (u.member_code || "")).toLowerCase().includes(q)).sort((a, c) => uname(a).localeCompare(uname(c))).map((u) => `<option value="${esc(u.id)}">${u.member_code ? esc(u.member_code) + " · " : ""}${esc(uname(u))} — ${esc(u.email || "")}</option>`).join("");
         if (cur && sel.querySelector(`option[value="${cur}"]`)) sel.value = cur; else if (sel.options.length === 1) sel.selectedIndex = 0; };
       $("#s-uq", d).oninput = fill; fill(); syncExp();
       if (S.presetUser) { const su = $("#s-user", d); if (su.querySelector('option[value="' + S.presetUser + '"]')) su.value = S.presetUser; S.presetUser = null; }

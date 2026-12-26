@@ -293,7 +293,7 @@
 
   function profileTab(D, o) {
     const c = C(), u = c && c.user, pr = (c && c.profile) || {}, name = L().S.name || pr.full_name || "";
-    const rows = D.subs.map((s) => { const p = window.PROGRAMS.find((x) => x.id === s.program_id), st = subState(s), m = SUBST[st] || [st, "ss-pending"]; return `<tr><td>${esc(p ? p.name.ar : s.program_id)}${s.scope === "exams" ? ` <small class="db-tag">اختبارات فقط</small>` : ""}</td><td>${esc(s.plan || "—")}</td><td><span class="abadge ${m[1]}"><i></i>${m[0]}</span></td><td>${fmt(s.starts_at)}</td><td>${s.expires_at ? fmt(s.expires_at) : "مفتوح"}</td></tr>`; }).join("");
+    const rows = D.subs.map((s) => { const p = window.PROGRAMS.find((x) => x.id === s.program_id), st = subState(s), m = SUBST[st] || [st, "ss-pending"], reg = pr.member_code ? pr.member_code + "-" + String(p ? p.code : s.program_id).replace(/[®™\s]/g, "").toUpperCase() : "—"; return `<tr><td dir="ltr">${esc(reg)}</td><td>${esc(p ? p.name.ar : s.program_id)}${s.scope === "exams" ? ` <small class="db-tag">اختبارات فقط</small>` : ""}</td><td>${esc(s.plan || "—")}</td><td><span class="abadge ${m[1]}"><i></i>${m[0]}</span></td><td>${fmt(s.starts_at)}</td><td>${s.expires_at ? fmt(s.expires_at) : "مفتوح"}</td></tr>`; }).join("");
     return `${u && window.AVATAR ? window.AVATAR.box() : ""}<div class="db-two"><section class="db-box"><h3>بياناتي</h3>
         <form id="db-pf">${pr.member_code ? `<label for="db-mc">رمز العضو</label><input id="db-mc" type="text" dir="ltr" readonly value="${esc(pr.member_code)}">` : ""}<label for="db-nm">الاسم (كما يظهر على الشهادة)</label><input id="db-nm" type="text" maxlength="80" required dir="ltr" lang="en" value="${esc(name)}"><small class="muted name-note">يُكتب الاسم بالإنجليزية مطابقًا لجواز السفر تمامًا.</small>
         <label for="db-ph">رقم الهاتف</label><input id="db-ph" type="tel" dir="ltr" maxlength="25" placeholder="+218…" value="${esc(pr.phone || "")}">
@@ -303,7 +303,7 @@
         <p class="db-msg" id="db-pm" role="status"></p><button class="btn" type="submit">حفظ البيانات</button></form></section>
       ${u ? `<section class="db-box"><h3>تغيير كلمة المرور</h3><form id="db-pw"><label for="db-p1">كلمة المرور الجديدة</label><input id="db-p1" type="password" minlength="10" autocomplete="new-password" required><label for="db-p2">تأكيد كلمة المرور</label><input id="db-p2" type="password" minlength="10" autocomplete="new-password" required><p class="db-msg" id="db-wm" role="status"></p><button class="btn alt" type="submit">تحديث كلمة المرور</button></form></section>` : ""}</div>
       ${u && window.PUSH && window.PUSH.enabled() ? window.PUSH.box() : ""}
-      <section class="db-box"><h3>اشتراكاتي</h3>${rows ? `<div class="db-tw"><table class="db-t"><thead><tr><th>البرنامج</th><th>الخطة</th><th>الحالة</th><th>البداية</th><th>الانتهاء</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="db-muted">لا توجد اشتراكات مسجلة على حسابك.</p>`}
+      <section class="db-box"><h3>اشتراكاتي</h3>${rows ? `<div class="db-tw"><table class="db-t"><thead><tr><th>رقم التسجيل</th><th>البرنامج</th><th>الخطة</th><th>الحالة</th><th>البداية</th><th>الانتهاء</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="db-muted">لا توجد اشتراكات مسجلة على حسابك.</p>`}
         <p class="db-muted">لتجديد اشتراك أو تفعيل برنامج جديد، تواصل معنا عبر واتساب من صفحة البرنامج.</p></section>
 `;
   }
