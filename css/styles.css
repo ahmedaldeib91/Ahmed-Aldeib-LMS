@@ -751,6 +751,7 @@ input[type=text]:focus,input[type=number]:focus,input[type=email]:focus,input[ty
 [dir=rtl] .adm-tbl tbody tr.sel{box-shadow:inset -3px 0 0 var(--blue)}
 .adm-tbl .col-a{width:48px;text-align:end;position:relative}
 @media(max-width:759px){.hide-m{display:none}}
+.adm-tbl td.adm-code{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink);width:1%}
 .adm-ucell{display:flex;align-items:center;gap:12px;border:0;background:none;padding:0;font:inherit;text-align:start;cursor:pointer;color:inherit;max-width:100%}
 .adm-ucell span:last-child{min-width:0}
 .adm-ucell b{display:block;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
