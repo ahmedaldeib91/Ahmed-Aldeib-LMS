@@ -113,3 +113,6 @@ window.countryOptions = (sel, ar) => '<option value="">' + (ar ? "اختر ال�
 /* الاسم يُكتب بالإنجليزية مطابقًا لجواز السفر (يظهر على الشهادة): يُرجع الاسم منظَّفًا، أو "" إن لم يصلح (أحرف لاتينية، اسمان على الأقل). */
 window.passportName = (v) => { const n = String(v || "").replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ").trim(); return /^[A-Za-z]+(?:[ '-][A-Za-z]+)*$/.test(n) && n.indexOf(" ") > 0 ? n : ""; };
 window.passportNameMsg = (ar) => ar === false ? "Enter your name in English exactly as on your passport (Latin letters, first and family name at least)." : "اكتب الاسم بالإنجليزية مطابقًا لجواز السفر (أحرف إنجليزية، الاسم واللقب على الأقل).";
+/* المعرّفات: رقم المستخدم منذ التسجيل «USER-0005»، ورقم المتدرب «AA-0001» يعطيه الخادم عند أول اشتراك مفعّل. */
+window.userNo = (p) => (p && p.member_code ? "USER-" + String(p.member_code).replace(/^\D+/, "") : "");
+window.codeOf = (p) => (p && p.trainee_code) || window.userNo(p);
