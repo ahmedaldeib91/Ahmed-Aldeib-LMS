@@ -790,7 +790,7 @@
       if (!Number.isInteger(n) || n < 1 || n > 999999) { err.textContent = b("اكتب رقمًا من 1 إلى 999999.", "Enter a number from 1 to 999999."); return; }
       btn.disabled = true;
       try { await rpc("admin_set_trainee_no", { p_user: s.user_id, p_program: s.program_id, p_no: n }); d.close(); await refresh(); toast(b("تم تعديل رقم المتدرب.", "Trainee number updated.")); }
-      catch (x) { const m = String((x && x.message) || x); err.textContent = m.includes("taken") ? b("هذا الرقم مستخدم لمتدرب آخر في نفس الدورة.", "This number is already used in this course.") : errMsg(x); btn.disabled = false; }
+      catch (x) { const m = String((x && x.message) || x); err.textContent = m.includes("taken") ? b("هذا الرقم خُصّص من قبل لمتدرب آخر في نفس الدورة، ولا يُعاد استخدامه.", "This number was already issued to another trainee in this course and cannot be reused.") : errMsg(x); btn.disabled = false; }
     };
   }
   async function subAction(act, s) {

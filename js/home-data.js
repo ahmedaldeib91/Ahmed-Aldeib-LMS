@@ -116,6 +116,7 @@ window.passportNameMsg = (ar) => ar === false ? "Enter your name in English exac
 /* المعرّفات: رقم المستخدم «USR-0001» ثابت لكل حساب؛ رقم المتدرب لكل دورة بتسلسل مستقل «PMP-0001» (جدول course_trainees). */
 window.pad4 = (n) => String(n).padStart(4, "0");
 window.userNo = (p) => (p && p.role === "admin" ? "ADMIN" : p && p.member_code ? "USR-" + window.pad4(parseInt(String(p.member_code).replace(/^\D+/, ""), 10)) : "");
-window.courseNo = (code, n) => (n ? String(code).replace(/[®™\s]/g, "").toUpperCase().replace(/^PMI-/, "") + "-" + window.pad4(n) : "");
+/* رقم التسجيل المعتمد «REG-CAPM-A-0001» (A رمز المدرب أحمد الديب)؛ المدير «CAPM-ADMIN» خارج التسلسل. */
+window.courseNo = (code, n) => { if (!n) return ""; const c = String(code).replace(/[®™\s]/g, "").toUpperCase().replace(/^PMI-/, ""); return n === "ADMIN" ? c + "-ADMIN" : "REG-" + c + "-A-" + window.pad4(n); };
 /* شارة رقم المتدرب بلون دورته (--cc من js/course-colors.js) */
 window.tnBadge = (pid, text) => (text ? '<bdi class="tn-badge" dir="ltr" data-pid="' + String(pid).replace(/[&<>"']/g, "") + '">' + String(text).replace(/[&<>"']/g, "") + "</bdi>" : "—");

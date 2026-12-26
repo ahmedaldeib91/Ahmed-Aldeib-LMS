@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-27","commit":"reg-no","title":"رقم التسجيل بصيغة REG-CAPM-A-0001","changes":["رقم المتدرب لكل برنامج يظهر بصيغة REG-[الرمز]-A-[التسلسل]، والمدير يبقى خارج التسلسل","سجل دائم للأرقام المخصّصة: لا يُعاد استخدام رقم لمتدرب آخر ولو أُلغي التسجيل أو عُدّل الرقم"],"files":["js/home-data.js","js/admin.js","supabase/migrations/20261227100000_trainee_no_register.sql"]},
     {"date":"2026-12-26","commit":"raci-article","title":"مقال مصفوفة RACI في المدونة","changes":["مقال جديد بغلاف وجدول ملوّن يناسب الهاتف"],"files":["css/styles.css","assets/blog/raci-matrix.svg"]},
     {"date":"2026-12-26","commit":"no-course-cancel","title":"حذف زر إلغاء الاشتراك من متدربي الدورة","changes":["أزيل عمود «إجراء» من جدول المتدربين داخل الدورة؛ الإلغاء من قسم الاشتراكات"],"files":["js/admin-courses.js"]},
     {"date":"2026-12-26","commit":"learner-report","title":"تقرير المتدرب داخل الدورة","changes":["النقر على اسم المتدرب يعرض خريطة إكماله واختباراته","تقرير بنقاط الضعف حسب المجال وما يحتاج أن يركّز عليه، مع الطباعة"],"files":["js/admin-courses.js","css/styles.css","supabase/migrations/20261226170000_admin_learner_exam_detail.sql"]},
