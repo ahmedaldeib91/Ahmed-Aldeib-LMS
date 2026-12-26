@@ -339,7 +339,7 @@
     const q = (K.sq || "").trim().toLowerCase(), qd = q.replace(/\D/g, "");
     const rows = stuRowsAll(c).filter((r) => { if (K.sg && K.sg !== "all" && !(K.sg === "none" ? !r.g.length : r.g.includes(K.sg))) return false; if (K.ss && K.ss !== "all" && r.e !== K.ss) return false; if (!q) return true; const ph = String(r.u.phone || ""); return [X.uname(r.u), X.courseNo(r.u.id, c.id), r.u.email || "", ph, r.g.join(" ")].join(" ").toLowerCase().includes(q) || (qd.length >= 3 && ph.replace(/\D/g, "").includes(qd)); });
     if (!rows.length) return `<tr><td colspan="11" class="adm-muted" style="text-align:center;padding:18px">${b("لا نتائج مطابقة للبحث.", "No matching learners.")}</td></tr>`;
-    return rows.map((r) => `<tr><td class="adm-code">${window.tnBadge(c.id, X.courseNo(r.u.id, c.id))}</td><td><button type="button" class="adm-ucell" data-k="opensub" data-a="${esc(r.s.id)}"><span class="av" data-av="${esc(r.u.id || "")}" aria-hidden="true">${esc(X.initials(r.u))}</span><span><b>${esc(X.uname(r.u))}</b></span></button></td><td class="hide-m"><small dir="ltr">${esc(r.u.email || "")}</small></td><td class="hide-m"><span dir="ltr" class="adm-phone">${r.u.phone ? esc(r.u.phone) : "—"}</span></td><td class="hide-m">${r.g.length ? esc(r.g.join("، ")) : "—"}</td><td>${X.subBadge(r.e)}</td><td class="hide-m">${r.s.expires_at ? fmtD(r.s.expires_at) : "—"}</td>
+    return rows.map((r) => `<tr><td class="adm-code">${window.tnBadge(c.id, X.courseNo(r.u.id, c.id))}</td><td><button type="button" class="adm-ucell" data-k="sreport" data-a="${esc(r.s.id)}" title="${b("عرض تقرير المتدرب", "Open learner report")}"><span class="av" data-av="${esc(r.u.id || "")}" aria-hidden="true">${esc(X.initials(r.u))}</span><span><b>${esc(X.uname(r.u))}</b></span></button></td><td class="hide-m"><small dir="ltr">${esc(r.u.email || "")}</small></td><td class="hide-m"><span dir="ltr" class="adm-phone">${r.u.phone ? esc(r.u.phone) : "—"}</span></td><td class="hide-m">${r.g.length ? esc(r.g.join("، ")) : "—"}</td><td>${X.subBadge(r.e)}</td><td class="hide-m">${r.s.expires_at ? fmtD(r.s.expires_at) : "—"}</td>
           <td><div class="bar-p"><i style="width:${r.p.pct}%"></i></div><small>${N(r.p.pct)}% · ${N(r.p.lessons)}/${N(r.p.totalLessons)}</small></td><td class="hide-m">${fmtD(r.p.last)}</td><td>${r.p.complete ? `<span class="abadge ss-active"><i></i>${b("مكتمل", "Completed")}</span>` : r.p.pct ? `<span class="abadge ss-pending"><i></i>${b("قيد التقدم", "In progress")}</span>` : `<span class="abadge ss-expired"><i></i>${b("لم يبدأ", "Not started")}</span>`}</td><td>${r.e === "cancelled" || r.e === "canceled" ? "—" : `<button type="button" class="btn btn-line sm" data-k="cancelsub" data-a="${esc(r.s.id)}">${b("إلغاء الاشتراك", "Cancel")}</button>`}</td></tr>`).join("");
   }
   const stuFilters = (c) => {
@@ -358,6 +358,67 @@
   }
   function studentRows(c) {
     return X.S.subs.filter((s) => s.program_id === c.id).map((s) => { const u = X.userOf(s.user_id), p = progressOf(s.user_id, c.id); return [X.uname(u), u.email || "", u.phone || "", ((window.KGRP && window.KGRP.groupsOf(c.id, s.user_id)) || []).join(" | "), X.eff(s), s.starts_at ? String(s.starts_at).slice(0, 10) : "", s.expires_at ? String(s.expires_at).slice(0, 10) : "", p.pct, p.lessons, p.totalLessons, p.last ? String(p.last).slice(0, 10) : "", p.complete ? "yes" : "no", X.courseNo(s.user_id, c.id)]; });
+  }
+
+  /* ---------- تقرير متدرب في الدورة: خريطة الإكمال والاختبارات ونقاط الضعف (للمدير) ---------- */
+  const DIFF = { easy: ["سهل", "Easy"], medium: ["متوسط", "Medium"], hard: ["صعب", "Hard"] };
+  const domName = (d) => (!d || d.indexOf("الافتراضي") === 0 ? "" : d);
+  /* يحسب من الصفوف وحدها (دون واجهة) حتى يمكن تجربته */
+  function analyse(units, attempts) {
+    const dom = new Map(), dif = new Map(), add = (m, k, got, max) => { const o = m.get(k) || { name: k, got: 0, max: 0, n: 0 }; o.got += got; o.max += max; o.n++; m.set(k, o); };
+    attempts.forEach((a) => (a.q || []).forEach((q) => { const max = +q.max || 1, got = q.got != null ? +q.got : q.ok ? max : 0; if (domName(q.domain)) add(dom, q.domain, got, max); if (q.difficulty) add(dif, q.difficulty, got, max); }));
+    const list = (m) => [...m.values()].map((o) => ({ ...o, pct: o.max ? Math.round((o.got / o.max) * 100) : 0 })).sort((a, c) => a.pct - c.pct);
+    const domains = list(dom), weak = domains.filter((d) => d.pct < 70);
+    const unread = units.filter((u) => u.total && u.done < u.total).sort((a, c) => a.done / a.total - c.done / c.total);
+    const failed = units.filter((u) => u.quiz && !u.quiz.passed);
+    const untested = units.filter((u) => u.total && u.done === u.total && !u.quiz);
+    return { domains, weak, levels: list(dif), unread, failed, untested };
+  }
+  function reportData(c, uid, attempts) {
+    const ids = new Set(unitIds(c.id)), key = new Set(X.S.lessons.filter((r) => r.user_id === uid).map((r) => r.course_id + ":" + r.lesson_idx));
+    const vis = leavesOf(c.id).filter((l) => l.status === "published" && !l.hidden);
+    const units = unitsOf(c.id).map((u) => {
+      const ls = vis.filter((l) => l.course_id === u.course_id).map((l) => ({ title: l.title, done: key.has(l.course_id + ":" + l.lesson_idx) }));
+      return { id: u.course_id, title: u.title_ar || u.title || u.course_id, lessons: ls, total: ls.length, done: ls.filter((l) => l.done).length, quiz: X.S.quizzes.find((r) => r.user_id === uid && r.course_id === u.course_id) || null };
+    });
+    const mine = (attempts || []).filter((a) => ids.has(a.course_id) || a.course_id === c.id);
+    return { units, attempts: mine, ...analyse(units, mine) };
+  }
+  function reportHtml(c, s, u, d, note) {
+    const p = progressOf(u.id, c.id), k = (n, l) => `<div class="adm-k"><b>${n}</b><small>${l}</small></div>`;
+    const bar = (v) => `<div class="bar-p"><i style="width:${v}%"></i></div>`, li = (a) => `<ul class="rep-ul">${a.map((x) => `<li>${x}</li>`).join("")}</ul>`;
+    const names = (a) => a.slice(0, 4).map((x) => esc(x.title)).join("، ") + (a.length > 4 ? " …" : "");
+    const idle = p.last ? Math.floor((Date.now() - new Date(p.last).getTime()) / DAY) : null;
+    const tips = [];
+    if (d.weak.length) tips.push(b("ركّز على المجالات الأضعف في الاختبارات: ", "Focus on the weakest exam domains: ") + d.weak.slice(0, 3).map((x) => `<b>${esc(x.name)}</b> (${N(x.pct)}%)`).join("، "));
+    if (d.failed.length) tips.push(b("راجع ثم أعد اختبار: ", "Review, then retake the quiz of: ") + names(d.failed));
+    if (d.unread.length) tips.push(b("أكمل دروس: ", "Finish the lessons of: ") + names(d.unread));
+    if (d.untested.length) tips.push(b("أجرِ اختبار الوحدات المكتملة: ", "Take the quiz of finished units: ") + names(d.untested));
+    if (idle == null) tips.push(b("لم يبدأ الدراسة بعد؛ تواصل معه لبدء أول درس.", "Has not started yet; reach out about the first lesson."));
+    else if (idle >= 14) tips.push(b("متوقف منذ " + N(idle) + " يومًا؛ يحتاج متابعة.", "Inactive for " + N(idle) + " days; needs a follow-up."));
+    const lv = d.levels.map((x) => esc(b(...(DIFF[x.name] || [x.name, x.name]))) + " " + N(x.pct) + "%").join(" · ");
+    return `<h3>${b("تقرير المتدرب: ", "Learner report: ")}${esc(X.uname(u))} ${window.tnBadge(c.id, X.courseNo(u.id, c.id))}</h3><p class="adm-muted" dir="auto">${esc(title(c))} · ${esc(u.email || "")}</p>
+      <div class="adm-ks kc-ks">${k(N(p.pct) + "%", b("التقدم", "Progress"))}${k(N(p.lessons) + "/" + N(p.totalLessons), b("دروس مكتملة", "Lessons done"))}${k(N(d.units.filter((x) => x.quiz && x.quiz.passed).length) + "/" + N(d.units.length), b("اختبارات وحدات ناجحة", "Unit quizzes passed"))}${k(p.last ? fmtD(p.last) : "—", b("آخر نشاط", "Last activity"))}</div>
+      <h4>${b("ما يحتاج أن يركّز عليه", "What to focus on")}</h4>${tips.length ? li(tips) : `<p class="kc-ok">✓ ${b("لا توجد نقاط ضعف ظاهرة.", "No visible weak points.")}</p>`}
+      <h4>${b("الأداء حسب المجال", "Performance by domain")}</h4>${note ? `<p class="adm-err">${esc(note)}</p>` : d.domains.length ? d.domains.map((x) => `<div class="rep-row${x.pct < 70 ? " weak" : ""}"><span dir="auto">${esc(x.name)}</span>${bar(x.pct)}<small>${N(x.pct)}% · ${N(x.n)} ${b("سؤال", "questions")}</small></div>`).join("") : `<p class="adm-muted">${b("لا توجد إجابات اختبارات مصنّفة بمجالات بعد.", "No domain-tagged exam answers yet.")}</p>`}${lv ? `<p class="adm-muted">${b("حسب الصعوبة: ", "By difficulty: ")}${lv}</p>` : ""}
+      <h4>${b("خريطة الإكمال", "Completion map")}</h4>${d.units.map((x) => `<details class="rep-u"${x.done && x.done < x.total ? " open" : ""}><summary><span dir="auto">${esc(x.title)}</span><small>${N(x.done)}/${N(x.total)} · ${x.quiz ? b("الاختبار ", "Quiz ") + N(x.quiz.best_score) + "%" + (x.quiz.passed ? " ✓" : " ✗") : b("لم يُختبر", "No quiz yet")}</small></summary>${bar(x.total ? Math.round((x.done / x.total) * 100) : 0)}<ul class="rep-ls">${x.lessons.map((l) => `<li class="${l.done ? "done" : ""}" dir="auto">${l.done ? "✓" : "○"} ${esc(l.title)}</li>`).join("")}</ul></details>`).join("") || `<p class="adm-muted">—</p>`}
+      <h4>${b("محاولات الاختبارات", "Exam attempts")}</h4>${d.attempts.length ? `<div class="adm-tblw"><table class="adm-tbl rep-t"><thead><tr><th>${b("الاختبار", "Exam")}</th><th>${b("التاريخ", "Date")}</th><th>${b("النتيجة", "Score")}</th></tr></thead><tbody>${d.attempts.map((a) => `<tr><td dir="auto">${esc(a.title || "—")}</td><td>${fmtD(a.at)}</td><td>${a.pct == null ? "—" : N(Math.round(a.pct)) + "%"}${a.passed ? " ✓" : ""}</td></tr>`).join("")}</tbody></table></div>` : `<p class="adm-muted">${b("لا محاولات بعد.", "No attempts yet.")}</p>`}`;
+  }
+  async function learnerReport(c, sid) {
+    const s = X.S.subs.find((x) => String(x.id) === String(sid)); if (!s) return;
+    const u = X.userOf(s.user_id), dlg = X.dialog(`<div class="adm-dlgf wide rep-dlg"><div class="adm-load"><span class="spin"></span></div></div>`); dlg.classList.add("wide");
+    let rows = [], note = "";
+    try { rows = (await X.rpcv("admin_learner_exam_detail", { p_user: u.id })) || []; } catch (x) { note = b("تعذّر تحميل تفاصيل الاختبارات.", "Could not load exam details."); }
+    const root = $(".rep-dlg", dlg), html = reportHtml(c, s, u, reportData(c, u.id, rows), note);
+    root.innerHTML = html + `<div class="adm-fa"><button type="button" class="btn btn-line sm" data-r="print">${ic("printer", 16)} ${b("طباعة", "Print")}</button><button type="button" class="btn btn-line sm" data-r="sub">${b("فتح الاشتراك", "Open subscription")}</button><button type="button" class="btn btn-gold sm" data-r="close">${b("إغلاق", "Close")}</button></div>`;
+    root.onclick = (e) => {
+      const t = e.target.closest("[data-r]"); if (!t) return;
+      if (t.dataset.r === "close") return dlg.close();
+      if (t.dataset.r === "sub") { dlg.close(); X.S.section = "subs"; X.S.ssel = s.id; X.S.stab = "overview"; return X.draw(); }
+      const box = document.createElement("div"); box.id = "adm-print"; box.innerHTML = html.replace(/<details class="rep-u"( open)?>/g, '<details class="rep-u" open>');
+      document.body.appendChild(box); dlg.close(); document.documentElement.classList.add("adm-printing");
+      const done = () => { box.remove(); document.documentElement.classList.remove("adm-printing"); window.removeEventListener("afterprint", done); }; window.addEventListener("afterprint", done); window.print();
+    };
   }
 
   /* ---------- التقارير ---------- */
@@ -907,6 +968,7 @@
     else if (k === "addsub") { X.S.presetProgram = K.wc; X.subDlg(null); }
     else if (k === "cancelsub") { const sb = X.S.subs.find((x) => x.id === a); if (sb) (async () => { try { if (!(await X.confirmDlg(b("إلغاء الاشتراك؟", "Cancel subscription?"), esc(X.uname(X.userOf(sb.user_id))) + b(" سيفقد الوصول إلى هذه الدورة فورًا. يبقى تقدّمه وشهاداته، ويمكن إعادة التفعيل لاحقًا.", " will lose access to this course immediately. Progress and certificates are kept; it can be reactivated later."), b("إلغاء الاشتراك", "Cancel subscription"), true))) return; await X.rpc("admin_cancel_subscription", { p_id: sb.id, p_reason: null }); await X.reload(); X.draw(); X.toast(b("تم إلغاء الاشتراك.", "Subscription cancelled.")); } catch (x) { X.toast(errText(x)); } })(); }
     else if (k === "rpf") { K.rf = a; const c = course(K.wc), ch = $("#rp-chips"), bd = $("#rp-body"); if (ch) ch.innerHTML = repChips(repRows(c)); if (bd) bd.innerHTML = repTable(c); }
+    else if (k === "sreport") learnerReport(course(K.wc), a);
     else if (k === "opensub") { X.S.section = "subs"; X.S.ssel = a; X.S.stab = "overview"; X.draw(); }
     else if (k === "exportsub") { const c = course(K.wc); (window.KGRP ? window.KGRP.load(c.id) : Promise.resolve()).then(() => X.downloadCsv("learners-" + c.id + ".csv", [["trainee_no", "name", "email", "phone", "training_group", "subscription", "start", "expiry", "progress_pct", "lessons_done", "lessons_total", "last_activity", "completed"], ...studentRows(c).map((r) => [r[12], ...r.slice(0, 12)])])); }
     else if (k === "printsub") { const c = course(K.wc); (window.KGRP ? window.KGRP.load(c.id) : Promise.resolve()).then(() => printStudents(c)); }
