@@ -751,6 +751,9 @@ input[type=text]:focus,input[type=number]:focus,input[type=email]:focus,input[ty
 [dir=rtl] .adm-tbl tbody tr.sel{box-shadow:inset -3px 0 0 var(--blue)}
 .adm-tbl .col-a{width:48px;text-align:end;position:relative}
 @media(max-width:759px){.hide-m{display:none}}
+.tn-badge{display:inline-block;white-space:nowrap;font-size:.82rem;font-weight:700;font-variant-numeric:tabular-nums;padding:2px 10px;border-radius:999px;color:var(--cc,#475569);background:color-mix(in srgb,var(--cc,#475569) 11%,#fff);border:1px solid color-mix(in srgb,var(--cc,#475569) 38%,#fff)}
+html[data-theme="dark"] .tn-badge{color:color-mix(in srgb,var(--cc,#94a3b8) 35%,#fff);background:color-mix(in srgb,var(--cc,#94a3b8) 40%,#10192e);border-color:color-mix(in srgb,var(--cc,#94a3b8) 75%,#10192e)}
+.tn-list{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:5px}
 .adm-tbl td.adm-code small{display:block;font-weight:500;color:var(--muted)}
 .adm-tbl td.adm-code{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink);width:1%}
 .adm-pick{max-height:230px;overflow:auto;border:1.5px solid var(--line);border-radius:10px;padding:4px 10px;margin-top:6px}

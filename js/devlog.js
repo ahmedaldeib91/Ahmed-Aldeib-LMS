@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-26","commit":"trainee-badges","title":"رقم المتدرب بلون دورته","changes":["يظهر رقم المتدرب (PMP-0001، CAPM-0001…) في شارة بلون مميز لكل دورة في المستخدمين والاشتراكات و«اشتراكاتي»"],"files":["js/admin.js","js/dashboard.js","js/home-data.js","css/styles.css"]},
     {"date":"2026-12-26","commit":"course-trainee-no","title":"رقم متدرب مستقل لكل دورة","changes":["رقم المستخدم USR-0001 ثابت لكل حساب","رقم المتدرب بتسلسل مستقل لكل دورة (PMP-0001، RMP-0001) يمنحه الخادم عند أول اشتراك مفعّل ولا يُعاد استخدامه","جدول course_trainees: المتدرب يقرأ أرقامه فقط"],"files":["supabase/migrations/20261226140000_course_trainee_numbers.sql","js/admin.js","js/dashboard.js","js/home-data.js","js/cloud.js","js/protect.js"]},
     {"date":"2026-12-26","commit":"usr-trn","title":"صيغة USR-001 و TRN-001","changes":["رقم المستخدم USR-001 ورقم المتدرب TRN-001؛ المتدرب يعرض الرقمين والمستخدم رقمه فقط","رقم التسجيل مبني على رقم المتدرب (TRN-001-PMP)"],"files":["js/home-data.js","js/admin.js","js/dashboard.js","css/styles.css"]},
     {"date":"2026-12-26","commit":"reg-no-short","title":"اختصار رقم التسجيل لدورات PMI","changes":["يُكتب AA-0001-RMP بدل AA-0001-PMI-RMP، ومثلها ACP و CP و PMOCP"],"files":["js/admin.js","js/dashboard.js"]},

@@ -117,3 +117,5 @@ window.passportNameMsg = (ar) => ar === false ? "Enter your name in English exac
 window.pad4 = (n) => String(n).padStart(4, "0");
 window.userNo = (p) => (p && p.member_code ? "USR-" + window.pad4(parseInt(String(p.member_code).replace(/^\D+/, ""), 10)) : "");
 window.courseNo = (code, n) => (n ? String(code).replace(/[®™\s]/g, "").toUpperCase().replace(/^PMI-/, "") + "-" + window.pad4(n) : "");
+/* شارة رقم المتدرب بلون دورته (--cc من js/course-colors.js) */
+window.tnBadge = (pid, text) => (text ? '<bdi class="tn-badge" dir="ltr" data-pid="' + String(pid).replace(/[&<>"']/g, "") + '">' + String(text).replace(/[&<>"']/g, "") + "</bdi>" : "—");
