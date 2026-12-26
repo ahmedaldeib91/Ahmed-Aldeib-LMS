@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-26","commit":"reg-no-short","title":"اختصار رقم التسجيل لدورات PMI","changes":["يُكتب AA-0001-RMP بدل AA-0001-PMI-RMP، ومثلها ACP و CP و PMOCP"],"files":["js/admin.js","js/dashboard.js"]},
     {"date":"2026-12-26","commit":"trainee-code","title":"رقم مستقل للمستخدم وللمتدرب","changes":["من سجّل ولم يشترك: USER-0005. عند أول اشتراك مفعّل يأخذ رقم متدرب AA-0001 بترتيب الاشتراك ولا يتغير","رقم التسجيل في الدورة مبني على رقم المتدرب (AA-0001-PMP)"],"files":["supabase/migrations/20261226130000_trainee_code.sql","js/admin.js","js/dashboard.js","js/home-data.js","js/cloud.js","js/protect.js"]},
     {"date":"2026-12-26","commit":"subs-table","title":"ترتيب جدول الاشتراكات","changes":["البريد تحت اسم المشترك، ورمز البرنامج في سطر واسمه تحته، والتواريخ في سطر واحد"],"files":["js/admin.js","css/styles.css"]},
     {"date":"2026-12-26","commit":"multi-subscribe","title":"إضافة عدة مشتركين لدورة دفعة واحدة","changes":["في «إضافة اشتراك» يمكن تحديد أكثر من متدرب مع البحث و«تحديد الظاهرين»","من له اشتراك قائم في الدورة يُتخطى ويُذكر، ويُضاف الباقون"],"files":["js/admin.js","css/styles.css"]},

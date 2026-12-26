@@ -537,7 +537,7 @@
   const allProgs = () => (window.KADM && KADM.list().length ? KADM.list().filter((p) => p.status !== "archived") : window.PROGRAMS);
   const progOf = (id) => (window.KADM && KADM.list().find((x) => x.id === id)) || window.PROGRAMS.find((x) => x.id === id);
   /* رقم التسجيل في دورة: رمز العضو + رمز الدورة (AA-0005-PMP) */
-  const regNo = (s) => { const u = userOf(s.user_id), p = progOf(s.program_id); return u.trainee_code ? u.trainee_code + "-" + String(p ? p.code : s.program_id).replace(/[®™\s]/g, "").toUpperCase() : "—"; };
+  const regNo = (s) => { const u = userOf(s.user_id), p = progOf(s.program_id); return u.trainee_code ? u.trainee_code + "-" + String(p ? p.code : s.program_id).replace(/[®™\s]/g, "").toUpperCase().replace(/^PMI-/, "") : "—"; };
   const cTitle = (id) => { const p = progOf(id); return p ? p.code.replace(/[®™]/g, "") + " — " + (isAr() ? p.name.ar : p.name.en) : id; };
   const progCourseList = (id) => { const p = progOf(id); return p ? p.courses.map((c) => courses().find((x) => x.id === c)).filter(Boolean) : []; };
   const eff = (s) => {
