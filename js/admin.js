@@ -46,13 +46,14 @@
     ]);
     S.subs = sb.data || []; S.events = ev.data || []; S.access = ac.data || [];
     if (window.KADM) await KADM.load();
-    const [pr, lp, qr, ar] = await Promise.all([
-      db.from("profiles").select("id,full_name,email,phone,country,city,role,status,created_at,member_code,trainee_code"),
+    const [pr, lp, qr, ar, ct] = await Promise.all([
+      db.from("profiles").select("id,full_name,email,phone,country,city,role,status,created_at,member_code"),
       db.from("lesson_progress").select("user_id,course_id,lesson_idx,completed_at"),
       db.from("quiz_results").select("user_id,course_id,best_score,passed,updated_at"),
-      db.from("articles").select("slug,category,title_ar,title_en,summary_ar,summary_en,image_url,is_published,published_at,body_ar,body_en,author_ar,author_en")
+      db.from("articles").select("slug,category,title_ar,title_en,summary_ar,summary_en,image_url,is_published,published_at,body_ar,body_en,author_ar,author_en"),
+      db.from("course_trainees").select("user_id,program_id,trainee_no")
     ]);
-    S.users = pr.data || []; S.lessons = lp.data || []; S.quizzes = qr.data || []; S.arts = ar.data || [];
+    S.users = pr.data || []; S.lessons = lp.data || []; S.quizzes = qr.data || []; S.arts = ar.data || []; S.ctr = ct.data || [];
     derive();
   }
   const rpc = async (fn, args) => { const { error } = await db.rpc(fn, args); if (error) throw error; };
@@ -61,7 +62,7 @@
   /* ---------- التصفية والترتيب ---------- */
   function visible() {
     const q = S.q.trim().toLowerCase();
-    const r = S.users.filter((u) => (S.role === "all" || kindOf(u) === S.role) && (S.status === "all" || stOf(u) === S.status) && (!q || ((u.full_name || "") + " " + (u.email || "") + " " + (u.phone || "") + " " + userNo(u) + " " + codeOf(u)).toLowerCase().includes(q)));
+    const r = S.users.filter((u) => (S.role === "all" || kindOf(u) === S.role) && (S.status === "all" || stOf(u) === S.status) && (!q || ((u.full_name || "") + " " + (u.email || "") + " " + (u.phone || "") + " " + userNo(u) + " " + courseNos(u).join(" ")).toLowerCase().includes(q)));
     const cmp = {
       new: (a, c) => String(c.created_at).localeCompare(String(a.created_at)),
       old: (a, c) => String(a.created_at).localeCompare(String(c.created_at)),
@@ -74,7 +75,9 @@
   /* ---------- عناصر صغيرة ---------- */
   /* التسمية تُشتق من الاشتراك: «متدرب» باشتراك فعّال، «متدرب سابق» إن أُلغي اشتراكه أو انتهى، وإلا «مستخدم» (المعلّق لا يُحسب). الدور المخزَّن لا يتغير */
   const kindOf = (u) => { if (u.role === "admin") return "admin"; const st = S.subs.filter((s) => s.user_id === u.id).map(eff); return st.includes("active") ? "learner" : st.includes("expired") || st.includes("cancelled") ? "past" : "user"; };
-  const codeOf = (u) => window.codeOf(u), userNo = (u) => window.userNo(u), trnNo = (u) => window.trnNo(u); /* js/home-data.js */
+  const userNo = (u) => window.userNo(u); /* js/home-data.js */
+  const courseNo = (uid, pid) => { const r = S.ctr.find((x) => x.user_id === uid && x.program_id === pid); if (!r) return ""; const p = progOf(pid); return window.courseNo(p ? p.code : pid, r.trainee_no); };
+  const courseNos = (u) => S.ctr.filter((x) => x.user_id === u.id).map((x) => courseNo(u.id, x.program_id));
   const kindLabel = (k) => (k === "admin" ? b("مدير", "Admin") : k === "learner" ? b("متدرب", "Learner") : k === "past" ? b("متدرب سابق", "Former learner") : b("مستخدم", "User"));
   const roleBadge = (u) => { const k = kindOf(u); return `<span class="abadge ${k === "admin" ? "is-admin" : k === "past" ? "is-past" : ""}">${kindLabel(k)}</span>`; };
   const statusBadge = (u) => `<span class="abadge st-${stOf(u)}"><i></i>${stOf(u) === "active" ? b("نشط", "Active") : b("موقوف", "Suspended")}</span>`;
@@ -150,7 +153,7 @@
   }
   function rowHtml(u) {
     const self = u.id === C.user.id;
-    return `<tr data-id="${esc(u.id)}" class="${S.sel === u.id ? "sel" : ""}"><td class="adm-code" dir="ltr">${u.trainee_code ? `${esc(trnNo(u))}<small>${esc(userNo(u))}</small>` : esc(userNo(u) || "—")}</td><td><button type="button" class="adm-ucell" data-id="${esc(u.id)}">${avatar(u)}<span><b>${esc(uname(u))}${self ? ` <em class="you">${b("أنت", "You")}</em>` : ""}</b><small dir="ltr">${esc(u.email || "")}</small></span></button></td>
+    return `<tr data-id="${esc(u.id)}" class="${S.sel === u.id ? "sel" : ""}"><td class="adm-code" dir="ltr">${esc(userNo(u) || "—")}${courseNos(u).map((n) => `<small>${esc(n)}</small>`).join("")}</td><td><button type="button" class="adm-ucell" data-id="${esc(u.id)}">${avatar(u)}<span><b>${esc(uname(u))}${self ? ` <em class="you">${b("أنت", "You")}</em>` : ""}</b><small dir="ltr">${esc(u.email || "")}</small></span></button></td>
       <td class="hide-m"><span dir="ltr" class="adm-phone">${u.phone ? esc(u.phone) : `<span class="adm-muted">—</span>`}</span></td><td class="hide-m">${u.country || u.city ? esc([u.country, u.city].filter(Boolean).join(" / ")) : `<span class="adm-muted">—</span>`}</td><td>${roleBadge(u)}</td><td>${statusBadge(u)}</td>
       <td class="hide-m col-joined">${fmtD(u.created_at)}</td>
       <td class="col-a"><div class="adm-qa"><button type="button" class="btn btn-line sm" data-do="view" data-id="${esc(u.id)}" title="${b("عرض التفاصيل", "View details")}" aria-label="${b("عرض التفاصيل", "View details")}">${ic("user", 15)}</button>${self ? "" : `<button type="button" class="btn btn-line sm ${stOf(u) === "active" ? "warn" : "ok"}" data-do="status" data-id="${esc(u.id)}" title="${stOf(u) === "active" ? b("إيقاف الحساب", "Suspend") : b("تفعيل الحساب", "Activate")}" aria-label="${stOf(u) === "active" ? b("إيقاف الحساب", "Suspend") : b("تفعيل الحساب", "Activate")}">${ic(stOf(u) === "active" ? "ban" : "check", 15)}</button><button type="button" class="btn btn-line sm danger" data-do="delete" data-id="${esc(u.id)}" title="${b("حذف المستخدم", "Delete user")}" aria-label="${b("حذف المستخدم", "Delete user")}">${ic("trash", 15)}</button>`}</div><div class="kebab"><button type="button" class="kb" data-menu="${esc(u.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${b("إجراءات", "Actions")}">${ic("dots", 18)}</button>
@@ -175,7 +178,7 @@
     if (S.tab === "overview") {
       const k = (n, l, i) => `<div class="adm-k"><span>${ic(i, 18)}</span><b>${N(n)}</b><small>${l}</small></div>`;
       return `<div class="adm-ks">${k(lessonsCount(u.id), b("دروس مكتملة", "Lessons done"), "book")}${k(quizzesPassed(u.id), b("اختبارات ناجحة", "Quizzes passed"), "check")}${k(coursesCompleted(u.id), b("وحدات مكتملة", "Units completed"), "trophy")}</div>
-        <dl class="adm-dl"><div><dt>${b("رقم المستخدم", "User no.")}</dt><dd dir="ltr">${esc(userNo(u) || "—")}</dd></div><div><dt>${b("رقم المتدرب", "Trainee no.")}</dt><dd dir="ltr">${esc(trnNo(u) || "—")}</dd></div><div><dt>${b("البريد", "Email")}</dt><dd dir="ltr">${esc(u.email || "—")}</dd></div><div><dt>${b("الهاتف", "Phone")}</dt><dd dir="ltr">${esc(u.phone || "—")}</dd></div><div><dt>${b("الدولة / المدينة", "Country / city")}</dt><dd>${esc([u.country, u.city].filter(Boolean).join(" / ") || "—")}</dd></div><div><dt>${b("تاريخ التسجيل", "Joined")}</dt><dd>${fmtD(u.created_at)}</dd></div><div><dt>${b("آخر نشاط", "Last activity")}</dt><dd>${fmtD(S.d.last[u.id])}</dd></div><div><dt>${b("الدور", "Role")}</dt><dd>${roleBadge(u)}</dd></div><div><dt>${b("الحالة", "Status")}</dt><dd>${statusBadge(u)}</dd></div></dl>${u.role === "admin" ? "" : `<div class="adm-fa" style="justify-content:flex-start"><button type="button" class="btn btn-line sm" data-uact="exam-results">${ic("check", 16)} ${b("نتائج اختباراته حسب الدورة", "Exam results by course")}</button></div>`}`;
+        <dl class="adm-dl"><div><dt>${b("رقم المستخدم", "User no.")}</dt><dd dir="ltr">${esc(userNo(u) || "—")}</dd></div><div><dt>${b("أرقام المتدرب", "Trainee numbers")}</dt><dd dir="ltr">${esc(courseNos(u).join(" · ") || "—")}</dd></div><div><dt>${b("البريد", "Email")}</dt><dd dir="ltr">${esc(u.email || "—")}</dd></div><div><dt>${b("الهاتف", "Phone")}</dt><dd dir="ltr">${esc(u.phone || "—")}</dd></div><div><dt>${b("الدولة / المدينة", "Country / city")}</dt><dd>${esc([u.country, u.city].filter(Boolean).join(" / ") || "—")}</dd></div><div><dt>${b("تاريخ التسجيل", "Joined")}</dt><dd>${fmtD(u.created_at)}</dd></div><div><dt>${b("آخر نشاط", "Last activity")}</dt><dd>${fmtD(S.d.last[u.id])}</dd></div><div><dt>${b("الدور", "Role")}</dt><dd>${roleBadge(u)}</dd></div><div><dt>${b("الحالة", "Status")}</dt><dd>${statusBadge(u)}</dd></div></dl>${u.role === "admin" ? "" : `<div class="adm-fa" style="justify-content:flex-start"><button type="button" class="btn btn-line sm" data-uact="exam-results">${ic("check", 16)} ${b("نتائج اختباراته حسب الدورة", "Exam results by course")}</button></div>`}`;
     }
     if (S.tab === "account") {
       return `<form id="acct" class="adm-form"><label for="ac-n">${b("الاسم الكامل", "Full name")}</label><input id="ac-n" type="text" maxlength="80" dir="ltr" lang="en" value="${esc(u.full_name || "")}">
@@ -183,7 +186,7 @@
         <div class="adm-2c"><div><label for="ac-c">${b("الدولة", "Country")}</label><select id="ac-c">${window.countryOptions(u.country || "", isAr())}</select></div><div><label for="ac-ci">${b("المدينة", "City")}</label><input id="ac-ci" type="text" maxlength="60" value="${esc(u.city || "")}"></div></div>
         <label for="ac-e">${b("البريد الإلكتروني", "Email")}</label><input id="ac-e" type="text" dir="ltr" value="${esc(u.email || "")}" readonly><p class="hint">${b("البريد للقراءة فقط.", "Email is read-only.")}</p>
         <label for="ac-d">${b("تاريخ التسجيل", "Registration date")}</label><input id="ac-d" type="date" max="${ymd(new Date())}" value="${u.created_at ? ymd(u.created_at) : ""}"><p class="hint">${b("يمكنك تعديل تاريخ تسجيل المتدرب (للتسجيل اليدوي أو التصحيح).", "You can edit the registration date (for manual registration or corrections).")}</p>
-        <label for="ac-id">${b("معرّف الحساب", "Account ID")}</label><input id="ac-id" type="text" dir="ltr" value="${esc([userNo(u), trnNo(u)].filter(Boolean).join(" · ") || "—")}" readonly>
+        <label for="ac-id">${b("معرّف الحساب", "Account ID")}</label><input id="ac-id" type="text" dir="ltr" value="${esc(userNo(u) || "—")}" readonly>
         <p id="ac-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-act="reset">${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("حفظ التغييرات", "Save changes")}</button></div></form>`;
     }
     if (S.tab === "activity") {
@@ -200,7 +203,7 @@
     if (S.tab === "subs") {
       const list = subList(u.id);
       return `<div class="adm-hbtns kc-tb"><button type="button" class="btn btn-gold sm" data-uact="sub-add">${ic("plus", 16)} ${b("إضافة اشتراك", "Add subscription")}</button></div>${list.length ? list.map((s) => { const e = eff(s); return `<article class="adm-subc"><header><b lang="ar">${esc(cTitle(s.program_id))}</b>${subBadge(e)}</header>
-        <dl class="adm-dl"><div><dt>${b("رقم التسجيل", "Registration no.")}</dt><dd dir="ltr">${esc(regNo(s))}</dd></div><div><dt>${b("الخطة", "Plan")}</dt><dd>${planLbl(s.plan)}</dd></div><div><dt>${b("البدء", "Start")}</dt><dd>${fmtD(s.starts_at)}</dd></div><div><dt>${b("الانتهاء", "Expiry")}</dt><dd>${s.expires_at ? fmtD(s.expires_at) : b("مفتوح", "Open")}</dd></div><div><dt>${b("المتبقي", "Time left")}</dt><dd>${remain(s)}</dd></div></dl>
+        <dl class="adm-dl"><div><dt>${b("رقم المتدرب", "Trainee no.")}</dt><dd dir="ltr">${esc(regNo(s))}</dd></div><div><dt>${b("الخطة", "Plan")}</dt><dd>${planLbl(s.plan)}</dd></div><div><dt>${b("البدء", "Start")}</dt><dd>${fmtD(s.starts_at)}</dd></div><div><dt>${b("الانتهاء", "Expiry")}</dt><dd>${s.expires_at ? fmtD(s.expires_at) : b("مفتوح", "Open")}</dd></div><div><dt>${b("المتبقي", "Time left")}</dt><dd>${remain(s)}</dd></div></dl>
         <div class="adm-fa"><button type="button" class="btn btn-line sm" data-uact="sub-edit" data-sid="${esc(s.id)}">${ic("edit", 15)} ${b("تعديل", "Edit")}</button>${e === "cancelled" ? `<button type="button" class="btn btn-gold sm" data-uact="sub-reactivate" data-sid="${esc(s.id)}">${b("إعادة التفعيل", "Reactivate")}</button>` : `<button type="button" class="btn btn-gold sm" data-uact="sub-extend" data-sid="${esc(s.id)}">${e === "expired" ? b("تجديد", "Renew") : b("تمديد", "Extend")}</button><button type="button" class="btn btn-line sm" data-uact="sub-cancel" data-sid="${esc(s.id)}">${b("إلغاء", "Cancel")}</button>`}</div></article>`; }).join("") : `<div class="adm-empty sm">${ic("lock", 28)}<p>${b("لا اشتراكات لهذا المستخدم.", "No subscriptions for this user.")}</p></div>`}`;
     }
     const lock = self ? `<p class="hint">${b("هذا حسابك، فبعض الإجراءات معطّلة حمايةً لك من فقدان الوصول.", "This is your account, so some actions are disabled to protect your access.")}</p>` : "";
@@ -322,7 +325,7 @@
     if (!list.length) return toast(b("لا يوجد مشتركون للطباعة.", "No subscribers to print."), true);
     const box = document.createElement("div"); box.id = "adm-print";
     box.innerHTML = `<h1>${b("قائمة المشتركين", "Subscribers list")}</h1><p>${fmtD(new Date())} · ${N(list.length)} ${b("اشتراك", "subscriptions")}</p>
-      <table><thead><tr><th>#</th><th>${b("رقم التسجيل", "Registration no.")}</th><th>${b("المشترك", "Subscriber")}</th><th>${b("البريد", "Email")}</th><th>${b("البرنامج", "Program")}</th><th>${b("الخطة", "Plan")}</th><th>${b("الحالة", "Status")}</th><th>${b("البدء", "Start")}</th><th>${b("الانتهاء", "Expiry")}</th><th>${b("المتبقي", "Remaining")}</th></tr></thead>
+      <table><thead><tr><th>#</th><th>${b("رقم المتدرب", "Trainee no.")}</th><th>${b("المشترك", "Subscriber")}</th><th>${b("البريد", "Email")}</th><th>${b("البرنامج", "Program")}</th><th>${b("الخطة", "Plan")}</th><th>${b("الحالة", "Status")}</th><th>${b("البدء", "Start")}</th><th>${b("الانتهاء", "Expiry")}</th><th>${b("المتبقي", "Remaining")}</th></tr></thead>
       <tbody>${list.map((s, i) => { const u = userOf(s.user_id); return `<tr><td>${N(i + 1)}</td><td dir="ltr">${esc(regNo(s))}</td><td>${esc(uname(u))}</td><td dir="ltr">${esc(u.email || "")}</td><td>${esc(cTitle(s.program_id))}</td><td>${planLbl(s.plan)}</td><td>${b(STL[eff(s)][0], STL[eff(s)][1])}</td><td>${fmtD(s.starts_at)}</td><td>${s.expires_at ? fmtD(s.expires_at) : "—"}</td><td>${remain(s)}</td></tr>`; }).join("")}</tbody></table>`;
     document.body.appendChild(box);
     const done = () => { box.remove(); window.removeEventListener("afterprint", done); };
@@ -349,7 +352,7 @@
       else if (f === "csv") { downloadCsv(base + "-" + today() + ".csv", rows); toast(b("تم تصدير ملف CSV.", "CSV file exported.")); }
       else pdfFn(); });
   }
-  const userRows = () => visible().map((u) => [u.full_name || "", u.email || "", u.phone || "", [u.country, u.city].filter(Boolean).join(" / "), kindOf(u), stOf(u), u.created_at ? String(u.created_at).slice(0, 10) : "", lessonsCount(u.id), coursesCompleted(u.id), userNo(u), trnNo(u)]);
+  const userRows = () => visible().map((u) => [u.full_name || "", u.email || "", u.phone || "", [u.country, u.city].filter(Boolean).join(" / "), kindOf(u), stOf(u), u.created_at ? String(u.created_at).slice(0, 10) : "", lessonsCount(u.id), coursesCompleted(u.id), userNo(u), courseNos(u).join(" · ")]);
   function exportUsers() {
     const rows = userRows();
     if (!rows.length) return toast(b("لا يوجد مستخدمون للتصدير.", "No users to export."), true);
@@ -360,7 +363,7 @@
   const lang2 = (o) => (isAr() ? o[0] : o[1]);
   function exportSubs() {
     const rows = subRows(); if (!rows.length) return toast(b("لا اشتراكات للتصدير.", "No subscriptions to export."), true);
-    exportChoice(b("تصدير الاشتراكات", "Export subscriptions"), "subscriptions", [[b("رقم التسجيل", "Registration no."), b("المشترك", "Subscriber"), b("البريد", "Email"), b("البرنامج", "Program"), b("الخطة", "Plan"), b("الحالة", "Status"), b("تاريخ البدء", "Start date"), b("تاريخ الانتهاء", "Expiry date"), b("الأيام المتبقية", "Days left")], ...rows], printSubs);
+    exportChoice(b("تصدير الاشتراكات", "Export subscriptions"), "subscriptions", [[b("رقم المتدرب", "Trainee no."), b("المشترك", "Subscriber"), b("البريد", "Email"), b("البرنامج", "Program"), b("الخطة", "Plan"), b("الحالة", "Status"), b("تاريخ البدء", "Start date"), b("تاريخ الانتهاء", "Expiry date"), b("الأيام المتبقية", "Days left")], ...rows], printSubs);
   }
   const parseDateCell = (v) => { v = String(v == null ? "" : v).trim(); if (!v) return ""; if (/^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0, 10); if (/^\d{5}(\.\d+)?$/.test(v)) { const dt = new Date(Math.round((+v - 25569) * 864e5)); return isNaN(dt) ? null : dt.toISOString().slice(0, 10); } const m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(v); if (m) return m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0"); return null; };
   async function readSheet(f, max) { if (/\.xlsx$/i.test(f.name)) return window.XLSXLITE.read(await f.arrayBuffer(), max); return parseCsv(await f.text()); }
@@ -536,8 +539,8 @@
   const userOf = (id) => S.users.find((u) => u.id === id) || { id, full_name: null, email: null, role: "learner" };
   const allProgs = () => (window.KADM && KADM.list().length ? KADM.list().filter((p) => p.status !== "archived") : window.PROGRAMS);
   const progOf = (id) => (window.KADM && KADM.list().find((x) => x.id === id)) || window.PROGRAMS.find((x) => x.id === id);
-  /* رقم التسجيل في دورة: رقم المتدرب + رمز الدورة (TRN-005-PMP) */
-  const regNo = (s) => { const u = userOf(s.user_id), p = progOf(s.program_id); return u.trainee_code ? trnNo(u) + "-" + String(p ? p.code : s.program_id).replace(/[®™\s]/g, "").toUpperCase().replace(/^PMI-/, "") : "—"; };
+  /* رقم المتدرب في دورة الاشتراك (PMP-0001) */
+  const regNo = (s) => courseNo(s.user_id, s.program_id) || "—";
   const cTitle = (id) => { const p = progOf(id); return p ? p.code.replace(/[®™]/g, "") + " — " + (isAr() ? p.name.ar : p.name.en) : id; };
   const progCourseList = (id) => { const p = progOf(id); return p ? p.courses.map((c) => courses().find((x) => x.id === c)).filter(Boolean) : []; };
   const eff = (s) => {
@@ -611,7 +614,7 @@
     const list = subsVisible(), pages = Math.max(1, Math.ceil(list.length / S.per)); if (S.spage > pages) S.spage = pages;
     const slice = list.slice((S.spage - 1) * S.per, S.spage * S.per);
     box.innerHTML = slice.length
-      ? `<div class="adm-tblw"><table class="adm-tbl adm-subs"><thead><tr><th>${b("رقم التسجيل", "Registration no.")}</th><th>${b("المشترك", "Subscriber")}</th><th>${b("البرنامج", "Program")}</th><th class="hide-m">${b("الخطة", "Plan")}</th><th>${b("الحالة", "Status")}</th><th class="hide-m col-joined">${b("البدء", "Start")}</th><th>${b("الانتهاء", "Expiry")}</th><th class="hide-m">${b("المتبقي", "Remaining")}</th><th class="col-a"><span class="sr">${b("إجراءات", "Actions")}</span></th></tr></thead><tbody>${slice.map(subRow).join("")}</tbody></table></div>
+      ? `<div class="adm-tblw"><table class="adm-tbl adm-subs"><thead><tr><th>${b("رقم المتدرب", "Trainee no.")}</th><th>${b("المشترك", "Subscriber")}</th><th>${b("البرنامج", "Program")}</th><th class="hide-m">${b("الخطة", "Plan")}</th><th>${b("الحالة", "Status")}</th><th class="hide-m col-joined">${b("البدء", "Start")}</th><th>${b("الانتهاء", "Expiry")}</th><th class="hide-m">${b("المتبقي", "Remaining")}</th><th class="col-a"><span class="sr">${b("إجراءات", "Actions")}</span></th></tr></thead><tbody>${slice.map(subRow).join("")}</tbody></table></div>
         <div class="adm-pg"><span>${b("عرض", "Showing")} ${N((S.spage - 1) * S.per + 1)}–${N(Math.min(S.spage * S.per, list.length))} ${b("من", "of")} ${N(list.length)}</span><div><button type="button" class="btn btn-line sm" data-spage="${S.spage - 1}" ${S.spage <= 1 ? "disabled" : ""}>${b("السابق", "Prev")}</button><button type="button" class="btn btn-line sm" data-spage="${S.spage + 1}" ${S.spage >= pages ? "disabled" : ""}>${b("التالي", "Next")}</button></div></div>`
       : `<div class="adm-empty">${ic("lock", 32)}<h3>${S.subs.length ? b("لا توجد اشتراكات مطابقة", "No matching subscriptions") : b("لا توجد اشتراكات بعد", "No subscriptions yet")}</h3><p>${S.subs.length ? b("جرّب تغيير البحث أو التصفية.", "Try changing the search or filters.") : b("أضف أول اشتراك يدويًا لتسجيل متدرب في دورة.", "Add the first subscription to enroll a learner in a course.")}</p></div>`;
   }
@@ -642,7 +645,7 @@
     const e = eff(s), c = courses().find((x) => x.id === s.program_id);
     if (S.stab === "overview") {
       const by = s.created_by ? uname(userOf(s.created_by)) : "—";
-      return `<dl class="adm-dl"><div><dt>${b("رقم التسجيل", "Registration no.")}</dt><dd dir="ltr">${esc(regNo(s))}</dd></div><div><dt>${b("الحالة", "Status")}</dt><dd>${subBadge(e)}</dd></div><div><dt>${b("الخطة", "Plan")}</dt><dd>${planLbl(s.plan)}</dd></div><div><dt>${b("تاريخ البدء", "Start")}</dt><dd>${fmtD(s.starts_at)}</dd></div><div><dt>${b("تاريخ الانتهاء", "Expiry")}</dt><dd>${s.expires_at ? fmtD(s.expires_at) : b("بلا انتهاء", "No expiry")}</dd></div><div><dt>${b("المتبقي", "Remaining")}</dt><dd>${remain(s)}</dd></div><div><dt>${b("أُنشئ بواسطة", "Created by")}</dt><dd>${esc(by)}</dd></div><div><dt>${b("تاريخ الإنشاء", "Created")}</dt><dd>${fmtD(s.created_at)}</dd></div></dl>
+      return `<dl class="adm-dl"><div><dt>${b("رقم المتدرب", "Trainee no.")}</dt><dd dir="ltr">${esc(regNo(s))}</dd></div><div><dt>${b("الحالة", "Status")}</dt><dd>${subBadge(e)}</dd></div><div><dt>${b("الخطة", "Plan")}</dt><dd>${planLbl(s.plan)}</dd></div><div><dt>${b("تاريخ البدء", "Start")}</dt><dd>${fmtD(s.starts_at)}</dd></div><div><dt>${b("تاريخ الانتهاء", "Expiry")}</dt><dd>${s.expires_at ? fmtD(s.expires_at) : b("بلا انتهاء", "No expiry")}</dd></div><div><dt>${b("المتبقي", "Remaining")}</dt><dd>${remain(s)}</dd></div><div><dt>${b("أُنشئ بواسطة", "Created by")}</dt><dd>${esc(by)}</dd></div><div><dt>${b("تاريخ الإنشاء", "Created")}</dt><dd>${fmtD(s.created_at)}</dd></div></dl>
         ${s.notes ? `<div class="adm-note"><h3>${b("ملاحظات", "Notes")}</h3><p>${esc(s.notes)}</p></div>` : ""}
         <div class="adm-qa">${e !== "cancelled" ? `<button type="button" class="btn btn-line sm" data-sact="edit">${ic("edit", 16)} ${b("تعديل", "Edit")}</button>${s.expires_at ? `<button type="button" class="btn btn-gold sm" data-sact="extend">${e === "expired" ? b("تجديد", "Renew") : b("تمديد", "Extend")}</button>` : ""}<button type="button" class="btn btn-danger sm" data-sact="cancel">${b("إلغاء الاشتراك", "Cancel")}</button>` : `<button type="button" class="btn btn-gold sm" data-sact="reactivate">${b("إعادة التفعيل", "Reactivate")}</button>`}<button type="button" class="btn btn-danger sm" data-sact="delete">${ic("trash", 16)} ${b("حذف الاشتراك", "Delete subscription")}</button></div>`;
     }
@@ -692,7 +695,7 @@
     } else {
       const count = () => { $("#s-count", d).textContent = b("المحددون: ", "Selected: ") + N(picked.size); };
       const fill = () => { const q = $("#s-uq", d).value.trim().toLowerCase();
-        $("#s-users", d).innerHTML = S.users.filter((u) => !q || ((u.full_name || "") + " " + (u.email || "") + " " + userNo(u) + " " + codeOf(u)).toLowerCase().includes(q)).sort((a, c) => uname(a).localeCompare(uname(c))).map((u) => `<label class="chk"><input type="checkbox" value="${esc(u.id)}" ${picked.has(u.id) ? "checked" : ""}> <span dir="auto">${u.member_code ? esc(codeOf(u)) + " · " : ""}${esc(uname(u))}</span> <small dir="ltr">${esc(u.email || "")}</small></label>`).join("") || `<p class="muted">${b("لا يوجد متدرب مطابق.", "No matching learner.")}</p>`;
+        $("#s-users", d).innerHTML = S.users.filter((u) => !q || ((u.full_name || "") + " " + (u.email || "") + " " + userNo(u) + " " + courseNos(u).join(" ")).toLowerCase().includes(q)).sort((a, c) => uname(a).localeCompare(uname(c))).map((u) => `<label class="chk"><input type="checkbox" value="${esc(u.id)}" ${picked.has(u.id) ? "checked" : ""}> <span dir="auto">${u.member_code ? esc(userNo(u)) + " · " : ""}${esc(uname(u))}</span> <small dir="ltr">${esc(u.email || "")}</small></label>`).join("") || `<p class="muted">${b("لا يوجد متدرب مطابق.", "No matching learner.")}</p>`;
         count(); };
       $("#s-users", d).onchange = (e) => { const cb = e.target; if (cb.type !== "checkbox") return; if (cb.checked) picked.add(cb.value); else picked.delete(cb.value); count(); };
       $("#s-all", d).onclick = () => { $$("#s-users input", d).forEach((x) => picked.add(x.value)); fill(); };

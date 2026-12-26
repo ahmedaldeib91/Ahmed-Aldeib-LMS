@@ -113,8 +113,7 @@ window.countryOptions = (sel, ar) => '<option value="">' + (ar ? "اختر ال�
 /* الاسم يُكتب بالإنجليزية مطابقًا لجواز السفر (يظهر على الشهادة): يُرجع الاسم منظَّفًا، أو "" إن لم يصلح (أحرف لاتينية، اسمان على الأقل). */
 window.passportName = (v) => { const n = String(v || "").replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ").trim(); return /^[A-Za-z]+(?:[ '-][A-Za-z]+)*$/.test(n) && n.indexOf(" ") > 0 ? n : ""; };
 window.passportNameMsg = (ar) => ar === false ? "Enter your name in English exactly as on your passport (Latin letters, first and family name at least)." : "اكتب الاسم بالإنجليزية مطابقًا لجواز السفر (أحرف إنجليزية، الاسم واللقب على الأقل).";
-/* المعرّفات: رقم المستخدم منذ التسجيل «USR-001»، ورقم المتدرب «TRN-001» يعطيه الخادم عند أول اشتراك مفعّل (المخزَّن في القاعدة رقم ببادئة قديمة، والعرض هنا). */
-window.idFmt = (prefix, code) => (code ? prefix + "-" + String(parseInt(String(code).replace(/^\D+/, ""), 10)).padStart(3, "0") : "");
-window.userNo = (p) => window.idFmt("USR", p && p.member_code);
-window.trnNo = (p) => window.idFmt("TRN", p && p.trainee_code);
-window.codeOf = (p) => window.trnNo(p) || window.userNo(p);
+/* المعرّفات: رقم المستخدم «USR-0001» ثابت لكل حساب؛ رقم المتدرب لكل دورة بتسلسل مستقل «PMP-0001» (جدول course_trainees). */
+window.pad4 = (n) => String(n).padStart(4, "0");
+window.userNo = (p) => (p && p.member_code ? "USR-" + window.pad4(parseInt(String(p.member_code).replace(/^\D+/, ""), 10)) : "");
+window.courseNo = (code, n) => (n ? String(code).replace(/[®™\s]/g, "").toUpperCase().replace(/^PMI-/, "") + "-" + window.pad4(n) : "");

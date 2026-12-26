@@ -27,11 +27,12 @@
   const daysLeft = (s) => (s.expires_at ? Math.ceil((new Date(s.expires_at) - Date.now()) / 864e5) : null);
 
   async function fetchData(D) {
-    const c = C(); D.subs = []; D.exams = []; D.attempts = []; D.attemptsLoaded = false; D.err = "";
+    const c = C(); D.subs = []; D.ctr = []; D.exams = []; D.attempts = []; D.attemptsLoaded = false; D.err = "";
     if (!c || !c.enabled || !c.user) { D.loaded = true; return; }
     try {
       const { data, error } = await c.client.from("subscriptions").select("id,program_id,plan,status,scope,starts_at,expires_at,created_at").eq("user_id", c.user.id).order("created_at", { ascending: false });
       if (error) throw error; D.subs = data || [];
+      { const t = await c.client.from("course_trainees").select("program_id,trainee_no").eq("user_id", c.user.id); D.ctr = t.data || []; }
       const ids = [...new Set(D.subs.filter((s) => subState(s) === "active").map((s) => s.program_id))];
       /* المساعد الذكي: الإتاحة يقرّرها الخادم فقط (مشترك بالدورة كاملة أو الاختبارات فقط + مساعد مفعّل بتعليمات منشورة) */
       D.ai = {};
@@ -293,9 +294,9 @@
 
   function profileTab(D, o) {
     const c = C(), u = c && c.user, pr = (c && c.profile) || {}, name = L().S.name || pr.full_name || "";
-    const rows = D.subs.map((s) => { const p = window.PROGRAMS.find((x) => x.id === s.program_id), st = subState(s), m = SUBST[st] || [st, "ss-pending"], reg = pr.trainee_code ? window.trnNo(pr) + "-" + String(p ? p.code : s.program_id).replace(/[®™\s]/g, "").toUpperCase().replace(/^PMI-/, "") : "—"; return `<tr><td dir="ltr">${esc(reg)}</td><td>${esc(p ? p.name.ar : s.program_id)}${s.scope === "exams" ? ` <small class="db-tag">اختبارات فقط</small>` : ""}</td><td>${esc(s.plan || "—")}</td><td><span class="abadge ${m[1]}"><i></i>${m[0]}</span></td><td>${fmt(s.starts_at)}</td><td>${s.expires_at ? fmt(s.expires_at) : "مفتوح"}</td></tr>`; }).join("");
+    const rows = D.subs.map((s) => { const p = window.PROGRAMS.find((x) => x.id === s.program_id), st = subState(s), m = SUBST[st] || [st, "ss-pending"], tn = (D.ctr || []).find((x) => x.program_id === s.program_id), reg = (tn && window.courseNo(p ? p.code : s.program_id, tn.trainee_no)) || "—"; return `<tr><td dir="ltr">${esc(reg)}</td><td>${esc(p ? p.name.ar : s.program_id)}${s.scope === "exams" ? ` <small class="db-tag">اختبارات فقط</small>` : ""}</td><td>${esc(s.plan || "—")}</td><td><span class="abadge ${m[1]}"><i></i>${m[0]}</span></td><td>${fmt(s.starts_at)}</td><td>${s.expires_at ? fmt(s.expires_at) : "مفتوح"}</td></tr>`; }).join("");
     return `${u && window.AVATAR ? window.AVATAR.box() : ""}<div class="db-two"><section class="db-box"><h3>بياناتي</h3>
-        <form id="db-pf">${pr.member_code ? `<label for="db-mc">رقم المستخدم</label><input id="db-mc" type="text" dir="ltr" readonly value="${esc(window.userNo(pr))}">` : ""}${pr.trainee_code ? `<label for="db-tn">رقم المتدرب</label><input id="db-tn" type="text" dir="ltr" readonly value="${esc(window.trnNo(pr))}">` : ""}<label for="db-nm">الاسم (كما يظهر على الشهادة)</label><input id="db-nm" type="text" maxlength="80" required dir="ltr" lang="en" value="${esc(name)}"><small class="muted name-note">يُكتب الاسم بالإنجليزية مطابقًا لجواز السفر تمامًا.</small>
+        <form id="db-pf">${pr.member_code ? `<label for="db-mc">رقم المستخدم</label><input id="db-mc" type="text" dir="ltr" readonly value="${esc(window.userNo(pr))}">` : ""}<label for="db-nm">الاسم (كما يظهر على الشهادة)</label><input id="db-nm" type="text" maxlength="80" required dir="ltr" lang="en" value="${esc(name)}"><small class="muted name-note">يُكتب الاسم بالإنجليزية مطابقًا لجواز السفر تمامًا.</small>
         <label for="db-ph">رقم الهاتف</label><input id="db-ph" type="tel" dir="ltr" maxlength="25" placeholder="+218…" value="${esc(pr.phone || "")}">
         <div class="db-2c"><div><label for="db-co">الدولة</label><select id="db-co">${window.countryOptions(pr.country || "", true)}</select></div><div><label for="db-ci">المدينة</label><input id="db-ci" type="text" maxlength="60" value="${esc(pr.city || "")}"></div></div>
         <label for="db-em">البريد الإلكتروني</label><input id="db-em" type="email" dir="ltr" value="${esc((u && u.email) || pr.email || "")}" readonly>
@@ -303,7 +304,7 @@
         <p class="db-msg" id="db-pm" role="status"></p><button class="btn" type="submit">حفظ البيانات</button></form></section>
       ${u ? `<section class="db-box"><h3>تغيير كلمة المرور</h3><form id="db-pw"><label for="db-p1">كلمة المرور الجديدة</label><input id="db-p1" type="password" minlength="10" autocomplete="new-password" required><label for="db-p2">تأكيد كلمة المرور</label><input id="db-p2" type="password" minlength="10" autocomplete="new-password" required><p class="db-msg" id="db-wm" role="status"></p><button class="btn alt" type="submit">تحديث كلمة المرور</button></form></section>` : ""}</div>
       ${u && window.PUSH && window.PUSH.enabled() ? window.PUSH.box() : ""}
-      <section class="db-box"><h3>اشتراكاتي</h3>${rows ? `<div class="db-tw"><table class="db-t"><thead><tr><th>رقم التسجيل</th><th>البرنامج</th><th>الخطة</th><th>الحالة</th><th>البداية</th><th>الانتهاء</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="db-muted">لا توجد اشتراكات مسجلة على حسابك.</p>`}
+      <section class="db-box"><h3>اشتراكاتي</h3>${rows ? `<div class="db-tw"><table class="db-t"><thead><tr><th>رقم المتدرب</th><th>البرنامج</th><th>الخطة</th><th>الحالة</th><th>البداية</th><th>الانتهاء</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="db-muted">لا توجد اشتراكات مسجلة على حسابك.</p>`}
         <p class="db-muted">لتجديد اشتراك أو تفعيل برنامج جديد، تواصل معنا عبر واتساب من صفحة البرنامج.</p></section>
 `;
   }
