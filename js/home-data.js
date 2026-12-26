@@ -115,7 +115,7 @@ window.passportName = (v) => { const n = String(v || "").replace(/[\u2018\u2019]
 window.passportNameMsg = (ar) => ar === false ? "Enter your name in English exactly as on your passport (Latin letters, first and family name at least)." : "اكتب الاسم بالإنجليزية مطابقًا لجواز السفر (أحرف إنجليزية، الاسم واللقب على الأقل).";
 /* المعرّفات: رقم المستخدم «USR-0001» ثابت لكل حساب؛ رقم المتدرب لكل دورة بتسلسل مستقل «PMP-0001» (جدول course_trainees). */
 window.pad4 = (n) => String(n).padStart(4, "0");
-window.userNo = (p) => (p && p.member_code ? "USR-" + window.pad4(parseInt(String(p.member_code).replace(/^\D+/, ""), 10)) : "");
+window.userNo = (p) => (p && p.role === "admin" ? "ADMIN" : p && p.member_code ? "USR-" + window.pad4(parseInt(String(p.member_code).replace(/^\D+/, ""), 10)) : "");
 window.courseNo = (code, n) => (n ? String(code).replace(/[®™\s]/g, "").toUpperCase().replace(/^PMI-/, "") + "-" + window.pad4(n) : "");
 /* شارة رقم المتدرب بلون دورته (--cc من js/course-colors.js) */
 window.tnBadge = (pid, text) => (text ? '<bdi class="tn-badge" dir="ltr" data-pid="' + String(pid).replace(/[&<>"']/g, "") + '">' + String(text).replace(/[&<>"']/g, "") + "</bdi>" : "—");

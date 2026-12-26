@@ -76,9 +76,11 @@
   /* التسمية تُشتق من الاشتراك: «متدرب» باشتراك فعّال، «متدرب سابق» إن أُلغي اشتراكه أو انتهى، وإلا «مستخدم» (المعلّق لا يُحسب). الدور المخزَّن لا يتغير */
   const kindOf = (u) => { if (u.role === "admin") return "admin"; const st = S.subs.filter((s) => s.user_id === u.id).map(eff); return st.includes("active") ? "learner" : st.includes("expired") || st.includes("cancelled") ? "past" : "user"; };
   const userNo = (u) => window.userNo(u); /* js/home-data.js */
-  const courseNo = (uid, pid) => { const r = S.ctr.find((x) => x.user_id === uid && x.program_id === pid); if (!r) return ""; const p = progOf(pid); return window.courseNo(p ? p.code : pid, r.trainee_no); };
-  const tnBadges = (u) => S.ctr.filter((x) => x.user_id === u.id).map((x) => window.tnBadge(x.program_id, courseNo(u.id, x.program_id))).join(" ");
-  const courseNos = (u) => S.ctr.filter((x) => x.user_id === u.id).map((x) => courseNo(u.id, x.program_id));
+  /* المدير خارج التسلسل: دورته «CAPM-ADMIN» */
+  const courseNo = (uid, pid) => { const u = S.users.find((x) => x.id === uid), r = u && u.role === "admin" ? { trainee_no: "ADMIN" } : S.ctr.find((x) => x.user_id === uid && x.program_id === pid); if (!r) return ""; const p = progOf(pid); return window.courseNo(p ? p.code : pid, r.trainee_no); };
+  const progIds = (u) => Array.from(new Set((u.role === "admin" ? S.subs : S.ctr).filter((x) => x.user_id === u.id).map((x) => x.program_id)));
+  const tnBadges = (u) => progIds(u).map((pid) => window.tnBadge(pid, courseNo(u.id, pid))).join(" ");
+  const courseNos = (u) => progIds(u).map((pid) => courseNo(u.id, pid));
   const kindLabel = (k) => (k === "admin" ? b("مدير", "Admin") : k === "learner" ? b("متدرب", "Learner") : k === "past" ? b("متدرب سابق", "Former learner") : b("مستخدم", "User"));
   const roleBadge = (u) => { const k = kindOf(u); return `<span class="abadge ${k === "admin" ? "is-admin" : k === "past" ? "is-past" : ""}">${kindLabel(k)}</span>`; };
   const statusBadge = (u) => `<span class="abadge st-${stOf(u)}"><i></i>${stOf(u) === "active" ? b("نشط", "Active") : b("موقوف", "Suspended")}</span>`;
@@ -154,7 +156,7 @@
   }
   function rowHtml(u) {
     const self = u.id === C.user.id;
-    return `<tr data-id="${esc(u.id)}" class="${S.sel === u.id ? "sel" : ""}"><td class="adm-code" dir="ltr">${esc(userNo(u) || "—")}${S.ctr.some((x) => x.user_id === u.id) ? `<span class="tn-list">${tnBadges(u)}</span>` : ""}</td><td><button type="button" class="adm-ucell" data-id="${esc(u.id)}">${avatar(u)}<span><b>${esc(uname(u))}${self ? ` <em class="you">${b("أنت", "You")}</em>` : ""}</b><small dir="ltr">${esc(u.email || "")}</small></span></button></td>
+    return `<tr data-id="${esc(u.id)}" class="${S.sel === u.id ? "sel" : ""}"><td class="adm-code" dir="ltr">${esc(userNo(u) || "—")}${progIds(u).length ? `<span class="tn-list">${tnBadges(u)}</span>` : ""}</td><td><button type="button" class="adm-ucell" data-id="${esc(u.id)}">${avatar(u)}<span><b>${esc(uname(u))}${self ? ` <em class="you">${b("أنت", "You")}</em>` : ""}</b><small dir="ltr">${esc(u.email || "")}</small></span></button></td>
       <td class="hide-m"><span dir="ltr" class="adm-phone">${u.phone ? esc(u.phone) : `<span class="adm-muted">—</span>`}</span></td><td class="hide-m">${u.country || u.city ? esc([u.country, u.city].filter(Boolean).join(" / ")) : `<span class="adm-muted">—</span>`}</td><td>${roleBadge(u)}</td><td>${statusBadge(u)}</td>
       <td class="hide-m col-joined">${fmtD(u.created_at)}</td>
       <td class="col-a"><div class="adm-qa"><button type="button" class="btn btn-line sm" data-do="view" data-id="${esc(u.id)}" title="${b("عرض التفاصيل", "View details")}" aria-label="${b("عرض التفاصيل", "View details")}">${ic("user", 15)}</button>${self ? "" : `<button type="button" class="btn btn-line sm ${stOf(u) === "active" ? "warn" : "ok"}" data-do="status" data-id="${esc(u.id)}" title="${stOf(u) === "active" ? b("إيقاف الحساب", "Suspend") : b("تفعيل الحساب", "Activate")}" aria-label="${stOf(u) === "active" ? b("إيقاف الحساب", "Suspend") : b("تفعيل الحساب", "Activate")}">${ic(stOf(u) === "active" ? "ban" : "check", 15)}</button><button type="button" class="btn btn-line sm danger" data-do="delete" data-id="${esc(u.id)}" title="${b("حذف المستخدم", "Delete user")}" aria-label="${b("حذف المستخدم", "Delete user")}">${ic("trash", 15)}</button>`}</div><div class="kebab"><button type="button" class="kb" data-menu="${esc(u.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${b("إجراءات", "Actions")}">${ic("dots", 18)}</button>
