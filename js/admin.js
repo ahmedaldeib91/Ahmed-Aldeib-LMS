@@ -171,7 +171,7 @@
   /* ---------- لوحة التفاصيل ---------- */
   function detailsPanel() {
     const u = S.users.find((x) => x.id === S.sel); if (!u) return "";
-    const tabs = [["overview", b("نظرة عامة", "Overview")], ["account", b("بيانات الحساب", "Account")], ["activity", b("نشاط التعلم", "Activity")], ["courses", b("الدورات", "Courses")], ["controls", b("التحكم", "Controls")]];
+    const tabs = [["overview", b("نظرة عامة", "Overview")], ["account", b("بيانات الحساب", "Account")], ["controls", b("التحكم", "Controls")]];
     return `<aside class="adm-panel" aria-label="${b("تفاصيل المستخدم", "User details")}"><header class="adm-ph">${avatar(u, true)}<div class="adm-pt"><h2>${esc(uname(u))}</h2><p dir="ltr">${esc(u.email || "")}</p><div class="badges">${roleBadge(u)}${statusBadge(u)}</div></div><button type="button" class="adm-x" data-act="close" aria-label="${b("إغلاق", "Close")}">${ic("close", 20)}</button></header>
       <div class="adm-tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" class="${S.tab === k ? "on" : ""}" aria-selected="${S.tab === k}" data-tab="${k}">${l}</button>`).join("")}</div>
       <div class="adm-pbody">${panelBody(u)}</div></aside>`;
@@ -191,17 +191,6 @@
         <label for="ac-d">${b("تاريخ التسجيل", "Registration date")}</label><input id="ac-d" type="date" max="${ymd(new Date())}" value="${u.created_at ? ymd(u.created_at) : ""}"><p class="hint">${b("يمكنك تعديل تاريخ تسجيل المتدرب (للتسجيل اليدوي أو التصحيح).", "You can edit the registration date (for manual registration or corrections).")}</p>
         <label for="ac-id">${b("معرّف الحساب", "Account ID")}</label><input id="ac-id" type="text" dir="ltr" value="${esc(userNo(u) || "—")}" readonly>
         <p id="ac-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-act="reset">${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("حفظ التغييرات", "Save changes")}</button></div></form>`;
-    }
-    if (S.tab === "activity") {
-      const ev = [];
-      S.lessons.filter((r) => r.user_id === u.id).forEach((r) => { const c = courses().find((x) => x.id === r.course_id); ev.push({ t: r.completed_at, i: "book", txt: b("أكمل درس: ", "Completed lesson: ") + (c && c.lessons[r.lesson_idx] && c.lessons[r.lesson_idx].title ? c.lessons[r.lesson_idx].title : "#" + (r.lesson_idx + 1)), sub: c ? c.title : r.course_id }); });
-      S.quizzes.filter((r) => r.user_id === u.id).forEach((r) => { const c = courses().find((x) => x.id === r.course_id); ev.push({ t: r.updated_at, i: r.passed ? "check" : "close", txt: (r.passed ? b("اجتاز الاختبار", "Passed the quiz") : b("حاول الاختبار", "Attempted the quiz")) + " · " + N(r.best_score) + "%", sub: c ? c.title : r.course_id }); });
-      ev.sort((a, c) => String(c.t).localeCompare(String(a.t)));
-      return ev.length ? `<ol class="adm-tl">${ev.slice(0, 40).map((e) => `<li><span class="dot">${ic(e.i, 14)}</span><div><b lang="ar">${esc(e.txt)}</b><small lang="ar">${esc(e.sub)}</small></div><time>${fmtD(e.t)}</time></li>`).join("")}</ol>` : `<div class="adm-empty sm">${ic("book", 28)}<p>${b("لا يوجد نشاط تعلم بعد.", "No learning activity yet.")}</p></div>`;
-    }
-    if (S.tab === "courses") { /* الدورات (البرامج) المسجَّل بها فقط، من اشتراكاته؛ بلا قائمة دروس */
-      const seen = new Set(), rows = subList(u.id).filter((s) => (seen.has(s.program_id) ? false : (seen.add(s.program_id), true)));
-      return rows.length ? `<div class="adm-courses">${rows.map((s) => { const e = eff(s); return `<div class="adm-course"><div class="ch"><b lang="ar">${esc(cTitle(s.program_id))}</b>${subBadge(e)}</div><small>${s.scope === "exams" ? b("اختبارات فقط", "Exams only") : b("دورة كاملة", "Full course")} · ${b("البدء: ", "Start: ")}${fmtD(s.starts_at)} · ${b("الانتهاء: ", "Expiry: ")}${s.expires_at ? fmtD(s.expires_at) : b("بلا انتهاء", "No expiry")}</small></div>`; }).join("")}</div>` : `<div class="adm-empty sm">${ic("book", 28)}<p>${b("غير مسجَّل في أي دورة.", "Not enrolled in any course.")}</p></div>`;
     }
     if (S.tab === "subs") {
       const list = subList(u.id);
