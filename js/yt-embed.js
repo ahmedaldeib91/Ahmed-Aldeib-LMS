@@ -64,7 +64,7 @@
   const btn = (act, inner, label) => '<button type="button" class="yt-b" data-a="' + act + '" aria-label="' + label + '" title="' + label + '">' + inner + "</button>";
 
   /* أشكال العلامة: إطار (الافتراضي) أو دائرة أو سهم أو رقم/كلمة. dir اتجاه السهم: down | up | left | right */
-  const ARROW = '<svg viewBox="0 0 24 36"><path d="M8 2h8v19h6L12 34 2 21h6z"/></svg>';
+  const ARROW = '<svg viewBox="0 0 20 48"><path d="M8.4 2.6a1.6 1.6 0 013.2 0V33H18L10 48 2 33h6.4z"/></svg>';
   function markHtml(m) {
     const x = +m.x, y = +m.y, w = +m.w, h = +m.h, kind = m.kind || "box", ok = m.label === "✓" ? " ok" : "", tag = m.label ? '<b class="yt-tag' + ok + '" dir="auto">' + esc(m.label) + "</b>" : "";
     const pin = (dir, inner) => { const p = dir === "up" ? [x + w / 2, y + h] : dir === "right" ? [x, y + h / 2] : dir === "left" ? [x + w, y + h / 2] : [x + w / 2, y]; return '<span class="yt-pin ' + dir + '" style="left:' + p[0] * 100 + "%;top:" + p[1] * 100 + '%">' + inner + "</span>"; };

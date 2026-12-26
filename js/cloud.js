@@ -246,7 +246,7 @@
   C.profile = null;
   C.loadProfile = async () => {
     if (!C.user) { C.profile = null; return null; }
-    const { data } = await C.client.from("profiles").select("role,full_name,email,phone,country,city").eq("id", C.user.id).maybeSingle();
+    const { data } = await C.client.from("profiles").select("role,full_name,email,phone,country,city,member_code").eq("id", C.user.id).maybeSingle();
     C.profile = data || null; return C.profile;
   };
   C.isAdmin = () => !!(C.profile && C.profile.role === "admin");

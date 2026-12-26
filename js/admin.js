@@ -47,7 +47,7 @@
     S.subs = sb.data || []; S.events = ev.data || []; S.access = ac.data || [];
     if (window.KADM) await KADM.load();
     const [pr, lp, qr, ar] = await Promise.all([
-      db.from("profiles").select("id,full_name,email,phone,country,city,role,status,created_at"),
+      db.from("profiles").select("id,full_name,email,phone,country,city,role,status,created_at,member_code"),
       db.from("lesson_progress").select("user_id,course_id,lesson_idx,completed_at"),
       db.from("quiz_results").select("user_id,course_id,best_score,passed,updated_at"),
       db.from("articles").select("slug,category,title_ar,title_en,summary_ar,summary_en,image_url,is_published,published_at,body_ar,body_en,author_ar,author_en")
@@ -61,7 +61,7 @@
   /* ---------- التصفية والترتيب ---------- */
   function visible() {
     const q = S.q.trim().toLowerCase();
-    const r = S.users.filter((u) => (S.role === "all" || kindOf(u) === S.role) && (S.status === "all" || stOf(u) === S.status) && (!q || ((u.full_name || "") + " " + (u.email || "") + " " + (u.phone || "")).toLowerCase().includes(q)));
+    const r = S.users.filter((u) => (S.role === "all" || kindOf(u) === S.role) && (S.status === "all" || stOf(u) === S.status) && (!q || ((u.full_name || "") + " " + (u.email || "") + " " + (u.phone || "") + " " + (u.member_code || "")).toLowerCase().includes(q)));
     const cmp = {
       new: (a, c) => String(c.created_at).localeCompare(String(a.created_at)),
       old: (a, c) => String(a.created_at).localeCompare(String(c.created_at)),
@@ -149,7 +149,7 @@
   }
   function rowHtml(u) {
     const self = u.id === C.user.id;
-    return `<tr data-id="${esc(u.id)}" class="${S.sel === u.id ? "sel" : ""}"><td><button type="button" class="adm-ucell" data-id="${esc(u.id)}">${avatar(u)}<span><b>${esc(uname(u))}${self ? ` <em class="you">${b("أنت", "You")}</em>` : ""}</b><small dir="ltr">${esc(u.email || "")}</small></span></button></td>
+    return `<tr data-id="${esc(u.id)}" class="${S.sel === u.id ? "sel" : ""}"><td><button type="button" class="adm-ucell" data-id="${esc(u.id)}">${avatar(u)}<span><b>${esc(uname(u))}${self ? ` <em class="you">${b("أنت", "You")}</em>` : ""}</b><small dir="ltr">${u.member_code ? esc(u.member_code) + " · " : ""}${esc(u.email || "")}</small></span></button></td>
       <td class="hide-m"><span dir="ltr" class="adm-phone">${u.phone ? esc(u.phone) : `<span class="adm-muted">—</span>`}</span></td><td class="hide-m">${u.country || u.city ? esc([u.country, u.city].filter(Boolean).join(" / ")) : `<span class="adm-muted">—</span>`}</td><td>${roleBadge(u)}</td><td>${statusBadge(u)}</td>
       <td class="hide-m col-joined">${fmtD(u.created_at)}</td>
       <td class="col-a"><div class="adm-qa"><button type="button" class="btn btn-line sm" data-do="view" data-id="${esc(u.id)}" title="${b("عرض التفاصيل", "View details")}" aria-label="${b("عرض التفاصيل", "View details")}">${ic("user", 15)}</button>${self ? "" : `<button type="button" class="btn btn-line sm ${stOf(u) === "active" ? "warn" : "ok"}" data-do="status" data-id="${esc(u.id)}" title="${stOf(u) === "active" ? b("إيقاف الحساب", "Suspend") : b("تفعيل الحساب", "Activate")}" aria-label="${stOf(u) === "active" ? b("إيقاف الحساب", "Suspend") : b("تفعيل الحساب", "Activate")}">${ic(stOf(u) === "active" ? "ban" : "check", 15)}</button><button type="button" class="btn btn-line sm danger" data-do="delete" data-id="${esc(u.id)}" title="${b("حذف المستخدم", "Delete user")}" aria-label="${b("حذف المستخدم", "Delete user")}">${ic("trash", 15)}</button>`}</div><div class="kebab"><button type="button" class="kb" data-menu="${esc(u.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${b("إجراءات", "Actions")}">${ic("dots", 18)}</button>
@@ -174,10 +174,10 @@
     if (S.tab === "overview") {
       const k = (n, l, i) => `<div class="adm-k"><span>${ic(i, 18)}</span><b>${N(n)}</b><small>${l}</small></div>`;
       return `<div class="adm-ks">${k(lessonsCount(u.id), b("دروس مكتملة", "Lessons done"), "book")}${k(quizzesPassed(u.id), b("اختبارات ناجحة", "Quizzes passed"), "check")}${k(coursesCompleted(u.id), b("وحدات مكتملة", "Units completed"), "trophy")}</div>
-        <dl class="adm-dl"><div><dt>${b("البريد", "Email")}</dt><dd dir="ltr">${esc(u.email || "—")}</dd></div><div><dt>${b("الهاتف", "Phone")}</dt><dd dir="ltr">${esc(u.phone || "—")}</dd></div><div><dt>${b("الدولة / المدينة", "Country / city")}</dt><dd>${esc([u.country, u.city].filter(Boolean).join(" / ") || "—")}</dd></div><div><dt>${b("تاريخ التسجيل", "Joined")}</dt><dd>${fmtD(u.created_at)}</dd></div><div><dt>${b("آخر نشاط", "Last activity")}</dt><dd>${fmtD(S.d.last[u.id])}</dd></div><div><dt>${b("الدور", "Role")}</dt><dd>${roleBadge(u)}</dd></div><div><dt>${b("الحالة", "Status")}</dt><dd>${statusBadge(u)}</dd></div></dl>${u.role === "admin" ? "" : `<div class="adm-fa" style="justify-content:flex-start"><button type="button" class="btn btn-line sm" data-uact="exam-results">${ic("check", 16)} ${b("نتائج اختباراته حسب الدورة", "Exam results by course")}</button></div>`}`;
+        <dl class="adm-dl"><div><dt>${b("رمز العضو", "Member code")}</dt><dd dir="ltr">${esc(u.member_code || "—")}</dd></div><div><dt>${b("البريد", "Email")}</dt><dd dir="ltr">${esc(u.email || "—")}</dd></div><div><dt>${b("الهاتف", "Phone")}</dt><dd dir="ltr">${esc(u.phone || "—")}</dd></div><div><dt>${b("الدولة / المدينة", "Country / city")}</dt><dd>${esc([u.country, u.city].filter(Boolean).join(" / ") || "—")}</dd></div><div><dt>${b("تاريخ التسجيل", "Joined")}</dt><dd>${fmtD(u.created_at)}</dd></div><div><dt>${b("آخر نشاط", "Last activity")}</dt><dd>${fmtD(S.d.last[u.id])}</dd></div><div><dt>${b("الدور", "Role")}</dt><dd>${roleBadge(u)}</dd></div><div><dt>${b("الحالة", "Status")}</dt><dd>${statusBadge(u)}</dd></div></dl>${u.role === "admin" ? "" : `<div class="adm-fa" style="justify-content:flex-start"><button type="button" class="btn btn-line sm" data-uact="exam-results">${ic("check", 16)} ${b("نتائج اختباراته حسب الدورة", "Exam results by course")}</button></div>`}`;
     }
     if (S.tab === "account") {
-      return `<form id="acct" class="adm-form"><label for="ac-n">${b("الاسم الكامل", "Full name")}</label><input id="ac-n" type="text" maxlength="80" value="${esc(u.full_name || "")}">
+      return `<form id="acct" class="adm-form"><label for="ac-n">${b("الاسم الكامل", "Full name")}</label><input id="ac-n" type="text" maxlength="80" dir="ltr" lang="en" value="${esc(u.full_name || "")}">
         <label for="ac-p">${b("رقم الهاتف", "Phone number")}</label><input id="ac-p" type="tel" dir="ltr" maxlength="25" placeholder="+218…" value="${esc(u.phone || "")}">
         <div class="adm-2c"><div><label for="ac-c">${b("الدولة", "Country")}</label><select id="ac-c">${window.countryOptions(u.country || "", isAr())}</select></div><div><label for="ac-ci">${b("المدينة", "City")}</label><input id="ac-ci" type="text" maxlength="60" value="${esc(u.city || "")}"></div></div>
         <label for="ac-e">${b("البريد الإلكتروني", "Email")}</label><input id="ac-e" type="text" dir="ltr" value="${esc(u.email || "")}" readonly><p class="hint">${b("البريد للقراءة فقط.", "Email is read-only.")}</p>
@@ -245,7 +245,7 @@
   }
   function addUserDlg() {
     const d = dialog(`<form class="adm-dlgf" id="addf"><h3>${b("إضافة مستخدم", "Add User")}</h3><p>${b("يُنشأ الحساب فورًا ويستطيع صاحبه الدخول بالبريد وكلمة المرور.", "The account is created immediately and can log in with this email and password.")}</p>
-      <label for="n-name">${b("الاسم الكامل", "Full name")}</label><input id="n-name" type="text" required maxlength="80" autocomplete="off">
+      <label for="n-name">${b("الاسم الكامل", "Full name")}</label><input id="n-name" type="text" required maxlength="80" autocomplete="off" dir="ltr" lang="en" placeholder="AHMED MOHAMED ALI"><p class="hint">${b("بالإنجليزية مطابقًا لجواز السفر (يظهر على الشهادة).", "In English, exactly as on the passport (shown on the certificate).")}</p>
       <label for="n-email">${b("البريد الإلكتروني", "Email")}</label><input id="n-email" type="email" required dir="ltr" autocomplete="off">
       <label for="n-phone">${b("رقم الهاتف (اختياري)", "Phone (optional)")}</label><input id="n-phone" type="tel" dir="ltr" maxlength="25" autocomplete="off" placeholder="+218…">
       <div class="adm-2c"><div><label for="n-co">${b("الدولة (اختياري)", "Country (optional)")}</label><select id="n-co">${window.countryOptions("", isAr())}</select></div><div><label for="n-ci">${b("المدينة (اختياري)", "City (optional)")}</label><input id="n-ci" type="text" maxlength="60"></div></div>
@@ -257,8 +257,9 @@
     $("#addf", d).onsubmit = async (e) => {
       e.preventDefault(); const btn = $("[type=submit]", d), err = $("#n-err", d); err.textContent = ""; btn.disabled = true;
       try {
+        const fullName = window.passportName($("#n-name", d).value); if (!fullName) throw new Error(window.passportNameMsg(isAr()));
         const leak = leakCheck($("#n-pass", d).value); /* يعمل بالتوازي مع إنشاء الحساب ولا يؤخّره */
-        const uid = await createUserFn({ email: $("#n-email", d).value.trim(), password: $("#n-pass", d).value, full_name: $("#n-name", d).value.trim(), phone: /^[0-9+() -]{5,25}$/.test($("#n-phone", d).value.trim()) ? $("#n-phone", d).value.trim() : "", country: $("#n-co", d).value, city: $("#n-ci", d).value.trim() });
+        const uid = await createUserFn({ email: $("#n-email", d).value.trim(), password: $("#n-pass", d).value, full_name: fullName, phone: /^[0-9+() -]{5,25}$/.test($("#n-phone", d).value.trim()) ? $("#n-phone", d).value.trim() : "", country: $("#n-co", d).value, city: $("#n-ci", d).value.trim() });
         if ($("#n-role", d).value === "admin") await rpc("admin_set_role", { target: uid, new_role: "admin" });
         const regV = $("#n-reg", d).value; let warn = "";
         if (regV) { try { await rpc("admin_set_registration_date", { target: uid, new_date: startISO(regV) }); } catch (z) { warn = errMsg(z); } }
@@ -347,11 +348,11 @@
       else if (f === "csv") { downloadCsv(base + "-" + today() + ".csv", rows); toast(b("تم تصدير ملف CSV.", "CSV file exported.")); }
       else pdfFn(); });
   }
-  const userRows = () => visible().map((u) => [u.full_name || "", u.email || "", u.phone || "", [u.country, u.city].filter(Boolean).join(" / "), kindOf(u), stOf(u), u.created_at ? String(u.created_at).slice(0, 10) : "", lessonsCount(u.id), coursesCompleted(u.id)]);
+  const userRows = () => visible().map((u) => [u.full_name || "", u.email || "", u.phone || "", [u.country, u.city].filter(Boolean).join(" / "), kindOf(u), stOf(u), u.created_at ? String(u.created_at).slice(0, 10) : "", lessonsCount(u.id), coursesCompleted(u.id), u.member_code || ""]);
   function exportUsers() {
     const rows = userRows();
     if (!rows.length) return toast(b("لا يوجد مستخدمون للتصدير.", "No users to export."), true);
-    exportChoice(b("تصدير المستخدمين", "Export users"), "users", [[b("الاسم", "Name"), b("البريد", "Email"), b("الهاتف", "Phone"), b("الدولة / المدينة", "Country / city"), b("الدور", "Role"), b("حالة الحساب", "Account status"), b("تاريخ التسجيل", "Registered"), b("دروس مكتملة", "Lessons done"), b("وحدات مكتملة", "Units done")], ...rows], printUsers);
+    exportChoice(b("تصدير المستخدمين", "Export users"), "users", [[b("الاسم", "Name"), b("البريد", "Email"), b("الهاتف", "Phone"), b("الدولة / المدينة", "Country / city"), b("الدور", "Role"), b("حالة الحساب", "Account status"), b("تاريخ التسجيل", "Registered"), b("دروس مكتملة", "Lessons done"), b("وحدات مكتملة", "Units done"), b("رمز العضو", "Member code")], ...rows], printUsers);
   }
   /* ---- الاشتراكات: صفوف التصدير والاستيراد ---- */
   const subRows = () => subsVisible().map((s) => { const u = userOf(s.user_id); return [uname(u), u.email || "", cTitle(s.program_id) + (s.scope === "exams" ? " (" + (isAr() ? "الاختبارات فقط" : "Exams only") + ")" : ""), PLANS[s.plan] ? lang2(PLANS[s.plan]) : s.plan, lang2(STL[eff(s)]), s.starts_at ? String(s.starts_at).slice(0, 10) : "", s.expires_at ? String(s.expires_at).slice(0, 10) : "", s.expires_at ? (eff(s) === "cancelled" ? "" : Math.ceil((new Date(s.expires_at).getTime() - Date.now()) / 864e5)) : ""]; });
@@ -405,8 +406,8 @@
     const box = document.createElement("div"); box.id = "adm-print";
     const stL = (s) => (s === "active" ? b("نشط", "Active") : b("موقوف", "Suspended"));
     box.innerHTML = `<h1>${b("قائمة المستخدمين", "Users list")}</h1><p>${fmtD(new Date())} · ${N(rows.length)} ${b("مستخدم", "users")}</p>
-      <table><thead><tr><th>#</th><th>${b("الاسم", "Name")}</th><th>${b("البريد", "Email")}</th><th>${b("الهاتف", "Phone")}</th><th>${b("الدولة / المدينة", "Country / city")}</th><th>${b("الدور", "Role")}</th><th>${b("الحالة", "Status")}</th><th>${b("التسجيل", "Joined")}</th><th>${b("دروس", "Lessons")}</th></tr></thead>
-      <tbody>${rows.map((r, i) => `<tr><td>${N(i + 1)}</td><td>${esc(r[0] || "—")}</td><td dir="ltr">${esc(r[1])}</td><td dir="ltr">${esc(r[2])}</td><td>${esc(r[3])}</td><td>${kindLabel(r[4])}</td><td>${stL(r[5])}</td><td>${esc(r[6])}</td><td>${N(r[7])}</td></tr>`).join("")}</tbody></table>`;
+      <table><thead><tr><th>#</th><th>${b("الرمز", "Code")}</th><th>${b("الاسم", "Name")}</th><th>${b("البريد", "Email")}</th><th>${b("الهاتف", "Phone")}</th><th>${b("الدولة / المدينة", "Country / city")}</th><th>${b("الدور", "Role")}</th><th>${b("الحالة", "Status")}</th><th>${b("التسجيل", "Joined")}</th><th>${b("دروس", "Lessons")}</th></tr></thead>
+      <tbody>${rows.map((r, i) => `<tr><td>${N(i + 1)}</td><td dir="ltr">${esc(r[9])}</td><td>${esc(r[0] || "—")}</td><td dir="ltr">${esc(r[1])}</td><td dir="ltr">${esc(r[2])}</td><td>${esc(r[3])}</td><td>${kindLabel(r[4])}</td><td>${stL(r[5])}</td><td>${esc(r[6])}</td><td>${N(r[7])}</td></tr>`).join("")}</tbody></table>`;
     document.body.appendChild(box);
     const done = () => { box.remove(); window.removeEventListener("afterprint", done); };
     window.addEventListener("afterprint", done); window.print();
@@ -429,7 +430,7 @@
   const IMPORT_MAX = 200;
   function importDlg() {
     const d = dialog(`<form class="adm-dlgf" id="impf"><h3>${b("استيراد مستخدمين", "Import users")}</h3>
-      <p>${b("ارفع ملف Excel (.xlsx) أو CSV بالأعمدة: full_name, email, password. تُنشأ الحسابات بدور «مستخدم»، وكلمة المرور 10 أحرف فأكثر. الحد الأقصى ", "Upload an Excel (.xlsx) or CSV file with columns: full_name, email, password. Accounts are created as users; passwords need 8+ characters. Maximum ")}${N(IMPORT_MAX)}${b(" صفًا.", " rows.")}</p>
+      <p>${b("ارفع ملف Excel (.xlsx) أو CSV بالأعمدة: full_name, email, password (الاسم بالإنجليزية كما في جواز السفر). تُنشأ الحسابات بدور «مستخدم»، وكلمة المرور 10 أحرف فأكثر. الحد الأقصى ", "Upload an Excel (.xlsx) or CSV file with columns: full_name, email, password (name in English, as on the passport). Accounts are created as users; passwords need 8+ characters. Maximum ")}${N(IMPORT_MAX)}${b(" صفًا.", " rows.")}</p>
       <div class="adm-chips"><button type="button" class="btn btn-line sm" data-tplx>${ic("download", 16)} ${b("قالب Excel", "Excel template")}</button><button type="button" class="btn btn-line sm" data-tpl>${ic("download", 16)} ${b("قالب CSV", "CSV template")}</button></div>
       <label for="i-file">${b("ملف Excel أو CSV", "Excel or CSV file")}</label><input id="i-file" type="file" accept=".xlsx,.csv,text/csv">
       <div id="i-prev" class="adm-iprev" aria-live="polite"></div>
@@ -446,12 +447,13 @@
       if (rows.length < 2) { err.textContent = b("الملف فارغ أو بلا صفوف بيانات.", "The file is empty or has no data rows."); return; }
       const head = rows[0].map((h) => h.trim().toLowerCase()), col = (...n) => head.findIndex((h) => n.includes(h));
       const iN = col("full_name", "name", "الاسم"), iE = col("email", "البريد"), iP = col("password", "كلمة المرور");
-      if (iE < 0 || iP < 0) { err.textContent = b("الأعمدة المطلوبة: email و password (و full_name اختياري).", "Required columns: email and password (full_name optional)."); return; }
+      if (iE < 0 || iP < 0) { err.textContent = b("الأعمدة المطلوبة: email و password (و full_name لكل صف).", "Required columns: email and password (full_name per row)."); return; }
       const existing = new Set(S.users.map((u) => (u.email || "").toLowerCase())), seen = new Set(), report = [];
       rows.slice(1, IMPORT_MAX + 1).forEach((r, i) => {
-        const email = (r[iE] || "").trim().toLowerCase(), pass = r[iP] || "", name = iN >= 0 ? (r[iN] || "").trim().slice(0, 80) : "";
+        const email = (r[iE] || "").trim().toLowerCase(), pass = r[iP] || "", raw = iN >= 0 ? (r[iN] || "").trim().slice(0, 80) : "", name = window.passportName(raw);
         let why = "";
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) why = b("بريد غير صالح", "Invalid email");
+        if (!name) why = b("الاسم ليس بالإنجليزية كما في جواز السفر", "Name is not in English as on the passport");
+        else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) why = b("بريد غير صالح", "Invalid email");
         else if (existing.has(email)) why = b("مسجّل مسبقًا", "Already registered");
         else if (seen.has(email)) why = b("مكرر في الملف", "Duplicate in file");
         else if (pass.length < 10) why = b("كلمة المرور أقل من 10 أحرف", "Password under 10 characters");
@@ -859,7 +861,7 @@
       if (window.KADM && KADM.submit(e)) return;
       if (e.target.id !== "acct") return; e.preventDefault();
       const u = S.users.find((x) => x.id === S.sel), err = $("#ac-err"); err.textContent = "";
-      try { await rpc("admin_update_profile", { target: u.id, new_name: $("#ac-n").value }); const phV = $("#ac-p").value.trim(); if (phV !== (u.phone || "")) { if (phV && !/^[0-9+() -]{5,25}$/.test(phV)) throw new Error(b("رقم الهاتف غير صالح (أرقام و + و - فقط).", "Invalid phone number.")); await rpc("admin_set_phone", { target: u.id, new_phone: phV }); } const coV = $("#ac-c").value, ciV = $("#ac-ci").value.trim(); if (coV !== (u.country || "") || ciV !== (u.city || "")) await rpc("admin_set_location", { target: u.id, new_country: coV, new_city: ciV }); const dv = $("#ac-d").value; if (dv && dv !== (u.created_at ? ymd(u.created_at) : "")) await rpc("admin_set_registration_date", { target: u.id, new_date: startISO(dv) }); await refresh(); toast(b("تم حفظ التغييرات.", "Changes saved.")); } catch (x) { err.textContent = errMsg(x); }
+      try { let newName = $("#ac-n").value; if (newName.trim() !== (u.full_name || "").trim()) { newName = window.passportName(newName); if (!newName) throw new Error(window.passportNameMsg(isAr())); } await rpc("admin_update_profile", { target: u.id, new_name: newName }); const phV = $("#ac-p").value.trim(); if (phV !== (u.phone || "")) { if (phV && !/^[0-9+() -]{5,25}$/.test(phV)) throw new Error(b("رقم الهاتف غير صالح (أرقام و + و - فقط).", "Invalid phone number.")); await rpc("admin_set_phone", { target: u.id, new_phone: phV }); } const coV = $("#ac-c").value, ciV = $("#ac-ci").value.trim(); if (coV !== (u.country || "") || ciV !== (u.city || "")) await rpc("admin_set_location", { target: u.id, new_country: coV, new_city: ciV }); const dv = $("#ac-d").value; if (dv && dv !== (u.created_at ? ymd(u.created_at) : "")) await rpc("admin_set_registration_date", { target: u.id, new_date: startISO(dv) }); await refresh(); toast(b("تم حفظ التغييرات.", "Changes saved.")); } catch (x) { err.textContent = errMsg(x); }
     };
   }
 

@@ -295,7 +295,7 @@
     const c = C(), u = c && c.user, pr = (c && c.profile) || {}, name = L().S.name || pr.full_name || "";
     const rows = D.subs.map((s) => { const p = window.PROGRAMS.find((x) => x.id === s.program_id), st = subState(s), m = SUBST[st] || [st, "ss-pending"]; return `<tr><td>${esc(p ? p.name.ar : s.program_id)}${s.scope === "exams" ? ` <small class="db-tag">اختبارات فقط</small>` : ""}</td><td>${esc(s.plan || "—")}</td><td><span class="abadge ${m[1]}"><i></i>${m[0]}</span></td><td>${fmt(s.starts_at)}</td><td>${s.expires_at ? fmt(s.expires_at) : "مفتوح"}</td></tr>`; }).join("");
     return `${u && window.AVATAR ? window.AVATAR.box() : ""}<div class="db-two"><section class="db-box"><h3>بياناتي</h3>
-        <form id="db-pf"><label for="db-nm">الاسم (كما يظهر على الشهادة)</label><input id="db-nm" type="text" maxlength="60" required value="${esc(name)}"><small class="muted name-note">يُكتب الاسم مطابقًا لجواز السفر تمامًا.</small>
+        <form id="db-pf">${pr.member_code ? `<label for="db-mc">رمز العضو</label><input id="db-mc" type="text" dir="ltr" readonly value="${esc(pr.member_code)}">` : ""}<label for="db-nm">الاسم (كما يظهر على الشهادة)</label><input id="db-nm" type="text" maxlength="80" required dir="ltr" lang="en" value="${esc(name)}"><small class="muted name-note">يُكتب الاسم بالإنجليزية مطابقًا لجواز السفر تمامًا.</small>
         <label for="db-ph">رقم الهاتف</label><input id="db-ph" type="tel" dir="ltr" maxlength="25" placeholder="+218…" value="${esc(pr.phone || "")}">
         <div class="db-2c"><div><label for="db-co">الدولة</label><select id="db-co">${window.countryOptions(pr.country || "", true)}</select></div><div><label for="db-ci">المدينة</label><input id="db-ci" type="text" maxlength="60" value="${esc(pr.city || "")}"></div></div>
         <label for="db-em">البريد الإلكتروني</label><input id="db-em" type="email" dir="ltr" value="${esc((u && u.email) || pr.email || "")}" readonly>
@@ -354,7 +354,8 @@
       view.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => { tab = b.dataset.t; draw(); }));
       const pf = view.querySelector("#db-pf");
       if (pf) pf.onsubmit = async (e) => {
-        e.preventDefault(); const v = view.querySelector("#db-nm").value.trim(), msg = view.querySelector("#db-pm"); if (!v) return;
+        e.preventDefault(); let v = view.querySelector("#db-nm").value.trim(); const msg = view.querySelector("#db-pm"); if (!v) return;
+        if (v !== view.querySelector("#db-nm").defaultValue.trim()) { v = window.passportName(v); if (!v) { msg.textContent = window.passportNameMsg(); msg.className = "db-msg bad"; return; } }
         S.name = v; try { localStorage.setItem("pmlms.v1", JSON.stringify(S)); } catch (x) {}
         if (c && c.user) { const ph = view.querySelector("#db-ph").value.trim(); if (ph && !/^[0-9+() -]{5,25}$/.test(ph)) { msg.textContent = "رقم الهاتف غير صالح (أرقام و + و - فقط)."; msg.className = "db-msg bad"; return; } const r1 = await c.client.from("profiles").update({ full_name: v, phone: ph || null, country: view.querySelector("#db-co").value || null, city: view.querySelector("#db-ci").value.trim() || null }).eq("id", c.user.id), r2 = await c.client.auth.updateUser({ data: { full_name: v } }); if (r1.error || r2.error) { msg.textContent = "تم الحفظ على الجهاز، لكن تعذّر تحديث الحساب."; msg.className = "db-msg bad"; return; } if (c.profile) { c.profile.full_name = v; c.profile.phone = ph || null; c.profile.country = view.querySelector("#db-co").value || null; c.profile.city = view.querySelector("#db-ci").value.trim() || null; } }
         msg.textContent = "تم حفظ البيانات."; msg.className = "db-msg ok"; window.HOME && HOME.renderShell();
