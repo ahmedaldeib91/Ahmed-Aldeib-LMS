@@ -668,7 +668,7 @@
   function subDlg(sub) {
     const edit = !!sub, today = ymd(new Date()), sd = edit ? ymd(sub.starts_at) : today;
     const d = dialog(`<form class="adm-dlgf" id="subf"><h3>${edit ? b("تعديل الاشتراك", "Edit subscription") : b("إضافة اشتراك", "Add Subscription")}</h3>
-      ${edit ? `<p><b>${esc(uname(userOf(sub.user_id)))}</b> · <span lang="ar">${esc(cTitle(sub.program_id))}</span></p>` : `<label for="s-uq">${b("المشترك", "Subscriber")}</label><input id="s-uq" type="search" autocomplete="off" placeholder="${b("ابحث بالاسم أو البريد", "Search name or email")}"><select id="s-user" size="5" required></select>
+      ${edit ? `<p><b>${esc(uname(userOf(sub.user_id)))}</b> · <span lang="ar">${esc(cTitle(sub.program_id))}</span></p>` : `<label for="s-uq">${b("المشتركون (يمكن تحديد أكثر من متدرب)", "Subscribers (you can select several)")}</label><input id="s-uq" type="search" autocomplete="off" placeholder="${b("ابحث بالرمز أو الاسم أو البريد", "Search code, name or email")}"><div id="s-users" class="adm-pick" role="group" aria-label="${b("المشتركون", "Subscribers")}"></div><div class="adm-pickbar"><span id="s-count" aria-live="polite"></span><button type="button" class="btn btn-line sm" id="s-all">${b("تحديد الظاهرين", "Select shown")}</button><button type="button" class="btn btn-line sm" id="s-none">${b("إلغاء التحديد", "Clear")}</button></div>
       <label for="s-program">${b("البرنامج", "Program")}</label><select id="s-program" required>${allProgs().map((p) => `<option value="${p.id}">${esc(cTitle(p.id))}</option>`).join("")}</select>`}
       <div class="adm-2c"><div><label for="s-start">${b("تاريخ البدء", "Start date")}</label><input id="s-start" type="date" required value="${sd}"></div>
         <div><label for="s-dur">${b("المدة", "Duration")}</label><select id="s-dur"><option value="1">${b("شهر", "1 month")}</option><option value="3">${b("3 أشهر", "3 months")}</option><option value="6">${b("6 أشهر", "6 months")}</option><option value="12">${b("سنة", "1 year")}</option><option value="0">${b("بلا انتهاء", "No expiry")}</option><option value="c">${b("تاريخ مخصص", "Custom date")}</option></select></div></div>
@@ -678,6 +678,7 @@
       <label for="s-scope">${b("نوع الاشتراك", "Subscription type")}</label><select id="s-scope"><option value="full">${b("بكج الدورة كاملًا (الدروس والاختبارات)", "Full course package (lessons and exams)")}</option><option value="exams">${b("الاختبارات فقط (بدون الدروس)", "Exams only (no lessons)")}</option></select>
       <label for="s-notes">${b("ملاحظات (اختياري)", "Notes (optional)")}</label><textarea id="s-notes" rows="2" maxlength="500"></textarea>
       <p id="s-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${edit ? b("حفظ التغييرات", "Save changes") : b("إضافة الاشتراك", "Add subscription")}</button></div></form>`);
+    const picked = new Set(); /* المتدربون المحددون عند الإضافة */
     if (!edit && S.presetProgram) { $("#s-program", d).value = S.presetProgram; S.presetProgram = null; }
     const PD = { 1: "monthly", 3: "quarterly", 6: "semi", 12: "yearly", 0: "lifetime" };
     const syncExp = () => { const v = $("#s-dur", d).value, st = $("#s-start", d).value; if (v === "c") return; if (v === "0") { $("#s-exp", d).value = ""; } else if (st) $("#s-exp", d).value = addMonths(st, +v); $("#s-plan", d).value = PD[v]; };
@@ -687,11 +688,15 @@
       $("#s-plan", d).value = sub.plan; $("#s-status", d).value = sub.status; $("#s-notes", d).value = sub.notes || ""; $("#s-scope", d).value = sub.scope || "full";
       $("#s-exp", d).value = sub.expires_at ? ymd(sub.expires_at) : ""; $("#s-dur", d).value = sub.expires_at ? "c" : "0";
     } else {
-      const fill = () => { const q = $("#s-uq", d).value.trim().toLowerCase(), sel = $("#s-user", d), cur = sel.value;
-        sel.innerHTML = S.users.filter((u) => !q || ((u.full_name || "") + " " + (u.email || "") + " " + (u.member_code || "")).toLowerCase().includes(q)).sort((a, c) => uname(a).localeCompare(uname(c))).map((u) => `<option value="${esc(u.id)}">${u.member_code ? esc(u.member_code) + " · " : ""}${esc(uname(u))} — ${esc(u.email || "")}</option>`).join("");
-        if (cur && sel.querySelector(`option[value="${cur}"]`)) sel.value = cur; else if (sel.options.length === 1) sel.selectedIndex = 0; };
+      const count = () => { $("#s-count", d).textContent = b("المحددون: ", "Selected: ") + N(picked.size); };
+      const fill = () => { const q = $("#s-uq", d).value.trim().toLowerCase();
+        $("#s-users", d).innerHTML = S.users.filter((u) => !q || ((u.full_name || "") + " " + (u.email || "") + " " + (u.member_code || "")).toLowerCase().includes(q)).sort((a, c) => uname(a).localeCompare(uname(c))).map((u) => `<label class="chk"><input type="checkbox" value="${esc(u.id)}" ${picked.has(u.id) ? "checked" : ""}> <span dir="auto">${u.member_code ? esc(u.member_code) + " · " : ""}${esc(uname(u))}</span> <small dir="ltr">${esc(u.email || "")}</small></label>`).join("") || `<p class="muted">${b("لا يوجد متدرب مطابق.", "No matching learner.")}</p>`;
+        count(); };
+      $("#s-users", d).onchange = (e) => { const cb = e.target; if (cb.type !== "checkbox") return; if (cb.checked) picked.add(cb.value); else picked.delete(cb.value); count(); };
+      $("#s-all", d).onclick = () => { $$("#s-users input", d).forEach((x) => picked.add(x.value)); fill(); };
+      $("#s-none", d).onclick = () => { picked.clear(); fill(); };
+      if (S.presetUser) { picked.add(S.presetUser); S.presetUser = null; }
       $("#s-uq", d).oninput = fill; fill(); syncExp();
-      if (S.presetUser) { const su = $("#s-user", d); if (su.querySelector('option[value="' + S.presetUser + '"]')) su.value = S.presetUser; S.presetUser = null; }
     }
     $("[data-close]", d).onclick = () => d.close();
     $("#subf", d).onsubmit = async (e) => {
@@ -699,17 +704,28 @@
       const st = $("#s-start", d).value, ex = $("#s-exp", d).value;
       if (!st) { err.textContent = b("حدّد تاريخ البدء.", "Pick a start date."); return; }
       if (ex && ex < st) { err.textContent = b("تاريخ الانتهاء يجب أن يكون بعد تاريخ البدء.", "Expiry must be after the start date."); return; }
-      const uid = edit ? sub.user_id : $("#s-user", d).value, cid = edit ? sub.program_id : $("#s-program", d).value;
-      if (!uid) { err.textContent = b("اختر المشترك.", "Select a subscriber."); return; }
+      const cid = edit ? sub.program_id : $("#s-program", d).value;
+      if (!edit && !picked.size) { err.textContent = b("اختر متدربًا واحدًا على الأقل.", "Select at least one learner."); return; }
       const ce = !edit && window.KADM ? KADM.checkEnroll(cid) : ""; if (ce) { err.textContent = ce; return; }
-      if (!edit && S.subs.some((x) => x.user_id === uid && x.program_id === cid && x.status !== "cancelled")) { err.textContent = serr("duplicate subscription"); return; }
       btn.disabled = true;
       try {
         const base = { p_plan: $("#s-plan", d).value, p_expires: ex ? endISO(ex) : null, p_status: $("#s-status", d).value, p_notes: $("#s-notes", d).value };
         const starts = edit && st === ymd(sub.starts_at) ? sub.starts_at : startISO(st);
-        if (edit) await rpc("admin_update_subscription", { p_id: sub.id, p_plan: base.p_plan, p_starts: starts, p_expires: base.p_expires, p_status: base.p_status, p_notes: base.p_notes, p_scope: $("#s-scope", d).value });
-        else await rpc("admin_add_subscription", { p_user: uid, p_program: cid, p_plan: base.p_plan, p_starts: starts, p_expires: base.p_expires, p_status: base.p_status, p_notes: base.p_notes, p_scope: $("#s-scope", d).value });
-        d.close(); await refresh(); toast(edit ? b("تم حفظ الاشتراك.", "Subscription saved.") : b("تمت إضافة الاشتراك.", "Subscription added."));
+        if (edit) { await rpc("admin_update_subscription", { p_id: sub.id, p_plan: base.p_plan, p_starts: starts, p_expires: base.p_expires, p_status: base.p_status, p_notes: base.p_notes, p_scope: $("#s-scope", d).value }); d.close(); await refresh(); toast(b("تم حفظ الاشتراك.", "Subscription saved.")); return; }
+        /* إضافة لكل متدرب محدد بالتتابع؛ من له اشتراك قائم في الدورة يُتخطى ويُذكر */
+        let ok = 0; const fail = [];
+        for (const uid of Array.from(picked)) {
+          try {
+            if (S.subs.some((x) => x.user_id === uid && x.program_id === cid && x.status !== "cancelled")) throw new Error("duplicate subscription");
+            await rpc("admin_add_subscription", { p_user: uid, p_program: cid, p_plan: base.p_plan, p_starts: starts, p_expires: base.p_expires, p_status: base.p_status, p_notes: base.p_notes, p_scope: $("#s-scope", d).value });
+            ok++; picked.delete(uid);
+          } catch (x) { fail.push(uname(userOf(uid)) + ": " + serr(x)); }
+        }
+        if (ok) await refresh();
+        if (!fail.length) { d.close(); toast(ok === 1 ? b("تمت إضافة الاشتراك.", "Subscription added.") : b("تمت إضافة الاشتراكات: ", "Subscriptions added: ") + N(ok)); return; }
+        /* تبقى النافذة وفيها من تعذّرت إضافتهم فقط */
+        $$("#s-users input", d).forEach((x) => (x.checked = picked.has(x.value))); $("#s-count", d).textContent = b("المحددون: ", "Selected: ") + N(picked.size);
+        err.textContent = (ok ? b("أُضيف ", "Added ") + N(ok) + " · " : "") + b("لم يُضف: ", "Not added: ") + fail.join(" — "); btn.disabled = false;
       } catch (x) { err.textContent = serr(x); btn.disabled = false; }
     };
   }
