@@ -141,7 +141,7 @@
   const pad = (n) => String(n).padStart(2, "0");
   function wmLines() {
     const c = C(), pr = (c && c.profile) || {}, md = (c && c.user && c.user.user_metadata) || {}, nm = String(pr.full_name || md.full_name || "").trim().replace(/\s+/g, " ").slice(0, 30);
-    const id = String((c && c.user && c.user.id) || "").replace(/-/g, "").slice(0, 8).toUpperCase(), d = new Date();
+    const id = String(pr.member_code || String((c && c.user && c.user.id) || "").replace(/-/g, "").slice(0, 8).toUpperCase()), d = new Date();
     return [(nm || (lang() === "ar" ? "متدرب" : "Trainee")) + " · ID " + id, "Ahmed Aldeib · " + d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes())];
   }
   const xml = (s) => s.replace(/[&<>"']/g, (c2) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[c2]));

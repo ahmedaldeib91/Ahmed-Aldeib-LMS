@@ -182,7 +182,7 @@
         <div class="adm-2c"><div><label for="ac-c">${b("الدولة", "Country")}</label><select id="ac-c">${window.countryOptions(u.country || "", isAr())}</select></div><div><label for="ac-ci">${b("المدينة", "City")}</label><input id="ac-ci" type="text" maxlength="60" value="${esc(u.city || "")}"></div></div>
         <label for="ac-e">${b("البريد الإلكتروني", "Email")}</label><input id="ac-e" type="text" dir="ltr" value="${esc(u.email || "")}" readonly><p class="hint">${b("البريد للقراءة فقط.", "Email is read-only.")}</p>
         <label for="ac-d">${b("تاريخ التسجيل", "Registration date")}</label><input id="ac-d" type="date" max="${ymd(new Date())}" value="${u.created_at ? ymd(u.created_at) : ""}"><p class="hint">${b("يمكنك تعديل تاريخ تسجيل المتدرب (للتسجيل اليدوي أو التصحيح).", "You can edit the registration date (for manual registration or corrections).")}</p>
-        <label>${b("معرّف الحساب", "Account ID")}</label><input type="text" dir="ltr" value="${esc(u.id)}" readonly>
+        <label for="ac-id">${b("معرّف الحساب", "Account ID")}</label><input id="ac-id" type="text" dir="ltr" value="${esc(u.member_code || "—")}" readonly>
         <p id="ac-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-act="reset">${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("حفظ التغييرات", "Save changes")}</button></div></form>`;
     }
     if (S.tab === "activity") {
