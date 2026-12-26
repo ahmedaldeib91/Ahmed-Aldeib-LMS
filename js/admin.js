@@ -629,6 +629,7 @@
       <td class="col-a"><div class="kebab"><button type="button" class="kb" data-menu="s-${id}" aria-haspopup="menu" aria-expanded="false" aria-label="${b("إجراءات", "Actions")}">${ic("dots", 18)}</button>
         <ul class="kmenu" role="menu" hidden>
           <li><button type="button" role="menuitem" data-sdo="view" data-sid="${id}">${ic("user", 16)} ${b("عرض التفاصيل", "View details")}</button></li>
+          ${tnoRec(s) ? `<li><button type="button" role="menuitem" data-sdo="tno" data-sid="${id}">${ic("edit", 16)} ${b("تعديل رقم المتدرب", "Edit trainee number")}</button></li>` : ""}
           ${can ? `<li><button type="button" role="menuitem" data-sdo="edit" data-sid="${id}">${ic("edit", 16)} ${b("تعديل", "Edit")}</button></li>
           ${s.expires_at ? `<li><button type="button" role="menuitem" data-sdo="extend" data-sid="${id}">${ic("plus", 16)} ${e === "expired" ? b("تجديد", "Renew") : b("تمديد", "Extend")}</button></li>` : ""}
           <li class="sep"></li><li><button type="button" role="menuitem" class="danger" data-sdo="cancel" data-sid="${id}">${ic("ban", 16)} ${b("إلغاء الاشتراك", "Cancel subscription")}</button></li>`
@@ -648,7 +649,7 @@
     const e = eff(s), c = courses().find((x) => x.id === s.program_id);
     if (S.stab === "overview") {
       const by = s.created_by ? uname(userOf(s.created_by)) : "—";
-      return `<dl class="adm-dl"><div><dt>${b("رقم المتدرب", "Trainee no.")}</dt><dd>${window.tnBadge(s.program_id, courseNo(s.user_id, s.program_id))}</dd></div><div><dt>${b("الحالة", "Status")}</dt><dd>${subBadge(e)}</dd></div><div><dt>${b("الخطة", "Plan")}</dt><dd>${planLbl(s.plan)}</dd></div><div><dt>${b("تاريخ البدء", "Start")}</dt><dd>${fmtD(s.starts_at)}</dd></div><div><dt>${b("تاريخ الانتهاء", "Expiry")}</dt><dd>${s.expires_at ? fmtD(s.expires_at) : b("بلا انتهاء", "No expiry")}</dd></div><div><dt>${b("المتبقي", "Remaining")}</dt><dd>${remain(s)}</dd></div><div><dt>${b("أُنشئ بواسطة", "Created by")}</dt><dd>${esc(by)}</dd></div><div><dt>${b("تاريخ الإنشاء", "Created")}</dt><dd>${fmtD(s.created_at)}</dd></div></dl>
+      return `<dl class="adm-dl"><div><dt>${b("رقم المتدرب", "Trainee no.")}</dt><dd>${window.tnBadge(s.program_id, courseNo(s.user_id, s.program_id))}${tnoRec(s) ? ` <button type="button" class="btn btn-line sm" data-sact="tno">${ic("edit", 14)} ${b("تعديل", "Edit")}</button>` : ""}</dd></div><div><dt>${b("الحالة", "Status")}</dt><dd>${subBadge(e)}</dd></div><div><dt>${b("الخطة", "Plan")}</dt><dd>${planLbl(s.plan)}</dd></div><div><dt>${b("تاريخ البدء", "Start")}</dt><dd>${fmtD(s.starts_at)}</dd></div><div><dt>${b("تاريخ الانتهاء", "Expiry")}</dt><dd>${s.expires_at ? fmtD(s.expires_at) : b("بلا انتهاء", "No expiry")}</dd></div><div><dt>${b("المتبقي", "Remaining")}</dt><dd>${remain(s)}</dd></div><div><dt>${b("أُنشئ بواسطة", "Created by")}</dt><dd>${esc(by)}</dd></div><div><dt>${b("تاريخ الإنشاء", "Created")}</dt><dd>${fmtD(s.created_at)}</dd></div></dl>
         ${s.notes ? `<div class="adm-note"><h3>${b("ملاحظات", "Notes")}</h3><p>${esc(s.notes)}</p></div>` : ""}
         <div class="adm-qa">${e !== "cancelled" ? `<button type="button" class="btn btn-line sm" data-sact="edit">${ic("edit", 16)} ${b("تعديل", "Edit")}</button>${s.expires_at ? `<button type="button" class="btn btn-gold sm" data-sact="extend">${e === "expired" ? b("تجديد", "Renew") : b("تمديد", "Extend")}</button>` : ""}<button type="button" class="btn btn-danger sm" data-sact="cancel">${b("إلغاء الاشتراك", "Cancel")}</button>` : `<button type="button" class="btn btn-gold sm" data-sact="reactivate">${b("إعادة التفعيل", "Reactivate")}</button>`}<button type="button" class="btn btn-danger sm" data-sact="delete">${ic("trash", 16)} ${b("حذف الاشتراك", "Delete subscription")}</button></div>`;
     }
@@ -774,9 +775,27 @@
       } catch (x) { $("#c-err", d).textContent = serr(x); btn.disabled = false; }
     };
   }
+  /* تعديل رقم المتدرب لدورة اشتراكه (المدير فقط، عبر admin_set_trainee_no) */
+  const tnoRec = (s) => (userOf(s.user_id).role === "admin" ? null : S.ctr.find((x) => x.user_id === s.user_id && x.program_id === s.program_id));
+  function tnoDlg(s) {
+    const r = tnoRec(s); if (!r) return;
+    const d = dialog(`<form class="adm-dlgf" id="tnof"><h3>${b("تعديل رقم المتدرب", "Edit trainee number")}</h3><p><b>${esc(uname(userOf(s.user_id)))}</b> · <span lang="ar">${esc(cTitle(s.program_id))}</span></p>
+      <p>${b("الرقم الحالي: ", "Current: ")}${window.tnBadge(s.program_id, courseNo(s.user_id, s.program_id))}</p>
+      <label for="tno-n">${b("الرقم الجديد (أرقام فقط)", "New number (digits only)")}</label><input id="tno-n" type="number" min="1" max="999999" step="1" required dir="ltr" value="${esc(r.trainee_no)}">
+      <p id="tno-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("حفظ", "Save")}</button></div></form>`);
+    $("[data-close]", d).onclick = () => d.close();
+    $("#tnof", d).onsubmit = async (e) => {
+      e.preventDefault(); const n = Number($("#tno-n", d).value), err = $("#tno-err", d), btn = $("[type=submit]", d); err.textContent = "";
+      if (!Number.isInteger(n) || n < 1 || n > 999999) { err.textContent = b("اكتب رقمًا من 1 إلى 999999.", "Enter a number from 1 to 999999."); return; }
+      btn.disabled = true;
+      try { await rpc("admin_set_trainee_no", { p_user: s.user_id, p_program: s.program_id, p_no: n }); d.close(); await refresh(); toast(b("تم تعديل رقم المتدرب.", "Trainee number updated.")); }
+      catch (x) { const m = String((x && x.message) || x); err.textContent = m.includes("taken") ? b("هذا الرقم مستخدم لمتدرب آخر في نفس الدورة.", "This number is already used in this course.") : errMsg(x); btn.disabled = false; }
+    };
+  }
   async function subAction(act, s) {
     try {
       if (act === "edit") return subDlg(s);
+      if (act === "tno") return tnoDlg(s);
       if (act === "extend") return extendDlg(s, false);
       if (act === "cancel") {
         if (!(await confirmDlg(b("إلغاء الاشتراك؟", "Cancel subscription?"), esc(uname(userOf(s.user_id))) + b(" سيفقد الوصول إلى ", " will lose access to ") + esc(cTitle(s.program_id)) + b(" فورًا (إن كانت مقيّدة). يبقى تقدّمه وشهاداته وحسابه كما هي، ويمكنك إعادة التفعيل لاحقًا.", " immediately if it is gated. Progress, certificates and the account are kept, and you can reactivate later."), b("إلغاء الاشتراك", "Cancel subscription"), true))) return;
