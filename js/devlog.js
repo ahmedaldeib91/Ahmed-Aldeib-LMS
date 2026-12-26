@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-26","commit":"member-code-renumber","title":"أرقام المستخدمين بالتتابع من USR-0001","changes":["أعيد ترقيم المستخدمين بالتتابع بحسب تاريخ التسجيل، والمدير خارج التسلسل"],"files":["supabase/migrations/20261226150000_member_code_from_first_user.sql"]},
     {"date":"2026-12-26","commit":"admin-code","title":"المدير خارج تسلسل الأرقام","changes":["رمز المدير ADMIN بدل رقم المستخدم","دورات المدير تظهر CAPM-ADMIN وهكذا ولا تدخل في تسلسل المتدربين"],"files":["js/admin.js","js/dashboard.js","js/home-data.js"]},
     {"date":"2026-12-26","commit":"trainee-badges","title":"رقم المتدرب بلون دورته","changes":["يظهر رقم المتدرب (PMP-0001، CAPM-0001…) في شارة بلون مميز لكل دورة في المستخدمين والاشتراكات و«اشتراكاتي»"],"files":["js/admin.js","js/dashboard.js","js/home-data.js","css/styles.css"]},
     {"date":"2026-12-26","commit":"course-trainee-no","title":"رقم متدرب مستقل لكل دورة","changes":["رقم المستخدم USR-0001 ثابت لكل حساب","رقم المتدرب بتسلسل مستقل لكل دورة (PMP-0001، RMP-0001) يمنحه الخادم عند أول اشتراك مفعّل ولا يُعاد استخدامه","جدول course_trainees: المتدرب يقرأ أرقامه فقط"],"files":["supabase/migrations/20261226140000_course_trainee_numbers.sql","js/admin.js","js/dashboard.js","js/home-data.js","js/cloud.js","js/protect.js"]},
