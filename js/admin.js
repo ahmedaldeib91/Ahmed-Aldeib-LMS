@@ -695,14 +695,18 @@
       $("#s-exp", d).value = sub.expires_at ? ymd(sub.expires_at) : ""; $("#s-dur", d).value = sub.expires_at ? "c" : "0";
     } else {
       const count = () => { $("#s-count", d).textContent = b("المحددون: ", "Selected: ") + N(picked.size); };
-      const fill = () => { const q = $("#s-uq", d).value.trim().toLowerCase();
-        $("#s-users", d).innerHTML = S.users.filter((u) => !q || ((u.full_name || "") + " " + (u.email || "") + " " + userNo(u) + " " + courseNos(u).join(" ")).toLowerCase().includes(q)).sort((a, c) => uname(a).localeCompare(uname(c))).map((u) => `<label class="chk"><input type="checkbox" value="${esc(u.id)}" ${picked.has(u.id) ? "checked" : ""}> <span dir="auto">${u.member_code ? esc(userNo(u)) + " · " : ""}${esc(uname(u))}</span> <small dir="ltr">${esc(u.email || "")}</small></label>`).join("") || `<p class="muted">${b("لا يوجد متدرب مطابق.", "No matching learner.")}</p>`;
+      /* لا يظهر من له اشتراك سارٍ (أو معلّق) في البرنامج المختار؛ المنتهي يبقى ظاهرًا مع تنبيه لتجديده */
+      const subOf = (u, pid) => S.subs.filter((x) => x.user_id === u.id && x.program_id === pid && x.status !== "cancelled");
+      const running = (u, pid) => subOf(u, pid).some((x) => eff(x) !== "expired");
+      const fill = () => { const q = $("#s-uq", d).value.trim().toLowerCase(), pid = $("#s-program", d).value;
+        picked.forEach((id) => { if (running({ id }, pid)) picked.delete(id); });
+        $("#s-users", d).innerHTML = S.users.filter((u) => !running(u, pid)).filter((u) => !q || ((u.full_name || "") + " " + (u.email || "") + " " + userNo(u) + " " + courseNos(u).join(" ")).toLowerCase().includes(q)).sort((a, c) => uname(a).localeCompare(uname(c))).map((u) => `<label class="chk"><input type="checkbox" value="${esc(u.id)}" ${picked.has(u.id) ? "checked" : ""}> <span dir="auto">${u.member_code ? esc(userNo(u)) + " · " : ""}${esc(uname(u))}</span> <small dir="ltr">${esc(u.email || "")}</small>${subOf(u, pid).length ? ` <em class="you">${b("منتهٍ: استعمل «تجديد»", "Expired: use Renew")}</em>` : ""}</label>`).join("") || `<p class="muted">${b("لا يوجد متدرب مطابق.", "No matching learner.")}</p>`;
         count(); };
       $("#s-users", d).onchange = (e) => { const cb = e.target; if (cb.type !== "checkbox") return; if (cb.checked) picked.add(cb.value); else picked.delete(cb.value); count(); };
       $("#s-all", d).onclick = () => { $$("#s-users input", d).forEach((x) => picked.add(x.value)); fill(); };
       $("#s-none", d).onclick = () => { picked.clear(); fill(); };
       if (S.presetUser) { picked.add(S.presetUser); S.presetUser = null; }
-      $("#s-uq", d).oninput = fill; fill(); syncExp();
+      $("#s-uq", d).oninput = fill; $("#s-program", d).onchange = fill; fill(); syncExp();
     }
     $("[data-close]", d).onclick = () => d.close();
     $("#subf", d).onsubmit = async (e) => {
@@ -960,7 +964,7 @@
     let mst = null; try { mst = C.mfa ? await C.mfa.state() : null; } catch (e) { mst = null; }
     if (mst && mst.enrolled && mst.aal !== "aal2") { const ok = await mfaChallenge(mst.factorId, title); if (!ok) return; }
     bind(); wire();
-    if (window.KADM) KADM.init({ S, b, esc, ic, N, fmtD, $, $$, isAr, dialog, confirmDlg, toast, rpc, db, C, draw, serr, subDlg, closeMenus, initials, uname, userOf, eff, subBadge, downloadCsv,
+    if (window.KADM) KADM.init({ courseNo, S, b, esc, ic, N, fmtD, $, $$, isAr, dialog, confirmDlg, toast, rpc, db, C, draw, serr, subDlg, closeMenus, initials, uname, userOf, eff, subBadge, downloadCsv,
       rpcv: async (fn, args) => { const { data, error } = await db.rpc(fn, args); if (error) throw error; return data; },
       reload: async () => { C.clearContent(); await C.loadCatalog(); await refresh(); }, reloadQuiet: async () => { await KADM.load(); } }, view);
     const ax = { subDlg, S, b, esc, ic, N, fmtD, $, $$, isAr, dialog, confirmDlg, toast, rpc, db, C, draw, downloadCsv, devlogView };
