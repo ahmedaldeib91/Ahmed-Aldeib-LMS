@@ -3344,3 +3344,10 @@ html[data-theme="dark"] p[aria-busy="true"]::after,html[data-theme="dark"] [aria
   #view.pg-in,p[aria-busy="true"]::after,[aria-busy="true"]>p::after{animation:none}
   .pcard:hover,.acard:hover,.ccard:hover,.role:hover,.kc2:hover,.card:hover,.benefit:hover,.kcat:hover,.path li:hover,.db-card:hover,.db-ex:hover,.db-cert:hover,a.dc-card:hover,.dc-row:hover{--lift:0px;transform:none}
 }
+/* التحديد المتعدد في جداول الإدارة */
+.adm-tbl .col-pick{width:40px;text-align:center}
+.adm-tbl .col-pick input,.adm-bulk input{width:19px;height:19px;accent-color:#1457d6;cursor:pointer}
+.adm-bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;padding:10px 14px;border-radius:14px;background:#eaf1ff;border:1px solid #bcd2fb}
+.adm-bulk-acts{display:flex;flex-wrap:wrap;gap:8px;margin-inline-start:auto}
+.adm-bulk-names{max-height:220px;overflow:auto;margin:0 0 10px;padding-inline-start:20px}
+html[data-theme="dark"] .adm-bulk{background:#13223f;border-color:#2a4a86}

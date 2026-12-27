@@ -139,9 +139,10 @@
   function refreshTable() {
     const box = $("#adm-table"); if (!box) return;
     const list = visible(), pages = Math.max(1, Math.ceil(list.length / S.per)); if (S.page > pages) S.page = pages;
-    const slice = list.slice((S.page - 1) * S.per, S.page * S.per);
+    const slice = list.slice((S.page - 1) * S.per, S.page * S.per), others = slice.filter((u) => u.id !== C.user.id);
+    prunePick("u", list);
     box.innerHTML = slice.length
-      ? `<div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("الرمز", "Code")}</th><th>${b("المستخدم", "User")}</th><th class="hide-m">${b("الهاتف", "Phone")}</th><th class="hide-m">${b("الدولة / المدينة", "Country / city")}</th><th>${b("الدور", "Role")}</th><th>${b("حالة الحساب", "Account")}</th><th class="hide-m col-joined">${b("تاريخ التسجيل", "Registered")}</th><th class="col-a">${b("إجراءات", "Actions")}</th></tr></thead><tbody>${slice.map(rowHtml).join("")}</tbody></table></div>
+      ? `${bulkBar("u", list.filter((u) => u.id !== C.user.id))}<div class="adm-tblw"><table class="adm-tbl"><thead><tr>${pickHead("u", others)}<th>${b("الرمز", "Code")}</th><th>${b("المستخدم", "User")}</th><th class="hide-m">${b("الهاتف", "Phone")}</th><th class="hide-m">${b("الدولة / المدينة", "Country / city")}</th><th>${b("الدور", "Role")}</th><th>${b("حالة الحساب", "Account")}</th><th class="hide-m col-joined">${b("تاريخ التسجيل", "Registered")}</th><th class="col-a">${b("إجراءات", "Actions")}</th></tr></thead><tbody>${slice.map(rowHtml).join("")}</tbody></table></div>
         <div class="adm-pg"><span>${b("عرض", "Showing")} ${N((S.page - 1) * S.per + 1)}–${N(Math.min(S.page * S.per, list.length))} ${b("من", "of")} ${N(list.length)}</span><div><button type="button" class="btn btn-line sm" data-page="${S.page - 1}" ${S.page <= 1 ? "disabled" : ""}>${b("السابق", "Prev")}</button><button type="button" class="btn btn-line sm" data-page="${S.page + 1}" ${S.page >= pages ? "disabled" : ""}>${b("التالي", "Next")}</button></div></div>`
       : `<div class="adm-empty">${ic("users", 32)}<h3>${b("لا يوجد مستخدمون مطابقون", "No matching users")}</h3><p>${b("جرّب تغيير البحث أو التصفية.", "Try changing the search or filters.")}</p></div>`;
   }
@@ -156,7 +157,7 @@
   }
   function rowHtml(u) {
     const self = u.id === C.user.id;
-    return `<tr data-id="${esc(u.id)}" class="${S.sel === u.id ? "sel" : ""}"><td class="adm-code" dir="ltr">${esc(userNo(u) || "—")}${progIds(u).length ? `<span class="tn-list">${tnBadges(u)}</span>` : ""}</td><td><button type="button" class="adm-ucell" data-id="${esc(u.id)}">${avatar(u)}<span><b>${esc(uname(u))}${self ? ` <em class="you">${b("أنت", "You")}</em>` : ""}</b><small dir="ltr">${esc(u.email || "")}</small></span></button></td>
+    return `<tr data-id="${esc(u.id)}" class="${S.sel === u.id ? "sel" : ""}">${self ? `<td class="col-pick"></td>` : pickCell("u", u.id, uname(u))}<td class="adm-code" dir="ltr">${esc(userNo(u) || "—")}${progIds(u).length ? `<span class="tn-list">${tnBadges(u)}</span>` : ""}</td><td><button type="button" class="adm-ucell" data-id="${esc(u.id)}">${avatar(u)}<span><b>${esc(uname(u))}${self ? ` <em class="you">${b("أنت", "You")}</em>` : ""}</b><small dir="ltr">${esc(u.email || "")}</small></span></button></td>
       <td class="hide-m"><span dir="ltr" class="adm-phone">${u.phone ? esc(u.phone) : `<span class="adm-muted">—</span>`}</span></td><td class="hide-m">${u.country || u.city ? esc([u.country, u.city].filter(Boolean).join(" / ")) : `<span class="adm-muted">—</span>`}</td><td>${roleBadge(u)}</td><td>${statusBadge(u)}</td>
       <td class="hide-m col-joined">${fmtD(u.created_at)}</td>
       <td class="col-a"><div class="adm-qa"><button type="button" class="btn btn-line sm" data-do="view" data-id="${esc(u.id)}" title="${b("عرض التفاصيل", "View details")}" aria-label="${b("عرض التفاصيل", "View details")}">${ic("user", 15)}</button>${self ? "" : `<button type="button" class="btn btn-line sm ${stOf(u) === "active" ? "warn" : "ok"}" data-do="status" data-id="${esc(u.id)}" title="${stOf(u) === "active" ? b("إيقاف الحساب", "Suspend") : b("تفعيل الحساب", "Activate")}" aria-label="${stOf(u) === "active" ? b("إيقاف الحساب", "Suspend") : b("تفعيل الحساب", "Activate")}">${ic(stOf(u) === "active" ? "ban" : "check", 15)}</button><button type="button" class="btn btn-line sm danger" data-do="delete" data-id="${esc(u.id)}" title="${b("حذف المستخدم", "Delete user")}" aria-label="${b("حذف المستخدم", "Delete user")}">${ic("trash", 15)}</button>`}</div><div class="kebab"><button type="button" class="kb" data-menu="${esc(u.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${b("إجراءات", "Actions")}">${ic("dots", 18)}</button>
@@ -607,15 +608,16 @@
     const box = $("#sub-table"); if (!box) return;
     const list = subsVisible(), pages = Math.max(1, Math.ceil(list.length / S.per)); if (S.spage > pages) S.spage = pages;
     const slice = list.slice((S.spage - 1) * S.per, S.spage * S.per);
+    prunePick("s", list);
     box.innerHTML = slice.length
-      ? `<div class="adm-tblw"><table class="adm-tbl adm-subs"><thead><tr><th>${b("رقم المتدرب", "Trainee no.")}</th><th>${b("المشترك", "Subscriber")}</th><th>${b("البرنامج", "Program")}</th><th class="hide-m">${b("الخطة", "Plan")}</th><th>${b("الحالة", "Status")}</th><th class="hide-m col-joined">${b("البدء", "Start")}</th><th>${b("الانتهاء", "Expiry")}</th><th class="hide-m">${b("المتبقي", "Remaining")}</th><th class="col-a"><span class="sr">${b("إجراءات", "Actions")}</span></th></tr></thead><tbody>${slice.map(subRow).join("")}</tbody></table></div>
+      ? `${bulkBar("s", list)}<div class="adm-tblw"><table class="adm-tbl adm-subs"><thead><tr>${pickHead("s", slice)}<th>${b("رقم المتدرب", "Trainee no.")}</th><th>${b("المشترك", "Subscriber")}</th><th>${b("البرنامج", "Program")}</th><th class="hide-m">${b("الخطة", "Plan")}</th><th>${b("الحالة", "Status")}</th><th class="hide-m col-joined">${b("البدء", "Start")}</th><th>${b("الانتهاء", "Expiry")}</th><th class="hide-m">${b("المتبقي", "Remaining")}</th><th class="col-a"><span class="sr">${b("إجراءات", "Actions")}</span></th></tr></thead><tbody>${slice.map(subRow).join("")}</tbody></table></div>
         <div class="adm-pg"><span>${b("عرض", "Showing")} ${N((S.spage - 1) * S.per + 1)}–${N(Math.min(S.spage * S.per, list.length))} ${b("من", "of")} ${N(list.length)}</span><div><button type="button" class="btn btn-line sm" data-spage="${S.spage - 1}" ${S.spage <= 1 ? "disabled" : ""}>${b("السابق", "Prev")}</button><button type="button" class="btn btn-line sm" data-spage="${S.spage + 1}" ${S.spage >= pages ? "disabled" : ""}>${b("التالي", "Next")}</button></div></div>`
       : `<div class="adm-empty">${ic("lock", 32)}<h3>${S.subs.length ? b("لا توجد اشتراكات مطابقة", "No matching subscriptions") : b("لا توجد اشتراكات بعد", "No subscriptions yet")}</h3><p>${S.subs.length ? b("جرّب تغيير البحث أو التصفية.", "Try changing the search or filters.") : b("أضف أول اشتراك يدويًا لتسجيل متدرب في دورة.", "Add the first subscription to enroll a learner in a course.")}</p></div>`;
   }
   const progCell = (id) => { const p = progOf(id); if (!p) return esc(id); const nm = isAr() ? p.name.ar : p.name.en; return `<b class="adm-pcode"><bdi dir="ltr">${esc(p.code.replace(/[®™]/g, ""))}</bdi></b><small class="adm-pname" title="${esc(nm)}">${esc(nm)}</small>`; };
   function subRow(s) {
     const u = userOf(s.user_id), e = eff(s), id = esc(s.id), can = e !== "cancelled";
-    return `<tr class="${S.ssel === s.id ? "sel" : ""}"><td class="adm-code">${window.tnBadge(s.program_id, courseNo(s.user_id, s.program_id))}</td><td><button type="button" class="adm-ucell" data-ss="${id}">${avatar(u)}<span><b>${esc(uname(u))}</b><small dir="ltr">${esc(u.email || "")}</small></span></button></td>
+    return `<tr class="${S.ssel === s.id ? "sel" : ""}">${pickCell("s", s.id, uname(u))}<td class="adm-code">${window.tnBadge(s.program_id, courseNo(s.user_id, s.program_id))}</td><td><button type="button" class="adm-ucell" data-ss="${id}">${avatar(u)}<span><b>${esc(uname(u))}</b><small dir="ltr">${esc(u.email || "")}</small></span></button></td>
       <td>${progCell(s.program_id)}${s.scope === "exams" ? `<small class="adm-scope">${b("الاختبارات فقط", "Exams only")}</small>` : ""}</td><td class="hide-m">${planLbl(s.plan)}</td><td>${subBadge(e)}</td><td class="hide-m col-joined">${fmtD(s.starts_at)}</td><td>${s.expires_at ? fmtD(s.expires_at) : "—"}</td><td class="hide-m">${remain(s)}</td>
       <td class="col-a"><div class="kebab"><button type="button" class="kb" data-menu="s-${id}" aria-haspopup="menu" aria-expanded="false" aria-label="${b("إجراءات", "Actions")}">${ic("dots", 18)}</button>
         <ul class="kmenu" role="menu" hidden>
@@ -814,6 +816,94 @@
     } catch (x) { toast(serr(x), true); }
   }
 
+  /* ---------- التحديد المتعدد والإجراءات الجماعية (المستخدمون: u، الاشتراكات: s) ---------- */
+  const pickSet = (k) => (k === "u" ? (S.pick = S.pick || new Set()) : (S.spick = S.spick || new Set()));
+  /* المحدد لا يتعدى المعروض بعد البحث والتصفية، حتى لا يُنفَّذ إجراء على صف مخفي */
+  const prunePick = (k, list) => { const set = pickSet(k), ok = new Set(list.map((x) => x.id)); set.forEach((id) => { if (!ok.has(id)) set.delete(id); }); return set; };
+  const pickCell = (k, id, label) => `<td class="col-pick"><input type="checkbox" data-pk="${k}" value="${esc(id)}" ${pickSet(k).has(id) ? "checked" : ""} aria-label="${esc(b("تحديد ", "Select ") + label)}"></td>`;
+  const pickHead = (k, page) => `<th class="col-pick"><input type="checkbox" data-pkall="${k}" ${page.length && page.every((x) => pickSet(k).has(x.id)) ? "checked" : ""} aria-label="${b("تحديد كل الصفحة", "Select the whole page")}"></th>`;
+  function bulkBar(k, list) {
+    const n = pickSet(k).size; if (!n) return "";
+    const btn = (act, label, cls) => `<button type="button" class="btn ${cls || "btn-line"} sm" data-bulk="${k}:${act}">${label}</button>`;
+    const acts = k === "u"
+      ? btn("activate", b("تفعيل", "Activate")) + btn("suspend", b("إيقاف", "Suspend")) + btn("export", b("تصدير المحدد", "Export selected")) + btn("delete", b("حذف", "Delete"), "btn-danger")
+      : btn("extend", b("تمديد", "Extend")) + btn("reactivate", b("إعادة تفعيل", "Reactivate")) + btn("cancel", b("إلغاء الاشتراك", "Cancel")) + btn("export", b("تصدير المحدد", "Export selected")) + btn("delete", b("حذف", "Delete"), "btn-danger");
+    return `<div class="adm-bulk" role="region" aria-label="${b("إجراءات المحدد", "Selected actions")}"><b>${b("المحدد: ", "Selected: ")}${N(n)}</b>${n < list.length ? btn("all", b("تحديد الكل", "Select all") + " (" + N(list.length) + ")") : ""}${btn("none", b("إلغاء التحديد", "Clear"))}<span class="adm-bulk-acts">${acts}</span></div>`;
+  }
+  /* تأكيد يعرض الأسماء؛ وفي الحذف يُطلب كتابة العدد */
+  function bulkConfirm(title, names, note, label, danger, typeCount) {
+    return new Promise((res) => {
+      let ok = false;
+      const d = dialog(`<form class="adm-dlgf" id="bkf"><h3>${title}</h3><p>${note}</p><ul class="adm-bulk-names">${names.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${typeCount ? `<label for="bk-n">${b("للتأكيد اكتب العدد ", "To confirm, type the count ")}<b dir="ltr">${names.length}</b></label><input id="bk-n" type="text" inputmode="numeric" dir="ltr" autocomplete="off">` : ""}<div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn ${danger ? "btn-danger" : "btn-gold"} sm" ${typeCount ? "disabled" : ""}>${label}</button></div></form>`);
+      const go = $("[type=submit]", d), inp = $("#bk-n", d);
+      if (inp) inp.oninput = () => { go.disabled = inp.value.trim() !== String(names.length); };
+      $("[data-close]", d).onclick = () => d.close();
+      $("#bkf", d).onsubmit = (e) => { e.preventDefault(); ok = true; d.close(); };
+      d.addEventListener("close", () => res(ok));
+    });
+  }
+  /* تنفيذ متتابع: فشل عنصر لا يوقف البقية، ثم ملخص واحد */
+  async function bulkRun(k, items, one) {
+    if (S.busy) return; S.busy = true;
+    let done = 0, failed = 0, why = "";
+    toast(b("جارٍ التنفيذ…", "Working…"));
+    for (const it of items) { try { await one(it); done++; } catch (x) { failed++; why = why || (k === "u" ? errMsg(x) : serr(x)); } }
+    pickSet(k).clear(); S.busy = false;
+    try { await refresh(); } catch (x) { /* التحديث اللاحق يعيد المحاولة */ }
+    toast(b("تم: ", "Done: ") + N(done) + (failed ? " · " + b("تعذّر: ", "Failed: ") + N(failed) + " (" + why + ")" : ""), !!failed);
+  }
+  async function userBulk(act) {
+    const list = visible(), picked = list.filter((u) => pickSet("u").has(u.id));
+    if (!picked.length) return;
+    if (act === "export") return downloadCsv("users-selected.csv", [["name", "email", "phone", "country", "city", "role", "status"], ...picked.map((u) => [uname(u), u.email || "", u.phone || "", u.country || "", u.city || "", u.role, stOf(u)])]);
+    /* لا حسابك ولا حسابات المديرين في الإيقاف والحذف الجماعي */
+    const todo = picked.filter((u) => u.id !== C.user.id && (act === "activate" || u.role !== "admin")), skip = picked.length - todo.length;
+    if (!todo.length) return toast(b("لا يمكن تنفيذ الإجراء على المحدد (حسابات مديرين).", "This action can't be applied to the selection (admin accounts)."), true);
+    const names = todo.map((u) => uname(u) + (u.email ? " · " + u.email : "")), sk = skip ? " " + b("استُثني من المديرين: ", "Admins skipped: ") + N(skip) + "." : "";
+    const [title, note, label, danger] = act === "delete" ? [b("حذف المستخدمين نهائيًا؟", "Delete users permanently?"), b("سيُحذفون مع كل تقدمهم ونتائجهم، ولا يمكن التراجع.", "They are deleted with all progress and results. This cannot be undone."), b("حذف نهائي", "Delete permanently"), true]
+      : act === "suspend" ? [b("إيقاف الحسابات؟", "Suspend accounts?"), b("لن يتمكنوا من حفظ تقدمهم حتى تُعاد تفعيلها.", "They can't save progress until reactivated."), b("إيقاف", "Suspend"), true]
+        : [b("تفعيل الحسابات؟", "Activate accounts?"), "", b("تفعيل", "Activate"), false];
+    if (!(await bulkConfirm(title, names, note + sk, label, danger, act === "delete"))) return;
+    await bulkRun("u", todo, (u) => (act === "delete" ? rpc("admin_delete_user", { target: u.id }) : rpc("admin_set_status", { target: u.id, new_status: act === "suspend" ? "suspended" : "active" })));
+    if (S.sel && !S.users.some((u) => u.id === S.sel)) { S.sel = null; draw(); }
+  }
+  const live = (s) => s.expires_at && new Date(s.expires_at).getTime() > Date.now();
+  async function subBulk(act) {
+    const list = subsVisible(), picked = list.filter((s) => pickSet("s").has(s.id));
+    if (!picked.length) return;
+    const nameOf = (s) => uname(userOf(s.user_id)) + " · " + cTitle(s.program_id);
+    if (act === "export") return downloadCsv("subscriptions-selected.csv", [["trainee_no", "name", "email", "program", "status", "start", "expiry"], ...picked.map((s) => [regNo(s), uname(userOf(s.user_id)), userOf(s.user_id).email || "", cTitle(s.program_id), eff(s), String(s.starts_at || "").slice(0, 10), String(s.expires_at || "").slice(0, 10)])]);
+    const fits = act === "cancel" ? (s) => eff(s) !== "cancelled" : act === "reactivate" ? (s) => eff(s) === "cancelled" && (!s.expires_at || live(s)) : act === "extend" ? (s) => eff(s) !== "cancelled" && !!s.expires_at : () => true;
+    const todo = picked.filter(fits), skip = picked.length - todo.length;
+    if (!todo.length) return toast(act === "reactivate" ? b("لا اشتراك ملغى وغير منتهٍ في المحدد. المنتهي يُجدَّد بالتمديد.", "No cancelled, unexpired subscription selected.") : b("لا يوجد في المحدد ما ينطبق عليه الإجراء.", "Nothing in the selection fits this action."), true);
+    const sk = skip ? " " + b("استُثني ما لا ينطبق عليه: ", "Skipped (not applicable): ") + N(skip) + "." : "";
+    if (act === "extend") {
+      let days = 0;
+      const d = dialog(`<div class="adm-dlgf"><h3>${b("تمديد المحدد", "Extend selected")} (${N(todo.length)})</h3><p>${b("تُضاف المدة إلى تاريخ الانتهاء الحالي، وللمنتهي من اليوم.", "Added to the current expiry, or to today if expired.")}${sk}</p><div class="adm-chips">${[30, 90, 180, 365].map((n) => `<button type="button" class="btn btn-line sm" data-add="${n}">+${N(n)} ${b("يوم", "d")}</button>`).join("")}</div><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button></div></div>`);
+      await new Promise((res) => { $$("[data-add]", d).forEach((x) => (x.onclick = () => { days = +x.dataset.add; d.close(); })); $("[data-close]", d).onclick = () => d.close(); d.addEventListener("close", res); });
+      if (!days) return;
+      return bulkRun("s", todo, (s) => rpc("admin_extend_subscription", { p_id: s.id, p_new_expires: endISO(addDays(live(s) ? new Date(s.expires_at) : new Date(), days)) }));
+    }
+    const [title, note, label, danger, fn] = act === "delete" ? [b("حذف الاشتراكات نهائيًا؟", "Delete subscriptions permanently?"), b("تُحذف مع سجل أحداثها ولا يمكن التراجع. حسابات المتدربين وتقدمهم تبقى.", "Deleted with their event log. Accounts and progress are kept."), b("حذف نهائي", "Delete permanently"), true, (s) => rpc("admin_delete_subscription", { p_id: s.id })]
+      : act === "cancel" ? [b("إلغاء الاشتراكات؟", "Cancel subscriptions?"), b("يفقدون الوصول فورًا، ويمكن إعادة التفعيل لاحقًا.", "Access is lost immediately; you can reactivate later."), b("إلغاء الاشتراك", "Cancel subscriptions"), true, (s) => rpc("admin_cancel_subscription", { p_id: s.id, p_reason: null })]
+        : [b("إعادة تفعيل الاشتراكات؟", "Reactivate subscriptions?"), "", b("إعادة التفعيل", "Reactivate"), false, (s) => rpc("admin_reactivate_subscription", { p_id: s.id, p_expires: null })];
+    if (!(await bulkConfirm(title, todo.map(nameOf), note + sk, label, danger, act === "delete"))) return;
+    await bulkRun("s", todo, fn);
+    if (S.ssel && !S.subs.some((s) => s.id === S.ssel)) { S.ssel = null; draw(); }
+  }
+  function bulkClick(v) {
+    const [k, act] = v.split(":"), redraw = k === "u" ? refreshTable : refreshSubs;
+    if (act === "none") { pickSet(k).clear(); return redraw(); }
+    if (act === "all") { (k === "u" ? visible() : subsVisible()).forEach((x) => pickSet(k).add(x.id)); return redraw(); }
+    return k === "u" ? userBulk(act) : subBulk(act);
+  }
+  function pickChange(el) {
+    const k = el.dataset.pk || el.dataset.pkall, set = pickSet(k), per = S.per, page = k === "u" ? S.page : S.spage, list = k === "u" ? visible() : subsVisible();
+    const ids = el.dataset.pk ? [el.value] : list.slice((page - 1) * per, page * per).map((x) => x.id);
+    ids.forEach((id) => { if (k === "u" && id === C.user.id) return; if (el.checked) set.add(id); else set.delete(id); });
+    return k === "u" ? refreshTable() : refreshSubs();
+  }
+
   /* ---------- الأحداث ---------- */
   const closeMenus = () => $$(".kmenu:not([hidden])").forEach((m) => { m.hidden = true; const k = m.previousElementSibling; if (k) k.setAttribute("aria-expanded", "false"); });
   const select = (id, tab) => { S.sel = id; S.tab = tab || "overview"; draw(); const p = $(".adm-panel"); if (p && window.innerWidth < 1100) { const t = $(".adm-tabs button.on", p); if (t) t.focus(); } };
@@ -841,7 +931,8 @@
   function wire() {
     view.onclick = async (e) => {
       if (window.KADM && (KADM.click(e) || KADM.tabClick(e))) return;
-      const t = e.target.closest("[data-sec],[data-akf],[data-dlpdf],[data-bc],[data-uact],[data-act],[data-id],[data-tab],[data-menu],[data-do],[data-page],[data-art],[data-ss],[data-sdo],[data-spage],[data-stab],[data-subtab],[data-sact]"); if (!t) return;
+      const t = e.target.closest("[data-sec],[data-akf],[data-dlpdf],[data-bc],[data-uact],[data-act],[data-id],[data-tab],[data-menu],[data-do],[data-page],[data-art],[data-ss],[data-sdo],[data-spage],[data-stab],[data-subtab],[data-sact],[data-bulk]"); if (!t) return;
+      if (t.dataset.bulk) return bulkClick(t.dataset.bulk);
       if (t.dataset.dlpdf !== undefined) return devlogPdf();
       if (t.dataset.bc) { const c = t.dataset.bc; if (c.startsWith("sec:")) { S.section = c.slice(4); if (window.KADM) KADM.resetWorkspace(); return draw(); } if (c.startsWith("kadm:") && window.KADM) return KADM.go(c.slice(5)); return; }
       if (t.dataset.akf) { S.kf = t.dataset.akf; return draw(); }
@@ -901,6 +992,7 @@
     view.oninput = (e) => { if (window.KADM && KADM.input(e)) return; if (e.target.id === "q") { S.q = e.target.value; S.page = 1; refreshTable(); } if (e.target.id === "sq") { S.sq = e.target.value; S.spage = 1; refreshSubs(); } };
     view.onchange = (e) => {
       if (window.KADM && KADM.change(e)) return;
+      if (e.target.dataset && (e.target.dataset.pk || e.target.dataset.pkall)) return pickChange(e.target);
       const sm = { "sf-status": "sst", "sf-course": "scr", "sf-from": "sfrom", "sf-to": "sto", "sf-sort": "ssort" }[e.target.id]; if (sm) { S[sm] = e.target.value; S.spage = 1; refreshSubs(); return; }
       const m = { "f-course": "course", "f-role": "role", "f-status": "status", "f-sort": "sort" }[e.target.id]; if (m) { S[m] = e.target.value; S.page = 1; refreshTable(); }
     };
