@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-27","commit":"whatsapp-rmp-acp","title":"جروبا المتابعة لدورتي RMP وACP","changes":["بطاقة الجروب بأيقونته لمشتركي RMP وACP"],"files":["js/dashboard.js","assets/groups/"]},
     {"date":"2026-12-27","commit":"whatsapp-groups","title":"بطاقة جروب المتابعة داخل الدورة","changes":["بطاقة جروب واتساب بأيقونته في صفحة دورة PMP وCAPM، يقرأ رابطها المشترك في الدورة فقط","الخروج التلقائي يتم بعد خمس دقائق سماح حتى لو تعذّر التحقق من الخادم"],"files":["js/dashboard.js","css/styles.css","assets/groups/","js/idle.js","supabase/migrations/20261227180000_program_groups.sql"]},
     {"date":"2026-12-27","commit":"idle-logout-fix","title":"تحصين الخروج التلقائي","changes":["تُمحى الجلسة من الجهاز حتى لو تعذّر إبلاغ الخادم","لا تتجدد المهلة عند تعذّر التحقق، وتخرج كل التبويبات معًا"],"files":["js/idle.js"]},
     {"date":"2026-12-27","commit":"idle-logout","title":"خروج المتدرب تلقائيًا بعد ساعة بلا استخدام","changes":["الفيديو الجاري والاختبار الجاري يُحتسبان استخدامًا","المدير مستثنى، ويُحفظ التقدم قبل الخروج وتظهر رسالة في صفحة الدخول"],"files":["js/idle.js","js/app.js","js/cloud.js","js/yt-embed.js"]},

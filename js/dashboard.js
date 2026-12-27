@@ -160,7 +160,7 @@
     return `<h3 class="db-h">اشتراكاتي <small class="db-sub">${N(subs.length)} ${subs.length > 1 ? "دورات — اختر الدورة لفتح محتواها" : "دورة"}</small></h3><ul class="dc-list">${rows}</ul>`;
   }
   /* بطاقة جروب واتساب لمتابعة متدربي الدورة (الأيقونة assets/groups/<الدورة>.webp) */
-  const ICONS_WA = ["pmp", "capm"];
+  const ICONS_WA = ["pmp", "capm", "rmp", "acp"];
   function groupCard(c, url) {
     if (!/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]/.test(url || "")) return "";
     const code = String(c.p ? c.p.code : c.pid).replace(/[®™]/g, "");
