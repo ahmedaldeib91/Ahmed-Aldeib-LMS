@@ -160,11 +160,11 @@
     return `<h3 class="db-h">اشتراكاتي <small class="db-sub">${N(subs.length)} ${subs.length > 1 ? "دورات — اختر الدورة لفتح محتواها" : "دورة"}</small></h3><ul class="dc-list">${rows}</ul>`;
   }
   /* بطاقة جروب واتساب لمتابعة متدربي الدورة (الأيقونة assets/groups/<الدورة>.webp) */
-  const ICONS_WA = ["pmp", "capm", "rmp", "acp"];
+  const ICONS_WA = ["pmp", "capm", "rmp", "acp", "pmicp", "pmocp"];
   function groupCard(c, url) {
     if (!/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]/.test(url || "")) return "";
     const code = String(c.p ? c.p.code : c.pid).replace(/[®™]/g, "");
-    return `<div class="wa-grp">${ICONS_WA.includes(c.pid) ? `<img src="assets/groups/${c.pid}.webp" alt="" width="84" height="84" loading="lazy">` : ""}<div><h3>جروب متابعة متدربي <bdi dir="ltr">${esc(code)}</bdi></h3><p>انضم إلى جروب الواتساب للمتابعة والأسئلة والتنبيهات.</p></div><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">انضم إلى الجروب</a></div>`;
+    return `<div class="wa-grp">${ICONS_WA.includes(c.pid) ? `<img src="assets/groups/${c.pid}.webp" alt="" width="84" height="84" loading="lazy">` : ""}<div><h3>مجموعة متابعة متدربي <bdi dir="ltr">${esc(code)}</bdi></h3><p>انضم إلى مجموعة الواتساب للمتابعة والأسئلة والتنبيهات.</p></div><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">انضم إلى المجموعة</a></div>`;
   }
   /* صفحة دورة واحدة: رأسها وأرقامها وبطاقات أقسامها والتقييم */
   function coursePage(D, pid) {
