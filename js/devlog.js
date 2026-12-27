@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-27","commit":"title-visibility","title":"ضبط صلاحيات قراءة ترجمات العناوين","changes":["لا تُقرأ الترجمة إلا لعنوان ظاهر للقارئ"],"files":["supabase/migrations/20261227230000_title_translations_visible_only.sql"]},
     {"date":"2026-12-27","commit":"english-titles","title":"عناوين الوحدات والدروس بالإنجليزية","changes":["تظهر العناوين بالإنجليزية عند اختيار الإنجليزية","حقل «العنوان بالإنجليزية» في نافذتي الوحدة والدرس"],"files":["js/cloud.js","js/home.js","js/app.js","js/dashboard.js","js/admin-courses.js","supabase/migrations/20261227220000_title_translations.sql"]},
     {"date":"2026-12-27","commit":"design-motion","title":"تحسينات البطاقات والحركة","changes":["ارتفاع خفيف للبطاقات عند المرور وتقدّم السهم","زوايا وظلال موحّدة للبطاقات","تلاشٍ عند الانتقال بين الصفحات","هيكل تحميل بدل عبارة «جارٍ التحميل»"],"files":["css/styles.css","js/motion.js","index.html"]},
     {"date":"2026-12-27","commit":"expiry-alert-names","title":"إشعار انتهاء الاشتراكات بالاسم والرقم","changes":["يذكر اسم المتدرب ورقم تسجيله وتاريخ الانتهاء","اشتراكات المدير لا تدخل في الإشعار"],"files":["supabase/migrations/20261227200000_expiry_alert_names.sql"]},
