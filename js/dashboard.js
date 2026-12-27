@@ -24,7 +24,7 @@
     return null;
   };
   const subState = (s) => { if (s.status === "active" && s.expires_at && new Date(s.expires_at) < new Date()) return "expired"; return s.status; };
-  const daysLeft = (s) => (s.expires_at ? Math.ceil((new Date(s.expires_at) - Date.now()) / 864e5) : null);
+  const daysLeft = (s) => { if (!s.expires_at) return null; const a = new Date(s.expires_at), z = new Date(); return Math.round((Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) - Date.UTC(z.getFullYear(), z.getMonth(), z.getDate())) / 864e5); }; /* فرق أيام التقويم */
 
   async function fetchData(D) {
     const c = C(); D.subs = []; D.ctr = []; D.exams = []; D.attempts = []; D.attemptsLoaded = false; D.err = ""; D.groups = {};
@@ -185,7 +185,7 @@
     return `<div class="wrap dc-subpage" style="--cc:${c.color}"><div class="dc-subtop"><a class="btn alt sm dc-back" href="#/dashboard">→ كل دوراتي</a></div>
       <section class="dc-ws" data-pid="${esc(c.pid)}" style="--cc:${c.color}" aria-label="${esc(c.name)}">${wsHeader(c, "")}
         ${courseStats(c.p, { zeros: true, examsOnly: pk.ex })}
-        ${c.dl != null && c.dl <= 14 && c.dl > 0 ? `<p class="db-warn" style="margin:12px 0 0">⏳ ينتهي اشتراكك خلال ${N(c.dl)} يومًا</p>` : ""}
+        ${c.dl != null && c.dl <= 14 && c.dl >= 0 ? `<p class="db-warn" style="margin:12px 0 0">⏳ ${c.dl ? "ينتهي اشتراكك خلال " + N(c.dl) + " يومًا" : "ينتهي اشتراكك اليوم"}</p>` : ""}
         ${groupCard(c, (D.groups || {})[c.pid])}
         <div class="dc-stack dc-stack3">${cards.join("")}</div>${C() && C().user && window.REVIEWS ? window.REVIEWS.box(c.pid) : ""}</section></div>`;
   }

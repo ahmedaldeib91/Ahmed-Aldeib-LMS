@@ -354,7 +354,7 @@
     exportChoice(b("تصدير المستخدمين", "Export users"), "users", [[b("الاسم", "Name"), b("البريد", "Email"), b("الهاتف", "Phone"), b("الدولة / المدينة", "Country / city"), b("الدور", "Role"), b("حالة الحساب", "Account status"), b("تاريخ التسجيل", "Registered"), b("دروس مكتملة", "Lessons done"), b("وحدات مكتملة", "Units done"), b("رقم المستخدم", "User no."), b("رقم المتدرب", "Trainee no.")], ...rows], printUsers);
   }
   /* ---- الاشتراكات: صفوف التصدير والاستيراد ---- */
-  const subRows = () => subsVisible().map((s) => { const u = userOf(s.user_id); return [regNo(s), uname(u), u.email || "", cTitle(s.program_id) + (s.scope === "exams" ? " (" + (isAr() ? "الاختبارات فقط" : "Exams only") + ")" : ""), PLANS[s.plan] ? lang2(PLANS[s.plan]) : s.plan, lang2(STL[eff(s)]), s.starts_at ? String(s.starts_at).slice(0, 10) : "", s.expires_at ? String(s.expires_at).slice(0, 10) : "", s.expires_at ? (eff(s) === "cancelled" ? "" : Math.ceil((new Date(s.expires_at).getTime() - Date.now()) / 864e5)) : ""]; });
+  const subRows = () => subsVisible().map((s) => { const u = userOf(s.user_id); return [regNo(s), uname(u), u.email || "", cTitle(s.program_id) + (s.scope === "exams" ? " (" + (isAr() ? "الاختبارات فقط" : "Exams only") + ")" : ""), PLANS[s.plan] ? lang2(PLANS[s.plan]) : s.plan, lang2(STL[eff(s)]), s.starts_at ? String(s.starts_at).slice(0, 10) : "", s.expires_at ? String(s.expires_at).slice(0, 10) : "", s.expires_at ? (eff(s) === "cancelled" ? "" : dayDiff(s.expires_at)) : ""]; });
   const lang2 = (o) => (isAr() ? o[0] : o[1]);
   function exportSubs() {
     const rows = subRows(); if (!rows.length) return toast(b("لا اشتراكات للتصدير.", "No subscriptions to export."), true);
@@ -546,11 +546,14 @@
     return "active";
   };
   const subBadge = (e) => `<span class="abadge ss-${e}"><i></i>${b(STL[e][0], STL[e][1])}</span>`;
+  /* المتبقي بفرق أيام التقويم (بلا عدّ يوم اليوم)، لا بتقريب الساعات للأعلى */
+  const dayDiff = (d) => { const a = new Date(d), z = new Date(); return Math.round((Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) - Date.UTC(z.getFullYear(), z.getMonth(), z.getDate())) / 864e5); };
   const remain = (s) => {
     if (eff(s) === "cancelled") return "—";
     if (!s.expires_at) return b("بلا انتهاء", "No expiry");
-    const d = Math.ceil((new Date(s.expires_at).getTime() - Date.now()) / 864e5);
-    return d >= 0 ? N(d) + " " + b("يوم", "days") : b("منذ ", "") + N(-d) + b(" يوم", " days ago");
+    const d = dayDiff(s.expires_at);
+    if (d === 0) return b("ينتهي اليوم", "Ends today");
+    return d > 0 ? N(d) + " " + b("يوم", "days") : b("منذ ", "") + N(-d) + b(" يوم", " days ago");
   };
   const ymd = (d) => { d = new Date(d); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   const startISO = (v) => new Date(v + "T00:00:00").toISOString();
