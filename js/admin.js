@@ -239,7 +239,8 @@
     if (res.status === 400 && j.error === "invalid password") throw new Error(b("كلمة المرور يجب أن تكون من 8 إلى 72 حرفًا.", "The password must be 8 to 72 characters."));
     throw new Error(b("تعذّر إنشاء المستخدم", "Could not create the user") + " (" + (j.error || "HTTP " + res.status) + ")");
   }
-  function addUserDlg() {
+  /* pre (اختياري): تعبئة مسبقة من متدرب الشركة، وpre.done(uid) بعد الإنشاء */
+  function addUserDlg(pre) {
     const d = dialog(`<form class="adm-dlgf" id="addf"><h3>${b("إضافة مستخدم", "Add User")}</h3><p>${b("يُنشأ الحساب فورًا ويستطيع صاحبه الدخول بالبريد وكلمة المرور.", "The account is created immediately and can log in with this email and password.")}</p>
       <label for="n-name">${b("الاسم الكامل", "Full name")}</label><input id="n-name" type="text" required maxlength="80" autocomplete="off" dir="ltr" lang="en" placeholder="AHMED MOHAMED ALI"><p class="hint">${b("بالإنجليزية مطابقًا لجواز السفر (يظهر على الشهادة).", "In English, exactly as on the passport (shown on the certificate).")}</p>
       <label for="n-email">${b("البريد الإلكتروني", "Email")}</label><input id="n-email" type="email" required dir="ltr" autocomplete="off">
@@ -250,6 +251,7 @@
       <label for="n-reg">${b("تاريخ التسجيل (اختياري؛ الافتراضي اليوم)", "Registration date (optional; defaults to today)")}</label><input id="n-reg" type="date" max="${ymd(new Date())}">
       <p id="n-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("إنشاء المستخدم", "Create user")}</button></div></form>`);
     $("[data-close]", d).onclick = () => d.close();
+    if (pre) { $("#n-name", d).value = pre.name || ""; $("#n-email", d).value = pre.email || ""; $("#n-phone", d).value = pre.phone || ""; const r = $("#n-role", d); r.value = "learner"; r.disabled = true; }
     $("#addf", d).onsubmit = async (e) => {
       e.preventDefault(); const btn = $("[type=submit]", d), err = $("#n-err", d); err.textContent = ""; btn.disabled = true;
       try {
@@ -259,7 +261,7 @@
         if ($("#n-role", d).value === "admin") await rpc("admin_set_role", { target: uid, new_role: "admin" });
         const regV = $("#n-reg", d).value; let warn = "";
         if (regV) { try { await rpc("admin_set_registration_date", { target: uid, new_date: startISO(regV) }); } catch (z) { warn = errMsg(z); } }
-        d.close(); await refresh();
+        d.close(); await refresh(); if (pre && pre.done) await pre.done(uid);
         if ((await leak) > 0) warn = (warn ? warn + " · " : "") + b("كلمة المرور ظهرت في تسريبات بيانات معروفة؛ يُنصح بتغييرها.", "the password appeared in known data breaches; changing it is recommended.");
         toast(warn ? b("تم إنشاء المستخدم لكن: ", "User created, but: ") + warn : b("تم إنشاء المستخدم.", "User created."), !!warn);
       } catch (x) { err.textContent = errMsg(x); btn.disabled = false; }
@@ -964,7 +966,7 @@
     let mst = null; try { mst = C.mfa ? await C.mfa.state() : null; } catch (e) { mst = null; }
     if (mst && mst.enrolled && mst.aal !== "aal2") { const ok = await mfaChallenge(mst.factorId, title); if (!ok) return; }
     bind(); wire();
-    if (window.KADM) KADM.init({ courseNo, S, b, esc, ic, N, fmtD, $, $$, isAr, dialog, confirmDlg, toast, rpc, db, C, draw, serr, subDlg, closeMenus, initials, uname, userOf, eff, subBadge, downloadCsv,
+    if (window.KADM) KADM.init({ addUser: addUserDlg, courseNo, S, b, esc, ic, N, fmtD, $, $$, isAr, dialog, confirmDlg, toast, rpc, db, C, draw, serr, subDlg, closeMenus, initials, uname, userOf, eff, subBadge, downloadCsv,
       rpcv: async (fn, args) => { const { data, error } = await db.rpc(fn, args); if (error) throw error; return data; },
       reload: async () => { C.clearContent(); await C.loadCatalog(); await refresh(); }, reloadQuiet: async () => { await KADM.load(); } }, view);
     const ax = { subDlg, S, b, esc, ic, N, fmtD, $, $$, isAr, dialog, confirmDlg, toast, rpc, db, C, draw, downloadCsv, devlogView };

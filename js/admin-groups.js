@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   let X = null;
-  const G = { cid: null, groups: [], members: [], loaded: false, f: "all", q: "", err: "" };
+  const G = { cid: null, groups: [], members: [], ext: [], loaded: false, f: "all", q: "", err: "" };
   const b = (...a) => X.b(...a), esc = (s) => X.esc(s), ic = (...a) => X.ic(...a), N = (n) => X.N(n), $ = (s, r) => X.$(s, r), $$ = (s, r) => X.$$(s, r);
   const today = () => new Date().toISOString().slice(0, 10);
   const fd = (d) => (d ? X.fmtD(d + "T00:00:00") : "—");
@@ -25,20 +25,23 @@
   async function ensure(cid) {
     G.cid = cid; G.loaded = false; G.err = "";
     const { data: gs, error } = await X.db.from("course_groups").select("*").eq("course_id", cid).order("created_at", { ascending: false });
-    if (error) { G.err = errT(error); G.groups = []; G.members = []; G.loaded = true; return; }
-    G.groups = gs || []; G.members = [];
+    if (error) { G.err = errT(error); G.groups = []; G.members = []; G.ext = []; G.loaded = true; return; }
+    G.groups = gs || []; G.members = []; G.ext = [];
+    const cg = G.groups.filter((g) => g.source === "company").map((g) => g.id);
+    if (cg.length) { const { data: es, error: ee } = await X.db.from("group_external_trainees").select("*").in("group_id", cg).order("name").limit(5000); G.ext = es || []; if (ee) G.err = errT(ee); }
     if (G.groups.length) { const { data: ms } = await X.db.from("group_members").select("group_id,user_id,added_at").in("group_id", G.groups.map((g) => g.id)); G.members = ms || []; }
     G.loaded = true;
   }
+  const ext = (gid) => G.ext.filter((x) => x.group_id === gid);
   const repaint = () => { const r = $("#g-root"); if (r) { r.innerHTML = view(); } };
 
   function card(g) {
-    const s = stOf(g), ms = mem(g.id), cap = g.capacity, pct = cap ? Math.min(100, Math.round((ms.length / cap) * 100)) : 0, id = esc(g.id);
+    const s = stOf(g), co = g.source === "company", ms = co ? ext(g.id) : mem(g.id), cap = g.capacity, pct = cap ? Math.min(100, Math.round((ms.length / cap) * 100)) : 0, id = esc(g.id);
     const days = g.starts_at && g.ends_at ? Math.round((new Date(g.ends_at) - new Date(g.starts_at)) / 864e5) + 1 : null;
-    const av = ms.slice(0, 4).map((m) => `<span class="av sm" data-av="${esc(m.user_id)}" aria-hidden="true">${esc(X.initials(X.userOf(m.user_id)))}</span>`).join("");
-    return `<article class="kg kg-${s}"><header><span class="kg-code" dir="ltr">${esc(g.code)}</span>${badge(s)}</header><h3>${esc(g.name)}</h3>
+    const av = (co ? [] : ms.slice(0, 4)).map((m) => `<span class="av sm" data-av="${esc(m.user_id)}" aria-hidden="true">${esc(X.initials(X.userOf(m.user_id)))}</span>`).join("");
+    return `<article class="kg kg-${s}"><header><span class="kg-code" dir="ltr">${esc(g.code)}</span>${co ? `<span class="abadge ss-pending">${b("واردة من الشركة", "From company")}</span>` : ""}${badge(s)}</header><h3>${esc(g.name)}</h3>
       <ul class="kg-dates"><li>${ic("calendar", 15)} <span><small>${b("البداية", "Start")}</small><b>${fd(g.starts_at)}</b></span></li><li>${ic("calendar", 15)} <span><small>${b("النهاية", "End")}</small><b>${fd(g.ends_at)}</b></span></li>${days ? `<li>${ic("layers", 15)} <span><small>${b("المدة", "Length")}</small><b>${N(days)} ${b("يوم", "days")}</b></span></li>` : ""}</ul>
-      <div class="kg-mem"><div class="kg-av">${av}${ms.length > 4 ? `<span class="av sm more">+${N(ms.length - 4)}</span>` : ""}<b>${N(ms.length)}${cap ? " / " + N(cap) : ""}</b> <small>${b("متدرب", "learners")}</small></div>${cap ? `<div class="bar-p"><i style="width:${pct}%"></i></div>` : ""}</div>
+      <div class="kg-mem"><div class="kg-av">${av}${!co && ms.length > 4 ? `<span class="av sm more">+${N(ms.length - 4)}</span>` : ""}<b>${N(ms.length)}${cap ? " / " + N(cap) : ""}</b> <small>${b("متدرب", "learners")}</small></div>${cap ? `<div class="bar-p"><i style="width:${pct}%"></i></div>` : ""}</div>
       ${g.notes ? `<p class="kg-notes">${esc(g.notes)}</p>` : ""}
       <div class="kg-act"><button type="button" class="btn btn-gold sm" data-k="g_members" data-a="${id}">${ic("users", 15)} ${b("المتدربون", "Learners")}</button><button type="button" class="btn btn-line sm" data-k="g_edit" data-a="${id}">${ic("edit", 15)} ${b("تعديل", "Edit")}</button>
         <button type="button" class="btn btn-line sm" data-k="g_arch" data-a="${id}">${g.status === "archived" ? b("استعادة", "Restore") : b("أرشفة", "Archive")}</button><button type="button" class="btn btn-line sm danger" data-k="g_del" data-a="${id}" aria-label="${b("حذف", "Delete")}">${ic("trash", 15)}</button></div></article>`;
@@ -76,8 +79,39 @@
     };
   }
 
+  const WARN = { not_added_to_group: ["لم يُضف لأعضاء المجموعة (قد يكون في مجموعة أخرى).", "Not added to group members (may be in another group)."], user_has_other_number: ["للحساب رقم متدرب آخر في هذه الدورة، فبقي كما هو.", "The account already has another trainee number; kept."], number_already_used: ["رقم الشركة مستخدم لمتدرب آخر.", "The company number is used by another learner."] };
+  /* متدربو مجموعة واردة من الشركة: من له حساب، ومن يُنشأ له حساب (يُربط به رقم الشركة) */
+  function companyDlg(g) {
+    const d = X.dialog(`<div class="adm-dlgf wide kg-dlg"></div>`); d.classList.add("wide"); const root = $(".kg-dlg", d); let msg = "";
+    const byEmail = (x) => (x.email ? X.S.users.find((u) => String(u.email || "").toLowerCase() === x.email.toLowerCase()) : null);
+    const paint = () => {
+      const list = ext(g.id);
+      root.innerHTML = `<h3>${esc(g.name)} <small dir="ltr">${esc(g.code)}</small></h3><p>${badge(stOf(g))} · ${fd(g.starts_at)} → ${fd(g.ends_at)} · <b>${N(list.length)}</b> ${b("متدرب", "learners")}${g.external_course_name ? " · " + esc(g.external_course_name) : ""}</p>${msg ? `<p class="adm-err" role="alert">${esc(msg)}</p>` : ""}
+      <div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("رقم المتدرب", "Trainee no.")}</th><th>${b("الاسم", "Name")}</th><th>${b("البريد", "Email")}</th><th>${b("الهاتف", "Phone")}</th><th>${b("الحساب", "Account")}</th></tr></thead><tbody>${list.map((x, i) => { const u = x.linked_user ? null : byEmail(x); return `<tr><td dir="ltr">${esc(x.trainee_ref)}</td><td><b>${esc(x.name)}</b></td><td dir="ltr">${esc(x.email || "—")}</td><td dir="ltr">${esc(x.phone || "—")}</td><td>${x.linked_user ? `<span class="abadge ss-active"><i></i>${b("مسجل", "Registered")}</span>` : u ? `<button type="button" class="btn btn-line sm" data-link="${i}">${b("ربط بحسابه", "Link account")}</button>` : `<button type="button" class="btn btn-gold sm" data-mk="${i}">${b("إنشاء حساب", "Create account")}</button>`}</td></tr>`; }).join("") || `<tr><td colspan="5">${b("لا متدربين في هذه المجموعة.", "No learners in this group.")}</td></tr>`}</tbody></table></div>
+      <p class="hint">${b("إنشاء الحساب لا يمنح الوصول للدروس؛ فعّل اشتراك المتدرب من «المتدربون».", "Creating an account does not grant access; activate the subscription from Learners.")}</p>
+      <div class="adm-fa"><button type="button" class="btn btn-line sm" data-exp>${ic("download", 15)} ${b("تصدير CSV", "Export CSV")}</button><button type="button" class="btn btn-gold sm" data-close>${b("تم", "Done")}</button></div>`;
+    };
+    const link = async (x, uid) => {
+      const { data, error } = await X.db.rpc("admin_link_company_trainee", { p_group: g.id, p_ref: x.trainee_ref, p_user: uid });
+      if (error) { msg = errT(error); paint(); return; }
+      x.linked_user = uid; msg = ((data && data.warnings) || []).map((w) => b(...(WARN[w] || [w, w]))).join(" ");
+      const { data: ms } = await X.db.from("group_members").select("group_id,user_id,added_at").eq("group_id", g.id);
+      G.members = G.members.filter((m) => m.group_id !== g.id).concat(ms || []); paint(); repaint(); X.toast(b("تم ربط المتدرب بحسابه.", "Learner linked."));
+    };
+    root.onclick = (e) => {
+      const t = e.target.closest("button"); if (!t) return;
+      const list = ext(g.id);
+      if (t.hasAttribute("data-close")) d.close();
+      else if (t.dataset.mk) { const x = list[+t.dataset.mk]; X.addUser({ name: x.name, email: x.email, phone: x.phone, done: (uid) => link(x, uid) }); }
+      else if (t.dataset.link) { const x = list[+t.dataset.link], u = byEmail(x); if (u) link(x, u.id); }
+      else if (t.hasAttribute("data-exp")) X.downloadCsv("group-" + g.code + ".csv", [["trainee_number", "name", "email", "phone", "registered"], ...list.map((x) => [x.trainee_ref, x.name, x.email, x.phone, x.linked_user ? "yes" : "no"])]);
+    };
+    paint();
+  }
+
   function membersDlg(gid) {
     const g = G.groups.find((x) => x.id === gid); if (!g) return;
+    if (g.source === "company") return companyDlg(g);
     const d = X.dialog(`<div class="adm-dlgf wide kg-dlg"></div>`); d.classList.add("wide"); const root = $(".kg-dlg", d); let q = "", sel = new Set(), msg = "";
     const subOf = (uid) => X.S.subs.find((s) => s.user_id === uid && s.program_id === G.cid && s.status !== "cancelled");
     const otherGroup = (uid) => { const m = G.members.find((x) => x.user_id === uid && x.group_id !== gid && G.groups.some((y) => y.id === x.group_id)); return m ? G.groups.find((y) => y.id === m.group_id) : null; };

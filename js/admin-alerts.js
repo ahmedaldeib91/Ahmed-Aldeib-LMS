@@ -10,6 +10,7 @@
     ["review", "تقييم دورة", "Course rating", "عند إرسال متدرب تقييمًا جديدًا لدورة.", "When a learner submits a new course rating."],
     ["sub_request", "طلب اشتراك جديد", "New subscription request", "عند إرسال طلب اشتراك من الموقع أو لوحة المتدرب.", "When a subscription request is submitted."],
     ["feedback", "ملاحظة من متدرب", "Learner feedback", "عند وصول ملاحظة أو بلاغ جديد في التغذية الراجعة.", "When new feedback is submitted."],
+    ["company_group", "مجموعات تدريبية من الشركة", "Company training groups", "عند وصول مجموعة جديدة من منصة الشركة.", "When a new group arrives from the company platform."],
     ["sub_expiring", "اشتراكات قاربت على الانتهاء", "Subscriptions expiring", "ملخص يومي (7:15 صباحًا) بعدد الاشتراكات التي تنتهي خلال 7 أيام.", "A daily summary (07:15) of subscriptions ending within 7 days."],
     ["certificate", "إصدار شهادة", "Certificate issued", "عند إصدار شهادة لمتدرب.", "When a certificate is issued."]
   ];
