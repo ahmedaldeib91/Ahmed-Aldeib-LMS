@@ -3313,3 +3313,34 @@ html[data-theme="dark"] .wa-grp{background:#0f2a1c;border-color:#1f5c39;border-i
 html[data-theme="dark"] .wa-grp h3{color:#f1f5f9}
 html[data-theme="dark"] .wa-grp p{color:#cbd5e1}
 @media(max-width:600px){.wa-grp{flex-wrap:wrap;justify-content:center;text-align:center}.wa-grp>div{flex-basis:100%}.wa-grp a{width:100%;text-align:center}}
+
+/* ===== نظام موحّد للبطاقات + حركة هادئة + هياكل تحميل ===== */
+:root{--card-r:20px;--card-sh:0 8px 24px rgba(11,31,74,.07);--card-sh-h:0 18px 40px rgba(11,31,74,.15)}
+.pcard,.acard,.ccard,.role,.kc2,.card,.benefit,.kcat,.path li,.db-card,.db-ex,.db-cert,.db-box,.dc-card,.dc-row{border-radius:var(--card-r);box-shadow:var(--card-sh)}
+.pcard,.acard,.ccard,.role,.kc2,.card,.benefit,.kcat,.path li,.db-card,.db-ex,.db-cert,a.dc-card,.dc-row{transition:transform .25s var(--ease),box-shadow .25s,border-color .25s}
+@media(hover:hover){
+  .pcard:not(.live):hover,.acard:hover,.ccard:hover,.role:hover,.kc2:hover,.card:hover,.benefit:hover,.kcat:hover,.path li:hover,.db-card:hover,.db-ex:hover,.db-cert:hover,a.dc-card:hover,.dc-row:hover{transform:translateY(-4px);box-shadow:var(--card-sh-h)}
+  .pcard.live:hover{--lift:-4px}
+  [data-pid].pcard:hover,[data-pid].db-card:hover,[data-pid].kc2:hover,a.dc-card:hover,.dc-row:hover{box-shadow:0 18px 40px color-mix(in srgb,var(--cc,#1457d6) 26%,transparent)}
+}
+/* السهم يتقدم قليلًا مع المرور */
+.dc-go span,.dc-row-go,.ccard .more,.btn .flip{display:inline-block;transition:transform .25s var(--ease),translate .25s var(--ease)}
+@media(hover:hover){
+  a.dc-card:hover .dc-go span,.dc-row:hover .dc-row-go,.ccard:hover .more,.btn:hover .flip{translate:-5px 0}
+  html[dir=ltr] a.dc-card:hover .dc-go span,html[dir=ltr] .dc-row:hover .dc-row-go,html[dir=ltr] .ccard:hover .more,html[dir=ltr] .btn:hover .flip{translate:5px 0}
+}
+/* تلاشي الصفحة */
+#view.pg-in{animation:pgIn .32s ease-out}
+@keyframes pgIn{from{opacity:0}to{opacity:1}}
+/* هيكل تحميل بدل عبارة «جارٍ التحميل» (النص يبقى لقارئ الشاشة) */
+p[aria-busy="true"],[aria-busy="true"]>p{--sk:#e6ebf4;--sk2:#f4f6fb;display:block;min-height:118px;margin:12px 0;padding:0!important;color:transparent!important;font-size:0;border-radius:16px;
+  background:linear-gradient(var(--sk),var(--sk)) right 0 top 0/45% 18px no-repeat,linear-gradient(var(--sk),var(--sk)) right 0 top 34px/100% 14px no-repeat,linear-gradient(var(--sk),var(--sk)) right 0 top 60px/82% 14px no-repeat,linear-gradient(var(--sk),var(--sk)) right 0 top 92px/160px 26px no-repeat;
+  position:relative;overflow:hidden}
+p[aria-busy="true"]::after,[aria-busy="true"]>p::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.75) 50%,transparent 70%);transform:translateX(100%);animation:skel 1.3s linear infinite}
+@keyframes skel{to{transform:translateX(-100%)}}
+html[data-theme="dark"] p[aria-busy="true"],html[data-theme="dark"] [aria-busy="true"]>p{--sk:#1c2942}
+html[data-theme="dark"] p[aria-busy="true"]::after,html[data-theme="dark"] [aria-busy="true"]>p::after{background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.07) 50%,transparent 70%)}
+@media(prefers-reduced-motion:reduce){
+  #view.pg-in,p[aria-busy="true"]::after,[aria-busy="true"]>p::after{animation:none}
+  .pcard:hover,.acard:hover,.ccard:hover,.role:hover,.kc2:hover,.card:hover,.benefit:hover,.kcat:hover,.path li:hover,.db-card:hover,.db-ex:hover,.db-cert:hover,a.dc-card:hover,.dc-row:hover{--lift:0px;transform:none}
+}

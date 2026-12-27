@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-27","commit":"design-motion","title":"تحسينات البطاقات والحركة","changes":["ارتفاع خفيف للبطاقات عند المرور وتقدّم السهم","زوايا وظلال موحّدة للبطاقات","تلاشٍ عند الانتقال بين الصفحات","هيكل تحميل بدل عبارة «جارٍ التحميل»"],"files":["css/styles.css","js/motion.js","index.html"]},
     {"date":"2026-12-27","commit":"expiry-alert-names","title":"إشعار انتهاء الاشتراكات بالاسم والرقم","changes":["يذكر اسم المتدرب ورقم تسجيله وتاريخ الانتهاء","اشتراكات المدير لا تدخل في الإشعار"],"files":["supabase/migrations/20261227200000_expiry_alert_names.sql"]},
     {"date":"2026-12-27","commit":"group-note","title":"تنبيه عدم مشاركة رابط المجموعة","changes":["ملاحظة تنبيه داخل بطاقة مجموعة المتابعة"],"files":["js/dashboard.js","css/styles.css"]},
     {"date":"2026-12-27","commit":"whatsapp-cp-pmocp","title":"مجموعتا المتابعة لدورتي CP وPMOCP","changes":["بطاقة المجموعة بأيقونتها لمشتركي CP وPMOCP","استبدال كلمة «جروب» بـ«مجموعة» في البطاقة"],"files":["js/dashboard.js","assets/groups/"]},
