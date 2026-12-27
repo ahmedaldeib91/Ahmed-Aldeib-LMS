@@ -179,9 +179,26 @@
     return true;
   };
   /* الدورات (البرامج) والمنهج تُدار من لوحة الإدارة وتُقرأ هنا؛ المنشور فقط يظهر للزوار */
+  /* عناوين الوحدات والدروس بالإنجليزية (جدول title_translations، مفتاحه العنوان العربي). TT تعرض الإنجليزية عند اختيارها وإلا العنوان كما هو. */
+  const titleKey = (t) => String(t || "").replace(/\u0640/g, "").replace(/\s+/g, " ").trim();
+  let TITLES = {};
+  window.TT = (t) => ((window.HOME && window.HOME.lang() === "en" && TITLES[titleKey(t)]) || t);
+  window.TT.get = (t) => TITLES[titleKey(t)] || "";
+  window.TT.save = async (ar, en) => {
+    const k = titleKey(ar), v = String(en || "").trim(); if (!k || (TITLES[k] || "") === v) return;
+    const q = C.client.from("title_translations");
+    const { error } = v ? await q.upsert({ ar: k, en: v }) : await q.delete().eq("ar", k);
+    if (error) throw error;
+    if (v) TITLES[k] = v; else delete TITLES[k];
+  };
+  C.loadTitles = async () => {
+    const { data } = await C.client.from("title_translations").select("ar,en").limit(5000);
+    if (data) TITLES = Object.fromEntries(data.map((r) => [r.ar, r.en]));
+  };
   C.loadCatalog = async () => {
     if (!C.enabled || !C.client) return false;
     const db = C.client;
+    await C.loadTitles().catch(() => {});
     const [cs, u, o, pc, qc, ps, cx, ca] = await Promise.all([
       /* أعداد بطاقة الدورة؛ غيابها لا يعطّل الكتالوج */
       db.from("courses").select("*"), db.from("course_units").select("*").order("sort"), db.from("lesson_outline").select("*").order("sort"),

@@ -38,7 +38,7 @@
   /* قائمة الدروس: الأقسام (lvl 0 ذات فصول) عناوين، والفصول (lvl 1) متداخلة تحتها */
   const lessonList = (c, d, cur) => c.lessons.map((l) => {
     const cls = l.group ? "grp" : l.lvl === 1 ? "sub" : isSectionTitle(l.title) ? "grp" : "", on = cur === l.idx ? ' aria-current="page" style="border-color:var(--teal);background:#eefaf8"' : "";
-    return `<li class="${cls}"><a href="#/lesson/${c.id}/${l.idx}"${on}>${l.group ? "" : `<span class="dot ${d.has(l.idx) ? "done" : ""}">${d.has(l.idx) ? "✓" : ""}</span>`}<span class="t">${esc(l.title)}</span>${l.group ? "" : `<small>${l.type === "file" ? (l.pages ? N(l.pages) + " صفحة" : "ملف") : DUR.text(l, "دقيقة")}</small>`}</a></li>`; }).join("");
+    return `<li class="${cls}"><a href="#/lesson/${c.id}/${l.idx}"${on}>${l.group ? "" : `<span class="dot ${d.has(l.idx) ? "done" : ""}">${d.has(l.idx) ? "✓" : ""}</span>`}<span class="t">${esc(TT(l.title))}</span>${l.group ? "" : `<small>${l.type === "file" ? (l.pages ? N(l.pages) + " صفحة" : "ملف") : DUR.text(l, "دقيقة")}</small>`}</a></li>`; }).join("");
 
   /* ---------- shared pieces ---------- */
   function setTitle(t) { document.title = (t ? t + " | " : "") + window.SITE.name; }
@@ -49,14 +49,14 @@
 
   function coursePage(id) {
     const c = course(id); if (!c) return notFound();
-    setTitle(c.title);
+    setTitle(TT(c.title));
     const d = doneSet(id), p = pct(c), nx = nextLesson(c), nxPos = leaves(c).findIndex((l) => l.idx === nx);
     const cta = nx >= 0 ? `<a class="btn" href="#/lesson/${id}/${nx}">${d.size ? "تابع الدروس" : "ابدأ الدرس الأول"}</a>`
       : (() => { const pg = progOfUnit(id), nu = pg ? progUnits(pg).find((u) => !complete(u)) : null; return pg && progComplete(pg) ? `<a class="btn amber" href="#/certificate/${pg.id}">عرض شهادة الدورة</a>` : nu ? `<a class="btn" href="#/course/${nu.id}">انتقل إلى الوحدة التالية</a>` : ""; })();
     view.innerHTML = `
     <div class="page-head" style="border-top:6px solid ${c.color}"><div class="wrap">
-      <div class="crumbs"><a href="#/programs">البرامج</a> / ${c.title}</div>
-      <h1 style="font-size:2.2rem">${c.title}</h1>
+      <div class="crumbs"><a href="#/programs">البرامج</a> / ${esc(TT(c.title))}</div>
+      <h1 style="font-size:2.2rem">${esc(TT(c.title))}</h1>
       <p style="max-width:720px;color:var(--ink2)">${c.summary}</p>
       <div class="meta"><span class="tag">${c.level}</span><span>${N(c.lessons.length)} دروس</span><span>${N(c.hours)} ساعات</span></div>
       <div class="row">${cta}</div>
@@ -95,12 +95,12 @@
     const unitStat = (u) => { const lf = leaves(u), dn = doneSet(u.id); return { done: lf.filter((x) => dn.has(x.idx)).length, total: lf.length }; };
     const all = units.reduce((a, u) => { const t = unitStat(u); return { done: a.done + t.done, total: a.total + t.total }; }, { done: 0, total: 0 }), allPct = all.total ? Math.round((all.done / all.total) * 100) : 0;
     const side = `<div class="lsb-wrap no-print"><a class="btn alt lsb-back" id="lsb-back" href="${prog ? "#/dashboard/c/" + prog.id : "#/dashboard"}">→ رجوع</a><button type="button" class="btn lsb-toggle" id="lsb-toggle" aria-expanded="false" aria-controls="lsb-list"><span>☰ قائمة الدروس</span><small>${N(all.done)}/${N(all.total)}</small></button><aside class="side panel lsb" id="lsb-list"><header class="lsb-h"><a class="lsb-prog-t" href="#/course/${id}">${esc(prog ? (prog.name && prog.name.ar) || prog.code : c.title)}</a><div class="lsb-pr"><div class="bar-p"><i style="width:${allPct}%"></i></div><small>${N(all.done)}/${N(all.total)} · ${N(allPct)}٪</small></div><ul class="lsb-facts"><li><b>${N(units.length)}</b><small>وحدات</small></li><li><b>${N(all.done)}</b><small>درس مكتمل</small></li><li><b>${N(all.total - all.done)}</b><small>متبقٍ</small></li>${prog && progHours(prog) ? `<li><b>${HM(progHours(prog))}</b><small>مدة الدورة</small></li>` : ""}</ul>${prog && all.done ? `<button type="button" class="lsb-restart" id="lsb-restart">↻ ابدأ من جديد</button>` : ""}<button type="button" class="lsb-all" id="lsb-all">طيّ/فتح كل الوحدات</button></header>
-        ${units.map((u, n) => { const t = unitStat(u); return `<details class="lsb-u ${u.id === id ? "lcur" : ""}" ${u.id === id ? "open" : ""}><summary><span class="lsb-n ${t.total && t.done === t.total ? "ok" : ""}">${t.total && t.done === t.total ? "✓" : ""}</span><span class="lsb-t">${esc(u.title)}</span><small>${N(t.done)}/${N(t.total)}${DUR.total(u.lessons, "د") ? " · " + DUR.total(u.lessons, "د") : ""}</small><i class="lsb-chev" aria-hidden="true"></i></summary><ul class="syl">${lessonList(u, doneSet(u.id), u.id === id ? idx : -1)}</ul></details>`; }).join("")}</aside></div>`;
+        ${units.map((u, n) => { const t = unitStat(u); return `<details class="lsb-u ${u.id === id ? "lcur" : ""}" ${u.id === id ? "open" : ""}><summary><span class="lsb-n ${t.total && t.done === t.total ? "ok" : ""}">${t.total && t.done === t.total ? "✓" : ""}</span><span class="lsb-t">${esc(TT(u.title))}</span><small>${N(t.done)}/${N(t.total)}${DUR.total(u.lessons, "د") ? " · " + DUR.total(u.lessons, "د") : ""}</small><i class="lsb-chev" aria-hidden="true"></i></summary><ul class="syl">${lessonList(u, doneSet(u.id), u.id === id ? idx : -1)}</ul></details>`; }).join("")}</aside></div>`;
     view.innerHTML = `<div class="wrap lesson-wrap">
       ${side}
       <article class="article">
         <div class="crumbs">${l.type === "file" ? (l.pages ? N(l.pages) + " صفحة" : "ملف") : DUR.text(l, "دقيقة")}</div>
-        <h1>${esc(l.title)}</h1>${l.video_url ? CLOUD.videoEmbed(l.video_url) + vnav : ""}${l.html || ""}${driveEmbed(l)}${l.link_url && /^https?:\/\//.test(l.link_url) && !isDriveLesson(l) ? `<p><a class="btn alt" href="${esc(l.link_url)}" target="_blank" rel="noopener noreferrer">رابط مرتبط بالدرس ↗</a></p>` : ""}
+        <h1>${esc(TT(l.title))}</h1>${l.video_url ? CLOUD.videoEmbed(l.video_url) + vnav : ""}${l.html || ""}${driveEmbed(l)}${l.link_url && /^https?:\/\//.test(l.link_url) && !isDriveLesson(l) ? `<p><a class="btn alt" href="${esc(l.link_url)}" target="_blank" rel="noopener noreferrer">رابط مرتبط بالدرس ↗</a></p>` : ""}
         <section class="lfiles" id="lfiles" data-u="${esc(id)}" data-i="${idx}" aria-labelledby="lfiles-h" hidden></section>
         <div class="pager">
           ${prevRef ? `<a class="btn alt" href="${href(prevRef)}">→ الدرس السابق</a>` : "<span></span>"}
