@@ -236,7 +236,9 @@
     timer = setTimeout(() => { if (!box.classList.contains("yt-ready")) { stop(); fail(box, "timeout"); } }, 20000);
     box.appendChild(f);
     const paintState = controls(box, send);
-    update = (info) => { if (info && info.playerState === 1) { box.classList.add("yt-playing-once"); clearTimeout(tap); } paintState(info); };
+    let at = null;
+    update = (info) => { if (info && info.currentTime != null && info.currentTime !== at) { at = info.currentTime; window.dispatchEvent(new Event("lms:active")); } /* الفيديو يعمل = استخدام (js/idle.js) */
+      if (info && info.playerState === 1) { box.classList.add("yt-playing-once"); clearTimeout(tap); } paintState(info); };
   }
 
   /* لا يُنشأ الـ iframe إلا عند ضغط المتدرب على زر التشغيل (مرة واحدة) */

@@ -127,7 +127,7 @@
     n.onclick = () => n.remove();
     document.body.appendChild(n);
   });
-  C.signOut = () => { C.clearContent(); C.logEvent("logout"); /* الرمز يُلتقط قبل الخروج */ return C.client.auth.signOut(); };
+  C.signOut = (scope) => { C.clearContent(); C.logEvent("logout"); /* الرمز يُلتقط قبل الخروج */ return C.client.auth.signOut(scope ? { scope } : undefined); };
   /* نص الدروس والأسئلة يُجلب من Supabase ولا يصل إلا لمن تسمح له سياسة RLS (مشترك أو مدير) */
   C.hasContent = (cid) => { const c = (window.COURSES || []).find((x) => x.id === cid); return !!(c && c._loaded); };
   C.loadContent = async (cid) => {

@@ -543,10 +543,10 @@
     try { if (window.EXAMS && EXAMS.flush) await EXAMS.flush(); } catch (e) {}
     if (window.CLOUD && CLOUD.user) { try { await Promise.all(Object.entries(S.quiz || {}).map(([id, q]) => CLOUD.pushQuiz(id, q))); } catch (e) {} }
   }
-  async function logout() {
-    if (!confirm("هل تريد تسجيل الخروج؟ يُحفظ تقدمك في الدروس والاختبارات ويعود كما هو عند دخولك مجددًا.")) return;
+  async function logout(auto) { /* auto === true: خروج الخمول (js/idle.js) بلا سؤال */
+    if (auto !== true && !confirm("هل تريد تسجيل الخروج؟ يُحفظ تقدمك في الدروس والاختبارات ويعود كما هو عند دخولك مجددًا.")) return;
     await flushAll();
-    try { if (window.CLOUD && CLOUD.user) await CLOUD.signOut(); } catch (e) {}
+    try { if (window.CLOUD && CLOUD.user) await CLOUD.signOut(auto === true ? "local" : ""); } catch (e) {}
     CLOUD.user = null; CLOUD.profile = null; CLOUD.access = null;
     Object.keys(S).forEach((k) => delete S[k]); Object.assign(S, { name: "", done: {}, quiz: {} }); save();
     HOME.renderShell(); location.hash = "#/";
