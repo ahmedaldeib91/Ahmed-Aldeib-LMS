@@ -164,7 +164,7 @@
   function groupCard(c, url) {
     if (!/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]/.test(url || "")) return "";
     const code = String(c.p ? c.p.code : c.pid).replace(/[®™]/g, "");
-    return `<div class="wa-grp">${ICONS_WA.includes(c.pid) ? `<img src="assets/groups/${c.pid}.webp" alt="" width="84" height="84" loading="lazy">` : ""}<div><h3>مجموعة متابعة متدربي <bdi dir="ltr">${esc(code)}</bdi></h3><p>انضم إلى مجموعة الواتساب للمتابعة والأسئلة والتنبيهات.</p></div><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">انضم إلى المجموعة</a></div>`;
+    return `<div class="wa-grp">${ICONS_WA.includes(c.pid) ? `<img src="assets/groups/${c.pid}.webp" alt="" width="84" height="84" loading="lazy">` : ""}<div><h3>مجموعة متابعة متدربي <bdi dir="ltr">${esc(code)}</bdi></h3><p>انضم إلى مجموعة الواتساب للمتابعة والأسئلة والتنبيهات.</p><p class="wa-note">⚠️ تنبيه: المجموعة خاصة بمشتركي الدورة، لا تشارك رابطها مع أي أحد.</p></div><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">انضم إلى المجموعة</a></div>`;
   }
   /* صفحة دورة واحدة: رأسها وأرقامها وبطاقات أقسامها والتقييم */
   function coursePage(D, pid) {

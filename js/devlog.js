@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-27","commit":"group-note","title":"تنبيه عدم مشاركة رابط المجموعة","changes":["ملاحظة تنبيه داخل بطاقة مجموعة المتابعة"],"files":["js/dashboard.js","css/styles.css"]},
     {"date":"2026-12-27","commit":"whatsapp-cp-pmocp","title":"مجموعتا المتابعة لدورتي CP وPMOCP","changes":["بطاقة المجموعة بأيقونتها لمشتركي CP وPMOCP","استبدال كلمة «جروب» بـ«مجموعة» في البطاقة"],"files":["js/dashboard.js","assets/groups/"]},
     {"date":"2026-12-27","commit":"whatsapp-rmp-acp","title":"مجموعتا المتابعة لدورتي RMP وACP","changes":["بطاقة المجموعة بأيقونتها لمشتركي RMP وACP"],"files":["js/dashboard.js","assets/groups/"]},
     {"date":"2026-12-27","commit":"whatsapp-groups","title":"بطاقة مجموعة المتابعة داخل الدورة","changes":["بطاقة مجموعة واتساب بأيقونتها في صفحة دورة PMP وCAPM، يقرأ رابطها المشترك في الدورة فقط","الخروج التلقائي يتم بعد خمس دقائق سماح حتى لو تعذّر التحقق من الخادم"],"files":["js/dashboard.js","css/styles.css","assets/groups/","js/idle.js","supabase/migrations/20261227180000_program_groups.sql"]},
