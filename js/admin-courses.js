@@ -936,15 +936,36 @@
       window.TT.save(t, $("#m-te", d).value).catch(() => X.toast(b("تعذّر حفظ العنوان الإنجليزي.", "Could not save the English title."), true));
       delete m._new; mut(b("تعديل وحدة: ", "Edit module: ") + t, () => { Object.assign(m, { title: t, description: $("#m-d", d).value, hidden: $("#m-h", d).checked, available_from: $("#m-av", d).value }); }); d.close(); };
   }
-  function previewDlg(cid) {
-    const c = course(cid), build = async () => {
-      const ids = unitIds(cid), { data } = ids.length ? await X.db.from("lesson_content").select("course_id,lesson_idx,html,video_url,link_url").in("course_id", ids) : { data: [] };
-      const mods = unitsOf(cid).map((u) => ({ u, ls: K.outline.filter((o) => o.course_id === u.course_id).sort((a, d) => a.sort - d.sort).map((o) => ({ ...o, ...((data || []).find((r) => r.course_id === o.course_id && r.lesson_idx === o.lesson_idx) || {}) })) }));
-      const d = X.dialog('<div class="adm-dlgf wide kc-prev"></div>'); d.classList.add("wide"); const root = $(".kc-prev", d); let cur = null;
-      const paint = () => { root.innerHTML = `<h3>${b("معاينة الدورة كما تظهر للمتدرب: ", "Learner preview: ")}${esc(title(c))}</h3><div class="kc-pv"><aside>${mods.map((m, mi) => `<h4>${esc(m.u.title)}${m.u.hidden ? " 🚫" : ""}</h4><ul class="syl">${m.ls.map((l, li) => `<li class="${l.lvl === 1 ? "sub" : isSectionTitle(l.title) || (m.ls[li + 1] || {}).lvl === 1 ? "grp" : ""}"><a href="#" data-pv="${mi}:${li}" ${cur === mi + ":" + li ? 'aria-current="page"' : ""}><span class="t">${esc(l.title)}${l.status === "draft" || l.hidden ? ` <small>(${b("لا يظهر للمتدرب", "not visible")})</small>` : ""}</span><small>${N(l.mins)}</small></a></li>`).join("")}</ul>`).join("") || "—"}</aside>
-        <article class="article">${cur ? (() => { const [mi, li] = pos(cur), l = mods[mi].ls[li]; return `<h2>${esc(l.title)}</h2>${l.video_url ? C().videoEmbed(l.video_url) : ""}${C().cleanHtml(l.html || "")}${l.link_url ? `<p><a class="btn alt" href="${esc(l.link_url)}" target="_blank" rel="noopener noreferrer">↗</a></p>` : ""}`; })() : `<p>${esc(c.short_ar)}</p><p class="hint">${b("اختر درسًا من القائمة.", "Pick a lesson from the list.")}</p>`}</article></div><div class="adm-fa"><form method="dialog"><button class="btn btn-gold sm">${b("إغلاق", "Close")}</button></form></div>`; };
-      root.onclick = (e) => { const a = e.target.closest("[data-pv]"); if (!a) return; e.preventDefault(); cur = a.dataset.pv; paint(); }; paint();
-    }; build();
+  /* المعاينة تقرأ من القاعدة لحظة فتحها وتعرض ما يراه المتدرب فقط: وحدات غير مخفية ودروس منشورة غير مخفية */
+  async function previewDlg(cid) {
+    const c = course(cid);
+    if (K.B && K.B.dirty) await saveNow();
+    await window.CLOUD.loadTitles().catch(() => {});
+    const ids = unitIds(cid), none = { data: [] };
+    const [u, o] = ids.length ? await Promise.all([X.db.from("course_units").select("*").in("course_id", ids), X.db.from("lesson_outline").select("*").in("course_id", ids).order("sort")]) : [none, none];
+    if (u.error || o.error) return X.toast(b("تعذّر تحميل المعاينة.", "Could not load the preview."), true);
+    const all = o.data || [], shown = all.filter((x) => x.status === "published" && !x.hidden);
+    const mods = ids.map((id) => (u.data || []).find((x) => x.course_id === id)).filter((x) => x && !x.hidden).map((x) => ({ u: x, ls: shown.filter((l) => l.course_id === x.course_id) }));
+    const hidden = all.length - mods.reduce((n, m) => n + m.ls.length, 0);
+    const d = X.dialog('<div class="adm-dlgf wide kc-prev"></div>'); d.classList.add("wide"); const root = $(".kc-prev", d); let cur = null;
+    const dur = (l) => (l.lesson_type === "file" ? (l.pages ? N(l.pages) + " " + b("صفحة", "pages") : b("ملف", "file")) : DUR.text(l, b("دقيقة", "min")));
+    const isDrive = (l, r) => l.lesson_type === "file" && /^https:\/\/drive\.google\.com\/file\/d\/[\w-]{10,}/.test(r.link_url || "");
+    const paint = (body) => {
+      root.innerHTML = `<h3>${b("معاينة الدورة كما تظهر للمتدرب: ", "Learner preview: ")}${esc(title(c))}</h3>${hidden ? `<p class="hint">${b("لا تظهر هنا الدروس المسودة أو المخفية، وعددها: ", "Draft or hidden lessons are not shown: ")}${N(hidden)}</p>` : ""}<div class="kc-pv"><aside>${mods.map((m, mi) => `<h4>${esc(window.TT(m.u.title))}</h4><ul class="syl">${m.ls.map((l, li) => { const grp = l.lvl !== 1 && (m.ls[li + 1] || {}).lvl === 1; return `<li class="${l.lvl === 1 ? "sub" : grp || isSectionTitle(l.title) ? "grp" : ""}"><a href="#" data-pv="${mi}:${li}" ${cur === mi + ":" + li ? 'aria-current="page"' : ""}><span class="t">${esc(window.TT(l.title))}</span><small>${grp ? "" : dur(l)}</small></a></li>`; }).join("")}</ul>`).join("") || "—"}</aside>
+        <article class="article">${body}</article></div><div class="adm-fa"><form method="dialog"><button class="btn btn-gold sm">${b("إغلاق", "Close")}</button></form></div>`;
+      if (window.YTU) YTU.mount(d);
+    };
+    const open = async (key) => {
+      cur = key; const [mi, li] = pos(key), l = mods[mi].ls[li];
+      paint(`<p class="hint">${b("جارٍ التحميل…", "Loading…")}</p>`);
+      const [r, files] = await Promise.all([X.db.from("lesson_content").select("html,video_url,link_url").eq("course_id", l.course_id).eq("lesson_idx", l.lesson_idx), window.CLOUD.lessonFiles(l.course_id, l.lesson_idx).catch(() => [])]);
+      if (cur !== key) return;
+      const v = (r.data && r.data[0]) || {}, link = v.link_url && /^https?:\/\//.test(v.link_url) ? v.link_url : "";
+      paint(`<div class="crumbs">${dur(l)}</div><h2>${esc(window.TT(l.title))}</h2>${v.video_url ? C().videoEmbed(v.video_url) : ""}${C().cleanHtml(v.html || "")}${isDrive(l, v) ? `<p class="hint">📄 ${esc(l.title)}.pdf — ${b("يقرأه المتدرب وينزّله داخل صفحة الدرس.", "Learners read and download it inside the lesson page.")}</p>` : link ? `<p><a class="btn alt" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${b("رابط مرتبط بالدرس ↗", "Linked resource ↗")}</a></p>` : ""}${files.length ? `<h3>${b("ملفات الدرس", "Lesson files")} (${N(files.length)})</h3><ul>${files.map((x) => `<li>${esc(x.file_name)}</li>`).join("")}</ul>` : ""}`);
+    };
+    root.onclick = (e) => { const a = e.target.closest("[data-pv]"); if (!a) return; e.preventDefault(); open(a.dataset.pv); };
+    const first = mods.findIndex((m) => m.ls.length);
+    if (first >= 0) await open(first + ":0"); else paint(`<p class="hint">${b("لا يوجد درس منشور بعد.", "No published lessons yet.")}</p>`);
   }
 
   /* ---------- الأحداث ---------- */
