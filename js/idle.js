@@ -3,10 +3,10 @@
    فيشمل كل التبويبات، ويُحتسب أيضًا الوقت الذي كان فيه المتصفح مغلقًا. */
 (function () {
   "use strict";
-  const LIMIT = 60 * 60 * 1000, KEY = "pmlms.active";
+  const LIMIT = 60 * 60 * 1000, KEY = "pmlms.active", OUT = "pmlms.idleOut";
   const C = window.CLOUD;
   if (!C || !C.ready) return;
-  let saved = 0, busy = false;
+  let saved = 0, busy = false, tried = 0, had = false;
 
   /* علامة الدخول الحالي: دخول جديد يبدأ العدّ من جديد */
   const mark = () => (C.user ? C.user.id + "|" + (C.user.last_sign_in_at || "") : "");
@@ -15,22 +15,33 @@
   const expired = () => { const r = read(); return r.m === mark() && Date.now() - r.t >= LIMIT; };
 
   async function expire() {
-    if (busy) return;
-    busy = true;
+    if (busy || Date.now() - tried < 15000) return;
+    busy = true; tried = Date.now();
     try {
       const p = C.profile || (await C.loadProfile());
-      if (!p || p.role === "admin") { write(mark()); return; } /* دور غير معروف: لا نُخرج أحدًا */
+      if (!p) return; /* دور غير معروف: لا نجدد المهلة، وتُعاد المحاولة */
+      if (p.role === "admin") { write(mark()); return; }
       const x = await C.client.rpc("has_running_exam");
-      if ((x && x.data === true) || !expired()) { write(mark()); return; } /* اختبار جارٍ، أو نشاط في تبويب آخر */
-      try { localStorage.removeItem(KEY); sessionStorage.setItem("idleOut", "1"); } catch (e) {}
-      await window.LMS.logout(true);
-      location.hash = "#/login";
-      notice();
+      if (!x || x.error) return; /* خطأ: لا نجدد المهلة، وتُعاد المحاولة */
+      if (x.data === true || !expired()) { write(mark()); return; } /* اختبار جارٍ، أو نشاط في تبويب آخر */
+      try { await window.LMS.logout(true); } catch (e) {}
+      /* تُمحى الجلسة من الجهاز حتى لو تعذّر إبلاغ الخادم، وإعادة التحميل تمحوها من الذاكرة */
+      try { localStorage.removeItem(C.client.auth.storageKey); } catch (e) {}
+      try { localStorage.removeItem(KEY); localStorage.setItem(OUT, String(Date.now())); } catch (e) {}
+      leave();
     } catch (e) { /* خطأ شبكة: تُعاد المحاولة في الفحص التالي */ } finally { busy = false; }
+  }
+  function leave() {
+    had = false;
+    C.clearContent();
+    try { sessionStorage.setItem("idleOut", "1"); } catch (e) {}
+    location.hash = "#/login";
+    location.reload();
   }
 
   function check() {
     if (!C.user || !window.LMS) return;
+    had = true;
     if (read().m !== mark()) write(mark());
     else if (expired()) expire();
   }
@@ -55,6 +66,10 @@
 
   C.ready.then(() => {
     if (!C.client) return;
+    notice();
+    had = !!C.user;
+    /* خرج تبويب آخر للخمول: يُنظَّف هذا التبويب أيضًا فلا يبقى المحتوى ظاهرًا */
+    window.addEventListener("storage", (e) => { if (e.key === OUT && e.newValue && had) leave(); });
     check(); /* قبل ربط الأحداث: من عاد بعد ساعة يخرج قبل أن يُحتسب له نشاط */
     ["pointerdown", "pointermove", "keydown", "wheel", "scroll", "touchstart", "lms:active"].forEach((e) => window.addEventListener(e, touch, { passive: true, capture: true }));
     setInterval(() => {
