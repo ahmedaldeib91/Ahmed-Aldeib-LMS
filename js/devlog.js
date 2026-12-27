@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-27","commit":"login-welcome","title":"تصميم جديد لصفحة الدخول","changes":["لوحة ترحيب بصورة المدرب ورموز الدورات بألوانها","على الهاتف تظهر الصورة دائرية فوق النموذج"],"files":["js/home.js","css/styles.css"]},
     {"date":"2026-12-27","commit":"tn-badge-solid","title":"شارة رقم المتدرب معبّأة بلون دورتها","changes":["الشارة كاملة بلون الدورة مع نص أبيض"],"files":["css/styles.css"]},
     {"date":"2026-12-27","commit":"reg-no","title":"رقم التسجيل بصيغة REG-CAPM-A-0001","changes":["رقم المتدرب لكل برنامج يظهر بصيغة REG-[الرمز]-A-[التسلسل]، والمدير يبقى خارج التسلسل","سجل دائم للأرقام المخصّصة: لا يُعاد استخدام رقم لمتدرب آخر ولو أُلغي التسجيل أو عُدّل الرقم"],"files":["js/home-data.js","js/admin.js","supabase/migrations/20261227100000_trainee_no_register.sql"]},
     {"date":"2026-12-26","commit":"raci-article","title":"مقال مصفوفة RACI في المدونة","changes":["مقال جديد بغلاف وجدول ملوّن يناسب الهاتف"],"files":["css/styles.css","assets/blog/raci-matrix.svg"]},

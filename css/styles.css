@@ -3270,3 +3270,31 @@ html[data-theme="dark"] .seb-dev.mine{background:hsl(222 38% 18%);border-color:h
 .raci{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;font-weight:800;color:#fff}
 .ar-body .raci-r,.raci-r{background:#1f6feb}.ar-body .raci-a,.raci-a{background:#b45309}.ar-body .raci-c,.raci-c{background:#7c2d92}.ar-body .raci-i,.raci-i{background:#0f766e}
 @media(max-width:560px){.ar-raci{min-width:0;font-size:.74rem}.ar-raci th,.ar-raci td{padding:9px 3px}.ar-raci tbody th{padding-inline:6px}.raci{width:26px;height:26px;border-radius:8px}}
+
+/* ===== صفحة الدخول: بطاقة بلوحة ترحيب وصورة المدرب ===== */
+.au-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,480px);max-width:980px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:28px;overflow:hidden;box-shadow:0 34px 80px rgba(5,11,26,.18)}
+.au-card .authbox{max-width:none;width:100%;margin:0;border:0;border-radius:0;box-shadow:none;align-self:center}
+.au-side{position:relative;display:flex;flex-direction:column;min-height:720px;overflow:hidden;color:#fff;isolation:isolate;background:radial-gradient(420px 360px at 80% 62%,rgba(56,200,255,.42),transparent 70%),linear-gradient(160deg,#020a1f 0%,#04204d 48%,#0a5fae 100%)}
+.au-side::before{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:38px 38px;-webkit-mask-image:linear-gradient(#000,transparent 70%);mask-image:linear-gradient(#000,transparent 70%)}
+.au-msg{padding:36px 34px 0;position:relative;z-index:1}
+.au-hi{display:inline-block;margin:0 0 12px;padding:5px 14px;border-radius:999px;font-weight:700;font-size:.85rem;color:#1a1204;background:linear-gradient(135deg,var(--gold-2),var(--gold))}
+.au-msg h2{margin:0 0 10px;color:#fff;font-size:1.75rem;line-height:1.5}
+.au-msg>p:not(.au-hi){margin:0;color:#d3e4ff;line-height:1.9}
+.au-codes{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 0;padding:0;list-style:none}
+.au-codes li{padding:3px 11px;border-radius:999px;font-size:.76rem;font-weight:800;background:var(--cc,#1457d6);border:1px solid rgba(255,255,255,.45)}
+.au-photo{position:relative;flex:1;min-height:420px}
+.au-photo img{position:absolute;bottom:0;left:-8.7%;width:220%;max-width:none;height:auto;-webkit-mask-image:radial-gradient(34% 120% at 27% 75%,#000 62%,transparent 100%),linear-gradient(transparent,#000 10%);-webkit-mask-composite:source-in;mask-image:radial-gradient(34% 120% at 27% 75%,#000 62%,transparent 100%),linear-gradient(transparent,#000 10%);mask-composite:intersect}
+.au-sign{position:absolute;bottom:18px;inset-inline:22px;z-index:1;padding:12px 16px;border-radius:16px;text-align:center;background:rgba(3,12,35,.62);border:1px solid rgba(255,255,255,.18);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.au-sign b{display:block;font-size:1.1rem}.au-sign small{color:#ffd88a;font-weight:600}
+html[data-theme="dark"] .au-card{background:hsl(222 38% 14.5%)}
+@media(max-width:899px){
+  .au-card{grid-template-columns:minmax(0,1fr);max-width:480px}
+  .au-side{order:-1;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center;padding:22px 20px}
+  .au-msg{display:contents}
+  .au-photo{grid-column:1;grid-row:1/span 2;width:92px;height:92px;min-height:0;border-radius:50%;overflow:hidden;border:3px solid var(--gold);background:#0a3f80}
+  .au-photo img{top:2px;bottom:auto;left:-38px;width:317px;-webkit-mask-image:none;mask-image:none}
+  .au-hi{grid-column:2;grid-row:1;justify-self:start;align-self:end;margin:0}
+  .au-msg h2{grid-column:2;grid-row:2;align-self:start;font-size:1.12rem;margin:4px 0 0}
+  .au-msg>p:not(.au-hi){grid-column:1/-1;font-size:.9rem;margin-top:8px}
+  .au-codes,.au-sign{display:none}
+}
