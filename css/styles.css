@@ -3292,7 +3292,7 @@ html[data-theme="dark"] .au-card{background:hsl(222 38% 14.5%)}
   .au-side{order:-1;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center;padding:22px 20px}
   .au-msg{display:contents}
   .au-photo{grid-column:1;grid-row:1/span 2;width:92px;height:92px;min-height:0;border-radius:50%;overflow:hidden;border:3px solid var(--gold);background:#0a3f80}
-  .au-photo img{top:2px;bottom:auto;left:-38px;width:317px;-webkit-mask-image:none;mask-image:none}
+  .au-photo img{top:-6px;bottom:auto;left:-31px;width:300px;-webkit-mask-image:none;mask-image:none}
   .au-hi{grid-column:2;grid-row:1;justify-self:start;align-self:end;margin:0}
   .au-msg h2{grid-column:2;grid-row:2;align-self:start;font-size:1.12rem;margin:4px 0 0}
   .au-msg>p:not(.au-hi){grid-column:1/-1;font-size:.9rem;margin-top:8px}
