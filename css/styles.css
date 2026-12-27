@@ -3298,3 +3298,16 @@ html[data-theme="dark"] .au-card{background:hsl(222 38% 14.5%)}
   .au-msg>p:not(.au-hi){grid-column:1/-1;font-size:.9rem;margin-top:8px}
   .au-codes,.au-sign{display:none}
 }
+
+/* بطاقة جروب واتساب في صفحة الدورة */
+.wa-grp{display:flex;align-items:center;gap:16px;margin:16px 0;padding:16px 18px;border-radius:18px;background:#effdf4;border:1px solid #bbe9cb;border-inline-start:7px solid #25d366}
+.wa-grp img{width:84px;height:84px;flex:none}
+.wa-grp>div{flex:1;min-width:0}
+.wa-grp h3{margin:0 0 4px;font-size:1.1rem;color:#0f172a}
+.wa-grp p{margin:0;color:#475569;font-size:.9rem}
+.wa-grp a{flex:none;padding:11px 20px;border-radius:999px;font-weight:800;color:#06351a;background:#25d366}
+.wa-grp a:hover{text-decoration:none;filter:brightness(1.07)}
+html[data-theme="dark"] .wa-grp{background:#0f2a1c;border-color:#1f5c39;border-inline-start-color:#25d366}
+html[data-theme="dark"] .wa-grp h3{color:#f1f5f9}
+html[data-theme="dark"] .wa-grp p{color:#cbd5e1}
+@media(max-width:600px){.wa-grp{flex-wrap:wrap;justify-content:center;text-align:center}.wa-grp>div{flex-basis:100%}.wa-grp a{width:100%;text-align:center}}

@@ -3,7 +3,7 @@
    فيشمل كل التبويبات، ويُحتسب أيضًا الوقت الذي كان فيه المتصفح مغلقًا. */
 (function () {
   "use strict";
-  const LIMIT = 60 * 60 * 1000, KEY = "pmlms.active", OUT = "pmlms.idleOut";
+  const LIMIT = 60 * 60 * 1000, GRACE = 5 * 60 * 1000, KEY = "pmlms.active", OUT = "pmlms.idleOut";
   const C = window.CLOUD;
   if (!C || !C.ready) return;
   let saved = 0, busy = false, tried = 0, had = false;
@@ -18,12 +18,19 @@
     if (busy || Date.now() - tried < 15000) return;
     busy = true; tried = Date.now();
     try {
-      const p = C.profile || (await C.loadProfile());
-      if (!p) return; /* دور غير معروف: لا نجدد المهلة، وتُعاد المحاولة */
-      if (p.role === "admin") { write(mark()); return; }
-      const x = await C.client.rpc("has_running_exam");
-      if (!x || x.error) return; /* خطأ: لا نجدد المهلة، وتُعاد المحاولة */
-      if (x.data === true || !expired()) { write(mark()); return; } /* اختبار جارٍ، أو نشاط في تبويب آخر */
+      let p = null, x = null;
+      /* مهلة للطلب نفسه حتى لا يعلّق الفحص */
+      const within = (q) => Promise.race([q, new Promise((r) => setTimeout(() => r(null), 10000))]);
+      try {
+        p = C.profile || (await within(C.loadProfile()));
+        if (p && p.role !== "admin") x = await within(C.client.rpc("has_running_exam"));
+      } catch (e) {}
+      if (p && p.role === "admin") { write(mark()); return; }
+      if (!p || !x || x.error) {
+        /* تعذّر التحقق: يُعاد المحاولة خلال سماح قصير ثم يخرج، إلا أثناء اختبار ظاهر على الشاشة */
+        if (Date.now() - read().t < LIMIT + GRACE || document.body.classList.contains("ex-active")) return;
+      } else if (x.data === true) { write(mark()); return; } /* اختبار جارٍ */
+      if (!expired()) return; /* نشاط في تبويب آخر */
       try { await window.LMS.logout(true); } catch (e) {}
       /* تُمحى الجلسة من الجهاز حتى لو تعذّر إبلاغ الخادم، وإعادة التحميل تمحوها من الذاكرة */
       try { localStorage.removeItem(C.client.auth.storageKey); } catch (e) {}
