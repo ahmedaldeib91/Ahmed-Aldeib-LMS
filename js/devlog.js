@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-28","commit":"trial-results-hardening","title":"تحصين نتائج الاختبار التجريبي","changes":["صف معطوب لا يعطّل تبويب النتائج، والخادم يقبل بيانات مجالات سليمة فقط","حد يومي لكل عنوان اتصال يمنع إغراق الجدول"],"files":["js/admin-trial.js","supabase/migrations/20261228210000_trial_results_hardening.sql"]},
     {"date":"2026-12-28","commit":"trial-results","title":"معرفة من اختبر في الاختبار التجريبي","changes":["الزائر يكتب اسمه ورقم هاتفه قبل البدء","تبويب «النتائج» في إدارة الاختبار مع تصدير Excel وحذف"],"files":["js/trial.js","js/exams.js","js/admin-trial.js","supabase/migrations/20261228200000_trial_results.sql"]},
     {"date":"2026-12-28","commit":"trial-size","title":"الزائر يختار عدد أسئلة الاختبار التجريبي","changes":["10 أو 20 أو 30 أو 40 أو 50 سؤالًا، تُختار عشوائيًا وبتوزيع المجالات، والمدة تتناسب مع العدد"],"files":["js/trial.js"]},
     {"date":"2026-12-28","commit":"kc-icons","title":"أيقونات مركز المعرفة","changes":["أيقونة تعبّر عن كل قسم: جريدة للمدونة، ونموذج للقوالب، وقاموس للمصطلحات، وورقة مصححة للاختبار"],"files":["js/home.js","js/home-data.js","js/trial.js"]},

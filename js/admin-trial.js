@@ -30,7 +30,7 @@
   const when = (s) => new Date(s).toLocaleString("en-GB", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
   /* أضعف مجال في المحاولة، ونسبته */
   function weakest(d) {
-    const all = Object.entries(d || {}).map(([k, v]) => ({ k, pct: v.max ? Math.round((v.got / v.max) * 100) : 0 })).sort((a, c) => a.pct - c.pct);
+    const all = Object.entries(d || {}).filter(([, v]) => v && Number.isFinite(+v.got) && Number.isFinite(+v.max)).map(([k, v]) => ({ k, pct: v.max ? Math.round((v.got / v.max) * 100) : 0 })).sort((a, c) => a.pct - c.pct);
     return all.length && all[0].pct < 100 ? all[0].k + " (" + all[0].pct + "%)" : "";
   }
   const resRow = (x) => [when(x.created_at), x.full_name, x.phone, x.total, x.finished_at ? x.correct : "", x.finished_at ? +x.score : "", x.finished_at ? (x.passed ? b("ناجح", "Passed") : b("لم ينجح", "Failed")) : b("لم يُسلِّم", "Not submitted"), weakest(x.domains)];
