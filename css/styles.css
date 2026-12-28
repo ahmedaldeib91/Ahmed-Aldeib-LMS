@@ -3403,3 +3403,5 @@ html[data-theme="dark"] .adm-bulk{background:#13223f;border-color:#2a4a86}
 .w41{width:41%}.w45{width:45%}.w51{width:51%}.w68{width:68%}.w71{width:71%}.w72{width:72%}
 .ar-key{display:flex;gap:18px;font-size:.9rem;font-weight:700}.ar-key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:4px;margin-inline-end:6px;background:#dbe4f2}.ar-key .k-hi::before{background:var(--blue)}
 .ar-bars small{color:var(--ink2)}
+/* عرض موحّد لصفحات المتدرب ولوحة الإدارة (الترويسة والمحتوى والتذييل) على الشاشات الكبيرة فقط */
+@media(min-width:1400px){body.app-wide .wrap:not(.narrow){max-width:1480px}}

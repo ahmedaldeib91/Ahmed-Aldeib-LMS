@@ -463,6 +463,7 @@
     if (p[0] === "courses") { location.replace("#/programs"); return; }
     if (needsProfile() && !["complete", "privacy", "terms"].includes(p[0])) { location.replace("#/complete"); return; }
     const legacy = LEGACY.includes(p[0]);
+    document.body.classList.toggle("app-wide", ["admin", "dashboard", "course", "lesson", "exam", "exams", "resource", "unitdone", "tools", "certificate"].includes(p[0]));
     view.dir = legacy ? "rtl" : HOME.dir(); view.lang = legacy ? "ar" : HOME.lang();
     HOME.setActive(["course", "lesson", "quiz", "courses", "dashboard", "certificate", "tools", "admin", "verify"].includes(p[0]) ? "none" : p[0]);
     /* إعدادات المنصة (js/site-settings.js): وضع الصيانة لغير المدير وإغلاق التسجيل؛ #/login و#/reset متاحان دائمًا */
