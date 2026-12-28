@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-28","commit":"trial-exam","title":"الاختبار التجريبي للزوار","changes":["قسم إدارة: إعدادات وأسئلة واستيراد Excel وتجربة ونشر","صفحة للزائر دون تسجيل بتقرير أخطاء ونقاط ضعف ومراجعة","غير منشور حتى يضغط المدير نشر"],"files":["js/trial.js","js/admin-trial.js","js/exams.js","supabase/migrations/20261228190000_trial_exam.sql"]},
     {"date":"2026-12-28","commit":"alert-prefs-tabs","title":"تبويبا إدارة الإشعارات","changes":["تبويب لتنبيهات الشركة وآخر لتنبيهات المنصة"],"files":["js/admin-alerts.js"]},
     {"date":"2026-12-28","commit":"glossary-public-read","title":"المصطلحات تصل للزوار","changes":["كان الزائر غير المسجل يُرفض فيرى القائمة الثابتة"],"files":["supabase/migrations/20261228180000_glossary_public_read.sql"]},
     {"date":"2026-12-28","commit":"alert-prefs-grant","title":"إصلاح صفحة إدارة الإشعارات","changes":["كانت ترفض المدير لغياب صلاحية الجدول"],"files":["supabase/migrations/20261228170000_admin_alert_prefs_grant.sql"]},

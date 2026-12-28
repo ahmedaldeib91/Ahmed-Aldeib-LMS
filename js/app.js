@@ -485,6 +485,7 @@
     }
     if (!legacy && HOME.page(p[0], p[1], view)) { if (p[0] === "exams" && window.EXAMS) window.EXAMS.mountList(view); finish(p); return; }
     switch (p[0]) {
+      case "trial": window.TRIAL ? window.TRIAL.page(view) : notFound(); break;
       case "course": coursePage(p[1]); break;
       case "lesson": lessonPage(p[1], p[2]); break;
       case "quiz": location.replace("#/course/" + (p[1] || "")); break;
