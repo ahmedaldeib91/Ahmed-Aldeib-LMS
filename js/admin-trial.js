@@ -39,7 +39,7 @@
   }
   function paint() { const el = root && root.querySelector("#tr-body"); if (el) el.innerHTML = body(); }
   function view() {
-    return `<header class="adm-head"><div><h1>${b("إدارة الاختبار التجريبي", "Trial Exam")}</h1><p>${b("اختبار مفتوح لزوار المنصة دون تسجيل، مستقل عن الدورات وبنوك الأسئلة. لا تُحفظ إجابات الزوار.", "An open exam for visitors, separate from courses and question banks. Visitor answers are not stored.")}</p></div></header><div id="tr-body">${body()}</div>`;
+    return `<p class="an-note">${b("اختبار مفتوح لزوار المنصة دون تسجيل، مستقل عن الدورات وبنوك الأسئلة. لا تُحفظ إجابات الزوار.", "An open exam for visitors, separate from courses and question banks. Visitor answers are not stored.")}</p><div id="tr-body">${body()}</div>`;
   }
 
   async function saveSettings(extra) {

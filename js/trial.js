@@ -30,8 +30,8 @@
       <div class="row" style="justify-content:center"><button type="button" class="btn" id="tr-start">ابدأ الاختبار</button></div></div>`;
     view.querySelector("#tr-start").onclick = () => window.EXAMS.trial(view, { ...ex, mode: "exam", tools: { calculator: "basic", whiteboard: true, translate: qs.every((q) => q.stem_en) } }, qs, () => page(view));
   }
-  /* رابط القائمة: يُسأل الخادم مرة واحدة إن كان الاختبار منشورًا */
+  /* بطاقته في «مركز المعرفة»: تُضاف فقط إن كان منشورًا (يُسأل الخادم مرة واحدة) */
   const ready = window.CLOUD && window.CLOUD.ready;
-  if (ready) ready.then(async () => { try { if (client() && (await fetchExam())) { window.TRIAL_ON = true; if (window.HOME && window.HOME.renderShell) window.HOME.renderShell(); } } catch (e) { /* الاختبار غير مفعّل */ } });
+  if (ready) ready.then(async () => { try { if (client() && (await fetchExam())) { if (!(window.KCATS || []).some((k) => k.slug === "trial")) window.KCATS.push({ slug: "trial", icon: "clipboard", href: "#/trial", noArticles: true, t: { ar: "الاختبار التجريبي", en: "Trial Exam" } }); if (window.HOME && window.HOME.renderShell) window.HOME.renderShell(); if (/^#?\/?($|knowledge)/.test(location.hash)) window.dispatchEvent(new HashChangeEvent("hashchange")); } } catch (e) { /* الاختبار غير مفعّل */ } });
   window.TRIAL = { page };
 })();

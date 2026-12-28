@@ -469,7 +469,7 @@
     const legacy = LEGACY.includes(p[0]);
     document.body.classList.toggle("app-wide", ["admin", "dashboard", "course", "lesson", "exam", "exams", "resource", "unitdone", "tools", "certificate"].includes(p[0]));
     view.dir = legacy ? "rtl" : HOME.dir(); view.lang = legacy ? "ar" : HOME.lang();
-    HOME.setActive(["course", "lesson", "quiz", "courses", "dashboard", "certificate", "tools", "admin", "verify"].includes(p[0]) ? "none" : p[0]);
+    HOME.setActive(["course", "lesson", "quiz", "courses", "dashboard", "certificate", "tools", "admin", "verify"].includes(p[0]) ? "none" : p[0] === "trial" ? "knowledge" : p[0]);
     /* إعدادات المنصة (js/site-settings.js): وضع الصيانة لغير المدير وإغلاق التسجيل؛ #/login و#/reset متاحان دائمًا */
     if (window.SITESET && window.SITESET.gate(view, p)) { view.dir = HOME.dir(); view.lang = HOME.lang(); finish(p); return; }
     if (mustChange() && !["privacy", "terms"].includes(p[0])) { mustChangePage(); finish(p); return; }

@@ -172,7 +172,6 @@
     { r: "stats", href: "#/stats", l: b("إحصائيات", "Statistics"), pos: "before" },
     { r: "about", href: "#/about", l: b("حول المنصة", "About the Platform"), pos: "before" },
     { r: "knowledge", href: "#/knowledge", l: b("مركز المعرفة", "Knowledge Center"), mega: "knowledge", dd: window.KCATS.map((c) => ({ href: c.href || "#/knowledge/" + c.slug, l: L(c.t), i: c.icon })) },
-    ...(window.TRIAL_ON ? [{ r: "trial", href: "#/trial", l: b("الاختبار التجريبي", "Trial exam") }] : []),
     { r: "contact", href: "#/contact", l: b("تواصل معنا", "Contact") }
   ];
   const allPrograms = () => `<div class="dd allp"><button class="allp-btn btn btn-blue sm dd-t2" type="button" aria-expanded="false" aria-haspopup="true">${ic("layers", 18)}<span>${b("كل البرامج", "All Programs")}</span>${ic("chevron", 16)}</button>
