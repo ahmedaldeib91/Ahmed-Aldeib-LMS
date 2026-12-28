@@ -43,6 +43,14 @@
     const correct = res._items.filter((it) => it.got > 0).length;
     client().rpc("trial_finish", { p_id: id, p_correct: correct, p_score: res.pct, p_domains: res.domain_scores || {} }).then(() => {}, () => {});
   }
+  const shuffle = (list) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  /* في كل محاولة: ترتيب جديد للأسئلة ولخيارات كل سؤال، مع نقل الإجابة الصحيحة والنص الإنجليزي معها */
+  function mix(qs) {
+    return shuffle(qs).map((q) => {
+      const order = shuffle(q.options.map((_, i) => i));
+      return { ...q, options: order.map((i) => q.options[i]), options_en: q.options_en ? order.map((i) => q.options_en[i]) : q.options_en, correct: q.correct.map((k) => order.indexOf(k)).sort((a, b) => a - b) };
+    });
+  }
   const box = (html) => `<div class="welcome panel">${html}</div>`;
   async function page(view) {
     view.dir = "rtl"; view.lang = "ar";
@@ -65,7 +73,7 @@
       if (bad) { err.textContent = { "#tr-name": "اكتب اسمك أولًا.", "#tr-phone": "اكتب رقم هاتف صحيحًا.", "#tr-exp": "اختر سنوات خبرتك." }[bad]; view.querySelector(bad).focus(); return; }
       err.textContent = ""; who.name = name; who.phone = phone; who.exp = exp;
       view.querySelectorAll("[data-n]").forEach((x) => (x.disabled = true));
-      const set = pick(qs, +btn.dataset.n), mins = ex.duration_min ? Math.max(1, Math.round((ex.duration_min * set.length) / qs.length)) : ex.duration_min;
+      const set = mix(pick(qs, +btn.dataset.n)), mins = ex.duration_min ? Math.max(1, Math.round((ex.duration_min * set.length) / qs.length)) : ex.duration_min;
       const here = window.NAV.seq, id = await startRow(set.length);
       if (window.NAV.stale(here)) return;
       window.EXAMS.trial(view, { ...ex, experience: exp, onResult: (res) => finishRow(id, res), duration_min: mins, mode: "exam", tools: { calculator: "basic", whiteboard: true, translate: set.every((q) => q.stem_en) } }, set, () => page(view));

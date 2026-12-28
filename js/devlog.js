@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-28","commit":"trial-shuffle","title":"خلط أسئلة الاختبار التجريبي وخياراته","changes":["ترتيب جديد للأسئلة ولخيارات الإجابة في كل محاولة"],"files":["js/trial.js"]},
     {"date":"2026-12-28","commit":"trial-experience","title":"خبرة الزائر في «النتائج»","changes":["عمود الخبرة في نتائج الاختبار التجريبي والتصدير"],"files":["js/trial.js","js/admin-trial.js","supabase/migrations/20261228230000_trial_results_experience.sql"]},
     {"date":"2026-12-28","commit":"trial-maturity","title":"مؤشر نضج الفرد في إدارة المشاريع","changes":["أربعة مستويات تقريبية في تقرير الاختبار التجريبي، ولكل مجال من 30 سؤالًا فأكثر","توصية بـ CAPM لمن خبرته أقل من 3 سنوات، وبـ PMP لمن خبرته 3 سنوات فأكثر","عمود مستوى النضج في «النتائج» والتصدير"],"files":["js/exams.js","js/admin-trial.js"]},
     {"date":"2026-12-28","commit":"trial-results-limits","title":"تصحيح حدود نتائج الاختبار التجريبي","changes":["حدود لحجم بيانات المجالات، وبصمة عنوان بمفتاح سري تُمحى بعد يوم، واحتساب IPv6 بالشبكة"],"files":["supabase/migrations/20261228220000_trial_results_limits.sql"]},
