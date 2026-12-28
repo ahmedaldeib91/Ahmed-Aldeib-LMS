@@ -32,6 +32,6 @@
   }
   /* بطاقته في «مركز المعرفة»: تُضاف فقط إن كان منشورًا (يُسأل الخادم مرة واحدة) */
   const ready = window.CLOUD && window.CLOUD.ready;
-  if (ready) ready.then(async () => { try { if (client() && (await fetchExam())) { if (!(window.KCATS || []).some((k) => k.slug === "trial")) window.KCATS.push({ slug: "trial", icon: "clipboard", href: "#/trial", noArticles: true, t: { ar: "الاختبار التجريبي", en: "Trial Exam" } }); if (window.HOME && window.HOME.renderShell) window.HOME.renderShell(); if (/^#?\/?($|knowledge)/.test(location.hash)) window.dispatchEvent(new HashChangeEvent("hashchange")); } } catch (e) { /* الاختبار غير مفعّل */ } });
+  if (ready) ready.then(async () => { try { if (client() && (await fetchExam())) { if (!(window.KCATS || []).some((k) => k.slug === "trial")) window.KCATS.push({ slug: "trial", icon: "examcheck", href: "#/trial", noArticles: true, t: { ar: "الاختبار التجريبي", en: "Trial Exam" } }); if (window.HOME && window.HOME.renderShell) window.HOME.renderShell(); if (/^#?\/?($|knowledge)/.test(location.hash)) window.dispatchEvent(new HashChangeEvent("hashchange")); } } catch (e) { /* الاختبار غير مفعّل */ } });
   window.TRIAL = { page };
 })();

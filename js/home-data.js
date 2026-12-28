@@ -85,9 +85,9 @@ window.STEPS = [
 ];
 
 window.KCATS = [
-  { slug: "blog", icon: "file", href: "#/blog", t: { ar: "المدونة", en: "Blog" } },
-  { slug: "templates", icon: "clipboard", t: { ar: "النماذج والقوالب", en: "Templates & Forms" } },
-  { slug: "glossary", icon: "book", t: { ar: "المصطلحات المهنية", en: "Professional Glossary" } }
+  { slug: "blog", icon: "newspaper", href: "#/blog", t: { ar: "المدونة", en: "Blog" } },
+  { slug: "templates", icon: "template", t: { ar: "النماذج والقوالب", en: "Templates & Forms" } },
+  { slug: "glossary", icon: "dictionary", t: { ar: "المصطلحات المهنية", en: "Professional Glossary" } }
 ];
 
 /* المقالات: فارغة عمدًا. الشكل المتوقع لكل مقال:
