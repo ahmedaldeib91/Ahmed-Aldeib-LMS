@@ -15,7 +15,7 @@
     ["sub_expiring", "اشتراكات قاربت على الانتهاء", "Subscriptions expiring", "ملخص يومي (7:15 صباحًا) بعدد الاشتراكات التي تنتهي خلال 7 أيام.", "A daily summary (07:15) of subscriptions ending within 7 days."],
     ["certificate", "إصدار شهادة", "Certificate issued", "عند إصدار شهادة لمتدرب.", "When a certificate is issued."]
   ];
-  const R = { prefs: null, loading: false, err: "" };
+  const R = { prefs: null, loading: false, err: "", tab: "company" };
   const b = (...a) => X.b(...a), esc = (s) => X.esc(s);
   const on = (k) => !R.prefs || R.prefs[k] !== false;
 
@@ -32,8 +32,10 @@
     if (R.err) return `<div class="adm-empty"><p class="adm-err">${esc(R.err)}</p><button type="button" class="btn btn-line sm" data-al="reload">${b("إعادة المحاولة", "Retry")}</button></div>`;
     if (!R.prefs) return `<div class="adm-load"><span class="spin"></span> ${b("جارٍ التحميل…", "Loading…")}</div>`;
     const row = ([k, a, e, da, de]) => `<li class="al-row"><div><b>${b(a, e)}</b><small>${b(da, de)}</small></div><label class="al-sw"><input type="checkbox" data-al-k="${k}" ${on(k) ? "checked" : ""} aria-label="${esc(b(a, e))}"><span>${on(k) ? b("مفعّل", "On") : b("موقوف", "Off")}</span></label></li>`;
-    const group = (a, e, co) => `<h3 class="al-src">${b(a, e)}</h3><ul class="al-list">${KINDS.filter(([k]) => k.startsWith("company_") === co).map(row).join("")}</ul>`;
-    return group("من الشركة", "From the company", true) + group("من منصتي", "From my platform", false);
+    /* تبويب لتنبيهات الشركة وآخر لتنبيهات المنصة */
+    const co = R.tab === "company", of = (c) => KINDS.filter(([k]) => k.startsWith("company_") === c);
+    const tab = (id, a, e, n) => `<button type="button" role="tab" class="${R.tab === id ? "on" : ""}" aria-selected="${R.tab === id}" data-al-tab="${id}">${b(a, e)} (${n})</button>`;
+    return `<div class="adm-tabs" role="tablist">${tab("company", "من الشركة", "From the company", of(true).length)}${tab("platform", "من منصتي", "From my platform", of(false).length)}</div><ul class="al-list">${of(co).map(row).join("")}</ul>`;
   }
   function paint() { const el = root && root.querySelector("#al-body"); if (el) el.innerHTML = body(); }
   function view(o) {
@@ -51,7 +53,7 @@
   function wire(el) {
     root = el; paint(); if (!R.prefs && !R.loading) load();
     el.addEventListener("change", (e) => { const t = e.target; if (t && t.hasAttribute && t.hasAttribute("data-al-k")) save(t.dataset.alK, t.checked, t); });
-    el.addEventListener("click", (e) => { const a = e.target.closest("[data-al]"); if (a && a.dataset.al === "reload") load(); });
+    el.addEventListener("click", (e) => { const a = e.target.closest("[data-al]"); if (a && a.dataset.al === "reload") load(); const t = e.target.closest("[data-al-tab]"); if (t) { R.tab = t.dataset.alTab; paint(); } });
   }
   window.AALERTS = { init(ctx, h) { X = ctx; H = h; }, view, wire };
 })();

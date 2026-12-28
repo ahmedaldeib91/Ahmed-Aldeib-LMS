@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-28","commit":"alert-prefs-tabs","title":"تبويبا إدارة الإشعارات","changes":["تبويب لتنبيهات الشركة وآخر لتنبيهات المنصة"],"files":["js/admin-alerts.js"]},
     {"date":"2026-12-28","commit":"glossary-public-read","title":"المصطلحات تصل للزوار","changes":["كان الزائر غير المسجل يُرفض فيرى القائمة الثابتة"],"files":["supabase/migrations/20261228180000_glossary_public_read.sql"]},
     {"date":"2026-12-28","commit":"alert-prefs-grant","title":"إصلاح صفحة إدارة الإشعارات","changes":["كانت ترفض المدير لغياب صلاحية الجدول"],"files":["supabase/migrations/20261228170000_admin_alert_prefs_grant.sql"]},
     {"date":"2026-12-28","commit":"company-numbers-admin-subs","title":"رقم المتدرب من الشركة وفصل اشتراكات المدير","changes":["متدرب الشركة يأخذ رقمها نفسه، ولا تمنعه أرقام الحسابات المحذوفة","تبويب مستقل لاشتراكات المدير"],"files":["supabase/migrations/20261228160000_company_trainee_number_wins.sql","js/admin.js"]},
