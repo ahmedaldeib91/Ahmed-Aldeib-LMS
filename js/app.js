@@ -52,7 +52,7 @@
     setTitle(TT(c.title));
     const d = doneSet(id), p = pct(c), nx = nextLesson(c), nxPos = leaves(c).findIndex((l) => l.idx === nx);
     const cta = nx >= 0 ? `<a class="btn" href="#/lesson/${id}/${nx}">${d.size ? "تابع الدروس" : "ابدأ الدرس الأول"}</a>`
-      : (() => { const pg = progOfUnit(id), nu = pg ? progUnits(pg).find((u) => !complete(u)) : null; return pg && progComplete(pg) ? `<a class="btn amber" href="#/certificate/${pg.id}">عرض شهادة الدورة</a>` : nu ? `<a class="btn" href="#/course/${nu.id}">انتقل إلى الوحدة التالية</a>` : ""; })();
+      : (() => { const pg = progOfUnit(id), nu = pg ? progUnits(pg).find((u) => !complete(u)) : null; return nu ? `<a class="btn" href="#/course/${nu.id}">انتقل إلى الوحدة التالية</a>` : ""; })();
     view.innerHTML = `
     <div class="page-head" style="border-top:6px solid ${c.color}"><div class="wrap">
       <div class="crumbs"><a href="#/programs">البرامج</a> / ${esc(TT(c.title))}</div>
@@ -68,7 +68,7 @@
       </ul></div>
       <aside class="panel"><h3>ستتعلم</h3><ul class="ticks">${c.outcomes.map((o) => `<li>${o}</li>`).join("")}</ul>
         <h3 style="margin-top:20px">تقدمك</h3><div class="bar-p"><i style="width:${p}%"></i></div><small>${N(p)}٪ مكتمل</small>
-        ${(() => { const pg = progOfUnit(id); if (!pg) return ""; const any = progUnits(pg).some((u) => doneSet(u.id).size), first = progUnits(pg)[0], fl = first && leaves(first)[0]; return (progComplete(pg) ? `<p style="margin-top:14px"><a class="btn amber" href="#/certificate/${pg.id}">احصل على شهادة الدورة</a></p>` : `<p class="muted" style="margin-top:14px"><small>تُمنح شهادة واحدة عند إتمام كل وحدات الدورة.</small></p>`) + (fl && progComplete(pg) ? `<p style="margin-top:10px"><a class="btn alt" href="#/lesson/${first.id}/${fl.idx}">مراجعة الدروس</a></p>` : "") + (any ? `<p style="margin-top:10px"><button type="button" class="btn alt" id="restart-prog" data-pid="${pg.id}">↻ ابدأ الدورة من جديد</button></p>` : ""); })()}
+        ${(() => { const pg = progOfUnit(id); if (!pg) return ""; const any = progUnits(pg).some((u) => doneSet(u.id).size), first = progUnits(pg)[0], fl = first && leaves(first)[0]; return (progComplete(pg) ? "" : `<p class="muted" style="margin-top:14px"><small>تُمنح شهادة واحدة عند إتمام كل وحدات الدورة.</small></p>`) + (fl && progComplete(pg) ? `<p style="margin-top:10px"><a class="btn alt" href="#/lesson/${first.id}/${fl.idx}">مراجعة الدروس</a></p>` : "") + (any ? `<p style="margin-top:10px"><button type="button" class="btn alt" id="restart-prog" data-pid="${pg.id}">↻ ابدأ الدورة من جديد</button></p>` : ""); })()}
       </aside>
     </div>`;
     const rb = $("#restart-prog"); if (rb) rb.onclick = async () => { if (!confirm(RESTART_MSG)) return; const pid = rb.dataset.pid, pg = (window.PROGRAMS || []).find((p) => p.id === pid); await restartProgram(pid); const first = pg && pg.courses[0]; location.hash = "#/course/" + (first || id); route(); };
@@ -246,7 +246,7 @@
       $("#res").innerHTML = `<div class="panel result"><div class="score ${pass ? "pass" : "fail"}">${N(score)}٪</div>
         <p>${pass ? "أحسنت! اجتزت الاختبار." : "لم تبلغ درجة النجاح بعد، راجع الدروس وأعد المحاولة."} (${N(ok)} من ${N(qs.length)})</p>
         <div class="row" style="justify-content:center">
-          ${pass && progOfUnit(id) && progComplete(progOfUnit(id)) ? `<a class="btn amber" href="#/certificate/${progOfUnit(id).id}">احصل على شهادة الدورة</a>` : ""}
+          
           ${pass && !complete(c) ? `<a class="btn" href="#/course/${id}">أكمل بقية الدروس للحصول على الشهادة</a>` : ""}
           ${!pass ? `<a class="btn" href="#/quiz/${id}" onclick="setTimeout(()=>location.reload(),0)">أعد المحاولة</a><a class="btn alt" href="#/lesson/${id}/${c.lessons.length ? c.lessons[0].idx : 0}">راجع الدروس</a>` : ""}
         </div></div>`;
@@ -331,7 +331,7 @@
       const lf = us.flatMap((u) => leaves(u).map((l) => ({ u, l }))), dn = lf.filter((x) => doneSet(x.u.id).has(x.l.idx)).length, pc = lf.length ? Math.round((dn / lf.length) * 100) : 0;
       view.innerHTML = `<div class="welcome panel"><h2>الشهادة غير متاحة بعد</h2><p>تُمنح شهادة واحدة لدورة <b>${esc(pname)}</b> عند إتمام كل دروسها. تقدمك الآن ${N(pc)}٪ (${N(dn)} من ${N(lf.length)} درسًا).</p><div class="bar-p"><i style="width:${pc}%"></i></div><p></p><a class="btn" href="#/course/${us[0] ? us[0].id : id}">متابعة التعلّم</a></div>`;
     };
-    if (!(CLOUD.enabled && CLOUD.user)) { if (!progComplete(pg)) return notYet(); if (!S.name) return welcome("#/certificate/" + pg.id); return show(local(), null); }
+    if (!(CLOUD.enabled && CLOUD.user)) return msg("الشهادة غير متاحة بعد", "تظهر شهادتك هنا فور وصولها من الإدارة.");
     view.innerHTML = '<div class="adm-load"><span class="spin"></span></div>';
     const nv = window.NAV.seq;
     (async () => {
@@ -348,26 +348,8 @@
         bt.onclick = async () => { bt.disabled = true; try { const r = await CLOUD.client.storage.from("cert-pdfs").createSignedUrl(rec.pdf_path, 120, { download: "Certificate.pdf" }); if (r.error || !r.data) throw new Error("x"); const a = document.createElement("a"); a.href = r.data.signedUrl; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); bt.disabled = false; } catch (e) { bt.textContent = "تعذّر التنزيل، حاول لاحقًا"; } };
         (view.querySelector(".panel") || view.firstElementChild || view).appendChild(bt); return;
       }
-      if (st && st.enabled === false) return msg("الشهادة غير متاحة", "لا تُصدر شهادات لهذه الدورة حاليًا.");
-      if (rec) { if (rec.status === "revoked") return msg("هذه الشهادة ملغاة", "تواصل مع الإدارة لمعرفة التفاصيل."); return show(rec, st); }
-      let exo = false;
-      if (noContent) { try { const { data: sb } = await CLOUD.client.from("subscriptions").select("id").eq("user_id", CLOUD.user.id).eq("program_id", pg.id).eq("scope", "exams").eq("status", "active").limit(1); exo = !!(sb && sb.length); } catch (x) {} if (!exo) return lockedPage(us[0] ? us[0].id : id); }
-      if (!exo && !progComplete(pg)) return notYet();
-      if (!S.name) return welcome("#/certificate/" + pg.id);
-      try {
-        const { data, error } = await CLOUD.client.rpc("claim_certificate", { p_course: pg.id, p_name: S.name });
-        if (window.NAV.stale(nv)) return;
-        if (error) throw error; return show(data, st);
-      } catch (x) {
-        if (window.NAV.stale(nv)) return;
-        const m = String((x && x.message) || "");
-        if (/manual/i.test(m)) return msg("شهادتك قيد الإصدار", "تُصدر شهادات هذه الدورة من الإدارة؛ ستظهر هنا فور إصدارها.");
-        if (/exams not passed/i.test(m)) return msg("الشهادة غير متاحة بعد", "تُمنح شهادة هذه الدورة عند اجتياز كل اختبارات المجالات والاختبارات الشاملة. تابع اختباراتك من لوحتي.");
-        if (/domain exams/i.test(m)) return msg("أكمل اختبارات المجالات", "تشترط هذه الدورة اجتياز اختبارات المجالات قبل إصدار الشهادة.");
-        if (/subscription/i.test(m)) return lockedPage(us[0] ? us[0].id : id);
-        if (exo) return msg("تعذّر إصدار الشهادة", "حاول مرة أخرى لاحقًا أو تواصل مع الإدارة.");
-        return show(local(), st); /* احتياطي: عرض محلي إن تعذّر التسجيل على الخادم */
-      }
+      if (rec && rec.status === "revoked") return msg("هذه الشهادة ملغاة", "تواصل مع الإدارة لمعرفة التفاصيل.");
+      return msg("الشهادة غير متاحة بعد", "تظهر شهادتك هنا فور وصولها من الإدارة.");
     })();
   }
   /* التحقق العام من شهادة برقمها: #/verify/AD-2026-001000 */

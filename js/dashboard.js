@@ -122,7 +122,7 @@
     const lessonsDone = units.reduce((a2, u) => a2 + leaves(u).filter((l) => L().doneSet(u.id).has(l.idx)).length, 0), lessonsAll = units.reduce((a2, u) => a2 + leaves(u).length, 0), mins = units.reduce((a2, u) => a2 + leaves(u).filter((l) => L().doneSet(u.id).has(l.idx)).reduce((m, l) => m + (+l.mins || 0), 0), 0);
     const dp = (es[0] || {}).domain_passed || 0, dt = (es[0] || {}).domain_total || dom.length, lockedFull = full.some((x) => x.locked);
     const exReq = [...dom, ...full], exDone = exReq.filter((e) => e.best_pct != null && +e.best_pct >= (+e.pass_pct || 70)).length, exTot = exReq.length, exReady = exTot > 0 && exDone === exTot;
-    return { exDone, exTot, exReady, ready: pk.ex ? exReady : !pk.ex && pr.total > 0 && pr.done === pr.total, s, p, pid, units, pr, nx, dl, pk, color, cmap, es, dom, full, mis, attempts, eavg, lessonsDone, lessonsAll, mins, dp, dt, lockedFull, done: !pk.ex && pr.total > 0 && pr.done === pr.total, name: p ? p.name.ar : pid, cert: cmap[pid], hasCert: !!(cmap[pid] && cmap[pid].status === "valid") };
+    return { exDone, exTot, exReady, ready: false /* الإصدار من المنصة متوقف: الشهادة تصل من الإدارة */, s, p, pid, units, pr, nx, dl, pk, color, cmap, es, dom, full, mis, attempts, eavg, lessonsDone, lessonsAll, mins, dp, dt, lockedFull, done: !pk.ex && pr.total > 0 && pr.done === pr.total, name: p ? p.name.ar : pid, cert: cmap[pid], hasCert: !!(cmap[pid] && cmap[pid].status === "valid") };
   }
   const AI_IMG = '<img src="assets/ai-assistant.webp" alt="" width="40" height="40" decoding="async">';
   const AI_SVG = '<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';
@@ -293,7 +293,7 @@
   function certsTab(D) {
     const S = L().S, all = window.COURSES, lessonsDone = all.reduce((a, u) => a + leaves(u).filter((l) => L().doneSet(u.id).has(l.idx)).length, 0);
     const mins = all.reduce((a, u) => a + leaves(u).filter((l) => L().doneSet(u.id).has(l.idx)).reduce((m, l) => m + (+l.mins || 0), 0), 0);
-    const progs = window.PROGRAMS.filter((p) => unitsOf(p).length), cmap = {}, comp0 = (D.certs || []).forEach((x) => (cmap[x.course_id] = x)), comp = progs.filter((p) => (cmap[p.id] ? cmap[p.id].status === "valid" : L().progComplete(p)));
+    const progs = window.PROGRAMS.filter((p) => unitsOf(p).length), cmap = {}, comp0 = (D.certs || []).forEach((x) => (cmap[x.course_id] = x)), comp = progs.filter((p) => cmap[p.id] && cmap[p.id].status === "valid");
     const eb = D.exams.filter((e) => e.best_pct != null).map((e) => +e.best_pct), eavg = eb.length ? Math.round(eb.reduce((a, x) => a + x, 0) / eb.length) : null, att = D.exams.reduce((a, e) => a + (+e.attempts_used || 0), 0);
     const st = (n, l, i) => `<div class="db-stat"><span>${ic(i, 20)}</span><b>${n}</b><small>${l}</small></div>`;
     const todo = progs.filter((p) => !comp.includes(p) && unitsOf(p).some((u) => L().doneSet(u.id).size));

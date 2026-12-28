@@ -155,7 +155,7 @@
       <p class="hint">${b("يُطبَّق الحد الأقصى وإغلاق التسجيل على التسجيل اليدوي من لوحة الاشتراكات. الاشتراكات تُدار من قسم «الاشتراكات».", "The max-learners limit and closed registration apply to manual enrollment in Subscriptions.")}</p>`;
     return `${chk("f-free", b("الدورة مجانية (لا تتطلب اشتراكًا)", "Free course (no subscription required)"), c && c.is_free)}
       <div class="adm-2c"><div><label for="f-pc">${b("السعر", "Price")}</label><input id="f-pc" type="number" min="0" step="0.01" value="${fv(c, "price")}"></div><div><label for="f-cu">${b("العملة", "Currency")}</label><input id="f-cu" type="text" dir="ltr" maxlength="3" value="${fv(c, "currency", "USD")}"></div></div>
-      ${chk("f-cert", b("تمنح شهادة إتمام من المنصة (ليست شهادة PMI)", "Issues a platform completion certificate (not a PMI certificate)"), !c || c.certificate_enabled)}
+      <div hidden>${chk("f-cert", b("تمنح شهادة إتمام من المنصة (ليست شهادة PMI)", "Issues a platform completion certificate (not a PMI certificate)"), !c || c.certificate_enabled)}</div>
       <p class="hint">${b("لا توجد بوابة دفع: السعر معلومة تُعرض، وتفعيل الوصول يتم بإضافة اشتراك من قسم «الاشتراكات».", "There is no payment gateway: price is informational; access is granted by adding a subscription.")}</p>`;
   }
   const FORM_TABS = [["basic", "المعلومات الأساسية", "Basics"], ["details", "التفاصيل", "Details"], ["reg", "التسجيل", "Registration"], ["price", "السعر والشهادة", "Price & certificate"]];

@@ -36,7 +36,7 @@ Deno.serve(async (req) => {
   const { data: cert, error: ce } = await db.from("certificates").select("id,serial,user_id,course_id,holder_name,status,pdf_path").eq("id", id).maybeSingle();
   if (ce || !cert) return json({ error: "certificate not found" }, 404);
   if (cert.status !== "valid") return json({ error: "certificate is not valid" }, 409);
-  if (!cert.pdf_path || !String(cert.pdf_path).startsWith(cert.user_id + "/")) return json({ error: "no pdf uploaded" }, 409);
+  if (!cert.pdf_path || ![cert.user_id + "/", "company/"].some((d) => String(cert.pdf_path).startsWith(d))) return json({ error: "no pdf uploaded" }, 409);
 
   // 2) Brevo settings (same sources as send-email); nothing is sent while it is switched off
   let apiKey = "", enabled: boolean | null = null, senderEmail = "ahmedaldeib2024@gmail.com", senderName = "Ahmed Aldeib", replyTo = "";
