@@ -14,7 +14,7 @@
     if (r.error) throw r.error;
     return (r.data || []).map((q) => ({ ...q, points: 1 }));
   }
-  const SIZES = [10, 20, 30, 40, 50];
+  const SIZES = [10, 20, 30, 40, 50, 60, 70, 80];
   /* n سؤالًا عشوائيًا موزّعة على المجالات بنسبتها، وبترتيبها الأصلي */
   function pick(qs, n) {
     if (n >= qs.length) return qs;
