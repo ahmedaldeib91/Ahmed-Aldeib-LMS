@@ -254,13 +254,15 @@
       <label for="n-reg">${b("تاريخ التسجيل (اختياري؛ الافتراضي اليوم)", "Registration date (optional; defaults to today)")}</label><input id="n-reg" type="date" max="${ymd(new Date())}">
       <p id="n-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("إنشاء المستخدم", "Create user")}</button></div></form>`);
     $("[data-close]", d).onclick = () => d.close();
+    /* رمز حساب المدير لا يُرسل بالبريد أبدًا */
+    $("#n-role", d).onchange = (ev) => { const m = $("#n-mail", d), adm = ev.target.value === "admin"; m.disabled = adm; m.checked = !adm; };
     if (pre) { $("#n-name", d).value = pre.name || ""; $("#n-email", d).value = pre.email || ""; $("#n-phone", d).value = pre.phone || ""; const r = $("#n-role", d); r.value = "learner"; r.disabled = true; }
     $("#addf", d).onsubmit = async (e) => {
       e.preventDefault(); const btn = $("[type=submit]", d), err = $("#n-err", d); err.textContent = ""; btn.disabled = true;
       try {
         const fullName = window.passportName($("#n-name", d).value); if (!fullName) throw new Error(window.passportNameMsg(isAr()));
         const leak = leakCheck($("#n-pass", d).value); /* يعمل بالتوازي مع إنشاء الحساب ولا يؤخّره */
-        const uid = await createUserFn({ email: $("#n-email", d).value.trim(), password: $("#n-pass", d).value, full_name: fullName, phone: /^[0-9+() -]{5,25}$/.test($("#n-phone", d).value.trim()) ? $("#n-phone", d).value.trim() : "", country: $("#n-co", d).value, city: $("#n-ci", d).value.trim(), send_login: $("#n-mail", d).checked ? "1" : "0" });
+        const uid = await createUserFn({ email: $("#n-email", d).value.trim(), password: $("#n-pass", d).value, full_name: fullName, phone: /^[0-9+() -]{5,25}$/.test($("#n-phone", d).value.trim()) ? $("#n-phone", d).value.trim() : "", country: $("#n-co", d).value, city: $("#n-ci", d).value.trim(), send_login: $("#n-mail", d).checked && $("#n-role", d).value !== "admin" ? "1" : "0" });
         const mailFailed = createUserFn.mailFailed;
         if ($("#n-role", d).value === "admin") await rpc("admin_set_role", { target: uid, new_role: "admin" });
         const regV = $("#n-reg", d).value; let warn = mailFailed ? b("لم تُرسل رسالة بيانات الدخول؛ سلّمه الرمز بنفسك.", "The login email was not sent; give them the password yourself.") : "";
