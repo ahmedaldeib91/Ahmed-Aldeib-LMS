@@ -584,7 +584,7 @@
 
   function subsVisible() {
     const q = S.sq.trim().toLowerCase();
-    const r = S.subs.filter((s) => {
+    const r = subsOfTab().filter((s) => {
       const u = userOf(s.user_id), e = eff(s);
       if (S.sst !== "all" && e !== S.sst) return false;
       if (S.scr !== "all" && s.program_id !== S.scr) return false;
@@ -600,16 +600,18 @@
     }[S.ssort];
     return r.sort(cmp);
   }
-  const subsTabs = () => `<div class="adm-tabs" role="tablist"><button type="button" role="tab" class="${S.subsTab !== "requests" ? "on" : ""}" aria-selected="${S.subsTab !== "requests"}" data-subtab="list">${b("الاشتراكات", "Subscriptions")}</button><button type="button" role="tab" class="${S.subsTab === "requests" ? "on" : ""}" aria-selected="${S.subsTab === "requests"}" data-subtab="requests">${b("طلبات الاشتراك", "Requests")} <span class="adm-bdg" id="sr-badge" hidden></span></button></div>`;
+  /* اشتراكات حساب المدير منفصلة عن اشتراكات المتدربين: لكل منها تبويب وأعداده وتصديره */
+  const subsOfTab = () => S.subs.filter((x) => (userOf(x.user_id).role === "admin") === (S.subsTab === "admin"));
+  const subsTabs = () => { const adm = S.subs.filter((x) => userOf(x.user_id).role === "admin").length; const tab = (k, label, extra) => { const on = (S.subsTab || "list") === k; return `<button type="button" role="tab" class="${on ? "on" : ""}" aria-selected="${on}" data-subtab="${k}">${label}${extra || ""}</button>`; }; return `<div class="adm-tabs" role="tablist">${tab("list", b("اشتراكات المتدربين", "Learner subscriptions"), ` (${N(S.subs.length - adm)})`)}${tab("admin", b("اشتراكات المدير", "Admin subscriptions"), ` (${N(adm)})`)}${tab("requests", b("طلبات الاشتراك", "Requests"), ' <span class="adm-bdg" id="sr-badge" hidden></span>')}</div>`; };
   function subsView() {
     if (S.subsTab === "requests" && window.ASUBREQ) return `<header class="adm-head"><div><h1>${b("الاشتراكات", "Subscriptions")}</h1><p>${b("أدر اشتراكات المتدربين وطلبات الاشتراك الواردة من الموقع ومن الشركة.", "Manage learner subscriptions and the requests coming from the website and the company.")}</p></div></header>${subsTabs()}<div id="sr-host">${window.ASUBREQ.view({ embedded: true })}</div>`;
-    const cnt = { active: 0, pending: 0, expired: 0, cancelled: 0 }; S.subs.forEach((s) => cnt[eff(s)]++);
+    const cnt = { active: 0, pending: 0, expired: 0, cancelled: 0 }; const mine = subsOfTab(); mine.forEach((s) => cnt[eff(s)]++);
     const st = (n, l, i) => `<div class="adm-stat"><span class="si">${ic(i, 18)}</span><div><b>${N(n)}</b><small>${l}</small></div></div>`;
     const opt = (v, l, cur) => `<option value="${v}" ${cur === v ? "selected" : ""}>${l}</option>`;
     return `<header class="adm-head"><div><h1>${b("الاشتراكات", "Subscriptions")}</h1><p>${b("أدر اشتراكات المتدربين في البرامج: التسجيل اليدوي والتجديد والإلغاء، ويُفرض الوصول من قاعدة البيانات.", "Manage learner subscriptions to programs: manual enrollment, renewal and cancellation. Access is enforced by the database.")}</p></div>
       <div class="adm-hbtns"><button type="button" class="btn btn-line" data-sact="import">${ic("upload", 18)} ${b("استيراد", "Import")}</button><button type="button" class="btn btn-line" data-sact="export">${ic("download", 18)} ${b("تصدير", "Export")}</button><button type="button" class="btn btn-line" data-sact="print">${ic("printer", 18)} ${b("طباعة", "Print")}</button><button type="button" class="btn btn-line" data-sact="access">${ic("shield", 18)} ${b("إعدادات الوصول", "Program access")}</button><button type="button" class="btn btn-gold" data-sact="add">${ic("plus", 18)} ${b("إضافة اشتراك", "Add Subscription")}</button></div></header>
       ${window.ASUBREQ ? subsTabs() : ""}
-      <div class="adm-stats">${st(S.subs.length, b("إجمالي الاشتراكات", "Total"), "users")}${st(cnt.active, b("نشطة", "Active"), "check")}${st(cnt.pending, b("معلّقة", "Pending"), "book")}${st(cnt.expired, b("منتهية", "Expired"), "lock")}${st(cnt.cancelled, b("ملغاة", "Cancelled"), "ban")}</div>
+      <div class="adm-stats">${st(mine.length, b("إجمالي الاشتراكات", "Total"), "users")}${st(cnt.active, b("نشطة", "Active"), "check")}${st(cnt.pending, b("معلّقة", "Pending"), "book")}${st(cnt.expired, b("منتهية", "Expired"), "lock")}${st(cnt.cancelled, b("ملغاة", "Cancelled"), "ban")}</div>
       <div class="adm-split ${S.ssel ? "has-sel" : ""}"><div class="adm-list">
         <div class="adm-tools"><label class="adm-search">${ic("search", 18)}<input id="sq" type="search" autocomplete="off" value="${esc(S.sq)}" placeholder="${b("ابحث بالاسم أو البريد أو البرنامج", "Search name, email or program")}" aria-label="${b("بحث", "Search")}"></label>
           <select id="sf-status" aria-label="${b("الحالة", "Status")}">${opt("all", b("كل الحالات", "All statuses"), S.sst)}${Object.keys(STL).map((k) => opt(k, b(STL[k][0], STL[k][1]), S.sst)).join("")}</select>
@@ -627,7 +629,7 @@
     box.innerHTML = slice.length
       ? `${bulkBar("s", list)}<div class="adm-tblw"><table class="adm-tbl adm-subs"><thead><tr>${pickHead("s", slice)}<th>${b("رقم المستخدم", "User no.")}</th><th>${b("رقم المتدرب", "Trainee no.")}</th><th>${b("المشترك", "Subscriber")}</th><th>${b("البرنامج", "Program")}</th><th class="hide-m">${b("الخطة", "Plan")}</th><th>${b("الحالة", "Status")}</th><th class="hide-m col-joined">${b("البدء", "Start")}</th><th>${b("الانتهاء", "Expiry")}</th><th class="hide-m">${b("المتبقي", "Remaining")}</th><th class="col-a"><span class="sr">${b("إجراءات", "Actions")}</span></th></tr></thead><tbody>${slice.map(subRow).join("")}</tbody></table></div>
         <div class="adm-pg"><span>${b("عرض", "Showing")} ${N((S.spage - 1) * S.per + 1)}–${N(Math.min(S.spage * S.per, list.length))} ${b("من", "of")} ${N(list.length)}</span><div><button type="button" class="btn btn-line sm" data-spage="${S.spage - 1}" ${S.spage <= 1 ? "disabled" : ""}>${b("السابق", "Prev")}</button><button type="button" class="btn btn-line sm" data-spage="${S.spage + 1}" ${S.spage >= pages ? "disabled" : ""}>${b("التالي", "Next")}</button></div></div>`
-      : `<div class="adm-empty">${ic("lock", 32)}<h3>${S.subs.length ? b("لا توجد اشتراكات مطابقة", "No matching subscriptions") : b("لا توجد اشتراكات بعد", "No subscriptions yet")}</h3><p>${S.subs.length ? b("جرّب تغيير البحث أو التصفية.", "Try changing the search or filters.") : b("أضف أول اشتراك يدويًا لتسجيل متدرب في دورة.", "Add the first subscription to enroll a learner in a course.")}</p></div>`;
+      : `<div class="adm-empty">${ic("lock", 32)}<h3>${subsOfTab().length ? b("لا توجد اشتراكات مطابقة", "No matching subscriptions") : b("لا توجد اشتراكات بعد", "No subscriptions yet")}</h3><p>${subsOfTab().length ? b("جرّب تغيير البحث أو التصفية.", "Try changing the search or filters.") : b("أضف أول اشتراك يدويًا لتسجيل متدرب في دورة.", "Add the first subscription to enroll a learner in a course.")}</p></div>`;
   }
   const progCell = (id) => { const p = progOf(id); if (!p) return esc(id); const nm = isAr() ? p.name.ar : p.name.en; return `<b class="adm-pcode"><bdi dir="ltr">${esc(p.code.replace(/[®™]/g, ""))}</bdi></b><small class="adm-pname" title="${esc(nm)}">${esc(nm)}</small>`; };
   function subRow(s) {
@@ -966,7 +968,7 @@
       if (t.dataset.bc) { const c = t.dataset.bc; if (c.startsWith("sec:")) { S.section = c.slice(4); if (window.KADM) KADM.resetWorkspace(); return draw(); } if (c.startsWith("kadm:") && window.KADM) return KADM.go(c.slice(5)); return; }
       if (t.dataset.akf) { S.kf = t.dataset.akf; return draw(); }
       if (t.dataset.uact) { if (t.dataset.uact === "sub-add") { S.presetUser = S.sel; return subDlg(null); } const ss = S.subs.find((x) => x.id === t.dataset.sid); if (ss) return subAction(t.dataset.uact.slice(4), ss); return; }
-      if (t.dataset.subtab) { S.subsTab = t.dataset.subtab; S.ssel = null; return draw(); }
+      if (t.dataset.subtab) { S.subsTab = t.dataset.subtab; S.ssel = null; S.spage = 1; pickSet("s").clear(); return draw(); }
       if (t.dataset.sdo || t.dataset.ss || t.dataset.spage || t.dataset.stab || t.dataset.sact) {
         if (t.dataset.spage) { S.spage = +t.dataset.spage; return refreshSubs(); }
         if (t.dataset.stab) { S.stab = t.dataset.stab; return draw(); }
