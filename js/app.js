@@ -307,6 +307,28 @@
     };
   }
 
+  /* حساب أنشأه المدير: لا يُستعمل قبل تغيير الرمز المؤقت */
+  const mustChange = () => !!(window.CLOUD && CLOUD.enabled && CLOUD.user && CLOUD.user.user_metadata && CLOUD.user.user_metadata.must_change_password);
+  function mustChangePage() {
+    setTitle("تغيير الرمز"); view.dir = "rtl"; view.lang = "ar";
+    view.innerHTML = `<div class="welcome panel"><h2>غيّر الرمز المؤقت</h2><p style="color:var(--muted)">هذا أول دخول لك. اختر رمزًا جديدًا لا يعرفه غيرك للمتابعة.</p><form id="mcf"><label for="mc1">الرمز الجديد (10 أحرف فأكثر)</label><input type="password" id="mc1" minlength="10" required autocomplete="new-password" dir="ltr"><label for="mc2">تأكيد الرمز</label><input type="password" id="mc2" minlength="10" required autocomplete="new-password" dir="ltr"><p id="mcm" role="alert" style="min-height:1.2em"></p><button class="btn" type="submit">حفظ ومتابعة</button> <button class="btn btn-line" type="button" id="mc-out">تسجيل الخروج</button></form></div>`;
+    $("#mc1").focus();
+    $("#mc-out").onclick = async () => { await CLOUD.signOut(); location.hash = "#/login"; route(); };
+    $("#mcf").onsubmit = async (e) => {
+      e.preventDefault(); const a = $("#mc1").value, b2 = $("#mc2").value, m = $("#mcm"), btn = $("#mcf button[type=submit]");
+      if (a.length < 10) { m.textContent = "الرمز 10 أحرف على الأقل."; return; }
+      if (a !== b2) { m.textContent = "الرمزان غير متطابقين."; return; }
+      m.textContent = ""; btn.disabled = true;
+      try {
+        if (window.pwnedCount && (await window.pwnedCount(a)) > 0) { m.dir = "auto"; m.textContent = window.pwnedMsg(); return; }
+        const { data, error } = await CLOUD.setNewPassword(a);
+        if (error) { m.textContent = error.code === "same_password" || /different from the old/i.test(error.message || "") ? "اختر رمزًا مختلفًا عن المؤقت." : "تعذّر تغيير الرمز. حاول مرة أخرى."; return; }
+        if (data && data.user) CLOUD.user = data.user;
+        await window.LMS.afterAuth(CLOUD.user); route();
+      } finally { btn.disabled = false; }
+    };
+  }
+
   function welcome(back) {
     setTitle("التسجيل");
     view.innerHTML = `<div class="welcome panel"><h2>أهلًا بك 👋</h2><p style="color:var(--muted)">اكتب اسمك كما تريده أن يظهر على الشهادة. يُحفظ على جهازك فقط.</p>
@@ -450,6 +472,7 @@
     HOME.setActive(["course", "lesson", "quiz", "courses", "dashboard", "certificate", "tools", "admin", "verify"].includes(p[0]) ? "none" : p[0]);
     /* إعدادات المنصة (js/site-settings.js): وضع الصيانة لغير المدير وإغلاق التسجيل؛ #/login و#/reset متاحان دائمًا */
     if (window.SITESET && window.SITESET.gate(view, p)) { view.dir = HOME.dir(); view.lang = HOME.lang(); finish(p); return; }
+    if (mustChange() && !["privacy", "terms"].includes(p[0])) { mustChangePage(); finish(p); return; }
     if (!booted && CLOUD.enabled && p[1] && ["course", "lesson", "quiz", "certificate"].includes(p[0])) { view.innerHTML = '<div class="welcome panel"><p aria-busy="true">جارٍ تحميل المحتوى…</p></div>'; finish(p); return; }
     if (["lesson", "quiz"].includes(p[0]) && !S.name && (!CLOUD.enabled || CLOUD.hasAccess(p[1]))) { welcome("#/" + h); finish(p); return; }
     if (["course", "lesson", "quiz"].includes(p[0]) && p[1] && CLOUD.enabled && !CLOUD.hasAccess(p[1])) { lockedPage(p[1]); finish(p); return; }

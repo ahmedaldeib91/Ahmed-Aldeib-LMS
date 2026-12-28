@@ -232,7 +232,7 @@
     try { res = await fetch(cfg.url + "/functions/v1/admin-create-user", { method: "POST", headers: { "Content-Type": "application/json", apikey: cfg.anonKey, Authorization: "Bearer " + tok }, body: JSON.stringify(body) }); }
     catch (z) { throw new Error(b("تعذّر الاتصال بالخادم. تحقق من الاتصال وأعد المحاولة.", "Could not reach the server. Check your connection and try again.")); }
     let j = {}; try { j = await res.json(); } catch (z) { /* ignore */ }
-    if (res.ok && j && j.id) return j.id;
+    if (res.ok && j && j.id) { createUserFn.mailFailed = j.email_sent === false; return j.id; }
     if (res.status === 409) throw new Error("already registered");
     if (res.status === 401) throw expired();
     if (res.status === 403) throw new Error(b("هذا الإجراء متاح للمدير فقط.", "Only admins can do this."));
@@ -249,6 +249,7 @@
       <label for="n-phone">${b("رقم الهاتف (اختياري)", "Phone (optional)")}</label><input id="n-phone" type="tel" dir="ltr" maxlength="25" autocomplete="off" placeholder="+218…">
       <div class="adm-2c"><div><label for="n-co">${b("الدولة (اختياري)", "Country (optional)")}</label><select id="n-co">${window.countryOptions("", isAr())}</select></div><div><label for="n-ci">${b("المدينة (اختياري)", "City (optional)")}</label><input id="n-ci" type="text" maxlength="60"></div></div>
       <label for="n-pass">${b("كلمة المرور (10 أحرف فأكثر)", "Password (10+ characters)")}</label><input id="n-pass" type="password" required minlength="10" dir="ltr" autocomplete="new-password">
+      <label class="chk"><input type="checkbox" id="n-mail" checked> <span>${b("إرسال البريد والرمز إلى صاحب الحساب", "Email the login details to the account owner")}</span></label>
       <label for="n-role">${b("الدور", "Role")}</label><select id="n-role"><option value="learner">${b("مستخدم", "User")}</option><option value="admin">${b("مدير", "Admin")}</option></select>
       <label for="n-reg">${b("تاريخ التسجيل (اختياري؛ الافتراضي اليوم)", "Registration date (optional; defaults to today)")}</label><input id="n-reg" type="date" max="${ymd(new Date())}">
       <p id="n-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("إنشاء المستخدم", "Create user")}</button></div></form>`);
@@ -259,10 +260,11 @@
       try {
         const fullName = window.passportName($("#n-name", d).value); if (!fullName) throw new Error(window.passportNameMsg(isAr()));
         const leak = leakCheck($("#n-pass", d).value); /* يعمل بالتوازي مع إنشاء الحساب ولا يؤخّره */
-        const uid = await createUserFn({ email: $("#n-email", d).value.trim(), password: $("#n-pass", d).value, full_name: fullName, phone: /^[0-9+() -]{5,25}$/.test($("#n-phone", d).value.trim()) ? $("#n-phone", d).value.trim() : "", country: $("#n-co", d).value, city: $("#n-ci", d).value.trim() });
+        const uid = await createUserFn({ email: $("#n-email", d).value.trim(), password: $("#n-pass", d).value, full_name: fullName, phone: /^[0-9+() -]{5,25}$/.test($("#n-phone", d).value.trim()) ? $("#n-phone", d).value.trim() : "", country: $("#n-co", d).value, city: $("#n-ci", d).value.trim(), send_login: $("#n-mail", d).checked ? "1" : "0" });
+        const mailFailed = createUserFn.mailFailed;
         if ($("#n-role", d).value === "admin") await rpc("admin_set_role", { target: uid, new_role: "admin" });
-        const regV = $("#n-reg", d).value; let warn = "";
-        if (regV) { try { await rpc("admin_set_registration_date", { target: uid, new_date: startISO(regV) }); } catch (z) { warn = errMsg(z); } }
+        const regV = $("#n-reg", d).value; let warn = mailFailed ? b("لم تُرسل رسالة بيانات الدخول؛ سلّمه الرمز بنفسك.", "The login email was not sent; give them the password yourself.") : "";
+        if (regV) { try { await rpc("admin_set_registration_date", { target: uid, new_date: startISO(regV) }); } catch (z) { warn = (warn ? warn + " · " : "") + errMsg(z); } }
         d.close(); await refresh(); if (pre && pre.done) await pre.done(uid);
         if ((await leak) > 0) warn = (warn ? warn + " · " : "") + b("كلمة المرور ظهرت في تسريبات بيانات معروفة؛ يُنصح بتغييرها.", "the password appeared in known data breaches; changing it is recommended.");
         toast(warn ? b("تم إنشاء المستخدم لكن: ", "User created, but: ") + warn : b("تم إنشاء المستخدم.", "User created."), !!warn);
@@ -469,8 +471,8 @@
       for (let i = 0; i < valid.length; i++) {
         const v = valid[i]; prev.innerHTML = `<p aria-busy="true"><span class="spin"></span> ${b("جارٍ الاستيراد…", "Importing…")} ${N(i + 1)} / ${N(valid.length)}</p>`;
         try {
-          await createUserFn({ email: v.email, password: v.pass, full_name: v.name }); /* طلب واحد لكل مستخدم، بالتتابع مع مهلة قصيرة */
-          ok++;
+          await createUserFn({ email: v.email, password: v.pass, full_name: v.name, send_login: "1" }); /* طلب واحد لكل مستخدم، بالتتابع مع مهلة قصيرة */
+          ok++; if (createUserFn.mailFailed) fail.push([v.row, v.email, b("أُنشئ الحساب لكن لم تُرسل الرسالة", "Account created, email not sent")]);
           if (!seenPw.has(v.pass)) seenPw.set(v.pass, leakCheck(v.pass));
           lks.push(seenPw.get(v.pass));
         } catch (x) { fail.push([v.row, v.email, errMsg(x)]); }

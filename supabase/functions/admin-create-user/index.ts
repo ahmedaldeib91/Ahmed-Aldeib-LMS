@@ -7,9 +7,9 @@
 //
 // Request:  POST, JSON body <= 8 KB
 //   { "email": str, "password": str (8..72), "full_name"?: str,
-//     "phone"?: str, "country"?: str, "city"?: str }
+//     "phone"?: str, "country"?: str, "city"?: str, "send_login"?: "1" }
 //   Headers: Authorization: Bearer <admin's access token>, apikey: <publishable key>
-// Response: 201 { ok: true, id }               user created (email confirmed)
+// Response: 201 { ok: true, id, email_sent? }  user created (email confirmed); must change password at first login
 //           400 invalid input · 401 no/invalid session · 403 not admin
 //           405 wrong method · 409 email already registered · 413 too large
 //
@@ -29,11 +29,13 @@ const env = (k: string) => (Deno.env.get(k) ?? "").trim();
 const MAX_BODY = 8 * 1024;
 const DEFAULT_ORIGINS = ["https://ahmedaldeib.ly", "https://www.ahmedaldeib.ly"];
 const ORIGINS = (env("ALLOWED_ORIGINS") ? env("ALLOWED_ORIGINS").split(",").map((s) => s.trim()).filter(Boolean) : DEFAULT_ORIGINS);
+const SITE_URL = (env("SITE_URL") || "https://ahmedaldeib.ly").replace(/\/+$/, "");
+const esc = (v: unknown) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 const LOCAL_RE = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/;
 
 const EMAIL_RE = /^[^\s@<>()"',;:]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,}$/;
 const PHONE_RE = /^[0-9+() -]{5,25}$/;
-const KEYS = new Set(["email", "password", "full_name", "phone", "country", "city"]);
+const KEYS = new Set(["email", "password", "full_name", "phone", "country", "city", "send_login"]);
 
 function cors(req: Request): Record<string, string> {
   const o = req.headers.get("origin") ?? "";
@@ -53,6 +55,36 @@ const clean = (v: unknown, max: number) =>
 function maskEmail(e: string): string {
   const [u, d] = e.split("@");
   return (u ? u[0] + "***" : "***") + "@" + (d ?? "");
+}
+
+// Emails the learner their login details (same Brevo settings as certificate-send). The password is never logged.
+// Returns "" on success, otherwise a short reason. A failed email never undoes the created account.
+// deno-lint-ignore no-explicit-any
+async function sendLogin(db: any, to: string, name: string, password: string): Promise<string> {
+  let apiKey = "", enabled: boolean | null = null, senderEmail = "ahmedaldeib2024@gmail.com", senderName = "Ahmed Aldeib", replyTo = "";
+  try { const { data } = await db.rpc("_integration_secret_get", { p_key: "brevo", p_name: "api_key" }); if (typeof data === "string" && data.length >= 8) apiKey = data; } catch { /* env fallback */ }
+  try {
+    const { data, error } = await db.rpc("_integration_brevo_config");
+    if (!error && data && typeof data === "object") {
+      if (typeof data.enabled === "boolean") enabled = data.enabled;
+      if (typeof data.sender_email === "string" && EMAIL_RE.test(data.sender_email.trim())) senderEmail = data.sender_email.trim();
+      if (typeof data.sender_name === "string" && data.sender_name.trim()) senderName = clean(data.sender_name, 80);
+      if (typeof data.reply_to_email === "string" && EMAIL_RE.test(data.reply_to_email.trim())) replyTo = data.reply_to_email.trim();
+    } else if (!error && data === null) enabled = true;
+  } catch { /* enabled stays null */ }
+  if (enabled !== true) return "email disabled";
+  apiKey = apiKey || env("BREVO_API_KEY");
+  if (!apiKey) return "email key not set";
+  const login = `${SITE_URL}/#/login`, hello = name ? `مرحبًا ${name}،` : "مرحبًا،";
+  const cell = (k: string, v: string) => `<p style="margin:0 0 8px">${k}: <b dir="ltr">${esc(v)}</b></p>`;
+  const html = `<!doctype html><html lang="ar" dir="rtl"><body style="margin:0;padding:24px;background:#f4f6fb;font-family:Tahoma,Arial,sans-serif"><div style="max-width:560px;margin:auto;background:#fff;border-radius:14px;overflow:hidden"><div style="background:#0B1B3A;padding:20px;text-align:center;color:#fff;font-size:22px;font-weight:bold" dir="ltr">Ahmed <span style="color:#F0CC7A">Aldeib</span></div><div style="height:4px;background:#D5A64A"></div><div style="padding:28px;line-height:1.9;color:#1f2937;font-size:16px;text-align:right" dir="rtl"><p style="margin:0 0 12px;font-weight:bold;font-size:18px;color:#0B1B3A">${esc(hello)}</p><p style="margin:0 0 12px">أُنشئ لك حساب في المنصة. بيانات الدخول:</p>${cell("البريد", to)}${cell("الرمز المؤقت", password)}<p style="margin:12px 0">عند دخولك أول مرة سيُطلب منك تغيير الرمز.</p><p style="margin:0"><a href="${esc(login)}" style="color:#1F7BFF">تسجيل الدخول</a></p></div></div></body></html>`;
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST", headers: { "api-key": apiKey, "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ sender: { name: senderName, email: senderEmail }, ...(replyTo ? { replyTo: { email: replyTo } } : {}), to: [{ email: to, name: name || undefined }], subject: "بيانات دخولك إلى المنصة", htmlContent: html, textContent: `${hello}\nأُنشئ لك حساب في المنصة.\nالبريد: ${to}\nالرمز المؤقت: ${password}\nعند دخولك أول مرة سيُطلب منك تغيير الرمز.\n${login}`, tags: ["lms", "account_login"] }),
+    signal: AbortSignal.timeout(20000),
+  }).catch(() => null);
+  if (!res || !res.ok) { console.error("admin-create-user: brevo", res ? res.status : "network"); return "send failed"; }
+  return "";
 }
 
 Deno.serve(async (req) => {
@@ -110,7 +142,7 @@ Deno.serve(async (req) => {
   const full_name = clean(p.full_name, 80);
   const phoneRaw = clean(p.phone, 25);
   if (phoneRaw && !PHONE_RE.test(phoneRaw)) return json(400, { error: "invalid phone" });
-  const user_metadata = { full_name, phone: phoneRaw, country: clean(p.country, 60), city: clean(p.city, 60) };
+  const user_metadata = { full_name, phone: phoneRaw, country: clean(p.country, 60), city: clean(p.city, 60), must_change_password: true };
 
   // ---- 3. create (service role; not subject to CAPTCHA). handle_new_user()
   //         copies full_name/phone/country/city into public.profiles as a learner.
@@ -126,5 +158,7 @@ Deno.serve(async (req) => {
     return json(500, { error: "create failed" });
   }
   console.log(`admin-create-user: ${who.user.id} created ${data.user?.id} (${maskEmail(email)})`);
-  return json(201, { ok: true, id: data.user?.id });
+  if (p.send_login !== "1") return json(201, { ok: true, id: data.user?.id });
+  const why = await sendLogin(svc, email, full_name, password).catch(() => "send failed");
+  return json(201, { ok: true, id: data.user?.id, email_sent: !why, ...(why ? { email_error: why } : {}) });
 });
