@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" width="800" height="440">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0A1530"/><stop offset="1" stop-color="#12306a"/></linearGradient></defs>
+<rect width="800" height="440" fill="url(#bg)"/>
+<circle cx="700" cy="40" r="170" fill="#1F7BFF" opacity=".14"/><circle cx="80" cy="420" r="150" fill="#D5A64A" opacity=".12"/>
+<g fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+<path stroke="#3b9cff" d="M75 130h55v40h55v40h55v40"/><path stroke="#3b9cff" d="M222 232l20 18-20 18" stroke-width="8"/>
+<path stroke="#22c58b" d="M470 190a70 70 0 1 1-24-53"/><path stroke="#22c58b" d="M448 100l2 40-40 3" stroke-width="8"/>
+<path stroke="#3b9cff" d="M560 135h60v45h50"/><path stroke="#22c58b" d="M670 180a40 40 0 1 1-10 27" />
+<path stroke="#D5A64A" d="M690 265v18" stroke-width="8"/></g>
+<g font-family="Manrope,Segoe UI,Arial,sans-serif" font-weight="800" font-size="26" fill="#fff" text-anchor="middle">
+<text x="158" y="335">Predictive</text><text x="400" y="335">Agile</text><text x="645" y="335">Hybrid</text></g>
+<g fill="#D5A64A"><rect x="128" y="352" width="60" height="6" rx="3"/><rect x="370" y="352" width="60" height="6" rx="3"/><rect x="615" y="352" width="60" height="6" rx="3"/></g>
+</svg>
