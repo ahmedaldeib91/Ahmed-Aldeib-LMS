@@ -257,8 +257,11 @@ p{margin:0 0 1em}
 .areas li{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:7px 16px;font-size:.92rem;font-weight:500;color:#e6eefc;transition:background .3s,border-color .3s,transform .3s}
 .areas li:hover{background:rgba(56,200,255,.14);border-color:rgba(56,200,255,.5);transform:translateY(-2px)}
 .areas .ic{color:var(--cyan)}
-.creds{list-style:none;padding:0;margin:0;display:grid;gap:8px}
-.creds li{display:flex;gap:8px;align-items:flex-start}.creds .ic{color:#4ade80;margin-top:3px}
+.creds{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.creds li{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:rgba(255,255,255,.04)}.creds .ic{flex:none;color:var(--gold-2);margin-top:3px}
+.creds li.wide{grid-column:1/-1}.creds li>span{min-width:0;flex:1}.creds li>span[dir=ltr]{text-align:left}
+.creds b{display:block;color:#fff;font-size:.95rem}.creds small{display:block;color:#a9bbdb;font-size:.8rem;line-height:1.6}
+.crg+.crg{margin-top:18px}.crg h5{margin:0 0 10px;font-size:.92rem;color:var(--gold-2)}
 .sec:not(.dk) .tphoto{background:#E8EDF3}.sec:not(.dk) .tbody h4{color:var(--teal)!important}.sec:not(.dk) .tlead{color:#46566a}
 .sec:not(.dk) .areas li{background:#fff;color:var(--ink);border-color:var(--line)}.sec:not(.dk) .areas .ic{color:var(--teal)}
 .sec:not(.dk) .tph-ph{border-color:#b6c2d0;color:var(--muted)}
@@ -3370,3 +3373,13 @@ html[data-theme="dark"] .adm-bulk{background:#13223f;border-color:#2a4a86}
 .join-x:hover{background:rgba(255,255,255,.1);color:#fff}
 @media(max-width:600px){.join-card{inset-inline:12px;width:auto;inset-block-end:72px;padding:16px}.join-card ul{display:none}.join-card .join-go{margin-top:14px}}
 @media(prefers-reduced-motion:reduce){.join-card{transition:opacity .2s;transform:none}}
+/* بطاقة تواصل المدرب (رمز QR) */
+.tqr{display:flex;align-items:center;gap:22px;margin-top:30px;padding:20px;max-width:560px;border:1.5px solid transparent;border-radius:22px;background:linear-gradient(#0d1a36,#0a1530) padding-box,linear-gradient(135deg,var(--gold-2),rgba(213,166,74,.2) 40%,rgba(56,200,255,.45) 70%,var(--gold)) border-box;box-shadow:0 18px 44px rgba(0,0,0,.3)}
+.tqr-code{flex:none;display:block;width:150px;height:150px;padding:6px;background:#fff;border-radius:16px;box-shadow:0 0 0 4px rgba(213,166,74,.22);transition:transform .3s var(--ease)}
+.tqr-code:hover{transform:scale(1.04)}
+.tqr-code img{display:block;width:100%;height:100%;image-rendering:pixelated}
+.tqr-t{min-width:0}
+.tqr-t b{display:block;font-size:1.15rem;color:#fff;margin-bottom:6px}
+.tqr-t p{margin:0 0 14px;font-size:.92rem;line-height:1.8;color:#b9c8e4}
+.tqr-btn{display:inline-flex;font-size:.9rem}
+@media(max-width:520px){.tqr{flex-direction:column;text-align:center;padding:22px 18px}.tqr-code{width:180px;height:180px}}

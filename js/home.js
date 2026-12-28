@@ -383,13 +383,24 @@
     <div class="bento">${window.BENEFITS.map((x, i) => `<article class="benefit spot rv" style="--d:${(i % 3) * 0.08}s"><span class="bn">0${i + 1}</span><span class="bico">${ic(x.icon, 28)}</span><h3>${L(x.t)}</h3><p>${L(x.d)}</p></article>`).join("")}</div></div></section>`;
   const sJourney = () => `<section class="sec dk journey"><div class="wrap">${secHead(b("رحلة التعلّم", "Learning Journey"), b("أربع خطوات نحو التميّز", "Four steps to excellence"), b("من التسجيل إلى التأهيل المهني، رحلة واضحة تساعدك على الاستعداد للحصول على شهادتك الدولية.", "From registration to professional preparation — a clear journey that helps you get ready for your international certification."))}
     <ol class="steps4 rv">${window.STEPS.map((x, i) => `<li><span class="sico">${ic(x.icon, 28)}<em>${i + 1}</em></span><h3>${L(x.t)}</h3><p>${L(x.d)}</p></li>`).join("")}</ol></div></section>`;
+  function contactQr() {
+    const url = "https://linktr.ee/Ahmed_Aldeib", t = b("تواصل مع المدرّب", "Contact the trainer");
+    return `<aside class="tqr"><a class="tqr-code" href="${url}" target="_blank" rel="noopener noreferrer" aria-label="${t}"><img src="assets/qr-contact.png" alt="${b("رمز QR لصفحة تواصل المدرب", "QR code for the trainer's contact page")}" width="492" height="492" loading="lazy" decoding="async"></a>
+      <div class="tqr-t"><b>${t}</b><p>${b("امسح الرمز بكاميرا هاتفك للوصول إلى جميع وسائل التواصل: واتساب، لينكدإن، البريد، وقنوات المحتوى.", "Scan the code with your phone camera to reach every channel: WhatsApp, LinkedIn, email and content channels.")}</p>
+      <a class="btn btn-gold tqr-btn" href="${url}" target="_blank" rel="noopener noreferrer">${b("فتح صفحة التواصل", "Open contact page")}</a></div></aside>`;
+  }
+  function credsHtml() {
+    return (CFG.trainer.credentials || []).map((g) => `<div class="crg"><h5>${L(g.t)}</h5><ul class="creds">${g.items.map((c) => Array.isArray(c)
+      ? `<li>${ic("check", 16)}<span dir="ltr"><b>${esc(c[0])}</b><small>${esc(c[1])}</small></span></li>`
+      : `<li class="wide">${ic("award", 18)}<span><b>${L(c)}</b>${lang === "ar" && c.sub ? `<small dir="ltr">${esc(c.sub)}</small>` : ""}</span></li>`).join("")}</ul></div>`).join("");
+  }
   function trainerBlock() {
     const T = CFG.trainer, nm = L(T.name);
     return `<div class="trainer"><figure class="tphoto rv" id="tphoto"><img src="${esc(T.photo)}" alt="${esc(nm)}" width="640" height="800" loading="lazy" decoding="async"><div class="tph-ph" hidden>${ic("camera", 36)}<span>${b("صورة المدرب", "Trainer photo")}</span></div></figure>
       <div class="tbody rv" style="--d:.1s"><h3>${nm}</h3><p class="tlead">${b("مهندس مدني ومدرّب متخصص في إدارة المشاريع.", "Civil engineer and specialized project management trainer.")}</p>
       <h4>${b("مجالات الخبرة", "Areas of Expertise")}</h4><ul class="areas">${T.areas.map((a) => `<li>${ic(a.icon, 18)}${L(a)}</li>`).join("")}</ul>
       <h4>${b("المؤهلات والشهادات", "Qualifications & Credentials")}</h4>
-      ${T.credentials.length ? `<ul class="creds">${T.credentials.map((c) => `<li>${ic("check", 18)}${L(c)}</li>`).join("")}</ul>` : `<p class="muted">${b("ستُعرض هنا المؤهلات والشهادات الموثّقة فور اعتمادها.", "Verified qualifications and credentials will be listed here once confirmed.")}</p>`}</div></div>`;
+      ${credsHtml()}${contactQr()}</div></div>`;
   }
 
   /* ---------- صفحة «حول المنصة» ---------- */
@@ -436,7 +447,9 @@
           <div class="tbody ab-bio rv" style="--d:.1s"><p class="ab-lead">${bio[0]}</p>
             <div class="ab-bgrid">${[["compass", b("التركيز المهني", "Professional Focus"), bio[1]], ["award", b("الشهادات والتدريب", "Credentials & Training"), bio[2]], ["target", b("مجالات الاهتمام", "Areas of Interest"), bio[3]]].map(([icn, h, t]) => `<article class="ab-bc"><span class="ab-bci">${ic(icn, 22)}</span><div><h4>${h}</h4><p>${t}</p></div></article>`).join("")}</div>
             <blockquote class="ab-bq">${bio[4]}</blockquote>
-            <span class="ab-atp">${ic("award", 18)} ${b("مدرّب ضمن منظومة PMI Authorized Training Partner (ATP)", "Trainer within the PMI Authorized Training Partner (ATP) network")}</span></div></div>
+            <span class="ab-atp">${ic("award", 18)} ${b("مدرّب ضمن منظومة PMI Authorized Training Partner (ATP)", "Trainer within the PMI Authorized Training Partner (ATP) network")}</span>${contactQr()}</div></div>
+        <h3 class="ab-h3 rv">${b("المؤهلات والشهادات", "Qualifications & Credentials")}</h3>
+        <div class="ab-creds rv">${credsHtml()}</div>
         <h3 class="ab-h3 rv">${b("مجالات التخصص", "Areas of Specialization")}</h3>
         <ul class="ab-spec">${spec.map((x, i) => `<li class="rv" style="--d:${(i % 3) * 0.07}s"><span class="ab-gi">${ic(x[0], 20)}</span><span><b>${b(x[1], x[2])}</b>${lang === "ar" ? `<small dir="ltr">${x[2]}</small>` : ""}</span></li>`).join("")}</ul>
         <h3 class="ab-h3 rv">${b("البرامج التدريبية", "Training Programs")}</h3>

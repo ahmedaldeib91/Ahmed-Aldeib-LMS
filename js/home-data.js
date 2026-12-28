@@ -24,7 +24,11 @@ window.SITE_CFG = {
   trainer: {
     name: { ar: "م. أحمد الديب", en: "Eng. Ahmed Aldeib" },
     photo: "assets/hero-7.webp",              /* صورة المدرب (تُقصّ تلقائيًا) */
-    credentials: [],                        /* أضف المؤهلات الموثّقة فقط: [{ ar:"", en:"" }] */
+    credentials: [                          /* المؤهلات الموثّقة: مجموعات، وكل عنصر [الرمز، الاسم] */
+      { t: { ar: "المؤهل الأكاديمي", en: "Academic Qualification" }, items: [{ ar: "بكالوريوس الهندسة المدنية – جامعة طرابلس", en: "B.Sc. Civil Engineering – University of Tripoli", sub: "B.Sc. Civil Engineering" }] },
+      { t: { ar: "الشهادات المهنية الدولية", en: "International Professional Certifications" }, items: [["PMP®", "Project Management Professional"], ["PMI-RMP®", "Risk Management Professional"], ["PMI-ACP®", "Agile Certified Practitioner"], ["PMI-CAPM®", "Certified Associate in Project Management"], ["PMI-CP™", "Construction Professional"], ["PMI-PMOCP™", "PMO Certified Professional"], ["AMI", "Certified PM Professional"]] },
+      { t: { ar: "العضويات والاعتمادات المهنية", en: "Professional Memberships" }, items: [["PMI", "Project Management Institute Member"], ["PMOGA", "PMO Global Alliance Member"]] }
+    ],
     areas: [
       { ar: "الهندسة المدنية", en: "Civil Engineering", icon: "building" },
       { ar: "إدارة المشاريع", en: "Project Management", icon: "clipboard" },
