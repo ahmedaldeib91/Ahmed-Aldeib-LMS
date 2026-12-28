@@ -69,7 +69,7 @@
     if (!uid) return X.toast(b("اختر حساب المتدرب أولًا.", "Choose the account first."), true);
     if (!(await X.confirmDlg(now ? b("إرسال الشهادة الآن؟", "Send now?") : b("إرسالها بعد إكمال الدروس؟", "Send after lessons?"), esc((user(uid).email || uname(user(uid))) + " — " + r.cert_no), now ? b("إرسال", "Send") : b("تأكيد", "Confirm")))) return;
     t.disabled = true;
-    const q = await X.db.rpc("admin_release_company_certificate", { p_id: r.id, p_user: uid, p_mode: now ? "now" : "after_lessons" }); if (q.error) { t.disabled = false; throw q.error; }
+    const q = await X.db.rpc("admin_release_company_certificate", { p_id: r.id, p_user: uid, p_mode: now ? "now" : "after_lessons", p_received_at: r.received_at }); if (q.error) { t.disabled = false; throw q.error; }
     let msg = b("ستصله تلقائيًا عند إكمال كل الدروس.", "It will be delivered when all lessons are done."), bad = false;
     if (q.data.status === "sent") {
       try { await emailPdf({ id: q.data.certificate_id, course_id: r.course_id }); msg = b("وصلت الشهادة إلى المتدرب وأُرسلت إلى بريده.", "Delivered and emailed."); }
