@@ -908,6 +908,19 @@
   }
 
   /* ---------- الأحداث ---------- */
+  /* قوائم ⋮ تُعرض فوق الجدول ولا يقصّها إطار التمرير؛ وتنقلب للأعلى إن لم يتسع أسفلها (كل صفحات الإدارة) */
+  const placeMenu = (m) => {
+    const btn = m.previousElementSibling; m.removeAttribute("style"); if (!btn) return;
+    Object.assign(m.style, { position: "fixed", animation: "none", left: "0", top: "0", right: "auto", insetInlineEnd: "auto", zIndex: "1000", maxHeight: (innerHeight - 16) + "px", overflowY: "auto" });
+    m.style.left = "0"; m.style.right = "auto"; m.style.top = "0";
+    const o = m.getBoundingClientRect(), r = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+    const x = Math.max(8, Math.min(getComputedStyle(m).direction === "rtl" ? r.left : r.right - w, document.documentElement.clientWidth - w - 8));
+    const y = r.bottom + 4 + h > innerHeight - 8 ? Math.max(8, r.top - h - 4) : r.bottom + 4;
+    m.style.left = (x - o.left) + "px"; m.style.top = (y - o.top) + "px";
+  };
+  new MutationObserver((list) => list.forEach((x) => { const m = x.target; if (m.classList && m.classList.contains("kmenu") && !m.hidden) placeMenu(m); })).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
+  const hideMenus = (e) => { if (e && e.target.closest && e.target.closest(".kmenu")) return; document.querySelectorAll(".kmenu:not([hidden])").forEach((m) => { m.hidden = true; const k = m.previousElementSibling; if (k) k.setAttribute("aria-expanded", "false"); }); };
+  addEventListener("scroll", hideMenus, { capture: true, passive: true }); addEventListener("resize", () => hideMenus());
   const closeMenus = () => $$(".kmenu:not([hidden])").forEach((m) => { m.hidden = true; const k = m.previousElementSibling; if (k) k.setAttribute("aria-expanded", "false"); });
   const select = (id, tab) => { S.sel = id; S.tab = tab || "overview"; draw(); const p = $(".adm-panel"); if (p && window.innerWidth < 1100) { const t = $(".adm-tabs button.on", p); if (t) t.focus(); } };
   async function userAction(act, u) {
