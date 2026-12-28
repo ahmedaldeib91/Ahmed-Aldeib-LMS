@@ -297,6 +297,25 @@
   const BANDS = [["needs", "بحاجة إلى تحسين", "#b91c1c"], ["below", "دون المستوى", "#d97706"], ["good", "جيد", "#2563eb"], ["top", "ممتاز", "#15803d"]];
   function bandCuts(ex) { const c = Math.max(50, Math.min(+ex.pass_pct || 70, 85)); return [50, c, 85]; }
   function bandOf(pct, cuts) { return pct >= cuts[2] ? 3 : pct >= cuts[1] ? 2 : pct >= cuts[0] ? 1 : 0; }
+  /* مؤشر نضج الفرد في إدارة المشاريع (استرشادي): مستوياته بحدود فئات الأداء نفسها */
+  const LEVELS = [
+    ["مبتدئ", "تعرف بعض المفاهيم، لكن اختياراتك في المواقف العملية لم تستقر بعد. ابدأ بأساسيات إدارة المشاريع ثم أعد الاختبار."],
+    ["متطور", "لديك أساس جيد، وتحتاج إلى تدريب أكثر على ترتيب الأولويات واختيار التصرف الأنسب في المواقف."],
+    ["ممارس", "تتصرف بصورة سليمة في أغلب المواقف. ركّز على المجالات الأضعف لتصل إلى المستوى المتقدم."],
+    ["متقدم", "تحلل المواقف وتختار التصرف المناسب بثبات. حافظ على مستواك وطبّقه في مشاريعك."]];
+  const levelOf = (pct, ex) => LEVELS[bandOf(pct, bandCuts(ex))][0];
+  /* التوصية بالشهادة حسب سنوات الخبرة التي ذكرها الزائر */
+  function certHtml(exp) {
+    if (!exp) return "";
+    const pmp = exp === "ge3", code = pmp ? "PMP®" : "CAPM®";
+    return `<div class="panel" style="margin-block:12px"><p>${pmp ? "خبرتك 3 سنوات فأكثر" : "خبرتك أقل من 3 سنوات"}، لذلك <b>نوصيك بشهادة ${code}</b>. تأكد من استيفاء شروط التقدّم المعتمدة لدى PMI.</p><a class="btn" href="#/program/${pmp ? "pmp" : "capm"}">تعرّف على برنامج ${code}</a></div>`;
+  }
+  function maturityHtml(pct, dom, count, cuts, exp) {
+    const at = bandOf(pct, cuts);
+    const steps = LEVELS.map((l, i) => `<li style="flex:1;min-width:90px;text-align:center;padding:10px 6px;border-radius:12px;border:2px solid ${BANDS[i][2]};${i === at ? `background:${BANDS[i][2]};color:#fff;font-weight:700` : "opacity:.6"}"${i === at ? ' aria-current="true"' : ""}>${i + 1}. ${l[0]}</li>`).join("");
+    const byDom = count >= 30 && dom.length ? `<ul class="xr-next">${dom.map((d) => `<li><bdi dir="auto">${esc(d.k)}</bdi>: <b>${LEVELS[bandOf(d.pct, cuts)][0]}</b></li>`).join("")}</ul>` : count < 30 ? '<p class="hint">لمعرفة مستواك في كل مجال اختبر 30 سؤالًا أو أكثر.</p>' : "";
+    return `<section class="panel xr-mat"><h3>مؤشر نضجك التقريبي في إدارة المشاريع: <span style="color:${BANDS[at][2]}">${LEVELS[at][0]}</span></h3><ol style="display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin-block:12px">${steps}</ol><p>${LEVELS[at][1]}</p>${byDom}${certHtml(exp)}<p class="ex-notes"><b>تنبيه:</b> هذا قياس تقريبي واسترشادي لنضجك الشخصي، مبني على ${N(count)} سؤالًا في هذا الاختبار وحده، وليس شهادة ولا مقياسًا معتمدًا. كلما زاد عدد الأسئلة كان المؤشر أقرب إلى الواقع.</p></section>`;
+  }
   const BAND_MSG = [
     "لديك نقاط ضعف كثيرة في هذا الاختبار. ادرس وحدات المجال من جديد ثم أعد الاختبار.",
     "أداؤك دون المستوى المطلوب. راجع أخطاءك جيدًا ثم أعد الاختبار قبل الانتقال إلى الاختبار التالي.",
@@ -321,6 +340,7 @@
         <h3>${isDom ? `أداؤك في <bdi dir="auto">${esc(area)}</bdi>` : "أداؤك العام"}: <span style="color:${col}">${BANDS[bi][1]}</span></h3>${gauge}
         <details class="xr-how"><summary>ماذا يعني هذا المقياس؟</summary><p>${isDom ? "هذا الاختبار خاص بمجال واحد، فيُقيَّم أداؤك في هذا المجال وحده" : "يقيّم المقياس أداءك العام في الاختبار"} بأربع فئات تعكس نسبة الأسئلة التي أجبت عنها إجابة صحيحة. الفئات للإرشاد فقط، لتعرف أين تحتاج إلى مزيد من الاستعداد، ولا تُستخدم لأي غرض آخر كقرارات التوظيف.</p><ul class="xr-leg">${BANDS.map((b2, i) => `<li><i style="background:${b2[2]}"></i><b>${b2[1]}</b> <small>(${rng(i)})</small><span>${BAND_MSG[i]}</span></li>`).join("")}</ul>
         <h4>كيف تُحسب نتيجتك؟</h4><p>لكل سؤال درجته المحددة (ولكل سؤال فرعي داخل السيناريو درجته الخاصة)، وتُحسب نتيجتك النهائية من مجموع الدرجات التي حصلت عليها. وتحدد النسبة المئوية الفئة التي يقع فيها أداؤك.</p></details></section>
+      ${ex._visitor ? maturityHtml(pct, dom, (R._items || []).length, cuts, ex.experience) : ""}
       ${domHtml ? `<section class="panel xr-dm">${domHtml}</section>` : ""}
       ${R.can_review ? `<section class="panel xr-weak" id="xr-weak" hidden></section>` : ""}
       <section class="panel xr-nx"><h3>ماذا يمكنك أن تفعل بعد ذلك؟</h3>${ex._visitor ? visitorNext : next}</section>
@@ -423,5 +443,5 @@
     document.title = ex.title + " | " + (window.SITE ? window.SITE.name : ""); if (window.COURSE_COLOR && ex.program) window.COURSE_COLOR.apply(view, ex.program.id);
     reviewView(view, data, ex); if (window.LMS && LMS.addCrumbs) setTimeout(() => LMS.addCrumbs(["exam", examId], ex.title + " — مراجعة"), 0);
   }
-  window.EXAMS = { mountList, take, review, preview, tryout, trial, matching: (el, q) => { el.innerHTML = matchHtml(q, null, false, false); wireMatching($("[data-mt]", el)); }, flush: () => (active && active.flush ? active.flush() : Promise.resolve()) };
+  window.EXAMS = { levelOf, mountList, take, review, preview, tryout, trial, matching: (el, q) => { el.innerHTML = matchHtml(q, null, false, false); wireMatching($("[data-mt]", el)); }, flush: () => (active && active.flush ? active.flush() : Promise.resolve()) };
 })();
