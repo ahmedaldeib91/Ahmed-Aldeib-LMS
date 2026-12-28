@@ -752,6 +752,7 @@
         err.textContent = (ok ? b("أُضيف ", "Added ") + N(ok) + " · " : "") + b("لم يُضف: ", "Not added: ") + fail.join(" — "); btn.disabled = false;
       } catch (x) { err.textContent = serr(x); btn.disabled = false; }
     };
+    return d;
   }
   function extendDlg(s, reactivate) {
     const cur = s.expires_at ? new Date(s.expires_at) : null, base = cur && cur.getTime() > Date.now() ? cur : new Date(), expired = !(cur && cur.getTime() > Date.now());

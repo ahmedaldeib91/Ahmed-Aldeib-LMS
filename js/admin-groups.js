@@ -84,11 +84,23 @@
   function companyDlg(g) {
     const d = X.dialog(`<div class="adm-dlgf wide kg-dlg"></div>`); d.classList.add("wide"); const root = $(".kg-dlg", d); let msg = "";
     const byEmail = (x) => (x.email ? X.S.users.find((u) => String(u.email || "").toLowerCase() === x.email.toLowerCase()) : null);
+    /* الاشتراك لصاحب الحساب المربوط في دورة المجموعة */
+    const subCell = (x, i) => {
+      if (!x.linked_user) return "—";
+      const s = X.S.subs.find((v) => v.user_id === x.linked_user && v.program_id === g.course_id && v.status !== "cancelled");
+      return s ? X.subBadge(X.eff(s)) : `<button type="button" class="btn btn-gold sm" data-sub="${i}">${b("إضافة اشتراك", "Add subscription")}</button>`;
+    };
+    const addSub = (x) => {
+      X.S.presetUser = x.linked_user; X.S.presetProgram = g.course_id;
+      const form = X.subDlg(null), find = $("#s-uq", form), u = X.userOf(x.linked_user);
+      if (find && u.email) { find.value = u.email; find.oninput(); }
+      form.addEventListener("close", () => { paint(); repaint(); });
+    };
     const paint = () => {
       const list = ext(g.id);
       root.innerHTML = `<h3>${esc(g.name)} <small dir="ltr">${esc(g.code)}</small></h3><p>${badge(stOf(g))} · ${fd(g.starts_at)} → ${fd(g.ends_at)} · <b>${N(list.length)}</b> ${b("متدرب", "learners")}${g.external_course_name ? " · " + esc(g.external_course_name) : ""}</p>${msg ? `<p class="adm-err" role="alert">${esc(msg)}</p>` : ""}
-      <div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("رقم المتدرب", "Trainee no.")}</th><th>${b("الاسم", "Name")}</th><th>${b("البريد", "Email")}</th><th>${b("الهاتف", "Phone")}</th><th>${b("الحساب", "Account")}</th></tr></thead><tbody>${list.map((x, i) => { const u = x.linked_user ? null : byEmail(x); return `<tr><td dir="ltr">${esc(x.trainee_ref)}</td><td><b>${esc(x.name)}</b></td><td dir="ltr">${esc(x.email || "—")}</td><td dir="ltr">${esc(x.phone || "—")}</td><td>${x.linked_user ? `<span class="abadge ss-active"><i></i>${b("مسجل", "Registered")}</span>` : u ? `<button type="button" class="btn btn-line sm" data-link="${i}">${b("ربط بحسابه", "Link account")}</button>` : `<button type="button" class="btn btn-gold sm" data-mk="${i}">${b("إنشاء حساب", "Create account")}</button>`}</td></tr>`; }).join("") || `<tr><td colspan="5">${b("لا متدربين في هذه المجموعة.", "No learners in this group.")}</td></tr>`}</tbody></table></div>
-      <p class="hint">${b("إنشاء الحساب لا يمنح الوصول للدروس؛ فعّل اشتراك المتدرب من «المتدربون».", "Creating an account does not grant access; activate the subscription from Learners.")}</p>
+      <div class="adm-tblw"><table class="adm-tbl"><thead><tr><th>${b("رقم المتدرب", "Trainee no.")}</th><th>${b("الاسم", "Name")}</th><th>${b("البريد", "Email")}</th><th>${b("الهاتف", "Phone")}</th><th>${b("الحساب", "Account")}</th><th>${b("الاشتراك", "Subscription")}</th></tr></thead><tbody>${list.map((x, i) => { const u = x.linked_user ? null : byEmail(x); return `<tr><td dir="ltr">${esc(x.trainee_ref)}</td><td><b>${esc(x.name)}</b></td><td dir="ltr">${esc(x.email || "—")}</td><td dir="ltr">${esc(x.phone || "—")}</td><td>${x.linked_user ? `<span class="abadge ss-active"><i></i>${b("مسجل", "Registered")}</span>` : u ? `<button type="button" class="btn btn-line sm" data-link="${i}">${b("ربط بحسابه", "Link account")}</button>` : `<button type="button" class="btn btn-gold sm" data-mk="${i}">${b("إنشاء حساب", "Create account")}</button>`}</td><td>${subCell(x, i)}</td></tr>`; }).join("") || `<tr><td colspan="6">${b("لا متدربين في هذه المجموعة.", "No learners in this group.")}</td></tr>`}</tbody></table></div>
+      <p class="hint">${b("إنشاء الحساب لا يمنح الوصول للدروس؛ أضف اشتراك المتدرب من عمود «الاشتراك».", "Creating an account does not grant access; add the subscription from the Subscription column.")}</p>
       <div class="adm-fa"><button type="button" class="btn btn-line sm" data-exp>${ic("download", 15)} ${b("تصدير CSV", "Export CSV")}</button><button type="button" class="btn btn-gold sm" data-close>${b("تم", "Done")}</button></div>`;
     };
     const link = async (x, uid) => {
@@ -104,6 +116,7 @@
       if (t.hasAttribute("data-close")) d.close();
       else if (t.dataset.mk) { const x = list[+t.dataset.mk]; X.addUser({ name: x.name, email: x.email, phone: x.phone, done: (uid) => link(x, uid) }); }
       else if (t.dataset.link) { const x = list[+t.dataset.link], u = byEmail(x); if (u) link(x, u.id); }
+      else if (t.dataset.sub) addSub(list[+t.dataset.sub]);
       else if (t.hasAttribute("data-exp")) X.downloadCsv("group-" + g.code + ".csv", [["trainee_number", "name", "email", "phone", "registered"], ...list.map((x) => [x.trainee_ref, x.name, x.email, x.phone, x.linked_user ? "yes" : "no"])]);
     };
     paint();
