@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-28","commit":"table-borders","title":"تنسيق جداول لوحة الإدارة","changes":["خطوط تفصل الأعمدة والصفوف ورأس أوضح وصفوف متناوبة","أرقام المدير في عمودين"],"files":["css/styles.css"]},
     {"date":"2026-12-28","commit":"wide-pages","title":"عرض أوسع وموحّد للوحتَي المتدرب والإدارة","changes":["صفحات المتدرب ولوحة الإدارة بعرض 1480 على الشاشات الكبيرة","الهاتف وصفحات الزوار دون تغيير"],"files":["css/styles.css","js/app.js"]},
     {"date":"2026-12-28","commit":"three-approaches","title":"مقال المناهج الثلاثة لإدارة المشاريع","changes":["مقال جديد في المدونة بغلاف وبطاقات وجدول مقارنة ورسم أعمدة"],"files":["css/styles.css","assets/blog/three-approaches.svg"]},
     {"date":"2026-12-28","commit":"trainer-contact","title":"مؤهلات المدرب وبطاقة التواصل برمز QR","changes":["المؤهل الأكاديمي والشهادات المهنية والعضويات في قسم المدرب","بطاقة رمز QR تقود إلى صفحة تواصل المدرب"],"files":["js/home.js","js/home-data.js","css/styles.css","assets/qr-contact.png"]},

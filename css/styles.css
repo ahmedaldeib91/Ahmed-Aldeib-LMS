@@ -3405,3 +3405,11 @@ html[data-theme="dark"] .adm-bulk{background:#13223f;border-color:#2a4a86}
 .ar-bars small{color:var(--ink2)}
 /* عرض موحّد لصفحات المتدرب ولوحة الإدارة (الترويسة والمحتوى والتذييل) على الشاشات الكبيرة فقط */
 @media(min-width:1400px){body.app-wide .wrap:not(.narrow){max-width:1480px}}
+/* جداول الإدارة: خطوط تفصل الأعمدة والصفوف، وأرقام المدير في شبكة مدمجة */
+.adm-tbl th,.adm-tbl td{border:1px solid var(--line,#E3E9F2)}
+.adm-tbl tr>*:first-child{border-inline-start:0}.adm-tbl tr>*:last-child{border-inline-end:0}
+.adm-tbl thead th{background:#EDF2FA;color:#33435c;border-bottom:2px solid #cfd9ea;text-align:center}
+.adm-tbl tbody tr:nth-child(even){background:#FAFCFF}.adm-tbl tbody tr:hover{background:#F1F6FF}.adm-tbl tbody tr.sel{background:#EEF4FF}
+.adm-tbl td.adm-code{text-align:center}.adm-tbl td.adm-code .tn-list{display:grid;grid-template-columns:repeat(2,max-content);justify-content:center;gap:6px;margin-top:6px}
+html[data-theme="dark"] .adm-tbl thead th{background:rgba(255,255,255,.08);color:#dbe6fa;border-bottom-color:rgba(255,255,255,.2)}
+html[data-theme="dark"] .adm-tbl tbody tr:nth-child(even),html[data-theme="dark"] .adm-tbl tbody tr:hover{background:rgba(255,255,255,.04)}
