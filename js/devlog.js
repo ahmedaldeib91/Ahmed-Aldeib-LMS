@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-28","commit":"company-certs-locks","title":"منع تزامن إرسال شهادات الشركة","changes":["قفل سجل الشهادة قبل فحص حالته، فلا يتبدل الملف أثناء الإرسال"],"files":["supabase/migrations/20261228150000_company_certificates_locks.sql"]},
     {"date":"2026-12-28","commit":"company-certs-fix","title":"حماية إرسال شهادات الشركة","changes":["إعادة إرسال الشركة تعيد الشهادة إلى «جديدة» ويصل إشعار","الشهادة الملغاة لا تعود إلا باستعادة صريحة"],"files":["supabase/migrations/20261228140000_company_certificates_review_fix.sql","js/admin-certs.js"]},
     {"date":"2026-12-28","commit":"company-certs","title":"استقبال شهادات الشركة والتحكم بإرسالها","changes":["الشركة ترسل الشهادة برقمها عبر دالة company-certificates، ويصل المدير إشعار","في تبويب شهادات الدورة: إرسال الآن، أو تصل بعد إكمال كل الدروس","إصدار الشهادات من المنصة متوقف ومخفي للمدير والمتدرب","طُبّق على قاعدة البيانات ونُشرت الدالتان"],"files":["supabase/migrations/20261228130000_company_certificates.sql","supabase/functions/company-certificates","supabase/functions/certificate-send","js/admin-certs.js","js/app.js","js/dashboard.js"]},
     {"date":"2026-12-28","commit":"course-certs-tab","title":"الشهادات داخل كل دورة","changes":["أزيل قسم «الشهادات» من قائمة لوحة الإدارة","تبويب «الشهادات» في كل دورة بعد «المجموعات التدريبية»: المستحقون والصادرة والإصدار والإعدادات","لم تتغير بيانات الشهادات"],"files":["js/admin.js","js/admin-courses.js","js/admin-certs.js"]},
