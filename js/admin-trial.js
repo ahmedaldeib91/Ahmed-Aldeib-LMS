@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   let X = null, root = null;
-  const R = { exam: null, qs: [], loading: false, err: "" };
+  const R = { exam: null, qs: [], loading: false, err: "", tab: "exam", res: null, resErr: "" };
   const L = ["A", "B", "C", "D", "E", "F"];
   const b = (...a) => X.b(...a), esc = (s) => X.esc(s);
   const q1 = (sel, el) => (el || root).querySelector(sel);
@@ -21,12 +21,38 @@
   /* شكل السؤال الذي تفهمه واجهة الاختبار */
   const forRunner = (q, i) => ({ id: q.id || "t" + i, qtype: q.qtype, domain: q.domain || null, stem: q.stem, stem_en: q.stem_en || null, options: q.options, options_en: q.options_en || null, correct: q.correct, explanation: q.explanation || "", points: 1 });
 
+  async function loadResults() {
+    R.res = null; R.resErr = ""; paint();
+    const r = await X.db.from("trial_results").select("*").order("created_at", { ascending: false }).limit(1000);
+    if (r.error) R.resErr = String(r.error.message); else R.res = r.data || [];
+    paint();
+  }
+  const when = (s) => new Date(s).toLocaleString("en-GB", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+  /* أضعف مجال في المحاولة، ونسبته */
+  function weakest(d) {
+    const all = Object.entries(d || {}).map(([k, v]) => ({ k, pct: v.max ? Math.round((v.got / v.max) * 100) : 0 })).sort((a, c) => a.pct - c.pct);
+    return all.length && all[0].pct < 100 ? all[0].k + " (" + all[0].pct + "%)" : "";
+  }
+  const resRow = (x) => [when(x.created_at), x.full_name, x.phone, x.total, x.finished_at ? x.correct : "", x.finished_at ? +x.score : "", x.finished_at ? (x.passed ? b("ناجح", "Passed") : b("لم ينجح", "Failed")) : b("لم يُسلِّم", "Not submitted"), weakest(x.domains)];
+  const resHead = () => [b("التاريخ", "Date"), b("الاسم", "Name"), b("الهاتف", "Phone"), b("الأسئلة", "Questions"), b("الصحيحة", "Correct"), b("النسبة ٪", "Score %"), b("النتيجة", "Result"), b("أضعف مجال", "Weakest domain")];
+  function resultsBody() {
+    if (R.resErr) return `<div class="adm-empty"><p class="adm-err">${esc(R.resErr)}</p><button type="button" class="btn btn-line sm" data-tr="res-reload">${b("إعادة المحاولة", "Retry")}</button></div>`;
+    if (!R.res) return `<div class="adm-load"><span class="spin"></span> ${b("جارٍ التحميل…", "Loading…")}</div>`;
+    const done = R.res.filter((x) => x.finished_at), avg = done.length ? Math.round(done.reduce((a, x) => a + +x.score, 0) / done.length) : 0;
+    const rows = R.res.map((x) => `<tr>${resRow(x).map((v, i) => `<td><bdi dir="${i === 0 || i === 2 ? "ltr" : "auto"}">${esc(v === "" ? "—" : v)}</bdi></td>`).join("")}<td><button type="button" class="btn btn-line sm" data-tr="res-del" data-id="${x.id}">${b("حذف", "Delete")}</button></td></tr>`).join("");
+    return `<section class="sy-card"><h3>${b("من اختبر", "Attempts")} (${R.res.length})</h3><p class="hint">${b("سلّم", "Submitted")}: ${done.length} · ${b("متوسط النسبة", "Average")}: ${avg}٪</p>
+      <div class="adm-hbtns"><button type="button" class="btn btn-line sm" data-tr="res-reload">${b("تحديث", "Refresh")}</button>${R.res.length ? `<button type="button" class="btn btn-line sm" data-tr="res-export">${b("تصدير Excel", "Export Excel")}</button>` : ""}</div>
+      ${R.res.length ? `<div class="adm-tblw"><table class="adm-tbl"><thead><tr>${resHead().map((h) => `<th>${h}</th>`).join("")}<th></th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="adm-empty"><p>${b("لم يختبر أحد بعد.", "No attempts yet.")}</p></div>`}</section>`;
+  }
+  const tabs = () => `<div class="adm-hbtns">${[["exam", b("الأسئلة والإعدادات", "Exam")], ["results", b("النتائج", "Results")]].map(([k, l]) => `<button type="button" class="btn ${R.tab === k ? "btn-gold" : "btn-line"} sm" data-tr="tab" data-rtab="${k}">${l}</button>`).join("")}</div>`;
+
   function body() {
+    if (R.tab === "results") return tabs() + resultsBody();
     if (R.err) return `<div class="adm-empty"><p class="adm-err">${esc(R.err)}</p><button type="button" class="btn btn-line sm" data-tr="reload">${b("إعادة المحاولة", "Retry")}</button></div>`;
     if (!R.exam) return `<div class="adm-load"><span class="spin"></span> ${b("جارٍ التحميل…", "Loading…")}</div>`;
     const e = R.exam;
     const rows = R.qs.map((q, i) => `<tr><td>${i + 1}</td><td><bdi dir="auto">${esc(q.stem.length > 140 ? q.stem.slice(0, 140) + "…" : q.stem)}</bdi></td><td><bdi dir="auto">${esc(q.domain || "—")}</bdi></td><td><bdi dir="ltr">${q.correct.map((k) => L[k]).join(", ")}</bdi></td><td><button type="button" class="btn btn-line sm" data-tr="edit" data-id="${q.id}">${b("تعديل", "Edit")}</button> <button type="button" class="btn btn-line sm" data-tr="del" data-id="${q.id}">${b("حذف", "Delete")}</button></td></tr>`).join("");
-    return `<section class="sy-card"><h3>${b("الإعدادات", "Settings")} ${e.published ? `<span class="abadge ss-active">${b("منشور للزوار", "Published")}</span>` : `<span class="abadge ss-pending">${b("غير منشور", "Not published")}</span>`}</h3>
+    return tabs() + `<section class="sy-card"><h3>${b("الإعدادات", "Settings")} ${e.published ? `<span class="abadge ss-active">${b("منشور للزوار", "Published")}</span>` : `<span class="abadge ss-pending">${b("غير منشور", "Not published")}</span>`}</h3>
         <div class="adm-dlgf"><label for="tr-title">${b("العنوان", "Title")}</label><input id="tr-title" value="${esc(e.title)}">
         <label for="tr-ins">${b("تعليمات تظهر للزائر", "Instructions")}</label><textarea id="tr-ins" rows="3">${esc(e.instructions)}</textarea>
         <label for="tr-dur">${b("المدة بالدقائق (فارغ = بلا مدة)", "Minutes (empty = untimed)")}</label><input id="tr-dur" type="number" min="1" max="600" value="${e.duration_min == null ? "" : e.duration_min}">
@@ -39,7 +65,7 @@
   }
   function paint() { const el = root && root.querySelector("#tr-body"); if (el) el.innerHTML = body(); }
   function view() {
-    return `<p class="an-note">${b("اختبار مفتوح لزوار المنصة دون تسجيل، مستقل عن الدورات وبنوك الأسئلة. لا تُحفظ إجابات الزوار.", "An open exam for visitors, separate from courses and question banks. Visitor answers are not stored.")}</p><div id="tr-body">${body()}</div>`;
+    return `<p class="an-note">${b("اختبار مفتوح لزوار المنصة دون تسجيل، مستقل عن الدورات وبنوك الأسئلة. يُحفظ اسم الزائر وهاتفه ونتيجته، وتجدها في «النتائج».", "An open exam for visitors, separate from courses and question banks. Visitor name, phone and score are saved under Results.")}</p><div id="tr-body">${body()}</div>`;
   }
 
   async function saveSettings(extra) {
@@ -111,6 +137,13 @@
     const t = ev.target.closest("[data-tr]"); if (!t) return;
     const a = t.dataset.tr, q = R.qs.find((x) => x.id === t.dataset.id);
     if (a === "reload") return load();
+    if (a === "tab") { R.tab = t.dataset.rtab; if (R.tab === "results") return loadResults(); return paint(); }
+    if (a === "res-reload") return loadResults();
+    if (a === "res-export") return window.XLSXLITE.download("trial-exam-results.xlsx", window.XLSXLITE.write([resHead(), ...R.res.map(resRow)], { rtl: X.isAr(), sheet: "Results" }));
+    if (a === "res-del") {
+      if (!(await X.confirmDlg(b("حذف هذه النتيجة؟", "Delete this attempt?"), ""))) return;
+      const r = await X.db.from("trial_results").delete().eq("id", t.dataset.id); if (r.error) return say(r.error); return loadResults();
+    }
     if (a === "save") return saveSettings();
     if (a === "publish") {
       if (!R.exam.published && !R.qs.length) return say(b("أضف أسئلة قبل النشر.", "Add questions before publishing."));

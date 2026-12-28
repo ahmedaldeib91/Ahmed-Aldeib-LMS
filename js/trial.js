@@ -1,5 +1,5 @@
 /* صفحة الاختبار التجريبي للزوار (#/trial): دون تسجيل، بواجهة اختبارات المنصة نفسها وتقرير ومراجعة.
-   التصحيح في المتصفح ولا يُحفظ شيء. الرابط في القائمة يظهر فقط بعد أن ينشره المدير. */
+   التصحيح في المتصفح، ويُحفظ الاسم والهاتف والنتيجة فقط (لا الإجابات). الرابط في القائمة يظهر فقط بعد أن ينشره المدير. */
 (function () {
   "use strict";
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -28,6 +28,21 @@
     g.forEach((x) => { for (let i = 0; i < x.take; i++) chosen.add(x.list.splice(Math.floor(Math.random() * x.list.length), 1)[0]); });
     return qs.filter((q) => chosen.has(q));
   }
+  /* من اختبر: الاسم والهاتف. تعذُّر الحفظ لا يمنع الزائر من الاختبار */
+  const who = { name: "", phone: "" };
+  const western = (s) => String(s || "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+  const cleanPhone = (s) => western(s).replace(/[\s\-()]/g, "").replace(/^00/, "+");
+  async function startRow(total) {
+    try {
+      const r = await Promise.race([client().rpc("trial_start", { p_name: who.name, p_phone: who.phone, p_total: total }), new Promise((ok) => setTimeout(() => ok({}), 4000))]);
+      return r.data || null;
+    } catch (e) { return null; }
+  }
+  function finishRow(id, res) {
+    if (!id) return;
+    const correct = res._items.filter((it) => it.got > 0).length;
+    client().rpc("trial_finish", { p_id: id, p_correct: correct, p_score: res.pct, p_domains: res.domain_scores || {} }).then(() => {}, () => {});
+  }
   const box = (html) => `<div class="welcome panel">${html}</div>`;
   async function page(view) {
     view.dir = "rtl"; view.lang = "ar";
@@ -40,12 +55,20 @@
     if (!ex || !qs.length) { view.innerHTML = box('<h2>الاختبار التجريبي غير متاح حاليًا</h2><a class="btn" href="#/">الرئيسية</a>'); return; }
     document.title = ex.title + " | " + (window.SITE ? window.SITE.name : "");
     view.innerHTML = `<div class="wrap" style="max-width:820px;padding-block:32px"><h1 class="ex-title">${esc(ex.title)}</h1>
-      <section class="panel ex-notes" style="margin-block:14px"><ul><li>بنك الاختبار: <b>${qs.length}</b> سؤالًا، تختار منها العدد الذي تريد.</li><li>${ex.duration_min ? "المدة: <b>" + ex.duration_min + "</b> دقيقة لكل الأسئلة، وتتناسب مع العدد الذي تختاره، ويُسلَّم الاختبار عند انتهائها." : "بلا مدة محددة."}</li><li>درجة النجاح <b>${ex.pass_pct}</b>٪.</li><li>لا يحتاج إلى تسجيل، ولا تُحفظ إجاباتك.</li><li>بعد التسليم يظهر لك تقرير بنتيجتك وأخطائك ونقاط ضعفك، ثم مراجعة الأسئلة مع الشرح.</li></ul>${ex.instructions ? `<p style="white-space:pre-wrap">${esc(ex.instructions)}</p>` : ""}</section>
+      <section class="panel ex-notes" style="margin-block:14px"><ul><li>بنك الاختبار: <b>${qs.length}</b> سؤالًا، تختار منها العدد الذي تريد.</li><li>${ex.duration_min ? "المدة: <b>" + ex.duration_min + "</b> دقيقة لكل الأسئلة، وتتناسب مع العدد الذي تختاره، ويُسلَّم الاختبار عند انتهائها." : "بلا مدة محددة."}</li><li>درجة النجاح <b>${ex.pass_pct}</b>٪.</li><li>لا يحتاج إلى إنشاء حساب. يُحفظ اسمك ورقم هاتفك ونتيجتك ليطّلع عليها صاحب المنصة.</li><li>بعد التسليم يظهر لك تقرير بنتيجتك وأخطائك ونقاط ضعفك، ثم مراجعة الأسئلة مع الشرح.</li></ul>${ex.instructions ? `<p style="white-space:pre-wrap">${esc(ex.instructions)}</p>` : ""}</section>
+      <section class="panel adm-dlgf" style="margin-block:14px"><label for="tr-name">الاسم</label><input id="tr-name" maxlength="80" autocomplete="name" value="${esc(who.name)}"><label for="tr-phone">رقم الهاتف</label><input id="tr-phone" type="tel" dir="ltr" maxlength="20" autocomplete="tel" value="${esc(who.phone)}"><p class="adm-err" id="tr-err" role="alert"></p></section>
       <h2 style="text-align:center;margin-block:18px 12px">كم سؤالًا تريد أن تختبر؟</h2>
       <div class="row" style="justify-content:center;flex-wrap:wrap;gap:10px">${(SIZES.some((n) => n <= qs.length) ? SIZES.filter((n) => n <= qs.length) : [qs.length]).map((n) => `<button type="button" class="btn" data-n="${n}">${n} ${n <= 10 ? "أسئلة" : "سؤالًا"}</button>`).join("")}</div></div>`;
-    view.querySelectorAll("[data-n]").forEach((btn) => (btn.onclick = () => {
+    view.querySelectorAll("[data-n]").forEach((btn) => (btn.onclick = async () => {
+      const name = view.querySelector("#tr-name").value.trim(), phone = cleanPhone(view.querySelector("#tr-phone").value), err = view.querySelector("#tr-err");
+      const bad = name.length < 2 ? "#tr-name" : /^\+?[0-9]{7,15}$/.test(phone) ? "" : "#tr-phone";
+      if (bad) { err.textContent = bad === "#tr-name" ? "اكتب اسمك أولًا." : "اكتب رقم هاتف صحيحًا."; view.querySelector(bad).focus(); return; }
+      err.textContent = ""; who.name = name; who.phone = phone;
+      view.querySelectorAll("[data-n]").forEach((x) => (x.disabled = true));
       const set = pick(qs, +btn.dataset.n), mins = ex.duration_min ? Math.max(1, Math.round((ex.duration_min * set.length) / qs.length)) : ex.duration_min;
-      window.EXAMS.trial(view, { ...ex, duration_min: mins, mode: "exam", tools: { calculator: "basic", whiteboard: true, translate: set.every((q) => q.stem_en) } }, set, () => page(view));
+      const here = window.NAV.seq, id = await startRow(set.length);
+      if (window.NAV.stale(here)) return;
+      window.EXAMS.trial(view, { ...ex, onResult: (res) => finishRow(id, res), duration_min: mins, mode: "exam", tools: { calculator: "basic", whiteboard: true, translate: set.every((q) => q.stem_en) } }, set, () => page(view));
     }));
   }
   /* بطاقته في «مركز المعرفة»: تُضاف فقط إن كان منشورًا (يُسأل الخادم مرة واحدة) */
