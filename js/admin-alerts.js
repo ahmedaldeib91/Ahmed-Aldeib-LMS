@@ -31,7 +31,9 @@
   function body() {
     if (R.err) return `<div class="adm-empty"><p class="adm-err">${esc(R.err)}</p><button type="button" class="btn btn-line sm" data-al="reload">${b("إعادة المحاولة", "Retry")}</button></div>`;
     if (!R.prefs) return `<div class="adm-load"><span class="spin"></span> ${b("جارٍ التحميل…", "Loading…")}</div>`;
-    return `<ul class="al-list">${KINDS.map(([k, a, e, da, de]) => `<li class="al-row"><div><b>${b(a, e)}</b><small>${b(da, de)}</small></div><label class="al-sw"><input type="checkbox" data-al-k="${k}" ${on(k) ? "checked" : ""} aria-label="${esc(b(a, e))}"><span>${on(k) ? b("مفعّل", "On") : b("موقوف", "Off")}</span></label></li>`).join("")}</ul>`;
+    const row = ([k, a, e, da, de]) => `<li class="al-row"><div><b>${b(a, e)}</b><small>${b(da, de)}</small></div><label class="al-sw"><input type="checkbox" data-al-k="${k}" ${on(k) ? "checked" : ""} aria-label="${esc(b(a, e))}"><span>${on(k) ? b("مفعّل", "On") : b("موقوف", "Off")}</span></label></li>`;
+    const group = (a, e, co) => `<h3 class="al-src">${b(a, e)}</h3><ul class="al-list">${KINDS.filter(([k]) => k.startsWith("company_") === co).map(row).join("")}</ul>`;
+    return group("من الشركة", "From the company", true) + group("من منصتي", "From my platform", false);
   }
   function paint() { const el = root && root.querySelector("#al-body"); if (el) el.innerHTML = body(); }
   function view(o) {

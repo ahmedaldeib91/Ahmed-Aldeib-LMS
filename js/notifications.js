@@ -23,6 +23,7 @@
     return '<div class="nf-wrap"><button type="button" class="nf-bell" id="nf-bell" aria-label="' + l + '" aria-haspopup="true" aria-expanded="false">' + SVG + '<span class="nf-n" id="nf-n" hidden>0</span></button></div>';
   }
 
+  const fromCompany = (x) => /^aa:c(cert|group):/.test(x.ref || "");
   const isAdm = () => { const c = cloud(); return !!(c && c.isAdmin && c.isAdmin()); };
   const total = () => unread + msgN;
   const MSG_ROUTE = "#/admin/system/engage/contactmsgs";
@@ -37,7 +38,7 @@
   async function load() {
     const c = cloud(); if (!c || busy) return; busy = true;
     try {
-      const r = await c.client.from("user_notifications").select("id,title,body,url,created_at,read_at").order("created_at", { ascending: false }).limit(20);
+      const r = await c.client.from("user_notifications").select("id,title,body,url,ref,created_at,read_at").order("created_at", { ascending: false }).limit(20);
       if (!r.error) { items = r.data || []; loaded = true; }
       const u = await c.client.from("user_notifications").select("id", { count: "exact", head: true }).is("read_at", null);
       if (!u.error && typeof u.count === "number") unread = u.count; else unread = items.filter((x) => !x.read_at).length;
@@ -72,9 +73,19 @@
   function render() {
     const p = panel();
     const mh = msgs.length ? '<div class="nf-sec">' + t("استفسارات التواصل الجديدة", "New contact inquiries") + " (" + msgN + ')</div><ul class="nf-list">' + msgs.map((x) => '<li><button type="button" class="nf-it un nf-msg" data-mid="' + esc(x.id) + '"><span class="nf-dot" aria-hidden="true"></span><span class="nf-tx"><b>' + esc(x.name) + "</b><span>" + esc(x.code) + "</span><small>" + ago(x.created_at) + "</small></span></button></li>").join("") + "</ul>" : "";
-    const list = mh + (!loaded ? '<p class="nf-empty" aria-busy="true">' + t("جارٍ التحميل…", "Loading…") + "</p>"
-      : items.length ? '<ul class="nf-list">' + items.map((x) => '<li><button type="button" class="nf-it' + (x.read_at ? "" : " un") + '" data-id="' + esc(x.id) + '" data-url="' + esc(x.url) + '"><span class="nf-dot" aria-hidden="true"></span><span class="nf-tx"><b>' + esc(x.title) + "</b><span>" + esc(x.body) + "</span><small>" + ago(x.created_at) + "</small></span></button></li>").join("") + "</ul>"
-      : msgs.length ? "" : '<p class="nf-empty">' + t("لا توجد إشعارات بعد.", "No notifications yet.") + "</p>");
+    const ul = (a) => '<ul class="nf-list">' + a.map((x) => '<li><button type="button" class="nf-it' + (x.read_at ? "" : " un") + '" data-id="' + esc(x.id) + '" data-url="' + esc(x.url) + '"><span class="nf-dot" aria-hidden="true"></span><span class="nf-tx"><b>' + esc(x.title) + "</b><span>" + esc(x.body) + "</span><small>" + ago(x.created_at) + "</small></span></button></li>").join("") + "</ul>";
+    const loading = '<p class="nf-empty" aria-busy="true">' + t("جارٍ التحميل…", "Loading…") + "</p>", none = '<p class="nf-empty">' + t("لا توجد إشعارات بعد.", "No notifications yet.") + "</p>";
+    let list;
+    if (!loaded) list = mh + loading;
+    else if (!isAdm()) list = items.length ? ul(items) : none;
+    else {
+      /* المدير: ما ترسله منصة الشركة (شهادات ومجموعات) منفصل عمّا تصدره المنصة */
+      const co = items.filter(fromCompany), own = items.filter((x) => !fromCompany(x));
+      const head = (a, e) => '<h3 class="nf-src">' + t(a, e) + "</h3>";
+      list = (co.length ? head("من الشركة", "From the company") + ul(co) : "")
+        + (own.length || mh ? head("من منصتي", "From my platform") + mh + (own.length ? ul(own) : "") : "")
+        || none;
+    }
     p.innerHTML = '<div class="nf-h"><b>' + t("الإشعارات", "Notifications") + '</b><button type="button" class="nf-all" id="nf-all"' + (unread ? "" : " disabled") + ">" + t("تعليم الكل كمقروء", "Mark all as read") + '</button></div><div class="nf-b">' + list + "</div>";
     p.querySelector("#nf-all").onclick = markAll;
     p.querySelectorAll(".nf-it").forEach((b) => { b.onclick = () => (b.dataset.mid ? openMsg(b.dataset.mid) : openItem(b.dataset.id, b.dataset.url)); });
