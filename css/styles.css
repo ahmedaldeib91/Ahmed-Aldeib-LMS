@@ -3351,3 +3351,22 @@ html[data-theme="dark"] p[aria-busy="true"]::after,html[data-theme="dark"] [aria
 .adm-bulk-acts{display:flex;flex-wrap:wrap;gap:8px;margin-inline-start:auto}
 .adm-bulk-names{max-height:220px;overflow:auto;margin:0 0 10px;padding-inline-start:20px}
 html[data-theme="dark"] .adm-bulk{background:#13223f;border-color:#2a4a86}
+/* بطاقة دعوة الزائر لإنشاء حساب */
+.join-card{position:fixed;inset-block-end:20px;inset-inline-start:20px;z-index:54;width:min(340px,calc(100vw - 32px));padding:20px;border-radius:22px;color:#fff;background:radial-gradient(120% 90% at 100% 0,rgba(56,200,255,.22),transparent 60%),linear-gradient(160deg,#0B1B3A,#050B1A);border:1px solid rgba(240,204,122,.38);box-shadow:0 24px 60px -18px rgba(5,11,26,.65);opacity:0;transform:translateY(24px);transition:opacity .35s ease,transform .45s cubic-bezier(.2,.8,.2,1)}
+.join-card.on{opacity:1;transform:none}
+.join-card h2{margin:4px 0 0;font-size:1.18rem;line-height:1.4;color:#fff}
+.join-top{display:flex;align-items:center;gap:12px;padding-inline-end:26px}
+.join-ic{flex:none;width:50px;height:50px;border-radius:15px;display:grid;place-items:center;color:#0B1B3A;background:linear-gradient(135deg,#F0CC7A,#D5A64A)}
+.join-tag{display:inline-block;padding:1px 10px;border-radius:99px;font-size:.72rem;font-weight:800;color:#F0CC7A;border:1px solid rgba(240,204,122,.5)}
+.join-card ul{list-style:none;margin:14px 0 16px;padding:0;display:grid;gap:8px;font-size:.9rem;color:#dbe6ff}
+.join-card li{display:flex;align-items:center;gap:9px}
+.join-card li svg{flex:none;color:#38C8FF}
+.join-go{display:block;text-align:center;padding:12px;border-radius:13px;font-weight:800;color:#0B1B3A;background:linear-gradient(135deg,#F0CC7A,#D5A64A);transition:filter .2s,transform .2s}
+.join-go:hover{filter:brightness(1.08);transform:translateY(-2px);text-decoration:none;color:#0B1B3A}
+.join-foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:.84rem}
+.join-foot a{color:#8fd8ff}
+.join-foot button,.join-x{background:none;border:0;color:#9fb0cc;cursor:pointer;font:inherit}
+.join-x{position:absolute;inset-block-start:10px;inset-inline-end:12px;font-size:1.5rem;line-height:1;width:30px;height:30px;border-radius:50%}
+.join-x:hover{background:rgba(255,255,255,.1);color:#fff}
+@media(max-width:600px){.join-card{inset-inline:12px;width:auto;inset-block-end:72px;padding:16px}.join-card ul{display:none}.join-card .join-go{margin-top:14px}}
+@media(prefers-reduced-motion:reduce){.join-card{transition:opacity .2s;transform:none}}
