@@ -33,8 +33,9 @@
     const all = Object.entries(d || {}).filter(([, v]) => v && Number.isFinite(+v.got) && Number.isFinite(+v.max)).map(([k, v]) => ({ k, pct: v.max ? Math.round((v.got / v.max) * 100) : 0 })).sort((a, c) => a.pct - c.pct);
     return all.length && all[0].pct < 100 ? all[0].k + " (" + all[0].pct + "%)" : "";
   }
-  const resRow = (x) => [when(x.created_at), x.full_name, x.phone, x.total, x.finished_at ? x.correct : "", x.finished_at ? +x.score : "", x.finished_at ? (x.passed ? b("ناجح", "Passed") : b("لم ينجح", "Failed")) : b("لم يُسلِّم", "Not submitted"), x.finished_at ? window.EXAMS.levelOf(+x.score, R.exam || {}) : "", weakest(x.domains)];
-  const resHead = () => [b("التاريخ", "Date"), b("الاسم", "Name"), b("الهاتف", "Phone"), b("الأسئلة", "Questions"), b("الصحيحة", "Correct"), b("النسبة ٪", "Score %"), b("النتيجة", "Result"), b("مستوى النضج", "Maturity level"), b("أضعف مجال", "Weakest domain")];
+  const expText = (v) => (v === "ge3" ? b("3 سنوات فأكثر", "3+ years") : v === "lt3" ? b("أقل من 3 سنوات", "Under 3 years") : "");
+  const resRow = (x) => [when(x.created_at), x.full_name, x.phone, expText(x.experience), x.total, x.finished_at ? x.correct : "", x.finished_at ? +x.score : "", x.finished_at ? (x.passed ? b("ناجح", "Passed") : b("لم ينجح", "Failed")) : b("لم يُسلِّم", "Not submitted"), x.finished_at ? window.EXAMS.levelOf(+x.score, R.exam || {}) : "", weakest(x.domains)];
+  const resHead = () => [b("التاريخ", "Date"), b("الاسم", "Name"), b("الهاتف", "Phone"), b("الخبرة", "Experience"), b("الأسئلة", "Questions"), b("الصحيحة", "Correct"), b("النسبة ٪", "Score %"), b("النتيجة", "Result"), b("مستوى النضج", "Maturity level"), b("أضعف مجال", "Weakest domain")];
   function resultsBody() {
     if (R.resErr) return `<div class="adm-empty"><p class="adm-err">${esc(R.resErr)}</p><button type="button" class="btn btn-line sm" data-tr="res-reload">${b("إعادة المحاولة", "Retry")}</button></div>`;
     if (!R.res) return `<div class="adm-load"><span class="spin"></span> ${b("جارٍ التحميل…", "Loading…")}</div>`;

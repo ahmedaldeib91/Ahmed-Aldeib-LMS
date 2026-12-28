@@ -34,7 +34,7 @@
   const cleanPhone = (s) => western(s).replace(/[\s\-()]/g, "").replace(/^00/, "+");
   async function startRow(total) {
     try {
-      const r = await Promise.race([client().rpc("trial_start", { p_name: who.name, p_phone: who.phone, p_total: total }), new Promise((ok) => setTimeout(() => ok({}), 4000))]);
+      const r = await Promise.race([client().rpc("trial_start", { p_name: who.name, p_phone: who.phone, p_total: total, p_experience: who.exp || null }), new Promise((ok) => setTimeout(() => ok({}), 4000))]);
       return r.data || null;
     } catch (e) { return null; }
   }
