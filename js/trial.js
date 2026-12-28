@@ -14,6 +14,20 @@
     if (r.error) throw r.error;
     return (r.data || []).map((q) => ({ ...q, points: 1 }));
   }
+  const SIZES = [10, 20, 30, 40, 50];
+  /* n سؤالًا عشوائيًا موزّعة على المجالات بنسبتها، وبترتيبها الأصلي */
+  function pick(qs, n) {
+    if (n >= qs.length) return qs;
+    const by = new Map();
+    qs.forEach((q) => { const k = q.domain || ""; if (!by.has(k)) by.set(k, []); by.get(k).push(q); });
+    const g = [...by.values()].map((list) => ({ list: [...list], exact: (list.length * n) / qs.length }));
+    g.forEach((x) => (x.take = Math.floor(x.exact)));
+    let left = n - g.reduce((a, x) => a + x.take, 0);
+    [...g].sort((a, b) => b.exact - b.take - (a.exact - a.take) || Math.random() - 0.5).forEach((x) => { if (left > 0) { x.take++; left--; } });
+    const chosen = new Set();
+    g.forEach((x) => { for (let i = 0; i < x.take; i++) chosen.add(x.list.splice(Math.floor(Math.random() * x.list.length), 1)[0]); });
+    return qs.filter((q) => chosen.has(q));
+  }
   const box = (html) => `<div class="welcome panel">${html}</div>`;
   async function page(view) {
     view.dir = "rtl"; view.lang = "ar";
@@ -26,9 +40,13 @@
     if (!ex || !qs.length) { view.innerHTML = box('<h2>الاختبار التجريبي غير متاح حاليًا</h2><a class="btn" href="#/">الرئيسية</a>'); return; }
     document.title = ex.title + " | " + (window.SITE ? window.SITE.name : "");
     view.innerHTML = `<div class="wrap" style="max-width:820px;padding-block:32px"><h1 class="ex-title">${esc(ex.title)}</h1>
-      <section class="panel ex-notes" style="margin-block:14px"><ul><li>عدد الأسئلة: <b>${qs.length}</b></li><li>${ex.duration_min ? "المدة: <b>" + ex.duration_min + "</b> دقيقة، ويُسلَّم الاختبار عند انتهائها." : "بلا مدة محددة."}</li><li>درجة النجاح <b>${ex.pass_pct}</b>٪.</li><li>لا يحتاج إلى تسجيل، ولا تُحفظ إجاباتك.</li><li>بعد التسليم يظهر لك تقرير بنتيجتك وأخطائك ونقاط ضعفك، ثم مراجعة الأسئلة مع الشرح.</li></ul>${ex.instructions ? `<p style="white-space:pre-wrap">${esc(ex.instructions)}</p>` : ""}</section>
-      <div class="row" style="justify-content:center"><button type="button" class="btn" id="tr-start">ابدأ الاختبار</button></div></div>`;
-    view.querySelector("#tr-start").onclick = () => window.EXAMS.trial(view, { ...ex, mode: "exam", tools: { calculator: "basic", whiteboard: true, translate: qs.every((q) => q.stem_en) } }, qs, () => page(view));
+      <section class="panel ex-notes" style="margin-block:14px"><ul><li>بنك الاختبار: <b>${qs.length}</b> سؤالًا، تختار منها العدد الذي تريد.</li><li>${ex.duration_min ? "المدة: <b>" + ex.duration_min + "</b> دقيقة لكل الأسئلة، وتتناسب مع العدد الذي تختاره، ويُسلَّم الاختبار عند انتهائها." : "بلا مدة محددة."}</li><li>درجة النجاح <b>${ex.pass_pct}</b>٪.</li><li>لا يحتاج إلى تسجيل، ولا تُحفظ إجاباتك.</li><li>بعد التسليم يظهر لك تقرير بنتيجتك وأخطائك ونقاط ضعفك، ثم مراجعة الأسئلة مع الشرح.</li></ul>${ex.instructions ? `<p style="white-space:pre-wrap">${esc(ex.instructions)}</p>` : ""}</section>
+      <h2 style="text-align:center;margin-block:18px 12px">كم سؤالًا تريد أن تختبر؟</h2>
+      <div class="row" style="justify-content:center;flex-wrap:wrap;gap:10px">${(SIZES.some((n) => n <= qs.length) ? SIZES.filter((n) => n <= qs.length) : [qs.length]).map((n) => `<button type="button" class="btn" data-n="${n}">${n} ${n <= 10 ? "أسئلة" : "سؤالًا"}</button>`).join("")}</div></div>`;
+    view.querySelectorAll("[data-n]").forEach((btn) => (btn.onclick = () => {
+      const set = pick(qs, +btn.dataset.n), mins = ex.duration_min ? Math.max(1, Math.round((ex.duration_min * set.length) / qs.length)) : ex.duration_min;
+      window.EXAMS.trial(view, { ...ex, duration_min: mins, mode: "exam", tools: { calculator: "basic", whiteboard: true, translate: set.every((q) => q.stem_en) } }, set, () => page(view));
+    }));
   }
   /* بطاقته في «مركز المعرفة»: تُضاف فقط إن كان منشورًا (يُسأل الخادم مرة واحدة) */
   const ready = window.CLOUD && window.CLOUD.ready;
