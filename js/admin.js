@@ -91,16 +91,16 @@
   /* ---------- الهيكل العام ---------- */
   /* ترتيب أقسام اللوحة: قابل للسحب والإفلات (Alt+↑/↓ بلوحة المفاتيح) ويُحفظ على هذا الجهاز */
   /* (SEB وفحص المنصة وتقرير التطوير نُقلت إلى «إدارة النظام»؛ أي مفتاح قديم محفوظ منها يُتجاهل في navOrder) */
-  const NAVKEY = "adm.nav.v1", NAVDEF = ["overview", "users", "subs", "courses", "certs", "articles"];
+  const NAVKEY = "adm.nav.v1", NAVDEF = ["overview", "users", "subs", "courses", "articles"];
   const navOrder = () => { let sv = []; try { sv = JSON.parse(localStorage.getItem(NAVKEY) || "[]"); } catch (z) {} sv = Array.isArray(sv) ? sv.filter((k) => NAVDEF.includes(k)) : []; return ["overview", ...[...new Set([...sv, ...NAVDEF])].filter((k) => k !== "overview")]; };
   const saveNav = (o) => { try { localStorage.setItem(NAVKEY, JSON.stringify(o)); } catch (z) {} };
   function sidebar() {
-    const all = { overview: ["chart", b("نظرة عامة", "Overview"), null], users: ["users", b("المستخدمون", "Users"), S.users.length], subs: ["lock", b("الاشتراكات", "Subscriptions"), S.subs.length], courses: ["book", b("إدارة الدورات", "Courses"), window.KADM ? KADM.count() : 0], articles: ["globe", b("مركز المعرفة", "Knowledge Center"), S.arts.length], certs: ["award", b("الشهادات", "Certificates"), window.ACERT ? ACERT.count() : 0] };
+    const all = { overview: ["chart", b("نظرة عامة", "Overview"), null], users: ["users", b("المستخدمون", "Users"), S.users.length], subs: ["lock", b("الاشتراكات", "Subscriptions"), S.subs.length], courses: ["book", b("إدارة الدورات", "Courses"), window.KADM ? KADM.count() : 0], articles: ["globe", b("مركز المعرفة", "Knowledge Center"), S.arts.length] };
     return `<aside class="adm-side"><div class="adm-brandrow"><h2 class="adm-brand"><span>${ic("shield", 22)}</span>${b("لوحة الإدارة", "Admin Panel")}</h2>${window.NOTIF ? window.NOTIF.bell() : ""}</div><div class="adm-sidecard"><nav aria-label="${b("أقسام الإدارة", "Admin sections")}">${navOrder().map((k) => { const [i, l, n] = all[k]; return `<button type="button" class="adm-nav ${S.section === k ? "on" : ""}" data-sec="${k}" ${k === "overview" ? "" : 'draggable="true"'} ${S.section === k ? 'aria-current="page"' : ""} ${k === "overview" ? "" : `title="${b("اسحب لإعادة الترتيب", "Drag to reorder")}"`}>${ic(i, 18)}<span>${l}</span>${n == null ? "" : `<em>${N(n)}</em><i class="adm-grip" aria-hidden="true">⋮⋮</i>`}</button>`; }).join("")}${window.ASYS && window.ASYS.mainNav ? window.ASYS.mainNav(S.section) : ""}</nav>${window.ASYS ? window.ASYS.navHtml(S.section) : ""}${window.AAI ? window.AAI.navHtml(S.section) : ""}<p class="adm-hintnav">${b("اسحب أي قسم لإعادة ترتيب اللوحة", "Drag a section to reorder")}</p><a class="adm-back" href="#/dashboard">${ic("arrow", 16, "flip")} ${b("لوحتي", "My dashboard")}</a></div></aside>`;
   }
   /* مسار التنقل داخل لوحة الإدارة: لوحة الإدارة › القسم › الدورة › التبويب › الصفحة الحالية */
   function adminCrumbs() {
-    const L = { overview: b("نظرة عامة", "Overview"), users: b("المستخدمون", "Users"), subs: b("الاشتراكات", "Subscriptions"), courses: b("إدارة الدورات", "Courses"), certs: b("الشهادات", "Certificates"), articles: b("مركز المعرفة", "Knowledge Center") };
+    const L = { overview: b("نظرة عامة", "Overview"), users: b("المستخدمون", "Users"), subs: b("الاشتراكات", "Subscriptions"), courses: b("إدارة الدورات", "Courses"), articles: b("مركز المعرفة", "Knowledge Center") };
     const it = [{ l: b("لوحة الإدارة", "Admin"), bc: "sec:users" }, { l: L[S.section] || (window.ASYS && window.ASYS.label(S.section)) || (window.AAI && window.AAI.label(S.section)) || S.section, bc: "sec:" + S.section }];
     if (window.ASYS && window.ASYS.isSys(S.section) && !window.ASYS.isMain(S.section)) it.splice(1, 0, { l: b("إدارة النظام", "System Administration"), bc: "sec:sys:health" });
     if (window.AAI && window.AAI.isAi(S.section)) it.splice(1, 0, { l: b("إدارة المساعد الذكي", "AI Assistant Management"), bc: "sec:ai:overview" });
@@ -113,9 +113,10 @@
   function draw() {
     /* أقسام نُقلت إلى «إدارة النظام» (seb / diag / devlog): أي كود أو رابط قديم يضبطها يُحوَّل إلى صفحتها الجديدة بدل عرض فراغ */
     if (window.ASYS) S.section = window.ASYS.redirect(S.section);
-    view.innerHTML = `<section class="adm-wrap"><div class="wrap wide"><div class="adm">${sidebar()}<div class="adm-main">${adminCrumbs()}${window.ASYS && window.ASYS.isSys(S.section) ? window.ASYS.view(S.section) : window.AAI && window.AAI.isAi(S.section) ? window.AAI.view(S.section) : S.section === "overview" && window.AOV ? window.AOV.view() : S.section === "users" ? usersView() : S.section === "subs" ? subsView() : S.section === "courses" ? window.KADM.view() : S.section === "certs" ? window.ACERT.view() : articlesView()}</div></div></div></section><div id="adm-toast" class="adm-toast" role="status" aria-live="polite"></div>`;
+    if (S.section === "certs") S.section = "courses"; /* الشهادات صارت تبويبًا داخل كل دورة */
+    view.innerHTML = `<section class="adm-wrap"><div class="wrap wide"><div class="adm">${sidebar()}<div class="adm-main">${adminCrumbs()}${window.ASYS && window.ASYS.isSys(S.section) ? window.ASYS.view(S.section) : window.AAI && window.AAI.isAi(S.section) ? window.AAI.view(S.section) : S.section === "overview" && window.AOV ? window.AOV.view() : S.section === "users" ? usersView() : S.section === "subs" ? subsView() : S.section === "courses" ? window.KADM.view() : articlesView()}</div></div></div></section><div id="adm-toast" class="adm-toast" role="status" aria-live="polite"></div>`;
     if (S.section === "overview" && window.AOV) AOV.wire(view); else if (S.section === "subs") { if (S.subsTab === "requests" && window.ASUBREQ) window.ASUBREQ.wire(view.querySelector("#sr-host")); else { refreshSubs(); if (window.ASUBREQ) window.ASUBREQ.preload(); } } else refreshTable();
-    if (S.section === "certs" && window.ACERT) ACERT.wire(view);
+    if (S.section === "courses" && window.ACERT) ACERT.wire(view);
     if (window.NOTIF) window.NOTIF.bind();
     if (window.ASYS) { window.ASYS.wire(view, S.section); window.ASYS.syncHash(S.section); }
     if (window.AAI) { window.AAI.syncHash(S.section); window.AAI.wire(view, S.section); }
