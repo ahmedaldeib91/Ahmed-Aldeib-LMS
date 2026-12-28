@@ -460,7 +460,7 @@
   }
   const sTrainer = () => `<section class="sec dk trainer-sec"><div class="wrap">${secHead(b("عن المدرّب", "About the Trainer"), b("تعرّف على مدرّبك", "Meet your trainer"))}${trainerBlock()}</div></section>`;
   const sKnowledge = () => `<section class="sec"><div class="wrap">${secHead(b("مركز المعرفة", "Knowledge Center"), b("مصادر ومقالات في كل مجال", "Resources and articles across every field"))}
-    <div class="grid4">${window.KCATS.map((c, i) => `<a class="kcat spot rv" style="--d:${(i % 4) * 0.06}s" href="${c.href || "#/knowledge/" + c.slug}"><span class="bico">${ic(c.icon, 24)}</span><span>${L(c.t)}</span>${arrow()}</a>`).join("")}</div></div></section>`;
+    <div class="grid4 kc-stage">${window.KCATS.map((c, i) => `<a class="kcat kcg spot rv" data-k="${c.slug}" style="--d:${(i % 4) * 0.06}s" href="${c.href || "#/knowledge/" + c.slug}"><span class="bico">${ic(c.icon, 24)}</span><span>${L(c.t)}</span>${arrow()}</a>`).join("")}</div></div></section>`;
   const sArticles = () => {
     const list = [...window.ARTICLES].sort((a, b2) => String(b2.date).localeCompare(String(a.date))).slice(0, 3);
     return `<section class="sec tint"><div class="wrap">${secHead(b("أحدث المقالات", "Latest Articles"), b("جديد المعرفة", "What's new"))}
@@ -607,7 +607,7 @@
         const cat = window.KCATS.find((c) => c.slug === arg);
         title = cat ? L(cat.t) : b("مركز المعرفة", "Knowledge Center");
         const list = window.ARTICLES.filter((a) => !cat || a.category === cat.slug);
-        html = pageHead(title, b("مصادر ومقالات في إدارة المشاريع وما يتصل بها.", "Resources and articles on project management and related fields.")) + `<section class="sec"><div class="wrap"><div class="grid4 cats">${window.KCATS.map((c) => `<a class="kcat ${cat && cat.slug === c.slug ? "on" : ""}" href="${c.href || "#/knowledge/" + c.slug}"><span class="bico">${ic(c.icon, 24)}</span><span>${L(c.t)}</span></a>`).join("")}</div>
+        html = pageHead(title, b("مصادر ومقالات في إدارة المشاريع وما يتصل بها.", "Resources and articles on project management and related fields.")) + `<section class="sec"><div class="wrap"><div class="grid4 cats kc-stage">${window.KCATS.map((c) => `<a class="kcat kcg spot ${cat && cat.slug === c.slug ? "on" : ""}" data-k="${c.slug}" href="${c.href || "#/knowledge/" + c.slug}"><span class="bico">${ic(c.icon, 24)}</span><span>${L(c.t)}</span></a>`).join("")}</div>
           </div></section>${cat && cat.slug === "glossary" && window.GLOSSARY ? glossaryHtml() : `<section class="sec" style="padding-top:0"><div class="wrap">
           <div class="gap">${list.length ? `<div class="grid3">${list.map(articleCard).join("")}</div>` : emptyState("file", b("لا توجد مقالات في هذا القسم بعد", "No articles in this category yet"), b("سيظهر المحتوى هنا فور نشره.", "Content will appear here once published."))}</div></div></section>`}`;
         break;
