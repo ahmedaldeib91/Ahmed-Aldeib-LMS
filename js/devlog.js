@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-28","commit":"subs-six-months","title":"مدة الاشتراك 6 أشهر وتمديد قصير","changes":["اشتراك المتدرب 6 أشهر من تاريخ البدء، وحساب المدير وحده بلا انتهاء","تمديد الاشتراك الساري أسبوعاً أو أسبوعين أو شهراً، ويُدوَّن في السجل","الاشتراك المنتهي يُجدَّد 6 أشهر"],"files":["js/admin.js"]},
     {"date":"2026-12-28","commit":"alerts-by-source","title":"تصنيف إشعارات المدير حسب المصدر","changes":["الجرس وصفحة إدارة الإشعارات: قسم «من الشركة» وقسم «من منصتي»"],"files":["js/notifications.js","js/admin-alerts.js","css/styles.css"]},
     {"date":"2026-12-28","commit":"company-certs-locks","title":"منع تزامن إرسال شهادات الشركة","changes":["قفل سجل الشهادة قبل فحص حالته، فلا يتبدل الملف أثناء الإرسال"],"files":["supabase/migrations/20261228150000_company_certificates_locks.sql"]},
     {"date":"2026-12-28","commit":"company-certs-fix","title":"حماية إرسال شهادات الشركة","changes":["إعادة إرسال الشركة تعيد الشهادة إلى «جديدة» ويصل إشعار","الشهادة الملغاة لا تعود إلا باستعادة صريحة"],"files":["supabase/migrations/20261228140000_company_certificates_review_fix.sql","js/admin-certs.js"]},

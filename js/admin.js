@@ -365,32 +365,31 @@
   async function readSheet(f, max) { if (/\.xlsx$/i.test(f.name)) return window.XLSXLITE.read(await f.arrayBuffer(), max); return parseCsv(await f.text()); }
   function importSubsDlg() {
     const d = dialog(`<form class="adm-dlgf" id="isf"><h3>${b("استيراد اشتراكات", "Import subscriptions")}</h3>
-      <p>${b("ارفع ملف Excel (.xlsx) أو CSV بالأعمدة: email وprogram (رمز البرنامج مثل pmp أو capm) وstart_date وexpiry_date، واختياريًا plan وstatus (active أو pending) وscope (full أو exams) وnotes. التواريخ بصيغة YYYY-MM-DD. المشترك يجب أن يكون مسجّلًا مسبقًا. الحد الأقصى ", "Upload an Excel (.xlsx) or CSV file with columns: email, program (program id such as pmp or capm), start_date, expiry_date, optionally plan, status (active or pending), scope (full or exams) and notes. Dates as YYYY-MM-DD. The subscriber must already be registered. Maximum ")}${N(IMPORT_MAX)}${b(" صفًا.", " rows.")}</p>
+      <p>${b("ارفع ملف Excel (.xlsx) أو CSV بالأعمدة: email وprogram (رمز البرنامج مثل pmp أو capm) وstart_date، واختياريًا status (active أو pending) وscope (full أو exams) وnotes. التواريخ بصيغة YYYY-MM-DD، والانتهاء بعد 6 أشهر من البدء تلقائيًا. المشترك يجب أن يكون مسجّلًا مسبقًا. الحد الأقصى ", "Upload an Excel (.xlsx) or CSV file with columns: email, program (program id such as pmp or capm), start_date, optionally status (active or pending), scope (full or exams) and notes. Dates as YYYY-MM-DD; expiry is set 6 months after the start. The subscriber must already be registered. Maximum ")}${N(IMPORT_MAX)}${b(" صفًا.", " rows.")}</p>
       <div class="adm-chips"><button type="button" class="btn btn-line sm" data-tx>${ic("download", 16)} ${b("قالب Excel", "Excel template")}</button><button type="button" class="btn btn-line sm" data-tc>${ic("download", 16)} ${b("قالب CSV", "CSV template")}</button></div>
       <label for="is-file">${b("الملف", "File")}</label><input id="is-file" type="file" accept=".xlsx,.csv,text/csv"><div id="is-prev" class="adm-iprev" aria-live="polite"></div>
       <p id="is-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إغلاق", "Close")}</button><button type="submit" class="btn btn-gold sm" disabled>${b("بدء الاستيراد", "Start import")}</button></div></form>`);
-    const tpl = [["email", "program", "start_date", "expiry_date", "plan", "status", "notes"], ["student@example.com", (allProgs()[0] || { id: "pmp" }).id, today(), addMonths(today(), 12), "yearly", "active", ""]];
+    const tpl = [["email", "program", "start_date", "status", "notes"], ["student@example.com", (allProgs()[0] || { id: "pmp" }).id, today(), "active", ""]];
     let valid = []; $("[data-close]", d).onclick = () => d.close(); $("[data-tx]", d).onclick = () => downloadXlsx("subscriptions-import-template.xlsx", tpl); $("[data-tc]", d).onclick = () => downloadCsv("subscriptions-import-template.csv", tpl);
     $("#is-file", d).onchange = async (ev) => {
       const f = ev.target.files[0], prev = $("#is-prev", d), err = $("#is-err", d), go = $("[type=submit]", d); err.textContent = ""; prev.innerHTML = ""; go.disabled = true; valid = []; if (!f) return;
       if (f.size > 2 * 1024 * 1024) { err.textContent = b("الملف كبير (الحد 2 ميغابايت).", "File too large (2 MB max)."); return; }
       let rows; try { rows = await readSheet(f, IMPORT_MAX + 2); } catch (x) { err.textContent = b("تعذّرت قراءة الملف. تأكد أنه Excel (.xlsx) أو CSV صالح.", "Could not read the file. Make sure it is a valid Excel (.xlsx) or CSV."); return; }
       if (rows.length < 2) { err.textContent = b("الملف فارغ أو بلا صفوف بيانات.", "The file is empty or has no data rows."); return; }
-      const head = rows[0].map((h) => String(h).trim().toLowerCase()), col = (...n) => head.findIndex((h) => n.includes(h)), iE = col("email", "البريد"), iP = col("program", "البرنامج"), iS = col("start_date", "start", "البدء", "تاريخ البدء"), iX = col("expiry_date", "expiry", "end_date", "الانتهاء", "تاريخ الانتهاء"), iPl = col("plan", "الخطة"), iSt = col("status", "الحالة"), iN = col("notes", "ملاحظات"), iSc = col("scope", "type", "النوع", "نوع الاشتراك");
+      const head = rows[0].map((h) => String(h).trim().toLowerCase()), col = (...n) => head.findIndex((h) => n.includes(h)), iE = col("email", "البريد"), iP = col("program", "البرنامج"), iS = col("start_date", "start", "البدء", "تاريخ البدء"), iSt = col("status", "الحالة"), iN = col("notes", "ملاحظات"), iSc = col("scope", "type", "النوع", "نوع الاشتراك");
       if (iE < 0 || iP < 0) { err.textContent = b("الأعمدة المطلوبة: email و program.", "Required columns: email and program."); return; }
       const byEmail = new Map(S.users.map((u) => [(u.email || "").toLowerCase(), u])), progs = allProgs(), pm = new Map(); progs.forEach((p) => { pm.set(p.id.toLowerCase(), p.id); pm.set(String(p.code || "").replace(/[®™]/g, "").trim().toLowerCase(), p.id); });
       const seen = new Set(), report = [], body = rows.slice(1, IMPORT_MAX + 1);
       body.forEach((r, i) => {
-        const em = String(r[iE] || "").trim().toLowerCase(), u = byEmail.get(em), pid = pm.get(String(r[iP] || "").trim().toLowerCase()), st = iS >= 0 ? parseDateCell(r[iS]) : "", ex = iX >= 0 ? parseDateCell(r[iX]) : "", plan = iPl >= 0 ? String(r[iPl] || "").trim().toLowerCase() : "", stat = iSt >= 0 ? String(r[iSt] || "").trim().toLowerCase() : "";
+        const em = String(r[iE] || "").trim().toLowerCase(), u = byEmail.get(em), pid = pm.get(String(r[iP] || "").trim().toLowerCase()), st = iS >= 0 ? parseDateCell(r[iS]) : "", stat = iSt >= 0 ? String(r[iSt] || "").trim().toLowerCase() : "";
         let why = "";
         if (!u) why = b("المستخدم غير مسجّل", "User not registered"); else if (u.role === "admin") why = b("حساب مدير", "Admin account");
-        else if (!pid) why = b("برنامج غير معروف", "Unknown program"); else if (st === null || ex === null) why = b("تاريخ غير صالح", "Invalid date");
-        else if (st && ex && ex < st) why = b("الانتهاء قبل البدء", "Expiry before start");
+        else if (!pid) why = b("برنامج غير معروف", "Unknown program"); else if (st === null) why = b("تاريخ غير صالح", "Invalid date");
         else if (stat && !["active", "pending", "نشط", "معلق", "معلّق"].includes(stat)) why = b("حالة غير صالحة", "Invalid status");
         else if (S.subs.some((x) => x.user_id === u.id && x.program_id === pid && x.status !== "cancelled")) why = b("له اشتراك قائم في البرنامج", "Already subscribed to the program");
         else if (seen.has(u.id + ":" + pid)) why = b("مكرر في الملف", "Duplicate in file");
         else { const ce = window.KADM ? KADM.checkEnroll(pid) : ""; if (ce) why = ce; }
-        if (why) report.push([i + 2, em || "—", why]); else { seen.add(u.id + ":" + pid); valid.push({ uid: u.id, pid, start: st || today(), exp: ex || "", plan: PLANS[plan] ? plan : ex ? "custom" : "lifetime", status: /pending|معل/.test(stat) ? "pending" : "active", notes: iN >= 0 ? String(r[iN] || "").slice(0, 500) : "", scope: iSc >= 0 && /exam|اختبار/i.test(String(r[iSc] || "")) ? "exams" : "full", row: i + 2 }); }
+        if (why) report.push([i + 2, em || "—", why]); else { seen.add(u.id + ":" + pid); valid.push({ uid: u.id, pid, start: st || today(), exp: subEnd(u.id, st || today()), plan: "semi", status: /pending|معل/.test(stat) ? "pending" : "active", notes: iN >= 0 ? String(r[iN] || "").slice(0, 500) : "", scope: iSc >= 0 && /exam|اختبار/i.test(String(r[iSc] || "")) ? "exams" : "full", row: i + 2 }); }
       });
       prev.innerHTML = `<p><b>${N(valid.length)}</b> ${b("صالح للاستيراد", "ready to import")} · <b>${N(report.length)}</b> ${b("مرفوض", "rejected")}${rows.length - 1 > IMPORT_MAX ? " · " + N(rows.length - 1 - IMPORT_MAX) + b(" صفوف تتجاوز الحد", " rows over the limit") : ""}</p>${report.length ? `<ul class="adm-mini">${report.slice(0, 8).map((x) => `<li>${b("سطر", "Row")} ${N(x[0])}: <span dir="ltr">${esc(x[1])}</span> — ${x[2]}</li>`).join("")}${report.length > 8 ? "<li>…</li>" : ""}</ul>` : ""}`; go.disabled = !valid.length;
     };
@@ -560,7 +559,15 @@
   const startISO = (v) => new Date(v + "T00:00:00").toISOString();
   const endISO = (v) => new Date(v + "T23:59:59").toISOString();
   const addMonths = (v, n) => { const d = new Date(v + "T00:00:00"), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return ymd(d); };
+  /* مدة اشتراك المتدرب ثابتة: 6 أشهر. حساب المدير وحده بلا انتهاء. */
+  const SUB_MONTHS = 6;
+  const subEnd = (uid, start) => (userOf(uid).role === "admin" ? "" : addMonths(start, SUB_MONTHS));
   const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return ymd(x); };
+  /* مدد تمديد الاشتراك الساري: أسبوع أو أسبوعان أو شهر فقط (المنتهي يُجدَّد 6 أشهر) */
+  const EXT = [["7d", "أسبوع", "1 week"], ["14d", "أسبوعان", "2 weeks"], ["1m", "شهر", "1 month"]];
+  const extTo = (from, k) => (k === "1m" ? addMonths(ymd(from), 1) : addDays(from, parseInt(k, 10)));
+  /* اسم مدة التمديد في السجل، من تاريخي الحدث */
+  const extName = (from, to) => { const n = Math.round((new Date(to) - new Date(from)) / 864e5); return n === 7 ? b("أسبوع", "1 week") : n === 14 ? b("أسبوعان", "2 weeks") : n >= 28 && n <= 31 ? b("شهر", "1 month") : N(n) + " " + b("يوم", "days"); };
   const serr = (e) => {
     const m = String((e && e.message) || e).toLowerCase();
     const k = [["duplicate subscription", b("لهذا المشترك اشتراك قائم في هذه الدورة. عدّله أو مدّده بدل إنشاء اشتراك جديد.", "This subscriber already has a subscription for this course. Edit or extend it instead.")],
@@ -675,7 +682,7 @@
         <p class="hint">${b("التقدم والشهادات محفوظة دائمًا ولا تتأثر بالتمديد أو الإلغاء أو الانتهاء.", "Progress and certificates are always preserved through extension, cancellation or expiry.")}</p>`;
     }
     const evs = S.events.filter((x) => x.subscription_id === s.id), L = { created: b("أُنشئ الاشتراك", "Created"), updated: b("عُدّل", "Updated"), extended: b("مُدّد", "Extended"), renewed: b("جُدّد", "Renewed"), cancelled: b("أُلغي", "Cancelled"), reactivated: b("أُعيد تفعيله", "Reactivated") };
-    const det = (x) => { const d = x.details || {}; if (x.action === "extended" || x.action === "renewed") return fmtD(d.from) + " ← " + fmtD(d.to); if (x.action === "cancelled" && d.reason) return d.reason; if (x.action === "reactivated") return d.expires_at ? fmtD(d.expires_at) : ""; if (x.action === "created") return cTitle(d.program); return ""; };
+    const det = (x) => { const d = x.details || {}; if (x.action === "extended") return extName(d.from, d.to) + " · " + fmtD(d.from) + " ← " + fmtD(d.to); if (x.action === "renewed") return fmtD(d.from) + " ← " + fmtD(d.to); if (x.action === "cancelled" && d.reason) return d.reason; if (x.action === "reactivated") return d.expires_at ? fmtD(d.expires_at) : ""; if (x.action === "created") return cTitle(d.program); return ""; };
     return evs.length ? `<ol class="adm-tl">${evs.map((x) => `<li><span class="dot">${ic("check", 14)}</span><div><b>${L[x.action] || esc(x.action)}</b><small>${esc(uname(userOf(x.actor)))}${det(x) ? " · " + esc(det(x)) : ""}</small></div><time>${fmtD(x.created_at)}</time></li>`).join("")}</ol>` : `<div class="adm-empty sm">${ic("book", 28)}<p>${b("لا يوجد سجل.", "No history.")}</p></div>`;
   }
 
@@ -685,22 +692,20 @@
       ${edit ? `<p><b>${esc(uname(userOf(sub.user_id)))}</b> · <span lang="ar">${esc(cTitle(sub.program_id))}</span></p>` : `<label for="s-uq">${b("المشتركون (يمكن تحديد أكثر من متدرب)", "Subscribers (you can select several)")}</label><input id="s-uq" type="search" autocomplete="off" placeholder="${b("ابحث بالرمز أو الاسم أو البريد", "Search code, name or email")}"><div id="s-users" class="adm-pick" role="group" aria-label="${b("المشتركون", "Subscribers")}"></div><div class="adm-pickbar"><span id="s-count" aria-live="polite"></span><button type="button" class="btn btn-line sm" id="s-all">${b("تحديد الظاهرين", "Select shown")}</button><button type="button" class="btn btn-line sm" id="s-none">${b("إلغاء التحديد", "Clear")}</button></div>
       <label for="s-program">${b("البرنامج", "Program")}</label><select id="s-program" required>${allProgs().map((p) => `<option value="${p.id}">${esc(cTitle(p.id))}</option>`).join("")}</select>`}
       <div class="adm-2c"><div><label for="s-start">${b("تاريخ البدء", "Start date")}</label><input id="s-start" type="date" required value="${sd}"></div>
-        <div><label for="s-dur">${b("المدة", "Duration")}</label><select id="s-dur"><option value="1">${b("شهر", "1 month")}</option><option value="3">${b("3 أشهر", "3 months")}</option><option value="6">${b("6 أشهر", "6 months")}</option><option value="12">${b("سنة", "1 year")}</option><option value="0">${b("بلا انتهاء", "No expiry")}</option><option value="c">${b("تاريخ مخصص", "Custom date")}</option></select></div></div>
-      <div class="adm-2c"><div><label for="s-exp">${b("تاريخ الانتهاء", "Expiry date")}</label><input id="s-exp" type="date"></div>
-        <div><label for="s-plan">${b("الخطة", "Plan")}</label><select id="s-plan">${["monthly", "quarterly", "semi", "yearly", "lifetime", "custom", "manual"].map((p) => `<option value="${p}">${b(PLANS[p][0], PLANS[p][1])}</option>`).join("")}</select></div></div>
+        <div><label for="s-exp">${b("تاريخ الانتهاء", "Expiry date")}</label><input id="s-exp" type="date" readonly tabindex="-1"></div></div>
+      <p class="hint">${b("مدة الاشتراك 6 أشهر من تاريخ البدء. حساب المدير بلا انتهاء.", "A subscription lasts 6 months from its start date. The admin account never expires.")}</p>
       <label for="s-status">${b("الحالة", "Status")}</label><select id="s-status"><option value="active">${b("نشط", "Active")}</option><option value="pending">${b("معلّق (لم يُفعَّل بعد)", "Pending (not activated yet)")}</option></select>
       <label for="s-scope">${b("نوع الاشتراك", "Subscription type")}</label><select id="s-scope"><option value="full">${b("بكج الدورة كاملًا (الدروس والاختبارات)", "Full course package (lessons and exams)")}</option><option value="exams">${b("الاختبارات فقط (بدون الدروس)", "Exams only (no lessons)")}</option></select>
       <label for="s-notes">${b("ملاحظات (اختياري)", "Notes (optional)")}</label><textarea id="s-notes" rows="2" maxlength="500"></textarea>
       <p id="s-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${edit ? b("حفظ التغييرات", "Save changes") : b("إضافة الاشتراك", "Add subscription")}</button></div></form>`);
     const picked = new Set(); /* المتدربون المحددون عند الإضافة */
     if (!edit && S.presetProgram) { $("#s-program", d).value = S.presetProgram; S.presetProgram = null; }
-    const PD = { 1: "monthly", 3: "quarterly", 6: "semi", 12: "yearly", 0: "lifetime" };
-    const syncExp = () => { const v = $("#s-dur", d).value, st = $("#s-start", d).value; if (v === "c") return; if (v === "0") { $("#s-exp", d).value = ""; } else if (st) $("#s-exp", d).value = addMonths(st, +v); $("#s-plan", d).value = PD[v]; };
-    $("#s-dur", d).onchange = syncExp; $("#s-start", d).onchange = syncExp;
-    $("#s-exp", d).onchange = () => { $("#s-dur", d).value = "c"; $("#s-plan", d).value = "custom"; };
+    /* عند التعديل يبقى الانتهاء المخزَّن (قد يكون مجدَّدًا) ما لم يتغير تاريخ البدء */
+    const expFor = (uid) => { const st = $("#s-start", d).value; if (edit && sub.expires_at && st === ymd(sub.starts_at) && userOf(uid).role !== "admin") return ymd(sub.expires_at); return st ? subEnd(uid, st) : ""; };
+    const syncExp = () => { $("#s-exp", d).value = expFor(edit ? sub.user_id : null); };
+    $("#s-start", d).onchange = syncExp;
     if (edit) {
-      $("#s-plan", d).value = sub.plan; $("#s-status", d).value = sub.status; $("#s-notes", d).value = sub.notes || ""; $("#s-scope", d).value = sub.scope || "full";
-      $("#s-exp", d).value = sub.expires_at ? ymd(sub.expires_at) : ""; $("#s-dur", d).value = sub.expires_at ? "c" : "0";
+      syncExp(); $("#s-status", d).value = sub.status; $("#s-notes", d).value = sub.notes || ""; $("#s-scope", d).value = sub.scope || "full";
     } else {
       const count = () => { $("#s-count", d).textContent = b("المحددون: ", "Selected: ") + N(picked.size); };
       /* لا يظهر من له اشتراك سارٍ (أو معلّق) في البرنامج المختار؛ المنتهي يبقى ظاهرًا مع تنبيه لتجديده */
@@ -719,23 +724,24 @@
     $("[data-close]", d).onclick = () => d.close();
     $("#subf", d).onsubmit = async (e) => {
       e.preventDefault(); const err = $("#s-err", d), btn = $("[type=submit]", d); err.textContent = "";
-      const st = $("#s-start", d).value, ex = $("#s-exp", d).value;
+      const st = $("#s-start", d).value;
       if (!st) { err.textContent = b("حدّد تاريخ البدء.", "Pick a start date."); return; }
-      if (ex && ex < st) { err.textContent = b("تاريخ الانتهاء يجب أن يكون بعد تاريخ البدء.", "Expiry must be after the start date."); return; }
       const cid = edit ? sub.program_id : $("#s-program", d).value;
       if (!edit && !picked.size) { err.textContent = b("اختر متدربًا واحدًا على الأقل.", "Select at least one learner."); return; }
       const ce = !edit && window.KADM ? KADM.checkEnroll(cid) : ""; if (ce) { err.textContent = ce; return; }
       btn.disabled = true;
       try {
-        const base = { p_plan: $("#s-plan", d).value, p_expires: ex ? endISO(ex) : null, p_status: $("#s-status", d).value, p_notes: $("#s-notes", d).value };
+        const terms = (uid) => { const ex = expFor(uid); return { p_plan: ex ? "semi" : "lifetime", p_expires: ex ? endISO(ex) : null }; };
+        const base = { p_status: $("#s-status", d).value, p_notes: $("#s-notes", d).value };
         const starts = edit && st === ymd(sub.starts_at) ? sub.starts_at : startISO(st);
-        if (edit) { await rpc("admin_update_subscription", { p_id: sub.id, p_plan: base.p_plan, p_starts: starts, p_expires: base.p_expires, p_status: base.p_status, p_notes: base.p_notes, p_scope: $("#s-scope", d).value }); d.close(); await refresh(); toast(b("تم حفظ الاشتراك.", "Subscription saved.")); return; }
+        if (edit) { const t = terms(sub.user_id); if (starts === sub.starts_at && sub.expires_at && t.p_expires) { t.p_plan = sub.plan; t.p_expires = sub.expires_at; } await rpc("admin_update_subscription", { p_id: sub.id, p_plan: t.p_plan, p_starts: starts, p_expires: t.p_expires, p_status: base.p_status, p_notes: base.p_notes, p_scope: $("#s-scope", d).value }); d.close(); await refresh(); toast(b("تم حفظ الاشتراك.", "Subscription saved.")); return; }
         /* إضافة لكل متدرب محدد بالتتابع؛ من له اشتراك قائم في الدورة يُتخطى ويُذكر */
         let ok = 0; const fail = [];
         for (const uid of Array.from(picked)) {
           try {
             if (S.subs.some((x) => x.user_id === uid && x.program_id === cid && x.status !== "cancelled")) throw new Error("duplicate subscription");
-            await rpc("admin_add_subscription", { p_user: uid, p_program: cid, p_plan: base.p_plan, p_starts: starts, p_expires: base.p_expires, p_status: base.p_status, p_notes: base.p_notes, p_scope: $("#s-scope", d).value });
+            const t = terms(uid);
+            await rpc("admin_add_subscription", { p_user: uid, p_program: cid, p_plan: t.p_plan, p_starts: starts, p_expires: t.p_expires, p_status: base.p_status, p_notes: base.p_notes, p_scope: $("#s-scope", d).value });
             ok++; picked.delete(uid);
           } catch (x) { fail.push(uname(userOf(uid)) + ": " + serr(x)); }
         }
@@ -752,14 +758,15 @@
     const d = dialog(`<form class="adm-dlgf" id="extf"><h3>${reactivate ? b("إعادة التفعيل بتاريخ جديد", "Reactivate with new expiry") : expired ? b("تجديد الاشتراك", "Renew subscription") : b("تمديد الاشتراك", "Extend subscription")}</h3>
       <p>${esc(uname(userOf(s.user_id)))} · <span>${esc(cTitle(s.program_id))}</span></p>
       <dl class="adm-dl"><div><dt>${b("الانتهاء الحالي", "Current expiry")}</dt><dd>${cur ? fmtD(cur) : "—"}</dd></div></dl>
-      <div class="adm-chips" role="group" aria-label="${b("تمديد سريع", "Quick extend")}">${[30, 90, 180, 365].map((n) => `<button type="button" class="btn btn-line sm" data-add="${n}">+${N(n)} ${b("يوم", "d")}</button>`).join("")}</div>
-      <label for="x-exp">${b("تاريخ الانتهاء الجديد", "New expiry date")}</label><input id="x-exp" type="date" required min="${addDays(new Date(), 1)}">
-      <p id="x-prev" class="adm-prev" aria-live="polite">${b("اختر تاريخًا لمعاينة النتيجة.", "Pick a date to preview.")}</p>
+      ${expired ? "" : `<div class="adm-chips" role="group" aria-label="${b("مدة التمديد", "Extension period")}">${EXT.map(([k, a, e], i) => `<button type="button" class="btn sm ${i ? "btn-line" : "btn-gold"}" data-ext="${k}" aria-pressed="${!i}">${b(a, e)}</button>`).join("")}</div>`}
+      <label for="x-exp">${expired ? b("تاريخ الانتهاء الجديد (6 أشهر)", "New expiry date (6 months)") : b("تاريخ الانتهاء الجديد", "New expiry date")}</label><input id="x-exp" type="date" readonly tabindex="-1">
+      <p id="x-prev" class="adm-prev" aria-live="polite"></p>
       <p class="hint">${b("يُحدَّث السجل نفسه (بلا اشتراك مكرر) ويبقى تقدّم المتدرب كما هو.", "The same record is updated (no duplicate) and the learner's progress is kept.")}</p>
       <p id="x-err" class="adm-err" role="alert"></p><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="submit" class="btn btn-gold sm">${b("تأكيد", "Confirm")}</button></div></form>`);
     const prev = () => { const v = $("#x-exp", d).value; $("#x-prev", d).textContent = v ? b("الانتهاء الجديد: ", "New expiry: ") + fmtD(endISO(v)) + " (" + (cur && !expired ? "+" + N(Math.round((new Date(endISO(v)) - cur) / 864e5)) + b(" يوم عن الحالي", " days vs current") : N(Math.ceil((new Date(endISO(v)) - Date.now()) / 864e5)) + b(" يوم من اليوم", " days from today")) + ")" : ""; };
-    $$("[data-add]", d).forEach((x) => (x.onclick = () => { $("#x-exp", d).value = addDays(base, +x.dataset.add); prev(); }));
-    $("#x-exp", d).onchange = prev; $("[data-close]", d).onclick = () => d.close();
+    $("#x-exp", d).value = expired ? addMonths(ymd(base), SUB_MONTHS) : extTo(base, EXT[0][0]); prev();
+    $$("[data-ext]", d).forEach((x) => (x.onclick = () => { $$("[data-ext]", d).forEach((y) => { const on = y === x; y.classList.toggle("btn-gold", on); y.classList.toggle("btn-line", !on); y.setAttribute("aria-pressed", on); }); $("#x-exp", d).value = extTo(base, x.dataset.ext); prev(); }));
+    $("[data-close]", d).onclick = () => d.close();
     $("#extf", d).onsubmit = async (e) => {
       e.preventDefault(); const v = $("#x-exp", d).value, err = $("#x-err", d); err.textContent = "";
       if (!v || new Date(endISO(v)) <= Date.now() || (!expired && !reactivate && new Date(endISO(v)) <= cur)) { err.textContent = serr("new expiry must be later"); return; }
@@ -877,16 +884,16 @@
     if (!picked.length) return;
     const nameOf = (s) => uname(userOf(s.user_id)) + " · " + cTitle(s.program_id);
     if (act === "export") return downloadCsv("subscriptions-selected.csv", [["trainee_no", "name", "email", "program", "status", "start", "expiry"], ...picked.map((s) => [regNo(s), uname(userOf(s.user_id)), userOf(s.user_id).email || "", cTitle(s.program_id), eff(s), String(s.starts_at || "").slice(0, 10), String(s.expires_at || "").slice(0, 10)])]);
-    const fits = act === "cancel" ? (s) => eff(s) !== "cancelled" : act === "reactivate" ? (s) => eff(s) === "cancelled" && (!s.expires_at || live(s)) : act === "extend" ? (s) => eff(s) !== "cancelled" && !!s.expires_at : () => true;
+    const fits = act === "cancel" ? (s) => eff(s) !== "cancelled" : act === "reactivate" ? (s) => eff(s) === "cancelled" && (!s.expires_at || live(s)) : act === "extend" ? (s) => eff(s) !== "cancelled" && live(s) : () => true;
     const todo = picked.filter(fits), skip = picked.length - todo.length;
     if (!todo.length) return toast(act === "reactivate" ? b("لا اشتراك ملغى وغير منتهٍ في المحدد. المنتهي يُجدَّد بالتمديد.", "No cancelled, unexpired subscription selected.") : b("لا يوجد في المحدد ما ينطبق عليه الإجراء.", "Nothing in the selection fits this action."), true);
     const sk = skip ? " " + b("استُثني ما لا ينطبق عليه: ", "Skipped (not applicable): ") + N(skip) + "." : "";
     if (act === "extend") {
-      let days = 0;
-      const d = dialog(`<div class="adm-dlgf"><h3>${b("تمديد المحدد", "Extend selected")} (${N(todo.length)})</h3><p>${b("تُضاف المدة إلى تاريخ الانتهاء الحالي، وللمنتهي من اليوم.", "Added to the current expiry, or to today if expired.")}${sk}</p><div class="adm-chips">${[30, 90, 180, 365].map((n) => `<button type="button" class="btn btn-line sm" data-add="${n}">+${N(n)} ${b("يوم", "d")}</button>`).join("")}</div><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button></div></div>`);
-      await new Promise((res) => { $$("[data-add]", d).forEach((x) => (x.onclick = () => { days = +x.dataset.add; d.close(); })); $("[data-close]", d).onclick = () => d.close(); d.addEventListener("close", res); });
-      if (!days) return;
-      return bulkRun("s", todo, (s) => rpc("admin_extend_subscription", { p_id: s.id, p_new_expires: endISO(addDays(live(s) ? new Date(s.expires_at) : new Date(), days)) }));
+      let k = "";
+      const d = dialog(`<div class="adm-dlgf"><h3>${b("تمديد المحدد", "Extend selected")} (${N(todo.length)})</h3><p>${b("تُضاف المدة إلى تاريخ الانتهاء الحالي. المنتهي يُجدَّد من قائمة النقاط.", "Added to the current expiry. Renew expired ones from the row menu.")}${sk}</p><div class="adm-chips">${EXT.map(([x, a, e]) => `<button type="button" class="btn btn-line sm" data-ext="${x}">${b(a, e)}</button>`).join("")}</div><div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button></div></div>`);
+      await new Promise((res) => { $$("[data-ext]", d).forEach((x) => (x.onclick = () => { k = x.dataset.ext; d.close(); })); $("[data-close]", d).onclick = () => d.close(); d.addEventListener("close", res); });
+      if (!k) return;
+      return bulkRun("s", todo, (s) => rpc("admin_extend_subscription", { p_id: s.id, p_new_expires: endISO(extTo(new Date(s.expires_at), k)) }));
     }
     const [title, note, label, danger, fn] = act === "delete" ? [b("حذف الاشتراكات نهائيًا؟", "Delete subscriptions permanently?"), b("تُحذف مع سجل أحداثها ولا يمكن التراجع. حسابات المتدربين وتقدمهم تبقى.", "Deleted with their event log. Accounts and progress are kept."), b("حذف نهائي", "Delete permanently"), true, (s) => rpc("admin_delete_subscription", { p_id: s.id })]
       : act === "cancel" ? [b("إلغاء الاشتراكات؟", "Cancel subscriptions?"), b("يفقدون الوصول فورًا، ويمكن إعادة التفعيل لاحقًا.", "Access is lost immediately; you can reactivate later."), b("إلغاء الاشتراك", "Cancel subscriptions"), true, (s) => rpc("admin_cancel_subscription", { p_id: s.id, p_reason: null })]
