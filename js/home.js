@@ -376,7 +376,7 @@
     ${pillsGrp()}${progGroups()}${trademark()}</div></section>`;
   const sCourses = () => {
     const AP = availProgs(), soonN = window.PROGRAMS.length - AP.length;
-    return `<section class="sec"><div class="wrap">${secHead(b("ابدأ الآن", "Start Now"), b("الدورات المتاحة اليوم", "Courses available today"), b("ابدأ الآن بدورتَي " + AP.map((p) => p.code.replace(/[®™]/g, "")).join(" و") + (soonN ? "، والبقية قريبًا." : "."), "Start now with " + AP.map((p) => p.code.replace(/[®™]/g, "")).join(" and ") + (soonN ? "; the rest are coming soon." : ".")))}
+    return `<section class="sec"><div class="wrap">${secHead(b("قريبًا", "Coming soon"), b("دورات تنطلق قريبًا", "Courses launching soon"), b("ترقّبوا انطلاق دورتَي " + AP.map((p) => p.code.replace(/[®™]/g, "")).join(" و") + " قريبًا" + (soonN ? "، تليهما بقية البرامج تباعًا." : "."), "Look out for " + AP.map((p) => p.code.replace(/[®™]/g, "")).join(" and ") + ", launching soon" + (soonN ? "; the other programs will follow." : ".")))}
     <div class="grid3 two">${AP.map(programCard).join("")}</div></div></section>`;
   };
   const sBenefits = () => `<section class="sec"><div class="wrap">${secHead(b("لماذا تختارنا؟", "Why Choose Us?"), b("تعلّم منظّم يخدم هدفك المهني", "Structured learning that serves your career goal"))}
