@@ -52,10 +52,10 @@
       arabic: true, feeBy: [["الممارسون: $279\nالمفتوح: $349", "Practitioners: $279\nOpen path: $349"], ["الممارسون: $368\nالمفتوح: $473", "Practitioners: $368\nOpen path: $473"]],
       renew: ["30 وحدة PDU كل 3 سنوات", "30 PDUs every 3 years"] },
     { id: "apl", code: "APL™", url: U + "/advanced-project-leader-apl",
-      who: ["قادة المشاريع المتقدمون", "Advanced project leaders"],
+      who: ["محترفو المشاريع المتمرّسون\nمن يقودون مشاريع معقدة وعالية الأهمية", "Experienced project professionals\nPeople leading complex, high-stakes projects"],
       elig: ["شهادة PMP أو PgMP أو PfMP سارية\nمتاحة حاليًا عبر المؤسسات المعتمدة من PMI فقط، وللأفراد من خارجها في الربع الثاني 2027", "An active PMP, PgMP or PfMP\nCurrently only through PMI-accredited organisations; open to others in Q2 2027"],
       train: ["برنامج تقييم APL لدى مؤسسة معتمدة", "An APL evaluation program at an accredited organisation"],
-      exam: ["امتحان، وحتى 3 محاولات خلال سنة", "An exam, up to 3 attempts within one year"],
+      exam: ["60 سؤالًا، 120 دقيقة\nحتى 3 محاولات خلال سنة", "60 questions, 120 minutes\nUp to 3 attempts within one year"], arabic: true,
       renew: ["60 وحدة PDU كل 3 سنوات مع رسم تجديد", "60 PDUs every 3 years plus a renewal fee"] },
   ];
   const ROWS = [["who", "لمن؟", "Who is it for?"], ["elig", "الشروط", "Eligibility"], ["train", "التدريب", "Training"], ["exam", "الامتحان", "Exam"],
