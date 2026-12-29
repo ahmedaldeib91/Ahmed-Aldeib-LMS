@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-29","commit":"pgmp-fees","title":"رسوم PgMP من pmi.org","changes":["560$ للعضو و700$ لغيره"],"files":["js/cert-compare.js"]},
     {"date":"2026-12-29","commit":"apl-official","title":"إكمال بيانات APL من pmi.org","changes":["60 سؤالًا في 120 دقيقة، ومتاح بالعربية، ولمن الشهادة"],"files":["js/cert-compare.js"]},
     {"date":"2026-12-29","commit":"cspp-official","title":"إكمال بيانات CSPP من pmi.org","changes":["رسوم المسارين، وشروط الأهلية، ولمن الشهادة"],"files":["js/cert-compare.js"]},
     {"date":"2026-12-29","commit":"cpmai-official","title":"تصحيح رسوم PMI-CPMAI من pmi.org","changes":["490$ للعضو و630$ لغيره، بدل 699$ و899$"],"files":["js/cert-compare.js"]},

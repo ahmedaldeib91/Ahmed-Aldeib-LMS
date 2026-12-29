@@ -16,7 +16,7 @@
       train: ["35 ساعة (أو CAPM سارية)", "35 hours (or an active CAPM)"], exam: ["180 سؤالًا، 4 ساعات", "180 questions, 4 hours"], arabic: true, fee: ["$284", "$575"], renew: ["60 وحدة PDU كل 3 سنوات", "60 PDUs every 3 years"] },
     { id: "pgmp", code: "PgMP®", url: U + "/program-management-pgmp",
       who: ["مديرو البرامج\nمن يشرفون على عدة مشاريع مترابطة", "Program managers\nPeople overseeing multiple related projects"], elig: ["بكالوريوس: 4 سنوات مشاريع (أو PMP) و4 سنوات برامج. دونه: 7 سنوات برامج", "Bachelor's: 4 years project (or PMP) and 4 years program. Without: 7 years program"],
-      exam: ["170 سؤالًا، 4 ساعات (بعد مراجعة لجنة)", "170 questions, 4 hours (after panel review)"], arabic: false, renew: ["60 وحدة PDU كل 3 سنوات", "60 PDUs every 3 years"] },
+      exam: ["170 سؤالًا، 4 ساعات (بعد مراجعة لجنة)", "170 questions, 4 hours (after panel review)"], arabic: false, fee: ["$560", "$700"], renew: ["60 وحدة PDU كل 3 سنوات", "60 PDUs every 3 years"] },
     { id: "pfmp", code: "PfMP®", url: U + "/portfolio-management-pfmp",
       who: ["مديرو المحافظ\nمن يوزعون الموارد حسب أولويات المؤسسة", "Portfolio managers\nPeople allocating resources to organizational priorities"], elig: ["خبرة مهنية 8 سنوات، منها في المحافظ 4 (بكالوريوس) أو 7 (ثانوية)، خلال آخر 15 سنة", "8 years' business experience, 4 in portfolios (bachelor's) or 7 (secondary), within the last 15 years"],
       train: ["لا يشترط", "Not required"], fee: ["$800", "$1,000"],
