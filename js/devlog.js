@@ -38,6 +38,10 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-29","commit":"cpmai-official","title":"تصحيح رسوم PMI-CPMAI من pmi.org","changes":["490$ للعضو و630$ لغيره، بدل 699$ و899$"],"files":["js/cert-compare.js"]},
+    {"date":"2026-12-29","commit":"sp-official","title":"تصحيح بيانات PMI-SP من pmi.org","changes":["رسم العضو 364$ بدل 520$، وإضافة مسار برنامج GAC"],"files":["js/cert-compare.js"]},
+    {"date":"2026-12-29","commit":"who-data","title":"توضيح صف «لمن؟» في مقارنة الشهادات","changes":["فئات كل شهادة، وعدد حاملي PMP (أكثر من 1.7 مليون)"],"files":["js/cert-compare.js"]},
+    {"date":"2026-12-29","commit":"pba-data","title":"إكمال بيانات PMI-PBA","changes":["رسوم 405$ و555$، وغير متاح بالعربية، والخبرة خلال آخر 8 سنوات"],"files":["js/cert-compare.js"]},
     {"date":"2026-12-29","commit":"pfmp-data","title":"إكمال بيانات PfMP","changes":["رسوم 800$ و1,000$، وبيان أن التدريب غير مشترط، وأن الخبرة خلال آخر 15 سنة"],"files":["js/cert-compare.js"]},
     {"date":"2026-12-29","commit":"sp-data","title":"إكمال بيانات PMI-SP","changes":["رسوم 520$ و670$، ولغة الامتحان، وتوضيح الشروط والتدريب"],"files":["js/cert-compare.js"]},
     {"date":"2026-12-29","commit":"cpmai-fees","title":"رسوم PMI-CPMAI في المقارنة","changes":["699$ للعضو و899$ لغيره، شاملة دورة التحضير (من مواقع تدريبية)"],"files":["js/cert-compare.js"]},
