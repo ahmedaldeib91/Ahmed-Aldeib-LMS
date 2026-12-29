@@ -1,5 +1,6 @@
 /* قسم «قارن بين الشهادات» في صفحة «عن المعهد».
    المصدر pmi.org: الست الأولى من أدلة js/cert-guide.js (ديسمبر 2026)، والبقية من صفحات وأدلة pmi.org (29/12/2026).
+   رسوم CPMAI من مواقع تدريبية (لم تظهر على pmi.org) بموافقة المالك.
    ما لم يُتحقق منه يبقى فارغًا ويظهر «راجع pmi.org» — لا تكتب رقمًا دون مصدر. راجِع الأرقام دوريًا. */
 (function () {
   "use strict";
@@ -35,11 +36,13 @@
       who: ["محللو الأعمال", "Business analysts"], elig: ["خبرة تحليل أعمال 36 شهرًا (بكالوريوس) أو 60 (ثانوية)", "36 months of business analysis (bachelor's) or 60 (secondary)"],
       train: ["35 ساعة", "35 hours"], exam: ["200 سؤال، 4 ساعات", "200 questions, 4 hours"], renew: ["60 وحدة PDU كل 3 سنوات", "60 PDUs every 3 years"] },
     { id: "sp", code: "PMI-SP®", url: U + "/scheduling-sp",
-      who: ["مختصو الجدولة الزمنية", "Scheduling specialists"], elig: ["خبرة جدولة 24 شهرًا (بكالوريوس) أو 40 (ثانوية)", "24 months of scheduling (bachelor's) or 40 (secondary)"],
-      train: ["30 ساعة (بكالوريوس) أو 40", "30 hours (bachelor's) or 40"], exam: ["170 سؤالًا، 3.5 ساعات", "170 questions, 3.5 hours"], renew: ["30 وحدة PDU كل 3 سنوات", "30 PDUs every 3 years"] },
+      who: ["مختصو الجدولة الزمنية", "Scheduling specialists"],
+      elig: ["خبرة في الجدولة خلال آخر 5 سنوات:\nبكالوريوس: 24 شهرًا\nثانوية: 40 شهرًا", "Scheduling experience in the past 5 years:\nBachelor's: 24 months\nSecondary: 40 months"],
+      train: ["تعليم في الجدولة:\nبكالوريوس: 30 ساعة\nثانوية: 40 ساعة", "Scheduling education:\nBachelor's: 30 hours\nSecondary: 40 hours"],
+      exam: ["170 سؤالًا، 3.5 ساعات", "170 questions, 3.5 hours"], arabic: false, fee: ["$520", "$670"], renew: ["30 وحدة PDU كل 3 سنوات", "30 PDUs every 3 years"] },
     { id: "cpmai", code: "PMI-CPMAI™", url: U + "/ai-project-management-cpmai",
       who: ["من يديرون مشاريع الذكاء الاصطناعي", "People who manage AI projects"], elig: ["لا تشترط خبرة", "No experience required"],
-      train: ["دورة التحضير من PMI (إلزامية)", "PMI's exam prep course (required)"], exam: ["120 سؤالًا، 160 دقيقة", "120 questions, 160 minutes"], arabic: true, renew: ["30 وحدة PDU كل 3 سنوات", "30 PDUs every 3 years"] },
+      train: ["دورة التحضير من PMI (إلزامية)، وسعرها ضمن الرسم", "PMI's exam prep course (required), included in the fee"], exam: ["120 سؤالًا، 160 دقيقة", "120 questions, 160 minutes"], arabic: true, fee: ["$699", "$899"], renew: ["30 وحدة PDU كل 3 سنوات", "30 PDUs every 3 years"] },
     { id: "cspp", code: "CSPP™", url: U + "/sustainability-cspp",
       who: ["من يدمجون الاستدامة في المشاريع", "People who build sustainability into projects"],
       elig: ["مسار الممارسين: شهادة إدارة مشاريع سارية أو ماجستير إدارة مشاريع\nالمسار المفتوح: ثانوية أو ما يعادلها", "Practitioners: an active project management certification or a master's in project management\nOpen path: secondary diploma or equivalent"],
@@ -47,8 +50,12 @@
       exam: ["الممارسون: 100 سؤال، 120 دقيقة\nالمفتوح: 145 سؤالًا، 175 دقيقة", "Practitioners: 100 questions, 120 minutes\nOpen path: 145 questions, 175 minutes"],
       arabic: true, feeNote: ["ضمن حزمة الدورة والامتحان، والسعر على pmi.org", "Sold as a course and exam bundle; price on pmi.org"],
       renew: ["30 وحدة PDU كل 3 سنوات", "30 PDUs every 3 years"] },
-    { id: "apl", code: "APL™", url: U,
-      who: ["قادة المشاريع المتقدمون", "Advanced project leaders"], elig: ["تقدير يقوم على تقييم الأقران", "Recognition based on peer review"] },
+    { id: "apl", code: "APL™", url: U + "/advanced-project-leader-apl",
+      who: ["قادة المشاريع المتقدمون", "Advanced project leaders"],
+      elig: ["شهادة PMP أو PgMP أو PfMP سارية\nمتاحة حاليًا عبر المؤسسات المعتمدة من PMI فقط، وللأفراد من خارجها في الربع الثاني 2027", "An active PMP, PgMP or PfMP\nCurrently only through PMI-accredited organisations; open to others in Q2 2027"],
+      train: ["برنامج تقييم APL لدى مؤسسة معتمدة", "An APL evaluation program at an accredited organisation"],
+      exam: ["امتحان، وحتى 3 محاولات خلال سنة", "An exam, up to 3 attempts within one year"],
+      renew: ["60 وحدة PDU كل 3 سنوات مع رسم تجديد", "60 PDUs every 3 years plus a renewal fee"] },
   ];
   const ROWS = [["who", "لمن؟", "Who is it for?"], ["elig", "الشروط", "Eligibility"], ["train", "التدريب", "Training"], ["exam", "الامتحان", "Exam"],
     ["arabic", "الامتحان بالعربية", "Exam in Arabic"], ["fee0", "رسم العضو", "Member fee"], ["fee1", "رسم غير العضو", "Non-member fee"], ["renew", "التجديد", "Renewal"]];
@@ -95,7 +102,7 @@
       const b = (a, e) => (l === "en" ? e : a);
       return `<section class="sec" id="cmp"><div class="wrap"><header class="sec-h rv"><p class="eyebrow">${b("الشهادات", "Certifications")}</p><h2>${b("قارن بين الشهادات", "Compare certifications")}</h2><p class="lead">${b("ضع الشهادات جنبًا إلى جنب لتعرف أيها يناسبك.", "Put certifications side by side to see which one suits you.")}</p></header>
         <div id="cmp-box">${body()}</div>
-        <p class="note">${b("المعلومات من pmi.org في ديسمبر 2026. الرسوم والشروط تتغير وتختلف حسب المنطقة، فتأكد منها على pmi.org قبل التسجيل.", "Information from pmi.org as of December 2026. Fees and requirements change and vary by region; confirm on pmi.org before registering.")}</p>
+        <p class="note">${b("المعلومات من pmi.org في ديسمبر 2026، عدا رسوم PMI-CPMAI ورسوم PMI-SP ولغة امتحانها فمن مواقع تدريبية. الرسوم والشروط تتغير وتختلف حسب المنطقة، فتأكد منها على pmi.org قبل التسجيل.", "Information from pmi.org as of December 2026, except PMI-CPMAI fees and PMI-SP fees and exam language, which come from training providers. Fees and requirements change and vary by region; confirm on pmi.org before registering.")}</p>
       </div></section>`;
     },
   };

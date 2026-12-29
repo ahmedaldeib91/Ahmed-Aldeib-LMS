@@ -25,7 +25,7 @@
         ["PMP®", "Project Management Professional", b("محترف إدارة المشاريع", "Project Management Professional"), b("خبرة 3 سنوات فأكثر", "3+ years of experience"), "pmp"],
         ["PgMP®", "Program Management Professional", b("محترف إدارة البرامج", "Program Management Professional"), b("خبرة 4–7 سنوات", "4–7 years of experience")],
         ["PfMP®", "Portfolio Management Professional", b("محترف إدارة المحافظ", "Portfolio Management Professional"), b("خبرة 8 سنوات فأكثر", "8+ years of experience")],
-        ["APL™", "Advanced Project Leader", b("قائد المشاريع المتقدم", "Advanced Project Leader"), b("تقدير يقوم على تقييم الأقران", "Recognition based on peer review")]];
+        ["APL™", "Advanced Project Leader", b("قائد المشاريع المتقدم", "Advanced Project Leader"), b("تتطلب PMP أو PgMP أو PfMP", "Requires PMP, PgMP or PfMP")]];
       const spec = [["PMI-PMOCP™", "PMO Certified Professional", b("محترف مكاتب إدارة المشاريع", "PMO Certified Professional"), b("خبرة 3 سنوات فأكثر", "3+ years of experience"), "pmocp"],
         ["PMI-ACP®", "Agile Certified Practitioner", b("ممارس رشيق معتمد", "Agile Certified Practitioner"), b("خبرة سنتين فأكثر", "2+ years of experience"), "acp"],
         ["PMI-RMP®", "Risk Management Professional", b("محترف إدارة المخاطر", "Risk Management Professional"), b("خبرة 3–5 سنوات", "3–5 years of experience"), "rmp"],

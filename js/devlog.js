@@ -38,6 +38,9 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-29","commit":"sp-data","title":"إكمال بيانات PMI-SP","changes":["رسوم 520$ و670$، ولغة الامتحان، وتوضيح الشروط والتدريب"],"files":["js/cert-compare.js"]},
+    {"date":"2026-12-29","commit":"cpmai-fees","title":"رسوم PMI-CPMAI في المقارنة","changes":["699$ للعضو و899$ لغيره، شاملة دورة التحضير (من مواقع تدريبية)"],"files":["js/cert-compare.js"]},
+    {"date":"2026-12-29","commit":"apl-data","title":"تصحيح بيانات APL","changes":["شروط APL وبرنامج التقييم والامتحان والتجديد في المقارنة وبطاقة «عن المعهد»"],"files":["js/cert-compare.js","js/institute.js"]},
     {"date":"2026-12-29","commit":"cspp-data","title":"توضيح بيانات CSPP في المقارنة","changes":["مساران واضحان للشروط والتدريب والامتحان، والامتحان متاح بالعربية"],"files":["js/cert-compare.js","css/styles.css"]},
     {"date":"2026-12-29","commit":"capm-pdu","title":"تجديد CAPM: 15 وحدة PDU","changes":["إضافة 15 وحدة PDU كل 3 سنوات في المقارنة ودليل CAPM"],"files":["js/cert-compare.js","js/cert-guide.js"]},
     {"date":"2026-12-29","commit":"cert-compare","title":"قارن بين شهادات PMI","changes":["قسم في «عن المعهد»: يختار الزائر شهادتين أو ثلاثًا ويراها جنبًا إلى جنب"],"files":["js/cert-compare.js","js/institute.js","css/styles.css"]},
