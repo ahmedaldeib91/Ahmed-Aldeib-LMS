@@ -60,6 +60,19 @@
   ];
   const ROWS = [["who", "لمن؟", "Who is it for?"], ["elig", "الشروط", "Eligibility"], ["train", "التدريب", "Training"], ["exam", "الامتحان", "Exam"],
     ["arabic", "الامتحان بالعربية", "Exam in Arabic"], ["fee0", "رسم العضو", "Member fee"], ["fee1", "رسم غير العضو", "Non-member fee"], ["renew", "التجديد", "Renewal"]];
+  const COLOR = { capm: "#0f766e", pmp: "#1d4ed8", pgmp: "#6d28d9", pfmp: "#9d174d", acp: "#b45309", pmocp: "#0e7490", rmp: "#b91c1c", pmicp: "#92400e", pba: "#4338ca", sp: "#047857", cpmai: "#7e22ce", cspp: "#15803d", apl: "#475569" };
+  const ICON = {
+    who: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+    elig: '<path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/>',
+    train: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 3 9 3 12 0v-5"/>',
+    exam: '<path d="M7 3h10v18H7z"/><path d="M10 8h4M10 12h4M10 16h2"/>',
+    arabic: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+    fee0: '<path d="M3 7h18v10H3z"/><circle cx="12" cy="12" r="2.5"/>',
+    fee1: '<path d="M3 7h18v10H3z"/><circle cx="12" cy="12" r="2.5"/>',
+    renew: '<path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/>',
+  };
+  const icon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+  const tint = (c) => `style="--c:${COLOR[c.id]}"`;
   let picked = ["capm", "pmp"], lang = "ar";
 
   function body() {
@@ -67,21 +80,24 @@
     const list = picked.map((id) => CERTS.find((c) => c.id === id));
     const none = `<span class="cmp-na">${b("راجع pmi.org", "See pmi.org")}</span>`;
     const val = (c, k) => {
-      if (k === "arabic") return c.arabic === undefined ? none : c.arabic ? b("متاح", "Available") : b("غير متاح", "Not available");
-      if ((k === "fee0" || k === "fee1") && c.feeBy) return `<b>${c.feeBy[k === "fee0" ? 0 : 1][i]}</b>`;
-      if (k === "fee0" || k === "fee1") return c.fee ? `<b dir="ltr">${c.fee[k === "fee0" ? 0 : 1]}</b>` : c.feeNote ? `<span class="cmp-na">${c.feeNote[i]}</span>` : none;
-      return c[k] ? c[k][i] : none;
+      if (k === "arabic") return c.arabic === undefined ? none : `<em class="cmp-tag ${c.arabic ? "yes" : "no"}">${c.arabic ? "✓ " + b("متاح", "Available") : "✕ " + b("غير متاح", "Not available")}</em>`;
+      if ((k === "fee0" || k === "fee1") && c.feeBy) return `<b class="cmp-price two">${c.feeBy[k === "fee0" ? 0 : 1][i]}</b>`;
+      if (k === "fee0" || k === "fee1") return c.fee ? `<b class="cmp-price" dir="ltr">${c.fee[k === "fee0" ? 0 : 1]}</b>` : c.feeNote ? `<span class="cmp-na">${c.feeNote[i]}</span>` : none;
+      if (!c[k]) return none;
+      if (k !== "who") return c[k][i];
+      const [first, ...rest] = c[k][i].split("\n");
+      return `<strong>${first}</strong>${rest.length ? `<span>${rest.join("\n")}</span>` : ""}`;
     };
     return `<div class="cmp-chips" role="group" aria-label="${b("اختر الشهادات", "Choose certifications")}">${CERTS.map((c) => {
       const on = picked.includes(c.id);
-      return `<button type="button" class="cmp-chip" dir="ltr" data-cmp="${c.id}" aria-pressed="${on}"${!on && picked.length >= MAX ? " disabled" : ""}>${c.code}</button>`;
+      return `<button type="button" class="cmp-chip" dir="ltr" ${tint(c)} data-cmp="${c.id}" aria-pressed="${on}"${!on && picked.length >= MAX ? " disabled" : ""}>${c.code}</button>`;
     }).join("")}</div>
     <p class="cmp-hint">${b("اختر شهادتين أو ثلاثًا. لتبديل شهادة ألغِ اختيار أخرى أولًا.", "Choose two or three. To swap one, unselect another first.")}</p>
     ${list.length < 2 ? `<p class="cmp-empty">${b("اختر شهادتين على الأقل لتظهر المقارنة.", "Choose at least two to compare.")}</p>` : `
     <div class="cmp" role="table" aria-label="${b("مقارنة الشهادات", "Certification comparison")}" style="--n:${list.length}">
-      <div class="cmp-head" role="row">${list.map((c) => `<b role="columnheader" dir="ltr">${c.code}</b>`).join("")}</div>
-      ${ROWS.map((r) => `<div class="cmp-row" role="row"><span class="cmp-k" role="rowheader">${b(r[1], r[2])}</span>${list.map((c) => `<span role="cell">${val(c, r[0])}</span>`).join("")}</div>`).join("")}
-      <div class="cmp-row cmp-go" role="row">${list.map((c) => `<span role="cell">${c.p ? `<a class="btn btn-blue sm" href="#/program/${c.p}">${b("تفاصيل البرنامج", "Program details")}</a>` : ""}<a href="${c.url}" target="_blank" rel="noopener noreferrer">pmi.org</a></span>`).join("")}</div>
+      <div class="cmp-head" role="row">${list.map((c) => `<b role="columnheader" dir="ltr" ${tint(c)}>${c.code}</b>`).join("")}</div>
+      ${ROWS.map((r) => `<div class="cmp-row r-${r[0]}" role="row"><span class="cmp-k" role="rowheader"><i>${icon(r[0])}${b(r[1], r[2])}</i></span>${list.map((c) => `<span role="cell" ${tint(c)}>${val(c, r[0])}</span>`).join("")}</div>`).join("")}
+      <div class="cmp-row cmp-go" role="row">${list.map((c) => `<span role="cell" ${tint(c)}>${c.p ? `<a class="btn sm cmp-btn" href="#/program/${c.p}">${b("تفاصيل البرنامج", "Program details")}</a>` : ""}<a href="${c.url}" target="_blank" rel="noopener noreferrer">pmi.org ↗</a></span>`).join("")}</div>
     </div>`}`;
   }
 
