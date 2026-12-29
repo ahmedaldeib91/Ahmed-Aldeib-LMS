@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-29","commit":"pfmp-data","title":"إكمال بيانات PfMP","changes":["رسوم 800$ و1,000$، وبيان أن التدريب غير مشترط، وأن الخبرة خلال آخر 15 سنة"],"files":["js/cert-compare.js"]},
     {"date":"2026-12-29","commit":"sp-data","title":"إكمال بيانات PMI-SP","changes":["رسوم 520$ و670$، ولغة الامتحان، وتوضيح الشروط والتدريب"],"files":["js/cert-compare.js"]},
     {"date":"2026-12-29","commit":"cpmai-fees","title":"رسوم PMI-CPMAI في المقارنة","changes":["699$ للعضو و899$ لغيره، شاملة دورة التحضير (من مواقع تدريبية)"],"files":["js/cert-compare.js"]},
     {"date":"2026-12-29","commit":"apl-data","title":"تصحيح بيانات APL","changes":["شروط APL وبرنامج التقييم والامتحان والتجديد في المقارنة وبطاقة «عن المعهد»"],"files":["js/cert-compare.js","js/institute.js"]},

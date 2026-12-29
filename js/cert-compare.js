@@ -18,7 +18,8 @@
       who: ["مديرو البرامج", "Program managers"], elig: ["بكالوريوس: 4 سنوات مشاريع (أو PMP) و4 سنوات برامج. دونه: 7 سنوات برامج", "Bachelor's: 4 years project (or PMP) and 4 years program. Without: 7 years program"],
       exam: ["170 سؤالًا، 4 ساعات (بعد مراجعة لجنة)", "170 questions, 4 hours (after panel review)"], arabic: false, renew: ["60 وحدة PDU كل 3 سنوات", "60 PDUs every 3 years"] },
     { id: "pfmp", code: "PfMP®", url: U + "/portfolio-management-pfmp",
-      who: ["مديرو المحافظ", "Portfolio managers"], elig: ["خبرة مهنية 8 سنوات، منها في المحافظ 4 (بكالوريوس) أو 7 (ثانوية)", "8 years' business experience, 4 in portfolios (bachelor's) or 7 (secondary)"],
+      who: ["مديرو المحافظ", "Portfolio managers"], elig: ["خبرة مهنية 8 سنوات، منها في المحافظ 4 (بكالوريوس) أو 7 (ثانوية)، خلال آخر 15 سنة", "8 years' business experience, 4 in portfolios (bachelor's) or 7 (secondary), within the last 15 years"],
+      train: ["لا يشترط", "Not required"], fee: ["$800", "$1,000"],
       exam: ["170 سؤالًا، 4 ساعات (بعد مراجعة لجنة)", "170 questions, 4 hours (after panel review)"], arabic: false, renew: ["60 وحدة PDU كل 3 سنوات", "60 PDUs every 3 years"] },
     { id: "acp", code: "PMI-ACP®", p: "acp", url: U + "/agile-acp",
       who: ["ممارسو Agile", "Agile practitioners"], elig: ["ثانوية فأعلى، وخبرة سنتين في Agile (أو سنة مع شهادة Agile)", "Secondary diploma or higher, 2 years agile (or 1 with an agile certification)"],
@@ -102,7 +103,7 @@
       const b = (a, e) => (l === "en" ? e : a);
       return `<section class="sec" id="cmp"><div class="wrap"><header class="sec-h rv"><p class="eyebrow">${b("الشهادات", "Certifications")}</p><h2>${b("قارن بين الشهادات", "Compare certifications")}</h2><p class="lead">${b("ضع الشهادات جنبًا إلى جنب لتعرف أيها يناسبك.", "Put certifications side by side to see which one suits you.")}</p></header>
         <div id="cmp-box">${body()}</div>
-        <p class="note">${b("المعلومات من pmi.org في ديسمبر 2026، عدا رسوم PMI-CPMAI ورسوم PMI-SP ولغة امتحانها فمن مواقع تدريبية. الرسوم والشروط تتغير وتختلف حسب المنطقة، فتأكد منها على pmi.org قبل التسجيل.", "Information from pmi.org as of December 2026, except PMI-CPMAI fees and PMI-SP fees and exam language, which come from training providers. Fees and requirements change and vary by region; confirm on pmi.org before registering.")}</p>
+        <p class="note">${b("المعلومات من pmi.org في ديسمبر 2026، عدا رسوم PMI-CPMAI وPfMP ورسوم PMI-SP ولغة امتحانها فمن مصادر تدريبية. الرسوم والشروط تتغير وتختلف حسب المنطقة، فتأكد منها على pmi.org قبل التسجيل.", "Information from pmi.org as of December 2026, except PMI-CPMAI and PfMP fees, and PMI-SP fees and exam language, which come from training providers. Fees and requirements change and vary by region; confirm on pmi.org before registering.")}</p>
       </div></section>`;
     },
   };
