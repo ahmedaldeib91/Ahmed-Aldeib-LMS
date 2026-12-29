@@ -38,11 +38,12 @@
         ["قدّم طلبك على pmi.org.", "Apply on pmi.org."],
         ["ادفع الرسوم.", "Pay the fee."],
         ["احجز موعد الامتحان.", "Schedule your exam."],
-        ["اجتز الامتحان خلال سنة.", "Pass the exam within one year."]],
+        ["اجتز الامتحان خلال سنة.", "Pass the exam within one year."],
+        ["حافظ على الشهادة: 15 وحدة PDU كل 3 سنوات.", "Maintain it: 15 PDUs every three years."]],
       faq: [["هل أحتاج خبرة عملية؟", "Do I need work experience?", "لا، يكفي 23 ساعة تعليمية.", "No. 23 hours of education are enough."],
         ["ما الفرق بينها وبين PMP؟", "How is it different from the PMP?", "CAPM للمبتدئين، وPMP لمن قادوا مشاريع فعلًا.", "CAPM is for beginners; PMP is for people who have already led projects."],
         ["هل أحتاج عضوية PMI؟", "Do I need PMI membership?", "لا، لكنها تخفّض رسم الامتحان.", "No, but it lowers the exam fee."],
-        ["هل تنتهي صلاحيتها؟", "Does it expire?", "نعم، ما لم تُجدَّد كل 3 سنوات.", "Yes, unless renewed every 3 years."]]
+        ["هل تنتهي صلاحيتها؟", "Does it expire?", "تحتاج 15 وحدة PDU كل 3 سنوات للتجديد.", "You need 15 PDUs every three years to renew."]]
     },
     pmp: {
       url: "https://www.pmi.org/certifications/project-management-pmp",

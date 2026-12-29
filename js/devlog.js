@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-29","commit":"capm-pdu","title":"تجديد CAPM: 15 وحدة PDU","changes":["إضافة 15 وحدة PDU كل 3 سنوات في المقارنة ودليل CAPM"],"files":["js/cert-compare.js","js/cert-guide.js"]},
     {"date":"2026-12-29","commit":"cert-compare","title":"قارن بين شهادات PMI","changes":["قسم في «عن المعهد»: يختار الزائر شهادتين أو ثلاثًا ويراها جنبًا إلى جنب"],"files":["js/cert-compare.js","js/institute.js","css/styles.css"]},
     {"date":"2026-12-29","commit":"trial-sizes","title":"عدد أسئلة أكبر في الاختبار التجريبي","changes":["خيارات 60 و70 و80 سؤالًا، وأصبح في الاختبار 80 سؤالًا"],"files":["js/trial.js"]},
     {"date":"2026-12-28","commit":"trial-shuffle","title":"خلط أسئلة الاختبار التجريبي وخياراته","changes":["ترتيب جديد للأسئلة ولخيارات الإجابة في كل محاولة"],"files":["js/trial.js"]},

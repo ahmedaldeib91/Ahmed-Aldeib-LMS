@@ -9,7 +9,7 @@
   const CERTS = [
     { id: "capm", code: "CAPM®", p: "capm", url: U + "/certified-associate-capm",
       who: ["المبتدئون والخريجون", "Beginners and graduates"], elig: ["ثانوية أو ما يعادلها، دون خبرة", "Secondary diploma; no experience"],
-      train: ["23 ساعة", "23 hours"], exam: ["150 سؤالًا، 3 ساعات", "150 questions, 3 hours"], arabic: true, fee: ["$158", "$210"], renew: ["كل 3 سنوات", "Every 3 years"] },
+      train: ["23 ساعة", "23 hours"], exam: ["150 سؤالًا، 3 ساعات", "150 questions, 3 hours"], arabic: true, fee: ["$158", "$210"], renew: ["15 وحدة PDU كل 3 سنوات", "15 PDUs every 3 years"] },
     { id: "pmp", code: "PMP®", p: "pmp", url: U + "/project-management-pmp",
       who: ["من يقودون المشاريع", "People who lead projects"], elig: ["خبرة 3 سنوات (بكالوريوس)، 4 (دبلوم متوسط)، 5 (ثانوية)", "3 years' experience (bachelor's), 4 (associate), 5 (secondary)"],
       train: ["35 ساعة (أو CAPM سارية)", "35 hours (or an active CAPM)"], exam: ["180 سؤالًا، 4 ساعات", "180 questions, 4 hours"], arabic: true, fee: ["$284", "$575"], renew: ["60 وحدة PDU كل 3 سنوات", "60 PDUs every 3 years"] },
