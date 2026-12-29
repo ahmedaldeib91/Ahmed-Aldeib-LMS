@@ -41,8 +41,12 @@
       who: ["من يديرون مشاريع الذكاء الاصطناعي", "People who manage AI projects"], elig: ["لا تشترط خبرة", "No experience required"],
       train: ["دورة التحضير من PMI (إلزامية)", "PMI's exam prep course (required)"], exam: ["120 سؤالًا، 160 دقيقة", "120 questions, 160 minutes"], arabic: true, renew: ["30 وحدة PDU كل 3 سنوات", "30 PDUs every 3 years"] },
     { id: "cspp", code: "CSPP™", url: U + "/sustainability-cspp",
-      who: ["المهتمون بالاستدامة في المشاريع", "Sustainability in projects"], elig: ["حاملو شهادة مشاريع، أو ثانوية مع تدريب", "Project certification holders, or a secondary diploma plus training"],
-      train: ["12 ساعة لحاملي الشهادات، 20 لغيرهم", "12 hours if certified, 20 otherwise"], exam: ["100 سؤال، ساعتان (لحاملي الشهادات) أو 145 سؤالًا، 175 دقيقة", "100 questions, 2 hours (certified) or 145 questions, 175 minutes"], renew: ["30 وحدة PDU كل 3 سنوات", "30 PDUs every 3 years"] },
+      who: ["من يدمجون الاستدامة في المشاريع", "People who build sustainability into projects"],
+      elig: ["مسار الممارسين: شهادة إدارة مشاريع سارية أو ماجستير إدارة مشاريع\nالمسار المفتوح: ثانوية أو ما يعادلها", "Practitioners: an active project management certification or a master's in project management\nOpen path: secondary diploma or equivalent"],
+      train: ["الممارسون: 12 ساعة في الاستدامة\nالمفتوح: 20 ساعة", "Practitioners: 12 hours in sustainability\nOpen path: 20 hours"],
+      exam: ["الممارسون: 100 سؤال، 120 دقيقة\nالمفتوح: 145 سؤالًا، 175 دقيقة", "Practitioners: 100 questions, 120 minutes\nOpen path: 145 questions, 175 minutes"],
+      arabic: true, feeNote: ["ضمن حزمة الدورة والامتحان، والسعر على pmi.org", "Sold as a course and exam bundle; price on pmi.org"],
+      renew: ["30 وحدة PDU كل 3 سنوات", "30 PDUs every 3 years"] },
     { id: "apl", code: "APL™", url: U,
       who: ["قادة المشاريع المتقدمون", "Advanced project leaders"], elig: ["تقدير يقوم على تقييم الأقران", "Recognition based on peer review"] },
   ];
@@ -56,7 +60,7 @@
     const none = `<span class="cmp-na">${b("راجع pmi.org", "See pmi.org")}</span>`;
     const val = (c, k) => {
       if (k === "arabic") return c.arabic === undefined ? none : c.arabic ? b("متاح", "Available") : b("غير متاح", "Not available");
-      if (k === "fee0" || k === "fee1") return c.fee ? `<b dir="ltr">${c.fee[k === "fee0" ? 0 : 1]}</b>` : none;
+      if (k === "fee0" || k === "fee1") return c.fee ? `<b dir="ltr">${c.fee[k === "fee0" ? 0 : 1]}</b>` : c.feeNote ? `<span class="cmp-na">${c.feeNote[i]}</span>` : none;
       return c[k] ? c[k][i] : none;
     };
     return `<div class="cmp-chips" role="group" aria-label="${b("اختر الشهادات", "Choose certifications")}">${CERTS.map((c) => {
