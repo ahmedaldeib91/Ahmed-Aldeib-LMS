@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-29","commit":"cert-compare","title":"قارن بين شهادات PMI","changes":["قسم في «عن المعهد»: يختار الزائر شهادتين أو ثلاثًا ويراها جنبًا إلى جنب"],"files":["js/cert-compare.js","js/institute.js","css/styles.css"]},
     {"date":"2026-12-29","commit":"trial-sizes","title":"عدد أسئلة أكبر في الاختبار التجريبي","changes":["خيارات 60 و70 و80 سؤالًا، وأصبح في الاختبار 80 سؤالًا"],"files":["js/trial.js"]},
     {"date":"2026-12-28","commit":"trial-shuffle","title":"خلط أسئلة الاختبار التجريبي وخياراته","changes":["ترتيب جديد للأسئلة ولخيارات الإجابة في كل محاولة"],"files":["js/trial.js"]},
     {"date":"2026-12-28","commit":"trial-experience","title":"خبرة الزائر في «النتائج»","changes":["عمود الخبرة في نتائج الاختبار التجريبي والتصدير"],"files":["js/trial.js","js/admin-trial.js","supabase/migrations/20261228230000_trial_results_experience.sql"]},

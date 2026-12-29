@@ -60,12 +60,13 @@
         <p class="in-btns rv"><a class="btn btn-blue" href="https://www.pmi.org/membership" target="_blank" rel="noopener noreferrer">${b("الانضمام عبر pmi.org", "Join on pmi.org")}</a></p>
       </div></section>
       <section class="sec"><div class="wrap">${head(b("الشهادات", "Certifications"), b("الشهادات الأساسية", "Core certifications"))}
+        <p class="in-btns cmp-jump rv"><button type="button" class="btn btn-line" data-cmp-jump>${b("قارن بين الشهادات", "Compare certifications")}</button></p>
         <div class="in-certs">${core.map(cert).join("")}</div>
         <h3 class="in-h3">${b("الشهادات التخصصية", "Specialized certifications")}</h3>
         <div class="in-certs">${spec.map(cert).join("")}</div>
         <p class="in-btns rv"><a class="btn btn-line" href="https://www.pmi.org/certifications" target="_blank" rel="noopener noreferrer">${b("كل الشهادات على pmi.org", "All certifications on pmi.org")}</a></p>
         <p class="note">${b("المعلومات من موقع pmi.org وقد تتغير. PMI وPMBOK وأسماء الشهادات علامات تجارية مملوكة لمعهد إدارة المشاريع.", "Information from pmi.org and subject to change. PMI, PMBOK and certification names are marks of the Project Management Institute.")}</p>
-      </div></section>`;
+      </div></section>${window.CERT_COMPARE ? window.CERT_COMPARE.html(lang) : ""}`;
     }
   };
 })();
