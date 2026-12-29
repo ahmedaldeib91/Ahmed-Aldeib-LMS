@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-29","commit":"cspp-official","title":"إكمال بيانات CSPP من pmi.org","changes":["رسوم المسارين، وشروط الأهلية، ولمن الشهادة"],"files":["js/cert-compare.js"]},
     {"date":"2026-12-29","commit":"cpmai-official","title":"تصحيح رسوم PMI-CPMAI من pmi.org","changes":["490$ للعضو و630$ لغيره، بدل 699$ و899$"],"files":["js/cert-compare.js"]},
     {"date":"2026-12-29","commit":"sp-official","title":"تصحيح بيانات PMI-SP من pmi.org","changes":["رسم العضو 364$ بدل 520$، وإضافة مسار برنامج GAC"],"files":["js/cert-compare.js"]},
     {"date":"2026-12-29","commit":"who-data","title":"توضيح صف «لمن؟» في مقارنة الشهادات","changes":["فئات كل شهادة، وعدد حاملي PMP (أكثر من 1.7 مليون)"],"files":["js/cert-compare.js"]},

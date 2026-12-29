@@ -45,11 +45,11 @@
       who: ["مديرو المشاريع وقادة المنتجات\nالتقنيون وخبراء البيانات\nالاستشاريون في مبادرات الذكاء الاصطناعي", "Project managers and product leaders\nTechnologists and data experts\nConsultants on AI initiatives"], elig: ["لا تشترط خبرة", "No experience required"],
       train: ["دورة التحضير من PMI (إلزامية)، وسعرها ضمن الرسم", "PMI's exam prep course (required), included in the fee"], exam: ["120 سؤالًا، 160 دقيقة", "120 questions, 160 minutes"], arabic: true, fee: ["$490", "$630"], renew: ["30 وحدة PDU كل 3 سنوات", "30 PDUs every 3 years"] },
     { id: "cspp", code: "CSPP™", url: U + "/sustainability-cspp",
-      who: ["من يدمجون الاستدامة في المشاريع", "People who build sustainability into projects"],
-      elig: ["مسار الممارسين: شهادة إدارة مشاريع سارية أو ماجستير إدارة مشاريع\nالمسار المفتوح: ثانوية أو ما يعادلها", "Practitioners: an active project management certification or a master's in project management\nOpen path: secondary diploma or equivalent"],
+      who: ["قادة المشاريع\nمن يحوّلون أولويات الاستدامة إلى نتائج في مشاريعهم", "Project leaders\nPeople who turn sustainability priorities into project outcomes"],
+      elig: ["مسار الممارسين: CAPM أو PMP أو PgMP أو PfMP سارية، أو شهادة إدارة مشاريع من جهة معتمدة أخرى (مثل IPMA أو PRINCE2)، أو ماجستير إدارة مشاريع أو برامج\nالمسار المفتوح: عمر 18 سنة فأكثر وشهادة ثانوية أو ما يعادلها", "Practitioners: an active CAPM, PMP, PgMP or PfMP, another accredited project management certification (such as IPMA or PRINCE2), or a master's in project or program management\nOpen path: age 18+ with a secondary diploma or equivalent"],
       train: ["الممارسون: 12 ساعة في الاستدامة\nالمفتوح: 20 ساعة", "Practitioners: 12 hours in sustainability\nOpen path: 20 hours"],
       exam: ["الممارسون: 100 سؤال، 120 دقيقة\nالمفتوح: 145 سؤالًا، 175 دقيقة", "Practitioners: 100 questions, 120 minutes\nOpen path: 145 questions, 175 minutes"],
-      arabic: true, feeNote: ["ضمن حزمة الدورة والامتحان، والسعر على pmi.org", "Sold as a course and exam bundle; price on pmi.org"],
+      arabic: true, feeBy: [["الممارسون: $279\nالمفتوح: $349", "Practitioners: $279\nOpen path: $349"], ["الممارسون: $368\nالمفتوح: $473", "Practitioners: $368\nOpen path: $473"]],
       renew: ["30 وحدة PDU كل 3 سنوات", "30 PDUs every 3 years"] },
     { id: "apl", code: "APL™", url: U + "/advanced-project-leader-apl",
       who: ["قادة المشاريع المتقدمون", "Advanced project leaders"],
@@ -68,6 +68,7 @@
     const none = `<span class="cmp-na">${b("راجع pmi.org", "See pmi.org")}</span>`;
     const val = (c, k) => {
       if (k === "arabic") return c.arabic === undefined ? none : c.arabic ? b("متاح", "Available") : b("غير متاح", "Not available");
+      if ((k === "fee0" || k === "fee1") && c.feeBy) return `<b>${c.feeBy[k === "fee0" ? 0 : 1][i]}</b>`;
       if (k === "fee0" || k === "fee1") return c.fee ? `<b dir="ltr">${c.fee[k === "fee0" ? 0 : 1]}</b>` : c.feeNote ? `<span class="cmp-na">${c.feeNote[i]}</span>` : none;
       return c[k] ? c[k][i] : none;
     };
