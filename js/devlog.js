@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-30","commit":"success-value-article","title":"مقال نجاح المشروع والقيمة","changes":["مقال جديد في المدونة بغلاف وبطاقات: لماذا تفشل مشاريع منضبطة بينما تنجح أخرى متعثرة؟","مخطط التسلسل في المقالات يظهر عمودياً على الهاتف"],"files":["css/styles.css","assets/blog/success-value.svg"]},
     {"date":"2026-12-29","commit":"cmp-design","title":"تصميم جديد لمقارنة الشهادات","changes":["لون لكل شهادة، وبطاقات للقيم، وأيقونات للعناوين، وأرقام رسوم بارزة"],"files":["js/cert-compare.js","css/styles.css"]},
     {"date":"2026-12-29","commit":"pgmp-fees","title":"رسوم PgMP من pmi.org","changes":["560$ للعضو و700$ لغيره"],"files":["js/cert-compare.js"]},
     {"date":"2026-12-29","commit":"apl-official","title":"إكمال بيانات APL من pmi.org","changes":["60 سؤالًا في 120 دقيقة، ومتاح بالعربية، ولمن الشهادة"],"files":["js/cert-compare.js"]},
