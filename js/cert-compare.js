@@ -120,7 +120,7 @@
       const b = (a, e) => (l === "en" ? e : a);
       return `<section class="sec" id="cmp"><div class="wrap"><header class="sec-h rv"><p class="eyebrow">${b("الشهادات", "Certifications")}</p><h2>${b("قارن بين الشهادات", "Compare certifications")}</h2><p class="lead">${b("ضع الشهادات جنبًا إلى جنب لتعرف أيها يناسبك.", "Put certifications side by side to see which one suits you.")}</p></header>
         <div id="cmp-box">${body()}</div>
-        <p class="note">${b("المعلومات من pmi.org في ديسمبر 2026، عدا رسوم PfMP وPMI-PBA فمن مصادر تدريبية. الرسوم والشروط تتغير وتختلف حسب المنطقة، فتأكد منها على pmi.org قبل التسجيل.", "Information from pmi.org as of December 2026, except PfMP and PMI-PBA fees, which come from training providers. Fees and requirements change and vary by region; confirm on pmi.org before registering.")}</p>
+        <p class="note">${b("المعلومات من pmi.org في ديسمبر 2026. الرسوم والشروط تتغير وتختلف حسب المنطقة، فتأكد منها على pmi.org قبل التسجيل.", "Information from pmi.org as of December 2026. Fees and requirements change and vary by region; confirm on pmi.org before registering.")}</p>
       </div></section>`;
     },
   };

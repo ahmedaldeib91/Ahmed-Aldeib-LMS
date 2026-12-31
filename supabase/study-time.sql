@@ -21,6 +21,7 @@ begin
   if uid is null then return; end if;
   if exists (select 1 from public.profiles where id = uid and role = 'admin') then return; end if;
   if not exists (select 1 from public.lesson_outline where course_id = p_course) then return; end if;
+  if not public.is_active() or not public.has_course_access(p_course) then return; end if;  -- حساب نشط واشتراك سارٍ (الترحيل study_ping_require_access)
   perform pg_advisory_xact_lock(hashtextextended(uid::text, 0));
   select max(last_ping) into last from public.study_time where user_id = uid;
   gap := extract(epoch from (now() - last));

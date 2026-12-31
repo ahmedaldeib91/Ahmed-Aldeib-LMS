@@ -38,6 +38,7 @@ window.DEVLOG = {
     "ربط الاختبار الإلزامي بشروط إكمال الدورة (الحقل محفوظ ولا يؤثر بعد)."
   ],
   releases: [
+    {"date":"2026-12-31","commit":"cmp-source-note","title":"ملاحظة مصدر المقارنة","changes":["حذف جملة المصادر التدريبية من أسفل مقارنة الشهادات"],"files":["js/cert-compare.js"]},
     {"date":"2026-12-31","commit":"platform-stats","title":"إحصائيات المنصة ووقت التعلّم","changes":["تبويبة «إحصائيات المنصة» في لوحة الإدارة: ساعات التعلّم الإجمالية ولكل دورة، بفترات شهر وربع ونصف سنة وسنة","تسجيل وقت التعلّم الفعلي من صفحة الدرس (لا يُحتسب المدير)"],"files":["js/admin-stats.js","css/admin-stats.css","js/study-time.js","js/admin.js","supabase/study-time.sql"]},
     {"date":"2026-12-30","commit":"success-value-article","title":"مقال نجاح المشروع والقيمة","changes":["مقال جديد في المدونة بغلاف وبطاقات: لماذا تفشل مشاريع منضبطة بينما تنجح أخرى متعثرة؟","مخطط التسلسل في المقالات يظهر عمودياً على الهاتف"],"files":["css/styles.css","assets/blog/success-value.svg"]},
     {"date":"2026-12-29","commit":"cmp-design","title":"تصميم جديد لمقارنة الشهادات","changes":["لون لكل شهادة، وبطاقات للقيم، وأيقونات للعناوين، وأرقام رسوم بارزة"],"files":["js/cert-compare.js","css/styles.css"]},
