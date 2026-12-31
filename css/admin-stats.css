@@ -1,0 +1,52 @@
+/* تبويبة «إحصائيات المنصة» */
+.st-wrap{min-width:0}
+.st-top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.st-top h3{margin:0;font-size:1.4rem}
+.st-periods{display:flex;flex-wrap:wrap;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px}
+.st-periods button{border:0;background:none;color:var(--muted);font:inherit;font-weight:700;padding:6px 16px;border-radius:999px;cursor:pointer}
+.st-periods button.on{background:var(--navy);color:#fff}
+#st-body.busy{opacity:.55}
+.st-load,.st-note{color:var(--muted)}
+.st-note{font-size:.9rem;margin-top:14px}
+.st-hero{background:#12182f;color:#fff;border-radius:22px;padding:26px 28px}
+.st-hero p{margin:0;color:#c3cbe0}
+.st-big{display:flex;align-items:baseline;flex-wrap:wrap;gap:14px;margin:4px 0}
+.st-big b{font-size:clamp(3.2rem,9vw,5.6rem);line-height:1.15;font-weight:800;font-family:Manrope,sans-serif}
+.st-big span{font-size:clamp(1.4rem,3.5vw,2rem);font-weight:800}
+.st-grow{display:inline-flex;align-items:center;gap:8px;background:#7cc3f5;color:#0b1b3a;font-weight:800;border-radius:10px;padding:6px 16px}
+.st-grid{display:grid;gap:12px;margin:14px 0}
+.st-grid.three{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.st-grid.two{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-bottom:0}
+.st-grid.four{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.st-card{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:16px;text-align:center}
+.st-card b{display:block;font-size:1.8rem;line-height:1.4;font-weight:800}
+.st-card b small{font-size:.95rem}
+.st-card span{display:block;color:var(--muted);font-size:.92rem}
+.st-d{display:inline-block;font-style:normal;font-weight:800;font-size:.85rem}
+.st-d.up{color:var(--ok)}.st-d.down{color:var(--bad)}
+.st-grow .st-d,html[data-theme="dark"] .st-grow .st-d{color:#0b1b3a;font-size:1rem}
+.st-blue{background:#2a6bb3;color:#fff;border-radius:22px;padding:24px 20px;text-align:center}
+.st-blue>p{margin:0;font-size:1.1rem}
+.st-blue>b{display:block;font-size:clamp(2.6rem,8vw,4.6rem);line-height:1.3;font-weight:800;font-family:Manrope,sans-serif}
+.st-wrap h4{margin:26px 0 10px;font-size:1.15rem}
+.st-chart{display:flex;align-items:stretch;gap:8px;height:220px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 12px;overflow-x:auto}
+.st-col{flex:1;min-width:38px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;font-size:.78rem}
+.st-trk{flex:1;min-height:0;width:100%;display:flex;align-items:flex-end;justify-content:center}
+.st-col i{display:block;width:100%;max-width:38px;min-height:3px;border-radius:8px 8px 0 0;background:linear-gradient(#38a8ff,#1457d6)}
+.st-col span{font-weight:800}
+.st-col small{color:var(--muted);white-space:nowrap}
+.st-tblw{overflow-x:auto;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+.st-tbl{width:100%;min-width:720px;border-collapse:collapse;font-size:.93rem}
+.st-tbl th,.st-tbl td{padding:12px;border-bottom:1px solid var(--line);text-align:center}
+.st-tbl thead th{background:#12182f;color:#fff;white-space:nowrap}
+.st-tbl tbody th{text-align:start;font-weight:800}
+.st-tbl tbody th small{display:block;color:var(--muted);font-weight:600}
+.st-tbl tbody tr:last-child>*{border-bottom:0}
+.st-bar{display:block;height:6px;border-radius:6px;background:var(--line);margin-top:6px;min-width:110px}
+.st-bar i{display:block;height:100%;border-radius:6px;background:#2a6bb3}
+html[data-theme="dark"] .st-card,html[data-theme="dark"] .st-chart,html[data-theme="dark"] .st-tblw,html[data-theme="dark"] .st-periods{background:hsl(222 38% 14.5%);color:#eef3ff;border-color:hsl(220 25% 24%)}
+html[data-theme="dark"] .st-card span,html[data-theme="dark"] .st-col small,html[data-theme="dark"] .st-tbl tbody th small,html[data-theme="dark"] .st-periods button{color:#9fb0cc}
+html[data-theme="dark"] .st-periods button.on{background:#2a6bb3;color:#fff}
+html[data-theme="dark"] .st-tbl th,html[data-theme="dark"] .st-tbl td{border-color:hsl(220 25% 24%)}
+html[data-theme="dark"] .st-d.up{color:#4ade80}html[data-theme="dark"] .st-d.down{color:#f87171}
+@media(max-width:560px){.st-hero{padding:20px 16px}.st-grid.three,.st-grid.four,.st-grid.two{grid-template-columns:repeat(2,1fr)}.st-card b{font-size:1.4rem}}
