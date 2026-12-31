@@ -5,14 +5,14 @@
 (function () {
   "use strict";
   let X = null, root = null;
-  const S = { range: "30d", from: "", to: "", program: "", progs: [], data: null, loading: false, err: "", seq: 0, at: 0 };
+  const S = { range: "30d", from: "", to: "", program: "", progs: [], data: null, learn: null, loading: false, err: "", seq: 0, at: 0 };
   const STALE_MS = 5 * 60 * 1000;
   const b = (...a) => X.b(...a), esc = (s) => X.esc(s), ic = (...a) => X.ic(...a);
   const N = (n) => Number(n || 0).toLocaleString("en-US");
   const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch (e) { return "UTC"; } };
   const dayStart = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
-  const RANGES = [["today", "اليوم", "Today"], ["7d", "آخر 7 أيام", "Last 7 days"], ["30d", "آخر 30 يومًا", "Last 30 days"], ["month", "هذا الشهر", "This month"], ["3m", "آخر 3 أشهر", "Last 3 months"], ["year", "هذه السنة", "This year"], ["custom", "نطاق مخصص", "Custom"]];
+  const RANGES = [["today", "اليوم", "Today"], ["7d", "آخر 7 أيام", "Last 7 days"], ["30d", "آخر 30 يومًا", "Last 30 days"], ["month", "هذا الشهر", "This month"], ["3m", "ربع سنة", "Quarter"], ["6m", "نصف سنة", "Half year"], ["year", "هذه السنة", "This year"], ["custom", "نطاق مخصص", "Custom"]];
 
   /* ---------- النطاق الزمني (نهاية حصرية = بداية اليوم التالي) ---------- */
   function rangeArgs(o, now) {
@@ -23,6 +23,7 @@
       case "7d": from = new Date(t.getFullYear(), t.getMonth(), t.getDate() - 6); break;
       case "month": from = new Date(t.getFullYear(), t.getMonth(), 1); break;
       case "3m": from = new Date(t.getFullYear(), t.getMonth() - 3, t.getDate() + 1); break;
+      case "6m": from = new Date(t.getFullYear(), t.getMonth() - 6, t.getDate() + 1); break;
       case "year": from = new Date(t.getFullYear(), 0, 1); break;
       case "custom": {
         if (!o.from || !o.to) return null;
@@ -207,7 +208,7 @@
       ${na ? `<span class="ov-nav">${esc(c.na)}</span>` : `<span class="ov-sub">${esc(c.sub)}</span>${c.strip || ""}<span class="ov-dr">${dl}</span>`}</div>`;
   }
   const emptyBox = (icn, msg) => `<div class="adm-empty sm">${ic(icn, 28)}<p>${msg}</p></div>`;
-  function performance(rows) {
+  function performance(rows, learn) {
     const any = rows.some((r) => r.enrolled > 0 || r.lessons > 0);
     if (!any) return emptyBox("book", b("لا توجد اشتراكات أو دروس منشورة بعد لمقارنة أداء البرامج.", "No subscriptions or published lessons yet to compare program performance."));
     const body = rows.map((r) => {
@@ -215,11 +216,12 @@
       const bar = prog == null ? `<span class="ov-nd">${r.lessons ? b("لا مشتركين", "No subscribers") : b("لا دروس منشورة", "No published lessons")}</span>` : `<span class="ov-bar" data-tip="${esc(pTitle(r) + " — " + b("متوسط التقدم ", "avg progress ") + prog + "%")}" tabindex="0"><i style="width:${Math.max(2, Math.min(100, prog))}%"></i></span><b>${prog}%</b>`;
       return `<tr class="${r.enrolled || r.lessons ? "" : "dim"}"><td class="pn"><b>${esc(pTitle(r))}</b><small>${r.lessons ? N(r.lessons) + b(" درس منشور", " published lessons") : b("بلا دروس منشورة", "no published lessons")}</small></td>
         <td>${N(r.enrolled)}<small>${N(r.sub_active)} ${b("ساري", "active")}</small></td>
+        <td>${learn ? dur((learn.by_program || {})[r.id] || 0).join(" ") : "—"}</td>
         <td class="pc">${bar}</td>
         <td>${comp == null ? "—" : pctTxt(comp)}<small>${r.pairs ? N(r.completed) + " / " + N(r.pairs) : ""}</small></td>
         <td>${ex == null ? "—" : pctTxt(ex)}<small>${r.exam_attempts ? N(r.exam_passed) + " / " + N(r.exam_attempts) : b("لا محاولات", "no attempts")}</small></td></tr>`;
     }).join("");
-    return `<div class="ov-tw"><table class="ov-tbl"><thead><tr><th>${b("البرنامج", "Program")}</th><th>${b("المتدربون", "Learners")}</th><th>${b("متوسط التقدم", "Avg progress")}</th><th>${b("الإكمال", "Completion")}</th><th>${b("نجاح الاختبارات (الفترة)", "Exam pass (period)")}</th></tr></thead><tbody>${body}</tbody></table></div>`;
+    return `<div class="ov-tw"><table class="ov-tbl"><thead><tr><th>${b("البرنامج", "Program")}</th><th>${b("المتدربون", "Learners")}</th><th>${b("ساعات التعلّم (الفترة)", "Learning time (period)")}</th><th>${b("متوسط التقدم", "Avg progress")}</th><th>${b("الإكمال", "Completion")}</th><th>${b("نجاح الاختبارات (الفترة)", "Exam pass (period)")}</th></tr></thead><tbody>${body}</tbody></table></div>`;
   }
   function distribution(d) {
     const sb = d.subscriptions, rows = d.by_program.filter((r) => r.sub_active + r.sub_pending + r.sub_expired + r.sub_cancelled > 0);
@@ -234,6 +236,41 @@
     const by = Object.entries(sb.by_scope || {}).map(([k, v]) => `${k === "full" ? b("دورة كاملة", "Full course") : k === "exams" ? b("اختبارات فقط", "Exams only") : esc(k)}: ${N(v)}`).join(" · ");
     return `<div class="ov-dist">${donut(sb)}<ul class="ov-sbars">${bars}</ul></div>
       <p class="sy-muted ov-foot2">${d.trainees.no_subscription == null ? "" : b("المتدربون بلا أي اشتراك: ", "Learners with no subscription: ") + "<b>" + N(d.trainees.no_subscription) + "</b>"}${by ? (d.trainees.no_subscription == null ? "" : " · ") + b("الاشتراكات السارية حسب النطاق: ", "Active by scope: ") + by : ""}</p>`;
+  }
+
+  /* ---------- وقت التعلّم (admin_learning) وأقسام الصفحة ---------- */
+  const dur = (secs) => (secs > 0 && secs < 3600 ? [N(Math.max(1, Math.round(secs / 60))), b("دقيقة", "min")] : [(Number(secs || 0) / 3600).toLocaleString("en-US", { maximumFractionDigits: 1 }), b("ساعة", "hours")]);
+  const hoursOf = (x) => Number((x && x.lesson_secs) || 0) + Number((x && x.exam_secs) || 0);
+  const delta = (d) => (d ? `<em class="st-d ${d.dir === "up" ? "up" : d.dir === "down" ? "down" : ""}"><bdi dir="ltr">${esc(d.txt)}</bdi></em>` : "");
+  const tile = (label, value, unit, d) => `<div class="st-card"><b>${value}${unit ? ` <small>${unit}</small>` : ""}</b><span>${label}</span>${delta(d)}</div>`;
+  const secTitle = (t) => `<h2 class="ov-sec">${t}</h2>`;
+  function hero(d, l) {
+    if (!l) return `<section class="st-hero"><p>${b("وقت التعلّم غير متاح حاليًا.", "Learning time is not available right now.")}</p></section>`;
+    const all = hoursOf(l.cur), t = dur(all), days = Math.max(1, Math.round((new Date(d.range.to) - new Date(d.range.from)) / 86400000));
+    const g = hoursOf(l.prev) ? dCount(all, hoursOf(l.prev)) : null, daily = dur(all / days), each = dur(d.active_trainees.value ? all / d.active_trainees.value : 0), la = dur(l.cur.lesson_secs), ex = dur(l.cur.exam_secs);
+    const h = all / 3600, equal = h >= 24 ? b("أي ما يعادل " + (h / 24).toLocaleString("en-US", { maximumFractionDigits: 1 }) + " يومًا من التعلّم المتواصل", "Equal to " + (h / 24).toLocaleString("en-US", { maximumFractionDigits: 1 }) + " days of non-stop learning") : "";
+    const since = l.tracking_since ? b("وقت الدروس مسجَّل منذ " + l.tracking_since, "Lesson time recorded since " + l.tracking_since) : b("يبدأ عدّ وقت الدروس مع أول متدرب يفتح درسًا", "Lesson time starts counting when a learner opens a lesson");
+    return `<section class="st-hero"><p>${b("ساعات تعلّم المتدربين في الفترة المختارة", "Learners' hours in the selected period")}</p>
+      <div class="st-big"><b>${t[0]}</b><span>${t[1]}</span></div>${g ? `<div class="st-grow">${delta(g)} ${b("مقارنة بالفترة السابقة", "vs. the previous period")}</div>` : ""}
+      ${equal ? `<p>${equal}</p>` : ""}
+      <ul class="st-split"><li><b>${la[0]}</b> ${la[1]} ${b("في الدروس", "in lessons")}</li><li><b>${ex[0]}</b> ${ex[1]} ${b("في الاختبارات", "in exams")}</li><li><b>${daily[0]}</b> ${daily[1]} ${b("متوسط يومي", "per day")}</li><li><b>${each[0]}</b> ${each[1]} ${b("لكل متدرب نشط", "per active learner")}</li></ul>
+      <p class="st-since">${since}</p></section>`;
+  }
+  /* الأرقام الأربعة الرئيسية */
+  function headline(d, k) {
+    const by = {}; k.forEach((c) => (by[c.k] = c));
+    const tr = d.trainees, en = d.enrollments;
+    const fresh = Object.assign({}, by.trainees, { ar: "المتدربون الجدد", en: "New Trainees", v: N(tr.new), ring: "",
+      sub: b("من إجمالي " + N(tr.total) + " متدرب" + (tr.no_subscription == null ? "" : " · " + N(tr.no_subscription) + " بلا اشتراك"), "of " + N(tr.total) + " trainees" + (tr.no_subscription == null ? "" : " · " + N(tr.no_subscription) + " without a subscription")),
+      def: b("حسابات بدور «متدرب» أُنشئت في الفترة المختارة.", "Learner accounts created in the selected period.") });
+    const subs = Object.assign({}, by.subs, { sub: b(N(en.total) + " تسجيلًا في البرامج · " + N(en.new) + " جديد في الفترة", N(en.total) + " enrollments · " + N(en.new) + " new in period") });
+    return [by.active, fresh, subs, by.exam].map(kpiCard).join("");
+  }
+  function monthly(l, months) {
+    const rows = ((l && l.series) || []).slice(-months), top = Math.max(1, ...rows.map((x) => x.secs));
+    if (!rows.some((x) => x.secs)) return emptyBox("chart", b("لا ساعات تعلّم مسجّلة بعد.", "No learning hours recorded yet."));
+    const mn = (ym) => new Date(ym + "-15T12:00:00Z").toLocaleDateString(X.isAr() ? "ar-u-nu-latn" : "en-GB", { month: "short", year: "2-digit" });
+    return `<div class="st-chart">${rows.map((x) => { const v = dur(x.secs); return `<div class="st-col" title="${esc(mn(x.month))}: ${v[0]} ${v[1]}"><span>${x.secs ? v[0] + (x.secs < 3600 ? b(" د", " m") : "") : "0"}</span><div class="st-trk"><i style="height:${Math.round((x.secs / top) * 100)}%"></i></div><small>${esc(mn(x.month))}</small></div>`; }).join("")}</div>`;
   }
 
   /* ---------- الرسم الكامل ---------- */
@@ -251,7 +288,8 @@
     const k = kpis(d), sel = d.selected, today = new Date().toISOString().slice(0, 10);
     const rows = [[b("نظرة عامة — تصدير", "Overview — export")], [b("الدورة", "Course"), sel ? pTitle(sel) : b("كل الدورات", "All courses")], [b("الفترة", "Period"), d.range.from.slice(0, 10) + " → " + d.range.to.slice(0, 10)], [b("المنطقة الزمنية", "Time zone"), d.range.tz], [b("تاريخ التصدير", "Exported"), today], [],
       [b("المؤشر", "Indicator"), b("القيمة", "Value"), b("التغيّر", "Change"), b("التفاصيل", "Details")]];
-    k.forEach((c) => rows.push([b(c.ar, c.en), c.v == null ? c.na : c.v, c.d ? c.d.txt + " (" + c.dl + ")" : "", c.sub || ""]));
+    if (S.learn) { const c = S.learn.cur; rows.push([b("ساعات التعلّم", "Learning hours"), Math.round(hoursOf(c) / 36) / 100, "", ""], [b("ساعات في الدروس", "Lesson hours"), Math.round(c.lesson_secs / 36) / 100, "", ""], [b("ساعات في الاختبارات", "Exam hours"), Math.round(c.exam_secs / 36) / 100, "", ""], [b("طلبات اشتراك", "Subscription requests"), c.requests, "", ""], [b("تنزيل ملفات", "File downloads"), c.downloads, "", ""], [b("أسئلة للمساعد", "AI questions"), c.ai, "", ""]); }
+    k.filter((c) => c.k !== "revenue" && c.k !== "certs" && c.k !== "engage" && c.k !== "programs").forEach((c) => rows.push([b(c.ar, c.en), c.v == null ? c.na : c.v, c.d ? c.d.txt + " (" + c.dl + ")" : "", c.sub || ""]));
     rows.push([], [b("أداء البرامج", "Program performance")], [b("البرنامج", "Program"), b("متدربون", "Learners"), b("اشتراكات سارية", "Active subs"), b("دروس منشورة", "Lessons"), b("متوسط التقدم %", "Avg progress %"), b("أكملوا", "Completed"), b("محاولات اختبار", "Exam attempts"), b("ناجحة", "Passed")]);
     (sel ? d.by_program.filter((r) => r.id === sel.id) : d.by_program).forEach((r) => rows.push([pTitle(r), r.enrolled, r.sub_active, r.lessons, r.avg_progress == null ? "" : r.avg_progress, r.completed, r.exam_attempts, r.exam_passed]));
     rows.push([], [b("السلسلة الزمنية (" + d.range.granularity + ")", "Time series (" + d.range.granularity + ")")], ["day", "registrations", "enrollments", "active", "lessons", "exams_started", "ai_questions", "exam_attempts", "exam_passed", "subs_new", "certs"]);
@@ -268,12 +306,12 @@
   }
   const fmtAt = (t) => new Date(t).toLocaleString(X.isAr() ? "ar-u-nu-latn" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
   function view() {
-    return `<div class="ov" id="ov-root"><header class="adm-head"><div><h1>${b("نظرة عامة", "Overview")}</h1><p>${b("لوحة تنفيذية بأهم مؤشرات المنصة من بياناتها الفعلية، مع مقارنة بالفترة السابقة.", "An executive dashboard of the platform's key indicators from its real data, compared with the previous period.")}</p></div>
+    return `<div class="ov" id="ov-root"><header class="adm-head"><div><h1>${b("نظرة عامة", "Overview")}</h1><p>${b("ساعات التعلّم والنمو وأداء الدورات من بيانات المنصة الفعلية، مع مقارنة بالفترة السابقة.", "An executive dashboard of the platform's key indicators from its real data, compared with the previous period.")}</p></div>
       <div class="adm-hbtns"><span class="ov-at sy-muted" id="ov-at"></span><button type="button" class="btn btn-line" data-ov="reload">${ic("loop", 18)} ${b("تحديث", "Refresh")}</button></div></header>
       <div class="ov-filter" role="group" aria-label="${b("الفترة الزمنية", "Time range")}">${rangeBar()}</div>
       <div id="ov-body" aria-live="polite"></div><div class="aim-tip ov-tip" role="status" hidden></div></div>`;
   }
-  const loadingHtml = () => `<div class="ov-sk" aria-busy="true"><div class="ov-grid">${Array.from({ length: 10 }, () => '<div class="ov-card sk"><i></i><i></i><i></i></div>').join("")}</div><p class="sy-muted">${b("جارٍ تحميل المؤشرات…", "Loading indicators…")}</p></div>`;
+  const loadingHtml = () => `<div class="ov-sk" aria-busy="true"><div class="ov-grid">${Array.from({ length: 4 }, () => '<div class="ov-card sk"><i></i><i></i><i></i></div>').join("")}</div><p class="sy-muted">${b("جارٍ تحميل المؤشرات…", "Loading indicators…")}</p></div>`;
   function errHtml(msg) { return `<div class="adm-empty sm ov-err" role="alert">${ic("shield", 28)}<p>${esc(msg)}</p><button type="button" class="btn btn-line sm" data-ov="reload">${b("إعادة المحاولة", "Retry")}</button></div>`; }
   function paint() {
     const box = root && root.isConnected ? root.querySelector("#ov-body") : null; if (!box) return;
@@ -289,16 +327,23 @@
     const banner = d.selected ? `<div class="ov-banner">${ic("book", 18)}<span><b>${esc(pTitle(d.selected))}</b> · ${b("كل المؤشرات والرسوم أدناه محصورة بمشتركي هذه الدورة.", "All indicators and charts below are limited to this course's subscribers.")}</span><button type="button" class="btn btn-line sm" data-ov="clearprog">${b("كل الدورات", "All courses")}</button></div>` : "";
     const hasTrend = series.some((r) => r.enrollments || r.registrations);
     const granLbl = gran === "day" ? b("يوميًا", "daily") : gran === "week" ? b("أسبوعيًا", "weekly") : b("شهريًا", "monthly");
-    box.innerHTML = `${banner}<div class="ov-grid">${k.map(kpiCard).join("")}</div>
+    const l = S.learn, cur = (l && l.cur) || {}, prev = (l && l.prev) || {}, eg = d.engagement, cm = k.find((c) => c.k === "completion");
+    const useTile = (label, key, unit) => tile(label, cur[key] == null ? "—" : N(cur[key]), cur[key] == null ? "" : unit || "", cur[key] == null ? null : dCount(cur[key], prev[key]));
+    box.innerHTML = `${banner}${hero(d, l)}<div class="ov-grid four">${headline(d, k)}</div>
+      ${secTitle(b("التعلّم", "Learning"))}
+      <div class="st-grid four">${tile(b("درس مكتمل", "lessons completed"), N(eg.lessons_completed), "", dCount(eg.lessons_completed, eg.lessons_completed_prev))}${tile(b("معدل إكمال الدورات", "course completion rate"), cm.v == null ? "—" : esc(cm.v), "", null)}${tile(b("اختبار بدأ", "exams started"), N(eg.exams_started), "", dCount(eg.exams_started, eg.exams_started_prev))}</div>
+      <section class="sy-card ov-panel"><div class="sy-ch"><h3>${b("ساعات التعلّم شهريًا", "Learning hours by month")}</h3></div>${monthly(l, S.range === "year" ? 12 : 6)}</section>
+      ${secTitle(b("النمو", "Growth"))}
+      <div class="st-grid two">${useTile(b("طلبات اشتراك", "subscription requests"), "requests")}${d.selected ? "" : useTile(b("زوار أدّوا الاختبار التجريبي", "trial exam takers"), "trial")}</div>
       <div class="ov-row2">
         <section class="sy-card ov-panel"><div class="sy-ch"><h3>${b("تطور التسجيلات", "Enrollment Trends")}</h3><span class="aim-legend"><i class="lg-en"></i>${b("تسجيلات جديدة", "New enrollments")} <i class="lg-rg"></i>${b("حسابات جديدة", "New accounts")} · ${granLbl}</span></div>${hasTrend ? trendChart(series, gran) : emptyBox("chart", b("لا تسجيلات ولا حسابات جديدة في هذه الفترة.", "No enrollments or new accounts in this period."))}</section>
-        <section class="sy-card ov-panel"><div class="sy-ch"><h3>${b("تحليل الإيرادات", "Revenue Analysis")}</h3></div><div class="ov-rev">${ic("lock", 30)}<b>${b("غير متاح حاليًا", "Not available yet")}</b><p>${b("لا يسجّل النظام مدفوعات ولا مبالغ على الاشتراكات ولا أسعارًا للبرامج؛ الدفع يتم خارج المنصة. لذلك لا يُعرض رسم إيرادات بدل رسم مضلّل. عند تسجيل المدفوعات سيظهر التحليل حسب الدورة والفترة هنا.", "The system records no payments, no amounts on subscriptions and no program prices; payment happens outside the platform. So no revenue chart is shown rather than a misleading one. Once payments are recorded, the by-program and by-period analysis will appear here.")}</p></div></section>
-      </div>
-      <div class="ov-row2 ov-row-b">
-        <section class="sy-card ov-panel ov-wide"><div class="sy-ch"><h3>${b("أداء البرامج", "Course Performance")}</h3><span class="sy-muted">${b("التقدم والإكمال حتى نهاية الفترة", "Progress and completion up to the end of the period")}</span></div>${performance(perfRows)}</section>
         <section class="sy-card ov-panel"><div class="sy-ch"><h3>${b("توزيع المتدربين", "Learner Distribution")}</h3><span class="sy-muted">${b("حسب البرنامج وحالة الاشتراك", "By program and subscription status")}</span></div>${distribution(d)}</section>
       </div>
-      <p class="sy-muted ov-foot">${b("الفترة", "Period")}: ${esc(fmtAt(d.range.from))} → ${esc(fmtAt(d.range.to))} · ${b("تُقارَن بالفترة السابقة المماثلة", "compared with the equal previous period")} · ${b("المنطقة الزمنية", "Time zone")}: ${esc(d.range.tz)} · ${b("الأرقام للمتدربين فقط (المديرون مستثنون).", "Figures cover learners only (admins excluded).")}</p>`;
+      ${secTitle(b("الدورات", "Courses"))}
+      <section class="sy-card ov-panel"><div class="sy-ch"><h3>${b("أداء البرامج", "Course Performance")}</h3><span class="sy-muted">${b("التقدم والإكمال حتى نهاية الفترة", "Progress and completion up to the end of the period")}</span></div>${performance(perfRows, l)}</section>
+      ${secTitle(b("الاستخدام والرضا", "Usage and satisfaction"))}
+      <div class="st-grid four">${useTile(b("تنزيل ملفات", "file downloads"), "downloads")}${useTile(b("أسئلة للمساعد الذكي", "AI assistant questions"), "ai")}${useTile(b("متوسط تقييم الدورات", "average course rating"), "rating", "/ 5")}</div>
+      <p class="sy-muted ov-foot">${b("الفترة", "Period")}: ${esc(fmtAt(d.range.from))} → ${esc(fmtAt(d.range.to))} · ${b("تُقارَن بالفترة السابقة المماثلة", "compared with the equal previous period")} · ${b("المنطقة الزمنية", "Time zone")}: ${esc(d.range.tz)} · ${b("الأرقام للمتدربين فقط (المديرون مستثنون). الإيرادات غير معروضة لأن الدفع يتم خارج المنصة.", "Figures cover learners only (admins excluded). Revenue is not shown because payment happens outside the platform.")}</p>`;
   }
 
   async function load(force) {
@@ -311,10 +356,11 @@
     if (box && (force || !S.data)) box.innerHTML = loadingHtml();
     try {
       const arg = { from: a.p_from, to: a.p_to, tz: a.p_tz }; if (S.program) arg.program = S.program;
-      const { data, error } = await X.db.rpc("admin_overview", { p: arg });
+      const learnArg = { from: a.p_from, to: a.p_to }; if (S.program) learnArg.program = S.program;
+      const [{ data, error }, learn] = await Promise.all([X.db.rpc("admin_overview", { p: arg }), Promise.resolve(X.db.rpc("admin_learning", { p: learnArg })).catch((e) => ({ error: e }))]);
       if (my !== S.seq) return;
       if (error) throw error;
-      S.data = data; S.at = Date.now();
+      S.data = data; S.learn = learn && !learn.error ? learn.data : null; S.at = Date.now();
     } catch (e) {
       if (my !== S.seq) return;
       S.err = b("تعذّر تحميل النظرة العامة. حاول مجددًا.", "Could not load the overview. Please try again."); S.data = null;
