@@ -169,7 +169,7 @@
     if (k === "overview") h = head(b("نظرة عامة على المساعد الذكي", "AI Assistant overview"), b("أرقام فعلية من سجل الاستخدام. ما يعتمد على مراحل لاحقة يظهر «يتوفر في المرحلة N» وليس صفرًا.", "Real numbers from the usage log. Anything that depends on later phases shows “available in phase N”, never zero."), refreshBtn()) + `<div class="aim-range" role="group" aria-label="${b("الفترة", "Period")}">${rangeBar()}</div><div id="aim-body"></div>`;
     else if (k === "assistants") h = head(b("المساعدون", "Assistants"), b("مساعد لكل دورة؛ مساعد واحد فقط يمكن أن يكون مفعّلًا في الدورة الواحدة. يظهر لمشتركي الدورة (كاملة أو اختبارات فقط) بعد تفعيله ونشر تعليماته.", "One assistant per course row; only one can be active per course. Course subscribers (full or quizzes-only) see it once it is active and its instructions are published."), refreshBtn() + `<button type="button" class="btn btn-gold" data-ai="new">${ic("plus", 18)} ${b("مساعد جديد", "New assistant")}</button>`) + `<div id="aim-body"></div>`;
     else if (k === "providers") h = head(b("إعدادات الذكاء الاصطناعي", "AI Settings"), b("المزوّدون والنماذج وإعدادات التوليد والحدود وأسعار النماذج واختبار الاتصال. المفتاح يُحفظ في خزنة الخادم ولا يُعرض أبدًا.", "Providers, models, generation settings, limits, model prices and connection tests. The key is stored in the server vault and never shown."), refreshBtn()) + `<div id="aim-body"></div>`;
-    else if (k === "sources") h = head(b("مصادر الدورة والمعرفة", "Course & knowledge sources"), b("ملفات ونصوص وأسئلة معتمدة تُقطَّع وتُفهرس لكل دورة على حدة. لا يستخدم المساعد إلا المصادر «المعتمدة» و«المفهرسة» من دورته فقط (مصادر الدورة كلها + مصادر هذا المساعد).", "Files, text and approved Q&A, chunked and indexed per course. An assistant only ever uses APPROVED and INDEXED sources of its own course (course-wide + its own)."), refreshBtn() + `<button type="button" class="btn btn-line" data-ai="ksimport">${ic("import", 18)} ${b("استيراد من ملفات الدروس", "Import from lesson files")}</button><button type="button" class="btn btn-line" data-ai="kscontent">${ic("import", 18)} ${b("استيراد محتوى الدورة (أسئلة/بطاقات/خرائط)", "Import course content (questions/cards/maps)")}</button><button type="button" class="btn btn-gold" data-ai="ksadd">${ic("plus", 18)} ${b("إضافة مصدر", "Add source")}</button>`) + `<div id="aim-body"></div>`;
+    else if (k === "sources") h = head(b("مصادر الدورة والمعرفة", "Course & knowledge sources"), b("ملفات ونصوص وأسئلة معتمدة تُقطَّع وتُفهرس لكل دورة على حدة. لا يستخدم المساعد إلا المصادر «المعتمدة» و«المفهرسة» من دورته فقط (مصادر الدورة كلها + مصادر هذا المساعد).", "Files, text and approved Q&A, chunked and indexed per course. An assistant only ever uses APPROVED and INDEXED sources of its own course (course-wide + its own)."), refreshBtn() + `<button type="button" class="btn btn-line" data-ai="ksimport">${ic("import", 18)} ${b("استيراد من ملفات الدروس", "Import from lesson files")}</button><button type="button" class="btn btn-line" data-ai="kscontent">${ic("import", 18)} ${b("استيراد محتوى الدورة (أسئلة/بطاقات/خرائط)", "Import course content (questions/cards/maps)")}</button><button type="button" class="btn btn-line" data-ai="ksvideos">${ic("play", 18)} ${b("معالجة واعتماد نصوص الفيديو", "Process & approve video texts")}</button><button type="button" class="btn btn-gold" data-ai="ksadd">${ic("plus", 18)} ${b("إضافة مصدر", "Add source")}</button>`) + `<div id="aim-body"></div>`;
     else if (k === "instructions") h = head(b("تعليمات المساعد", "Assistant instructions"), b("تعليمات النظام لكل مساعد بنسخ: مسودة للعمل، ونسخ «منشورة» ثابتة. المتعلمون لا يرون التعليمات أبدًا، ويستخدم المساعد النسخة المنشورة فقط.", "System instructions per assistant with versions: a working draft and immutable PUBLISHED versions. Learners never see instructions; the assistant only uses the published version."), refreshBtn()) + `<div id="aim-body"></div>`;
     else if (k === "playground") h = head(b("ساحة التجربة", "Playground"), b("جرّب المساعد قبل النشر: المسودة أو نسخة معدّلة مؤقتًا، أي نموذج محادثة، مع المقاطع المسترجعة ودرجاتها وزمن الاستجابة والرموز. لا يصل شيء للمتعلمين قبل «اعتماد ونشر».", "Test before publishing: the draft or a temporary override, any chat model, with retrieved chunks and scores, latency and tokens. Nothing reaches learners before “Approve & publish”."), refreshBtn()) + `<div id="aim-body"></div>`;
     else if (k === "conversations") h = head(b("محادثات المتعلمين", "Learner conversations"), b("قائمة المحادثات مع التصفية والبحث. فتح أي محادثة يُسجَّل في سجل التدقيق (خصوصية المتعلمين).", "Conversations with filters and search. Opening a conversation is recorded in the audit log (learner privacy)."), refreshBtn()) + `<div id="aim-body"></div>`;
@@ -1103,6 +1103,89 @@
     };
   }
 
+  /* ---------- معالجة ثم اعتماد نصوص الفيديو دفعة واحدة ----------
+     تشمل المصادر النصية التي يبدأ عنوانها بـ«[فيديو]» فقط (لا أسئلة البنك)، للدورة المختارة في التصفية أو لكل الدورات.
+     تعمل بالتتابع، وتراعي حد الخادم (10 عمليات بدء في الدقيقة)، ولا تعتمد إلا ما فُهرس بنجاح. */
+  const VIDEO_TAG = "[فيديو]";
+  const GAP_MS = 6500;   /* بين بدء معالجتين: أقل من 10 في الدقيقة */
+  const FATAL = ["auth_failed", "model_not_found", "quota_exceeded", "daily_budget_exceeded", "bad_dimensions"];
+  const nap = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function videoRows(course) {
+    let next = null, all = [];
+    do {
+      const d = await rpc("ai_sources_list", { p_course: course || null, p_q: VIDEO_TAG, p_limit: 200, p_before_at: next ? next.before_at : null, p_before_id: next ? next.before_id : null });
+      all = all.concat(d.rows || []); next = d.next || null;
+    } while (next);
+    return all.filter((r) => r.kind === "text" && String(r.title).startsWith(VIDEO_TAG));
+  }
+  /* يعيد {ok} أو {ok:false, code, msg} لمصدر واحد */
+  async function indexOne(r, st) {
+    const until = Date.now() + 5 * 60000;
+    let started = r.status === "indexed" || (r.status === "processing" && !r.stale);
+    while (!st.stop && Date.now() < until) {
+      if (!started) {
+        await nap(Math.max(0, st.last + GAP_MS - Date.now())); if (st.stop) break;
+        st.last = Date.now();
+        const x = await kbEdge({ action: "process", source_id: r.id });
+        if (x && x.ok === false) {
+          if (x.error_code === "too_many_requests" || x.error_code === "busy") { st.say(b("انتظار حد الخادم…", "Waiting for the server limit…")); await nap(20000); continue; }
+          if (x.error_code !== "already_processing") return { ok: false, code: x.error_code, msg: x.message };
+        }
+        started = true;
+      }
+      const row = (await videoRows(r.course_id)).find((v) => v.id === r.id);
+      if (!row) return { ok: false, code: "source_deleted" };
+      if (row.status === "indexed") return { ok: true, row };
+      if (row.status === "failed") return { ok: false, code: row.error_code, msg: row.error_message };
+      const j = row.last_job;
+      if (j && j.status === "running" && !j.lease_active && j.idle_secs > 45) await kbEdge({ action: "continue", source_id: r.id });
+      await nap(2500);
+    }
+    return { ok: false, code: st.stop ? "stopped" : "timeout" };
+  }
+  async function videoTextsDialog() {
+    let list;
+    try { await loadCourses(); list = (await videoRows(KS.f.course)).filter((r) => !(r.approved && r.status === "indexed")); } catch (e) { X.toast(errMsg(e), true); return; }
+    if (!list.length) { X.toast(b("لا توجد نصوص فيديو تنتظر المعالجة أو الاعتماد.", "No video texts are waiting to be processed or approved.")); return; }
+    const per = {}; list.forEach((r) => { per[r.course_id] = (per[r.course_id] || 0) + 1; });
+    const chars = list.reduce((a, r) => a + (r.body_len || 0), 0);
+    const d = X.dialog(`<form method="dialog" class="adm-dlgf aim-dlg" novalidate><h3>${b("معالجة واعتماد نصوص الفيديو", "Process & approve video texts")}</h3>
+      <p><b>${N(list.length)}</b> ${b("نصًا", "texts")} · ${N(chars)} ${b("حرفًا", "characters")}</p>
+      <ul>${Object.keys(per).map((id) => `<li>${esc(ctitleOf(courseById(id)) === "—" ? id : ctitleOf(courseById(id)))}: <b>${N(per[id])}</b></li>`).join("")}</ul>
+      <p class="sy-note sm">${b("بعد الاعتماد يستخدمها المساعد في إجاباته للمتعلمين، دون مراجعتك لكل نص على حدة. يمكنك سحب اعتماد أي نص لاحقًا. لا تشمل أسئلة البنك.", "Once approved the assistant uses them for learners, without a per-text review. You can withdraw any approval later. Question bank sources are not included.")}</p>
+      <p class="hint">${b("تستغرق نحو " + N(Math.ceil(list.length * GAP_MS / 60000)) + " دقائق أو أكثر؛ أبقِ هذه النافذة مفتوحة.", "Takes about " + N(Math.ceil(list.length * GAP_MS / 60000)) + " minutes or more; keep this window open.")}</p>
+      <div class="aim-prog" hidden><progress max="${list.length}" value="0"></progress> <span></span></div>
+      <p class="adm-err" role="alert" id="aim-vErr"></p>
+      <div class="adm-fa"><button type="button" class="btn btn-line sm" data-close>${b("إلغاء", "Cancel")}</button><button type="button" class="btn btn-gold sm" data-go>${b("ابدأ", "Start")}</button></div></form>`);
+    const st = { stop: false, last: 0, say: () => {} };
+    const $ = (q) => d.querySelector(q), er = $("#aim-vErr"), go = $("[data-go]"), shut = $("[data-close]");
+    d.addEventListener("close", () => { st.stop = true; ksRefresh(); });
+    shut.onclick = () => d.close();
+    go.onclick = async () => {
+      go.disabled = true; shut.textContent = b("إيقاف وإغلاق", "Stop and close");
+      const prog = $(".aim-prog"), bar = prog.querySelector("progress"), txt = prog.querySelector("span"); prog.hidden = false;
+      let done = 0, ok = 0; const bad = [];
+      for (const r of list) {
+        if (st.stop) break;
+        const line = N(done + 1) + " / " + N(list.length) + " — " + r.title.replace(VIDEO_TAG, "").trim();
+        st.say = (t) => { txt.textContent = line + " · " + t; }; txt.textContent = line;
+        let res;
+        try {
+          res = await indexOne(r, st);
+          /* لا اعتماد إلا بعد فهرسة ناجحة */
+          if (res.ok && !st.stop) { await rpc("ai_source_set_approved", { p_id: r.id, p_approved: true, p_note: "اعتماد جماعي لنصوص الفيديو" }); ok++; }
+        } catch (e) { res = { ok: false, msg: errMsg(e) }; }
+        if (!res.ok && res.code !== "stopped") bad.push(r.title.replace(VIDEO_TAG, "").trim() + ": " + kerr(res.code, res.msg));
+        bar.value = ++done;
+        if (!res.ok && (FATAL.includes(res.code) || (bad.length >= 3 && !ok))) { er.textContent = b("توقفت العملية: ", "Stopped: ") + kerr(res.code, res.msg); break; }
+      }
+      if (st.stop) return;
+      txt.textContent = b("اكتمل: اعتُمد " + N(ok) + " من " + N(list.length), "Done: " + N(ok) + " of " + N(list.length) + " approved");
+      if (bad.length && !er.textContent) er.textContent = b("تعذّر: ", "Failed: ") + bad.slice(0, 5).join(" — ");
+      shut.textContent = b("إغلاق", "Close"); go.hidden = true; ksRefresh();
+    };
+  }
+
   async function metaDialog(r) {
     let mat; try { await loadAssistantsLite(); mat = await loadMaterial(r.course_id); } catch (e) { X.toast(errMsg(e), true); return; }
     const d = X.dialog(`<form class="adm-dlgf aim-dlg" novalidate><h3>${b("العنوان والنطاق والمحاضرة", "Title, scope and lecture")}</h3>
@@ -1615,6 +1698,7 @@
     if (a === "cvassistant") { e.preventDefault(); S.cv.f.assistant = t.dataset.aid; S.cv.f.course = ""; const nb = document.querySelector('[data-sec="ai:conversations"]'); if (nb) nb.click(); return; }
     if (a === "kscourse") { e.preventDefault(); KS.f = { course: t.dataset.course || "", assistant: "", status: "", approved: "", q: "" }; KS.rows = null; const nb = document.querySelector('[data-sec="ai:sources"]'); if (nb) nb.click(); return; }
     if (a === "ksadd") return addDialog();
+    if (a === "ksvideos") return videoTextsDialog();
     if (a === "ksimport") return importDialog();
     if (a === "kscontent") return courseContentDialog();
     if (a === "ksmore") return loadSources(true, true);
